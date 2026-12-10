@@ -70,6 +70,7 @@ Last updated: 2026-12-10.
 ## Phase 6 — Verification & polish (as CI runs)
 
 - [x] Analyzer clean and tests green in CI (`48630393705`).
+- [x] Enforced formatting gate green (`48637589291`).
 - [x] Confirm generated localizations freshness check passes in CI.
 - [x] Confirm the release APK builds (split per ABI) and the signature is verified.
 - [ ] Confirm adaptive + legacy launcher icons render on a device.
