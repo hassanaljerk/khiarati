@@ -42,7 +42,10 @@ void main() {
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('khiarati_widget');
     database = await AppDatabase.open(
-      factory: databaseFactoryFfi,
+      // The no-isolate factory runs SQLite on the test isolate, so its futures
+      // resolve under the widget tester's fake async. The default
+      // databaseFactoryFfi uses a background isolate and deadlocks here.
+      factory: databaseFactoryFfiNoIsolate,
       path: p.join(dir.path, 'widget.db'),
     );
   });
