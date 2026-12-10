@@ -196,13 +196,17 @@ class _ActivityChart extends StatelessWidget {
                 Expanded(
                   child: Text(
                     l10n.statsToday,
-                    style: Theme.of(context).textTheme.labelLarge
+                    style: Theme.of(context)
+                        .textTheme
+                        .labelLarge
                         ?.copyWith(color: scheme.onSurfaceVariant),
                   ),
                 ),
                 Text(
                   l10n.statsDayLine(today.correct, today.attempts),
-                  style: Theme.of(context).textTheme.labelMedium
+                  style: Theme.of(context)
+                      .textTheme
+                      .labelMedium
                       ?.copyWith(fontWeight: FontWeight.w700),
                 ),
               ],
@@ -228,7 +232,9 @@ class _ActivityChart extends StatelessWidget {
                     child: Text(
                       DateFormat.E(locale).format(day.date),
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.labelSmall
+                      style: Theme.of(context)
+                          .textTheme
+                          .labelSmall
                           ?.copyWith(color: scheme.onSurfaceVariant),
                     ),
                   ),
@@ -321,7 +327,9 @@ class _BankProgressRow extends StatelessWidget {
               ),
               Text(
                 l10n.statsBankLine(bank.masteredQuestions, bank.totalQuestions),
-                style: Theme.of(context).textTheme.labelSmall
+                style: Theme.of(context)
+                    .textTheme
+                    .labelSmall
                     ?.copyWith(color: scheme.onSurfaceVariant),
               ),
             ],
@@ -367,16 +375,18 @@ class _WeakQuestionRow extends StatelessWidget {
                   weak.bankTitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.labelSmall
+                  style: Theme.of(context)
+                      .textTheme
+                      .labelSmall
                       ?.copyWith(color: scheme.onSurfaceVariant),
                 ),
               ),
               Text(
                 l10n.statsWeakLine(weak.incorrectAttempts, weak.totalAttempts),
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: AppTheme.danger,
-                  fontWeight: FontWeight.w700,
-                ),
+                      color: AppTheme.danger,
+                      fontWeight: FontWeight.w700,
+                    ),
               ),
             ],
           ),
@@ -403,7 +413,9 @@ class _HintCard extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: Theme.of(context).textTheme.bodyMedium
+        style: Theme.of(context)
+            .textTheme
+            .bodyMedium
             ?.copyWith(color: scheme.onSurfaceVariant),
       ),
     );

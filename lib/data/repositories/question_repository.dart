@@ -39,9 +39,7 @@ class QuestionRepository {
         <int, List<QuestionOption>>{};
     for (final Map<String, Object?> row in optionRows) {
       final int questionId = row['question_id'] as int;
-      optionsByQuestion
-          .putIfAbsent(questionId, () => <QuestionOption>[])
-          .add(
+      optionsByQuestion.putIfAbsent(questionId, () => <QuestionOption>[]).add(
             QuestionOption(
               questionId: questionId,
               position: (row['position'] as int?) ?? 0,

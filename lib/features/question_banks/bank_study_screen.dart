@@ -151,16 +151,18 @@ class _BankHeader extends StatelessWidget {
                 Expanded(
                   child: Text(
                     l10n.banksStatsLine(plan.mastered, plan.total),
-                    style: Theme.of(context).textTheme.titleMedium
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleMedium
                         ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                 ),
                 Text(
                   formatPercent(context, plan.progress),
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: scheme.primary,
-                  ),
+                        fontWeight: FontWeight.w700,
+                        color: scheme.primary,
+                      ),
                 ),
               ],
             ),
@@ -169,7 +171,9 @@ class _BankHeader extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               l10n.banksQuestionCount(plan.total),
-              style: Theme.of(context).textTheme.bodySmall
+              style: Theme.of(context)
+                  .textTheme
+                  .bodySmall
                   ?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ],
@@ -229,9 +233,9 @@ class _ModeCard extends StatelessWidget {
             Text(
               '$count',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: enabled ? scheme.primary : scheme.onSurfaceVariant,
-              ),
+                    fontWeight: FontWeight.w700,
+                    color: enabled ? scheme.primary : scheme.onSurfaceVariant,
+                  ),
             ),
             const Icon(Icons.chevron_right, size: 18),
           ],

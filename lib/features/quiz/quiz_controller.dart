@@ -30,9 +30,9 @@ class QuizController extends ChangeNotifier {
     required this.masteryThreshold,
     this.updateHistory = true,
     DateTime Function()? clock,
-  }) : _questions = questions,
-       _learning = learningRepository,
-       _clock = clock ?? DateTime.now;
+  })  : _questions = questions,
+        _learning = learningRepository,
+        _clock = clock ?? DateTime.now;
 
   final String bankTitle;
   final int masteryThreshold;

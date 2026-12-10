@@ -23,8 +23,7 @@ class AppDatabase {
     String? path,
   }) async {
     final DatabaseFactory effectiveFactory = factory ?? databaseFactory;
-    final String databasePath =
-        path ??
+    final String databasePath = path ??
         p.join(
           await effectiveFactory.getDatabasesPath(),
           AppConstants.databaseName,

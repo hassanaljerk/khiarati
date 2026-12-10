@@ -32,21 +32,19 @@ class BankRepository {
       ORDER BY b.updated_at DESC, b.id DESC
     ''');
 
-    return rows
-        .map((Map<String, Object?> row) {
-          return BankOverview(
-            bankId: row['id'] as int,
-            title: (row['title'] as String?) ?? '',
-            language: (row['language'] as String?) ?? 'en',
-            totalQuestions: (row['total'] as int?) ?? 0,
-            masteredQuestions: (row['mastered'] as int?) ?? 0,
-            attemptedQuestions: (row['attempted'] as int?) ?? 0,
-            updatedAt: DateTime.fromMillisecondsSinceEpoch(
-              (row['updated_at'] as int?) ?? 0,
-            ),
-          );
-        })
-        .toList(growable: false);
+    return rows.map((Map<String, Object?> row) {
+      return BankOverview(
+        bankId: row['id'] as int,
+        title: (row['title'] as String?) ?? '',
+        language: (row['language'] as String?) ?? 'en',
+        totalQuestions: (row['total'] as int?) ?? 0,
+        masteredQuestions: (row['mastered'] as int?) ?? 0,
+        attemptedQuestions: (row['attempted'] as int?) ?? 0,
+        updatedAt: DateTime.fromMillisecondsSinceEpoch(
+          (row['updated_at'] as int?) ?? 0,
+        ),
+      );
+    }).toList(growable: false);
   }
 
   Future<List<QuestionBank>> getAll() async {

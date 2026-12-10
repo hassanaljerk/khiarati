@@ -104,7 +104,8 @@ void main() {
     expect(attempts.length, 2);
   });
 
-  test('reimporting preserves history, updates in place and revokes mastery '
+  test(
+      'reimporting preserves history, updates in place and revokes mastery '
       'only on a significant change', () async {
     final ImportReport first = await importService.commit(
       parser.parse(fixture('valid_en.json')),

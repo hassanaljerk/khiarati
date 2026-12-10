@@ -63,7 +63,9 @@ Last updated: 2026-12-10.
   artifact, release on tag).
 - [x] Release notes template.
 - [x] First successful CI run (analyze + test + APK) — run `48630393705`.
-- [ ] First release tag `v0.1.0` published.
+- [x] First release tag `v0.1.0` published — run `48632790682`; release assets
+  `khiarati-v0.1.0-arm64.apk` (19.0 MB), `khiarati-v0.1.0-arm32.apk`
+  (16.8 MB), `SHA256SUMS.txt`. Debug-signed (no keystore secrets yet).
 
 ## Phase 6 — Verification & polish (as CI runs)
 

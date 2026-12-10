@@ -38,26 +38,26 @@ final Provider<SettingsRepository> settingsRepositoryProvider =
 
 final Provider<BankRepository> bankRepositoryProvider =
     Provider<BankRepository>(
-      (Ref ref) => BankRepository(ref.watch(appDatabaseProvider)),
-    );
+  (Ref ref) => BankRepository(ref.watch(appDatabaseProvider)),
+);
 
 final Provider<QuestionRepository> questionRepositoryProvider =
     Provider<QuestionRepository>(
-      (Ref ref) => QuestionRepository(ref.watch(appDatabaseProvider)),
-    );
+  (Ref ref) => QuestionRepository(ref.watch(appDatabaseProvider)),
+);
 
 final Provider<LearningRepository> learningRepositoryProvider =
     Provider<LearningRepository>(
-      (Ref ref) => LearningRepository(ref.watch(appDatabaseProvider)),
-    );
+  (Ref ref) => LearningRepository(ref.watch(appDatabaseProvider)),
+);
 
 final Provider<StatisticsRepository> statisticsRepositoryProvider =
     Provider<StatisticsRepository>(
-      (Ref ref) => StatisticsRepository(
-        ref.watch(appDatabaseProvider),
-        ref.watch(bankRepositoryProvider),
-      ),
-    );
+  (Ref ref) => StatisticsRepository(
+    ref.watch(appDatabaseProvider),
+    ref.watch(bankRepositoryProvider),
+  ),
+);
 
 final Provider<ImportService> importServiceProvider = Provider<ImportService>(
   (Ref ref) => ImportService(
@@ -82,7 +82,8 @@ final Provider<QuestionSelector> questionSelectorProvider =
 // Settings
 // ---------------------------------------------------------------------------
 final NotifierProvider<SettingsController, AppSettings>
-settingsControllerProvider = NotifierProvider<SettingsController, AppSettings>(
+    settingsControllerProvider =
+    NotifierProvider<SettingsController, AppSettings>(
   SettingsController.new,
 );
 
@@ -112,13 +113,12 @@ class SettingsController extends Notifier<AppSettings> {
       _commit(state.copyWith(theme: theme));
 
   Future<void> setMasteryThreshold(int threshold) => _commit(
-    state.copyWith(
-      masteryThreshold: threshold < 1
-          ? AppConstants.defaultMasteryThreshold
-          : threshold,
-    ),
-    reevaluateMastery: true,
-  );
+        state.copyWith(
+          masteryThreshold:
+              threshold < 1 ? AppConstants.defaultMasteryThreshold : threshold,
+        ),
+        reevaluateMastery: true,
+      );
 
   Future<void> setDefaultStudyMode(StudyMode mode) =>
       _commit(state.copyWith(defaultStudyMode: mode));
@@ -136,10 +136,10 @@ class SettingsController extends Notifier<AppSettings> {
 // Banks
 // ---------------------------------------------------------------------------
 final AsyncNotifierProvider<BanksController, List<BankOverview>>
-banksControllerProvider =
+    banksControllerProvider =
     AsyncNotifierProvider<BanksController, List<BankOverview>>(
-      BanksController.new,
-    );
+  BanksController.new,
+);
 
 class BanksController extends AsyncNotifier<List<BankOverview>> {
   @override
@@ -153,9 +153,7 @@ class BanksController extends AsyncNotifier<List<BankOverview>> {
     String description = '',
     String language = 'en',
   }) async {
-    final int id = await ref
-        .read(bankRepositoryProvider)
-        .create(
+    final int id = await ref.read(bankRepositoryProvider).create(
           QuestionBank(
             title: title,
             description: description,
@@ -191,8 +189,8 @@ class BanksController extends AsyncNotifier<List<BankOverview>> {
 // ---------------------------------------------------------------------------
 final FutureProvider<StatisticsSnapshot> statisticsProvider =
     FutureProvider<StatisticsSnapshot>((Ref ref) {
-      return ref.watch(statisticsRepositoryProvider).snapshot();
-    });
+  return ref.watch(statisticsRepositoryProvider).snapshot();
+});
 
 /// A single bank's questions, including options (used by the quiz loader).
 final bankQuestionsProvider = FutureProvider.family<List<Question>, int>(
@@ -210,12 +208,10 @@ final studyPlanProvider = FutureProvider.family<StudyPlan, int>((
   Ref ref,
   int bankId,
 ) async {
-  final List<Question> questions = await ref
-      .watch(questionRepositoryProvider)
-      .getByBank(bankId);
-  final stats = await ref
-      .watch(learningRepositoryProvider)
-      .statsForBank(bankId);
+  final List<Question> questions =
+      await ref.watch(questionRepositoryProvider).getByBank(bankId);
+  final stats =
+      await ref.watch(learningRepositoryProvider).statsForBank(bankId);
   final QuestionSelector selector = ref.watch(questionSelectorProvider);
   final Map<StudyMode, int> counts = <StudyMode, int>{
     for (final StudyMode mode in StudyMode.values)

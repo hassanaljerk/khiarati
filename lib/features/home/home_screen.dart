@@ -66,15 +66,17 @@ class HomeScreen extends ConsumerWidget {
             children: <Widget>[
               Text(
                 l10n.homeWelcomeBack,
-                style: Theme.of(context).textTheme.headlineSmall
+                style: Theme.of(context)
+                    .textTheme
+                    .headlineSmall
                     ?.copyWith(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 4),
               Text(
                 l10n.homeGreeting,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
               ),
               const SizedBox(height: 20),
               _OverallProgressCard(
@@ -205,16 +207,18 @@ class _OverallProgressCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     l10n.homeOverallProgress,
-                    style: Theme.of(context).textTheme.titleMedium
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleMedium
                         ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                 ),
                 Text(
                   formatPercent(context, statistics.masteryRate),
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: scheme.primary,
-                  ),
+                        fontWeight: FontWeight.w700,
+                        color: scheme.primary,
+                      ),
                 ),
               ],
             ),
@@ -223,7 +227,9 @@ class _OverallProgressCard extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               '${statistics.masteredQuestions} / ${statistics.totalQuestions}',
-              style: Theme.of(context).textTheme.bodySmall
+              style: Theme.of(context)
+                  .textTheme
+                  .bodySmall
                   ?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ],
@@ -249,7 +255,9 @@ class _RecentBanks extends StatelessWidget {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(18),
               ),
-              color: Theme.of(context).colorScheme.surfaceContainerHighest
+              color: Theme.of(context)
+                  .colorScheme
+                  .surfaceContainerHighest
                   .withValues(alpha: 0.35),
               child: ListTile(
                 contentPadding: const EdgeInsets.symmetric(
@@ -257,9 +265,8 @@ class _RecentBanks extends StatelessWidget {
                   vertical: 8,
                 ),
                 leading: CircleAvatar(
-                  backgroundColor: Theme.of(context)
-                      .colorScheme
-                      .primaryContainer,
+                  backgroundColor:
+                      Theme.of(context).colorScheme.primaryContainer,
                   child: Icon(
                     Icons.library_books_rounded,
                     color: Theme.of(context).colorScheme.primary,

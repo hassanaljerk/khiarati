@@ -15,14 +15,14 @@ class GlobalStatistics {
   });
 
   const GlobalStatistics.empty()
-    : totalBanks = 0,
-      totalQuestions = 0,
-      masteredQuestions = 0,
-      unmasteredQuestions = 0,
-      unansweredQuestions = 0,
-      totalAttempts = 0,
-      correctAttempts = 0,
-      incorrectAttempts = 0;
+      : totalBanks = 0,
+        totalQuestions = 0,
+        masteredQuestions = 0,
+        unmasteredQuestions = 0,
+        unansweredQuestions = 0,
+        totalAttempts = 0,
+        correctAttempts = 0,
+        incorrectAttempts = 0;
 
   final int totalBanks;
   final int totalQuestions;
@@ -91,10 +91,10 @@ class StatisticsSnapshot {
   });
 
   const StatisticsSnapshot.empty()
-    : global = const GlobalStatistics.empty(),
-      banks = const <BankOverview>[],
-      recentActivity = const <DailyActivity>[],
-      weakQuestions = const <WeakQuestion>[];
+      : global = const GlobalStatistics.empty(),
+        banks = const <BankOverview>[],
+        recentActivity = const <DailyActivity>[],
+        weakQuestions = const <WeakQuestion>[];
 
   final GlobalStatistics global;
   final List<BankOverview> banks;

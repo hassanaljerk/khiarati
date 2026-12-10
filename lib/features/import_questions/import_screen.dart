@@ -66,14 +66,16 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
           Text(
             l10n.importIntro,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
           ),
           if (widget.existingBankTitle != null) ...<Widget>[
             const SizedBox(height: 8),
             Text(
               widget.existingBankTitle!,
-              style: Theme.of(context).textTheme.titleSmall
+              style: Theme.of(context)
+                  .textTheme
+                  .titleSmall
                   ?.copyWith(fontWeight: FontWeight.w700),
             ),
           ],
@@ -316,14 +318,18 @@ class _PreviewCard extends StatelessWidget {
             if (preview.title.isNotEmpty)
               Text(
                 preview.title,
-                style: Theme.of(context).textTheme.titleMedium
+                style: Theme.of(context)
+                    .textTheme
+                    .titleMedium
                     ?.copyWith(fontWeight: FontWeight.w700),
               ),
             if (preview.description.isNotEmpty) ...<Widget>[
               const SizedBox(height: 4),
               Text(
                 preview.description,
-                style: Theme.of(context).textTheme.bodySmall
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall
                     ?.copyWith(color: scheme.onSurfaceVariant),
               ),
             ],
@@ -348,7 +354,9 @@ class _PreviewCard extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               l10n.importTopics,
-              style: Theme.of(context).textTheme.labelLarge
+              style: Theme.of(context)
+                  .textTheme
+                  .labelLarge
                   ?.copyWith(color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 8),
@@ -374,7 +382,9 @@ class _PreviewCard extends StatelessWidget {
               const SizedBox(height: 16),
               Text(
                 l10n.importExamples,
-                style: Theme.of(context).textTheme.labelLarge
+                style: Theme.of(context)
+                    .textTheme
+                    .labelLarge
                     ?.copyWith(color: scheme.onSurfaceVariant),
               ),
               const SizedBox(height: 8),
@@ -445,7 +455,9 @@ class _IssuesCard extends StatelessWidget {
                 preview.invalidCount,
                 preview.duplicateCount,
               ),
-              style: Theme.of(context).textTheme.bodySmall
+              style: Theme.of(context)
+                  .textTheme
+                  .bodySmall
                   ?.copyWith(color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 12),
@@ -471,7 +483,9 @@ class _IssuesCard extends StatelessWidget {
                             issue.questionIndex != null
                                 ? l10n.importIssueQuestion(issue.questionIndex!)
                                 : l10n.importIssuePayload,
-                            style: Theme.of(context).textTheme.labelSmall
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelSmall
                                 ?.copyWith(color: scheme.onSurfaceVariant),
                           ),
                           Text(_messageFor(l10n, issue)),
@@ -537,8 +551,8 @@ class _KeyValue extends StatelessWidget {
             child: Text(
               label,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
             ),
           ),
           Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -573,7 +587,9 @@ class _ReportCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     l10n.importSuccessTitle,
-                    style: Theme.of(context).textTheme.titleMedium
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleMedium
                         ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                 ),

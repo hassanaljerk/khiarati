@@ -49,8 +49,7 @@ class ImportService {
     }
 
     return _appDatabase.db.transaction<ImportReport>((Transaction txn) async {
-      final int bankId =
-          existingBankId ??
+      final int bankId = existingBankId ??
           await _banks.create(
             QuestionBank(
               title: preview.title,

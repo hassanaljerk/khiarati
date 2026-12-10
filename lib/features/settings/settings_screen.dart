@@ -103,10 +103,9 @@ class SettingsScreen extends ConsumerWidget {
                 title: Text(l10n.settingsMasteryThreshold),
                 subtitle: Text(l10n.settingsMasteryThresholdDesc),
                 trailing: DropdownButton<int>(
-                  value:
-                      AppConstants.masteryThresholdOptions.contains(
-                        settings.masteryThreshold,
-                      )
+                  value: AppConstants.masteryThresholdOptions.contains(
+                    settings.masteryThreshold,
+                  )
                       ? settings.masteryThreshold
                       : AppConstants.defaultMasteryThreshold,
                   underline: const SizedBox.shrink(),
@@ -219,8 +218,8 @@ class SettingsScreen extends ConsumerWidget {
             child: Text(
               '${l10n.appName} · ${AppConstants.appVersion}',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
             ),
           ),
         ],
@@ -298,7 +297,9 @@ class _SettingsCard extends StatelessWidget {
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      color: Theme.of(context).colorScheme.surfaceContainerHighest
+      color: Theme.of(context)
+          .colorScheme
+          .surfaceContainerHighest
           .withValues(alpha: 0.3),
       child: Column(children: children),
     );

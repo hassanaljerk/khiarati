@@ -19,15 +19,15 @@ class QuestionStats {
 
   /// A brand-new history for a question that has never been answered.
   const QuestionStats.empty(this.questionId)
-    : totalAttempts = 0,
-      correctAttempts = 0,
-      incorrectAttempts = 0,
-      consecutiveCorrect = 0,
-      consecutiveIncorrect = 0,
-      isMastered = false,
-      lastAttemptedAt = null,
-      lastSelectedIndex = null,
-      firstAttemptedAt = null;
+      : totalAttempts = 0,
+        correctAttempts = 0,
+        incorrectAttempts = 0,
+        consecutiveCorrect = 0,
+        consecutiveIncorrect = 0,
+        isMastered = false,
+        lastAttemptedAt = null,
+        lastSelectedIndex = null,
+        firstAttemptedAt = null;
 
   final int questionId;
   final int totalAttempts;

@@ -21,8 +21,8 @@ class StatisticsRepository {
     final DateTime moment = now ?? DateTime.now();
     final List<BankOverview> banks = await _banks.overviews();
 
-    final List<Map<String, Object?>> globalRows = await _appDatabase.db
-        .rawQuery('''
+    final List<Map<String, Object?>> globalRows =
+        await _appDatabase.db.rawQuery('''
       SELECT
         (SELECT COUNT(*) FROM banks) AS banks,
         (SELECT COUNT(*) FROM questions) AS total,
@@ -32,9 +32,8 @@ class StatisticsRepository {
         (SELECT COALESCE(SUM(correct_attempts), 0) FROM question_stats) AS correct,
         (SELECT COALESCE(SUM(incorrect_attempts), 0) FROM question_stats) AS incorrect
     ''');
-    final Map<String, Object?> g = globalRows.isEmpty
-        ? const <String, Object?>{}
-        : globalRows.first;
+    final Map<String, Object?> g =
+        globalRows.isEmpty ? const <String, Object?>{} : globalRows.first;
 
     final int total = (g['total'] as int?) ?? 0;
     final int mastered = (g['mastered'] as int?) ?? 0;
