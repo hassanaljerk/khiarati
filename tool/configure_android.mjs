@@ -86,6 +86,12 @@ function installIcons() {
         path.join(target, file),
       );
     }
+    // The Flutter manifest may reference @mipmap/ic_launcher_round; provide it
+    // for API < 26 (adaptive XML covers API 26+).
+    const launcher = path.join(target, 'ic_launcher.png');
+    if (existsSync(launcher)) {
+      copyFileSync(launcher, path.join(target, 'ic_launcher_round.png'));
+    }
   }
 
   // Adaptive icon for API 26+: gradient background + check-mark foreground.

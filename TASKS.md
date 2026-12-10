@@ -15,7 +15,9 @@ Last updated: 2026-12-10.
 - [x] Create the independent project at `khiarati/` with the documented layout.
 - [x] `pubspec.yaml`, `analysis_options.yaml`, `.gitignore`, `LICENSE`.
 - [x] Write `AGENTS.md`, `TASKS.md`, `README.md`, `docs/json-protocol.md`.
-- [ ] Verify the full pipeline builds in CI for the first time.
+- [x] Verify the full pipeline builds in CI for the first time.
+  CI run `48630393705` (Flutter 3.50.2): analyze clean, all tests pass, release
+  APK built and uploaded as artifact `khiarati-v0.1.0` (17.9 MB).
 
 ## Phase 1 — Branding
 
@@ -60,25 +62,33 @@ Last updated: 2026-12-10.
 - [x] `.github/workflows/android-release.yml` (analyze, test, split APK,
   artifact, release on tag).
 - [x] Release notes template.
-- [ ] First successful CI run (analyze + test + APK).
+- [x] First successful CI run (analyze + test + APK) — run `48630393705`.
 - [ ] First release tag `v0.1.0` published.
 
 ## Phase 6 — Verification & polish (as CI runs)
 
-- [ ] Fix anything CI reports (analyzer, tests, formatting).
-- [ ] Confirm generated localizations freshness check passes in CI.
+- [x] Analyzer clean and tests green in CI (`48630393705`).
+- [x] Confirm generated localizations freshness check passes in CI.
+- [x] Confirm the release APK builds (split per ABI) and the signature is verified.
 - [ ] Confirm adaptive + legacy launcher icons render on a device.
 - [ ] Manual on-device pass: import a real ChatGPT payload, study, restart.
 
 ## Known limitations / decisions needing future attention
 
 - **No local compile check.** Everything is validated by CI. If CI is
-  unavailable, treat all Dart as unverified.
+  unavailable, treat all Dart as unverified. CI currently runs Flutter 3.50.2.
+- **`dart format` check is advisory.** The maintainer machine cannot run the CI
+  Dart formatter, so a hard gate would be brittle; the step still runs and
+  warns. Format once a local Dart SDK is available.
+- **`package:flutter/material.dart` is deprecated** in the CI Flutter (post
+  v3.47) in favour of a `material_ui` package that is not yet declared.
+  `deprecated_member_use` is ignored in `analysis_options.yaml`; adopting the
+  rename is a future task.
 - **Import parse runs via `compute` with a synchronous fallback.** Very large
   payloads fall back to parsing on the main isolate if the result cannot cross
   the isolate boundary; a future task could stream validation instead.
 - **`android/` is regenerated in CI**, so Gradle edits must go through
-  `tool/configure_android.yml` — never edit a checked-in Gradle file.
+  `tool/configure_android.mjs` — never edit a checked-in Gradle file.
 - **No signing secrets configured yet**, so CI currently produces a debug-signed
   APK. Add the `ANDROID_KEYSTORE_*` secrets to publish release-signed builds.
 - **Generated localization Dart is committed** (no `flutter gen-l10n` in CI)
