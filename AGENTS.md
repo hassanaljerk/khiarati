@@ -25,9 +25,12 @@ protocol id — is original to Khiarati.
 
 ## 2. Environment facts (Termux on Android)
 
-- There is **no Flutter, Dart, Java or Gradle** in Termux. `flutter analyze`,
+- There is **no Flutter, Java or Gradle** in Termux. `flutter analyze`,
   `flutter test` and the APK build run **only in GitHub Actions**. CI is the
   compile and test check; never claim code compiles or passes locally.
+- A standalone **Dart SDK is available** (`pkg install dart`, currently 3.14.3).
+  It runs `dart format` (and catches syntax errors by parsing), but it cannot
+  resolve `package:flutter/*` imports, so it cannot analyze the app.
 - `git`, `node`, `curl` and `gh` (authenticated as `hassanaljerk`, `repo` +
   `workflow` scopes) are available.
 - Node is used for two committed generators (see §5). They are run by hand and
@@ -40,8 +43,12 @@ protocol id — is original to Khiarati.
   package that is not yet declared here; `deprecated_member_use` is therefore
   ignored in `analysis_options.yaml` so the analyzer output stays signal-only.
   A verified green run is `48630393705`.
-- The `dart format` CI check is **advisory** (the maintainer machine has no Dart
-  SDK); it runs and warns, but does not fail the build.
+- The `dart format` CI check is **enforced** (excluding the generated
+  `lib/l10n/app_localizations.dart`). A Termux Dart SDK is available via
+  `pkg install dart`; format with the project language version (the pubspec
+  `sdk:` lower bound, currently 3.4) so local output matches CI. A local
+  `.dart_tool/package_config.json` pinning `languageVersion: "3.4"` is the trick
+  that makes the standalone formatter agree with Flutter's bundled Dart.
 
 ## 3. Architecture
 

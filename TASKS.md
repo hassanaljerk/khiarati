@@ -79,9 +79,11 @@ Last updated: 2026-12-10.
 
 - **No local compile check.** Everything is validated by CI. If CI is
   unavailable, treat all Dart as unverified. CI currently runs Flutter 3.50.2.
-- **`dart format` check is advisory.** The maintainer machine cannot run the CI
-  Dart formatter, so a hard gate would be brittle; the step still runs and
-  warns. Format once a local Dart SDK is available.
+- **`dart format` is an enforced CI gate.** It excludes the generated
+  `lib/l10n/app_localizations.dart`. Format locally with a Dart that uses the
+  project language version (3.4) so local and CI agree; the Termux `dart`
+  package plus a `.dart_tool/package_config.json` pinning `languageVersion:
+  "3.4"` achieves this.
 - **`package:flutter/material.dart` is deprecated** in the CI Flutter (post
   v3.47) in favour of a `material_ui` package that is not yet declared.
   `deprecated_member_use` is ignored in `analysis_options.yaml`; adopting the
