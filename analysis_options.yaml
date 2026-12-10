@@ -6,6 +6,11 @@ analyzer:
     # Dead code should fail the build rather than accumulate.
     unused_import: error
     unused_local_variable: error
+    # Flutter (stable, post-3.47) deprecates `package:flutter/material.dart`
+    # in favour of a `material_ui` package that is not yet declared here. The
+    # import still works; these notes are silenced until the rename is adopted,
+    # so the analyzer output stays signal-only.
+    deprecated_member_use: ignore
   exclude:
     - build/**
     - '**/*.g.dart'

@@ -402,7 +402,7 @@ class _PreviewCard extends StatelessWidget {
                       const SizedBox(height: 2),
                       BidiText(
                         question.options[question.correctAnswerIndex],
-                        style: TextStyle(
+                        style: const TextStyle(
                           color: AppTheme.success,
                           fontSize: 13,
                         ),
@@ -574,7 +574,6 @@ class _ReportCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
