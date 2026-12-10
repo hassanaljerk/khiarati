@@ -1,0 +1,97 @@
+import 'question_difficulty.dart';
+
+/// A single answer choice belonging to a [Question].
+class QuestionOption {
+  const QuestionOption({
+    this.id,
+    this.questionId,
+    required this.position,
+    required this.text,
+  });
+
+  final int? id;
+  final int? questionId;
+
+  /// Zero-based display order, also the value stored as the selected index.
+  final int position;
+  final String text;
+
+  @override
+  bool operator ==(Object other) =>
+      other is QuestionOption &&
+      other.position == position &&
+      other.text == text;
+
+  @override
+  int get hashCode => Object.hash(position, text);
+}
+
+/// A multiple-choice question.
+///
+/// [externalId] is the stable identity supplied by the importer (ChatGPT).
+/// [id] is the local row id. The learning history is keyed on the local row id
+/// and is never discarded as long as [externalId] inside a bank is unchanged.
+class Question {
+  const Question({
+    this.id,
+    required this.bankId,
+    required this.externalId,
+    required this.text,
+    this.options = const <QuestionOption>[],
+    this.correctAnswerIndex = 0,
+    this.explanation = '',
+    this.topic = '',
+    this.difficulty = QuestionDifficulty.unspecified,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  final int? id;
+  final int bankId;
+  final String externalId;
+  final String text;
+  final List<QuestionOption> options;
+  final int correctAnswerIndex;
+  final String explanation;
+  final String topic;
+  final QuestionDifficulty difficulty;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+
+  /// The text of the option at [correctAnswerIndex], or null when the index is
+  /// out of range (which validation prevents, but the UI must survive).
+  String? get correctAnswerText {
+    if (correctAnswerIndex < 0 || correctAnswerIndex >= options.length) {
+      return null;
+    }
+    return options[correctAnswerIndex].text;
+  }
+
+  Question copyWith({
+    int? id,
+    int? bankId,
+    String? externalId,
+    String? text,
+    List<QuestionOption>? options,
+    int? correctAnswerIndex,
+    String? explanation,
+    String? topic,
+    QuestionDifficulty? difficulty,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) {
+    return Question(
+      id: id ?? this.id,
+      bankId: bankId ?? this.bankId,
+      externalId: externalId ?? this.externalId,
+      text: text ?? this.text,
+      options: options ?? this.options,
+      correctAnswerIndex: correctAnswerIndex ?? this.correctAnswerIndex,
+      explanation: explanation ?? this.explanation,
+      topic: topic ?? this.topic,
+      difficulty: difficulty ?? this.difficulty,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+}

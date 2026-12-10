@@ -1,0 +1,154 @@
+# AGENTS.md — Khiarati (خياراتي)
+
+Read this file first in any new session. It is the durable instruction set for
+this repository; `TASKS.md` is the ordered work tracker and `README.md` is the
+user-facing manual. If they disagree, trust this file for facts and `TASKS.md`
+for what to do next.
+
+Last updated: 2026-12-10.
+
+---
+
+## 1. What this is
+
+Khiarati is an offline-first, bilingual multiple-choice-question study app.
+Students generate MCQs from their own material with ChatGPT, paste the resulting
+`KHIARATI_MCQ_V1` JSON into the app, and review the questions with a spaced,
+mastery-based learning engine. Everything runs on-device; there is no backend.
+
+### Independence
+
+This is an independent project. It must not reuse another application's name,
+logo, branding, colours, package identifiers, database, configuration, source
+code or assets. All identity here — icon, logo, palette, fonts, package id,
+protocol id — is original to Khiarati.
+
+## 2. Environment facts (Termux on Android)
+
+- There is **no Flutter, Dart, Java or Gradle** in Termux. `flutter analyze`,
+  `flutter test` and the APK build run **only in GitHub Actions**. CI is the
+  compile and test check; never claim code compiles or passes locally.
+- `git`, `node`, `curl` and `gh` (authenticated as `hassanaljerk`, `repo` +
+  `workflow` scopes) are available.
+- Node is used for two committed generators (see §5). They are run by hand and
+  their output is committed, so CI needs no extra tools.
+- `android/` is **not committed** except the generated branding PNGs, which live
+  under `android_assets/`. CI regenerates `android/` with `flutter create` and
+  then runs `node tool/configure_android.mjs`.
+
+## 3. Architecture
+
+Clean-Architecture-lite with Riverpod 2 (no code generation).
+
+```
+lib/
+  main.dart                 opens the DB, loads settings, starts the app
+  app/                      app.dart (MaterialApp), providers.dart (all DI)
+  core/                     constants, theme, utils, reusable widgets
+  data/                     database, repositories, services
+  domain/                   entities (pure data) + services (pure logic)
+  features/<feature>/       UI per feature
+  l10n/                     ARB files + generated app_localizations.dart
+```
+
+Rules:
+
+1. **Business logic never lives in widgets.** The learning rules are in
+   `domain/services/learning_engine.dart`; mode filtering is in
+   `domain/services/question_selector.dart`; validation is in
+   `domain/services/import_parser.dart`. All three are pure and unit-tested.
+2. `domain/` must not import `package:flutter/material.dart`. The only Flutter
+   import allowed in `domain/` is `dart:ui`/`material` where an entity genuinely
+   needs a `Locale`/`ThemeMode` (`domain/entities/app_preferences.dart`), and
+   that is the sole exception.
+3. Repositories own all SQL. Widgets and controllers never write SQL.
+4. Dependencies are wired in `app/providers.dart`. `appDatabaseProvider` and
+   `bootstrapSettingsProvider` are overridden in `main()` and in tests.
+
+## 4. Database rules
+
+- SQLite via `sqflite`. Schema lives in `data/database/app_database.dart`.
+- Foreign keys are ON; children cascade from a deleted bank/question only.
+- **Learning history is sacred.** Never delete `question_stats` or `attempts`
+  because a bank was re-imported, a question text changed, or a setting moved.
+  History is only ever advanced (see `LearningRepository`).
+- Migrations are forward-only and additive. Each change bumps
+  `AppConstants.databaseVersion` and appends an `if (oldVersion < N)` block in
+  `_onUpgrade`. Migrations must copy data forward, never drop history.
+- Every multi-row write runs inside a transaction.
+
+## 5. Code generation (committed output)
+
+Two Node scripts generate committed files. Run them by hand and commit the
+result; CI verifies the localization output is not stale.
+
+```
+node tool/gen_l10n.mjs       # lib/l10n/app_*.arb -> lib/l10n/app_localizations.dart
+node tool/gen_branding.mjs   # -> assets/branding/*.png and android_assets/mipmap-*/*.png
+```
+
+Edit the ARB files or the branding script, never the generated Dart/PNG directly.
+
+## 6. Localization & direction
+
+- All user-facing strings live in `lib/l10n/app_en.arb` and `app_ar.arb`. Never
+  hardcode interface text in a widget.
+- The generator enforces that both ARBs have identical keys **and identical
+  placeholders**; a mismatch fails the generator.
+- Arabic is RTL, English is LTR; Material handles direction from the locale.
+- Question content keeps its own language. `BidiText` chooses per-string
+  direction so an Arabic question aligns right even in the English interface.
+
+## 7. Learning rules (the product)
+
+- A question is **mastered** after `masteryThreshold` consecutive correct
+  answers (default 2, configurable 1–5 in Settings).
+- Any wrong answer resets the consecutive-correct streak, revokes mastery, and
+  is recorded forever. Counts and dates are never destroyed.
+- Modes: **Smart Retry** (never attempted / wrong / unmastered, mastered
+  excluded, wrong-first priority), **Full Review** (all), **Wrong Answers Only**
+  (≥1 wrong), **All Questions**, **Mastered** (mastered only).
+- Answering always updates history through `LearningRepository.recordAnswer`,
+  which applies the engine inside a transaction.
+
+## 8. Import protocol
+
+- Identifier is exactly `KHIARATI_MCQ_V1`. Full spec in
+  `docs/json-protocol.md`.
+- The parser never invents data. Malformed questions are reported, not accepted.
+- Duplicate identity is (bank, question id). Re-import preserves history; a
+  significant content change revokes mastery but keeps attempts.
+
+## 9. Testing
+
+Tests live in `test/{unit,integration,widget,fixtures}`. They are mandatory and
+run in CI. Prefer pure unit tests for domain logic; use `sqflite_common_ffi`
+(temporary file DB) for repository/migration tests; widget tests must not call
+`pumpAndSettle` while an indeterminate progress indicator is on screen (use the
+`pumpUntil` helper). Never mark a task done without a passing CI run.
+
+## 10. Release & CI
+
+- `.github/workflows/android-release.yml` runs on `workflow_dispatch` and on
+  `v*` tags: setup → generate android → pub get → l10n sync check → format →
+  analyze → test → build split APKs → artifact → release on tag.
+- Signing uses GitHub secrets (`ANDROID_KEYSTORE_BASE64`,
+  `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`).
+  Without them the APK is debug-signed so forks still build. Never commit keys.
+- To release: bump `version:` in `pubspec.yaml` and `AppConstants.appVersion`,
+  commit, then `git tag vX.Y.Z && git push origin vX.Y.Z`.
+
+## 11. Changing existing behaviour
+
+- Never regress the data-preservation guarantees in §4 without a migration that
+  keeps history.
+- When you change a public method signature, update every caller and the tests.
+- Keep the ARBs, the generated Dart, and `docs/json-protocol.md` mutually
+  consistent; a change to the protocol touches all three plus the parser tests.
+
+## 12. How to resume
+
+1. Read `TASKS.md`; open the first unchecked item.
+2. Implement only that task; add/extend tests.
+3. Commit and push; let CI verify; fix; then tick the task.
+4. Update this file if a durable fact changed.

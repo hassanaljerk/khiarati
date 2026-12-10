@@ -1,0 +1,17 @@
+# Static analysis configuration. `flutter analyze` in CI is the source of truth.
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  errors:
+    # Dead code should fail the build rather than accumulate.
+    unused_import: error
+    unused_local_variable: error
+  exclude:
+    - build/**
+    - '**/*.g.dart'
+
+linter:
+  rules:
+    prefer_single_quotes: true
+    always_declare_return_types: true
+    avoid_print: true

@@ -1,0 +1,44 @@
+/// Single source of truth for values that must never drift between code,
+/// storage, documentation and CI.
+class AppConstants {
+  const AppConstants._();
+
+  /// English application name.
+  static const String appNameEn = 'Khiarati';
+
+  /// Arabic application name.
+  static const String appNameAr = 'خياراتي';
+
+  /// Human-readable version shown in Settings → About.
+  /// Keep in sync with `version:` in pubspec.yaml.
+  static const String appVersion = '0.1.0';
+
+  /// Technical project / package name.
+  static const String projectName = 'khiarati';
+
+  /// The one and only identifier accepted by the JSON import protocol.
+  /// Every parser, validator, test, doc and example uses this exact string.
+  static const String importProtocolId = 'KHIARATI_MCQ_V1';
+
+  /// Default number of consecutive correct answers required for mastery.
+  static const int defaultMasteryThreshold = 2;
+
+  /// Allowed mastery thresholds selectable in Settings.
+  static const List<int> masteryThresholdOptions = <int>[1, 2, 3, 4, 5];
+
+  /// SQLite database file name.
+  static const String databaseName = 'khiarati.db';
+
+  /// Current schema version. Bump only together with an onUpgrade migration.
+  static const int databaseVersion = 1;
+
+  /// Preferences keys (shared_preferences).
+  static const String prefLanguage = 'khiarati.language';
+  static const String prefTheme = 'khiarati.theme';
+  static const String prefMasteryThreshold = 'khiarati.mastery_threshold';
+  static const String prefDefaultMode = 'khiarati.default_mode';
+  static const String prefRandomOrder = 'khiarati.random_order';
+
+  /// Backup format identifier for the data backup / restore feature.
+  static const String backupFormatId = 'KHIARATI_BACKUP_V1';
+}

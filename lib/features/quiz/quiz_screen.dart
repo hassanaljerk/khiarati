@@ -1,0 +1,706 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../app/providers.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/utils/formatters.dart';
+import '../../core/widgets/bidi_text.dart';
+import '../../core/widgets/dialogs.dart';
+import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/progress_bar.dart';
+import '../../core/widgets/stat_tile.dart';
+import '../../domain/entities/question.dart';
+import '../../domain/entities/question_difficulty.dart';
+import '../../domain/entities/study_mode.dart';
+import '../../l10n/app_localizations.dart';
+import 'quiz_controller.dart';
+
+/// A distraction-free question-solving session.
+class QuizScreen extends ConsumerStatefulWidget {
+  const QuizScreen({
+    super.key,
+    required this.bankId,
+    required this.bankTitle,
+    required this.mode,
+    required this.randomOrder,
+  });
+
+  final int bankId;
+  final String bankTitle;
+  final StudyMode mode;
+  final bool randomOrder;
+
+  @override
+  ConsumerState<QuizScreen> createState() => _QuizScreenState();
+}
+
+class _QuizScreenState extends ConsumerState<QuizScreen> {
+  bool _loading = true;
+  Object? _error;
+  QuizController? _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final questions =
+          await ref.read(questionRepositoryProvider).getByBank(widget.bankId);
+      final stats =
+          await ref.read(learningRepositoryProvider).statsForBank(widget.bankId);
+      final selected = ref.read(questionSelectorProvider).select(
+            questions: questions,
+            statsByQuestionId: stats,
+            mode: widget.mode,
+            randomOrder: widget.randomOrder,
+          );
+      if (!mounted) return;
+      setState(() {
+        _controller = _makeController(selected);
+        _loading = false;
+        _error = null;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = error;
+        _loading = false;
+      });
+    }
+  }
+
+  void _retry() {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    _load();
+  }
+
+  QuizController _makeController(List<Question> questions) {
+    return QuizController(
+      bankTitle: widget.bankTitle,
+      questions: questions,
+      learningRepository: ref.read(learningRepositoryProvider),
+      masteryThreshold:
+          ref.read(settingsControllerProvider).masteryThreshold,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final QuizController? controller = _controller;
+
+    if (_loading) {
+      return Scaffold(
+        appBar: AppBar(title: Text(widget.bankTitle)),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (_error != null) {
+      return Scaffold(
+        appBar: AppBar(title: Text(widget.bankTitle)),
+        body: EmptyState(
+          icon: Icons.error_outline,
+          title: l10n.commonError,
+          body: l10n.errorUnexpected,
+          action: FilledButton(onPressed: _retry, child: Text(l10n.commonRetry)),
+        ),
+      );
+    }
+
+    if (controller == null || controller.length == 0) {
+      return Scaffold(
+        appBar: AppBar(title: Text(widget.bankTitle)),
+        body: EmptyState(
+          icon: Icons.done_all_rounded,
+          title: l10n.modeEmpty,
+          body: l10n.modeEmptyHint,
+          action: FilledButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n.commonBack),
+          ),
+        ),
+      );
+    }
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (bool didPop, Object? result) async {
+        if (didPop) return;
+        await _requestExit();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          leading: IconButton(
+            icon: const Icon(Icons.close),
+            onPressed: _requestExit,
+          ),
+          title: Text(
+            widget.bankTitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        body: ListenableBuilder(
+          listenable: controller,
+          builder: (BuildContext context, Widget? child) {
+            if (controller.finished) {
+              return _ResultsView(
+                controller: controller,
+                onRetryMissed: controller.missedQuestions.isEmpty
+                    ? null
+                    : () => _retryMissed(controller),
+                onDone: () => Navigator.of(context).pop(),
+              );
+            }
+            return _QuizBody(controller: controller);
+          },
+        ),
+      ),
+    );
+  }
+
+  void _retryMissed(QuizController controller) {
+    final List<Question> missed = controller.missedQuestions;
+    if (missed.isEmpty) return;
+    setState(() {
+      _controller?.dispose();
+      _controller = _makeController(missed);
+    });
+  }
+
+  Future<void> _requestExit() async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final QuizController? controller = _controller;
+    if (controller == null || controller.finished || controller.length == 0) {
+      if (mounted) Navigator.of(context).pop();
+      return;
+    }
+    final bool leave = await showConfirmDialog(
+      context,
+      title: l10n.quizExitTitle,
+      message: l10n.quizExitBody,
+      confirmLabel: l10n.quizExit,
+      cancelLabel: l10n.quizContinue,
+    );
+    if (leave && mounted) Navigator.of(context).pop();
+  }
+}
+
+class _QuizBody extends StatelessWidget {
+  const _QuizBody({required this.controller});
+
+  final QuizController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final Question question = controller.current;
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+
+    return Column(
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppTheme.pagePadding,
+            8,
+            AppTheme.pagePadding,
+            0,
+          ),
+          child: Column(
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      l10n.quizQuestionOf(
+                        controller.index + 1,
+                        controller.length,
+                      ),
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                    ),
+                  ),
+                  Text(
+                    l10n.quizAnswered(controller.answeredCount),
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              AppProgressBar(value: controller.progress, height: 6),
+            ],
+          ),
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              AppTheme.pagePadding,
+              20,
+              AppTheme.pagePadding,
+              16,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                if (question.topic.isNotEmpty ||
+                    question.difficulty != QuestionDifficulty.unspecified)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: <Widget>[
+                        if (question.topic.isNotEmpty)
+                          _MetaChip(
+                            icon: Icons.sell_outlined,
+                            label: question.topic,
+                          ),
+                        if (question.difficulty !=
+                            QuestionDifficulty.unspecified)
+                          _MetaChip(
+                            icon: Icons.speed_outlined,
+                            label: _difficultyLabel(l10n, question.difficulty),
+                          ),
+                      ],
+                    ),
+                  ),
+                BidiText(
+                  question.text,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        height: 1.4,
+                      ),
+                ),
+                const SizedBox(height: 20),
+                for (int i = 0; i < question.options.length; i++)
+                  _OptionTile(
+                    index: i,
+                    text: question.options[i].text,
+                    selected: controller.selectedIndex == i,
+                    revealed: controller.revealed,
+                    correct: i == question.correctAnswerIndex,
+                    onTap: controller.canSelect
+                        ? () => controller.select(i)
+                        : null,
+                  ),
+                if (controller.revealed)
+                  _FeedbackPanel(controller: controller),
+              ],
+            ),
+          ),
+        ),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppTheme.pagePadding,
+              8,
+              AppTheme.pagePadding,
+              16,
+            ),
+            child: SizedBox(
+              width: double.infinity,
+              child: _ActionButton(controller: controller),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _difficultyLabel(
+    AppLocalizations l10n,
+    QuestionDifficulty difficulty,
+  ) {
+    switch (difficulty) {
+      case QuestionDifficulty.easy:
+        return l10n.difficultyEasy;
+      case QuestionDifficulty.medium:
+        return l10n.difficultyMedium;
+      case QuestionDifficulty.hard:
+        return l10n.difficultyHard;
+      case QuestionDifficulty.unspecified:
+        return '';
+    }
+  }
+}
+
+class _ActionButton extends StatelessWidget {
+  const _ActionButton({required this.controller});
+
+  final QuizController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    if (!controller.revealed) {
+      final bool enabled =
+          controller.selectedIndex != null && !controller.submitting;
+      return FilledButton(
+        onPressed: enabled ? controller.submit : null,
+        child: controller.submitting
+            ? const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : Text(l10n.quizSubmit),
+      );
+    }
+    return FilledButton(
+      onPressed: controller.next,
+      child: Text(controller.isLast ? l10n.quizFinish : l10n.quizNext),
+    );
+  }
+}
+
+class _MetaChip extends StatelessWidget {
+  const _MetaChip({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(icon, size: 14, color: scheme.onSurfaceVariant),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OptionTile extends StatelessWidget {
+  const _OptionTile({
+    required this.index,
+    required this.text,
+    required this.selected,
+    required this.revealed,
+    required this.correct,
+    required this.onTap,
+  });
+
+  final int index;
+  final String text;
+  final bool selected;
+  final bool revealed;
+  final bool correct;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    Color background = scheme.surfaceContainerHighest.withValues(alpha: 0.35);
+    Color border = Colors.transparent;
+    Color foreground = scheme.onSurface;
+    IconData? trailingIcon;
+    Color? trailingColor;
+
+    if (revealed) {
+      if (correct) {
+        background = AppTheme.success.withValues(alpha: 0.16);
+        border = AppTheme.success;
+        trailingIcon = Icons.check_circle;
+        trailingColor = AppTheme.success;
+      } else if (selected) {
+        background = scheme.errorContainer.withValues(alpha: 0.55);
+        border = scheme.error;
+        trailingIcon = Icons.cancel;
+        trailingColor = scheme.error;
+      } else {
+        background = scheme.surfaceContainerHighest.withValues(alpha: 0.18);
+        foreground = scheme.onSurface.withValues(alpha: 0.7);
+      }
+    } else if (selected) {
+      background = scheme.primaryContainer.withValues(alpha: 0.7);
+      border = scheme.primary;
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Semantics(
+        button: onTap != null,
+        selected: selected,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: onTap,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: background,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: border, width: 1.6),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Container(
+                    width: 30,
+                    height: 30,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: selected || (revealed && correct)
+                          ? scheme.primary.withValues(alpha: 0.16)
+                          : scheme.surface.withValues(alpha: 0.7),
+                    ),
+                    child: Text(
+                      String.fromCharCode(0x41 + index),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: selected || (revealed && correct)
+                            ? scheme.primary
+                            : scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 3),
+                      child: BidiText(
+                        text,
+                        style: TextStyle(
+                          fontSize: 16,
+                          height: 1.4,
+                          color: foreground,
+                          fontWeight:
+                              selected ? FontWeight.w700 : FontWeight.w400,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (trailingIcon != null) ...<Widget>[
+                    const SizedBox(width: 8),
+                    Icon(trailingIcon, color: trailingColor, size: 22),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FeedbackPanel extends StatelessWidget {
+  const _FeedbackPanel({required this.controller});
+
+  final QuizController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final Question question = controller.current;
+    final bool isCorrect =
+        controller.selectedIndex == question.correctAnswerIndex;
+    final Color color = isCorrect ? AppTheme.success : scheme.error;
+    final String? correctText = question.correctAnswerText;
+
+    return Container(
+      margin: const EdgeInsets.only(top: 4, bottom: 8),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: color.withValues(alpha: 0.5)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Icon(
+                isCorrect ? Icons.check_circle : Icons.info_outline,
+                color: color,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                isCorrect ? l10n.quizCorrect : l10n.quizIncorrect,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: color,
+                      fontWeight: FontWeight.w700,
+                    ),
+              ),
+            ],
+          ),
+          if (!isCorrect && correctText != null) ...<Widget>[
+            const SizedBox(height: 10),
+            BidiText(
+              l10n.quizCorrectAnswer(correctText),
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ],
+          if (question.explanation.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 12),
+            Text(
+              l10n.quizExplanation,
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurfaceVariant,
+                  ),
+            ),
+            const SizedBox(height: 4),
+            BidiText(
+              question.explanation,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    height: 1.5,
+                  ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ResultsView extends StatelessWidget {
+  const _ResultsView({
+    required this.controller,
+    required this.onRetryMissed,
+    required this.onDone,
+  });
+
+  final QuizController controller;
+  final VoidCallback? onRetryMissed;
+  final VoidCallback onDone;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final double accuracy = controller.answeredCount == 0
+        ? 0
+        : controller.correctCount / controller.answeredCount;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        AppTheme.pagePadding,
+        24,
+        AppTheme.pagePadding,
+        32,
+      ),
+      children: <Widget>[
+        Center(
+          child: Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: scheme.primaryContainer.withValues(alpha: 0.5),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.emoji_events_outlined,
+                size: 46, color: scheme.primary),
+          ),
+        ),
+        const SizedBox(height: 20),
+        Text(
+          l10n.quizResultsTitle,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          l10n.quizScore(controller.correctCount, controller.length),
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+        ),
+        const SizedBox(height: 24),
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: StatTile(
+                icon: Icons.percent_rounded,
+                label: l10n.quizAccuracy,
+                value: formatPercent(context, accuracy),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: StatTile(
+                icon: Icons.verified_outlined,
+                label: l10n.quizMasteredNow,
+                value: '${controller.masteredNowCount}',
+                accent: AppTheme.success,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: StatTile(
+                icon: Icons.school_outlined,
+                label: l10n.quizStillLearning,
+                value: '${controller.stillLearningCount}',
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: StatTile(
+                icon: Icons.check_circle_outline,
+                label: l10n.statsCorrect,
+                value: '${controller.correctCount}',
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 28),
+        if (onRetryMissed != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: OutlinedButton.icon(
+              onPressed: onRetryMissed,
+              icon: const Icon(Icons.replay_rounded),
+              label: Text(l10n.quizRetryWrong),
+            ),
+          ),
+        FilledButton(
+          onPressed: onDone,
+          child: Text(l10n.quizDone),
+        ),
+      ],
+    );
+  }
+}

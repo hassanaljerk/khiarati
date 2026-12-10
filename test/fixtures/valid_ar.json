@@ -1,0 +1,24 @@
+{
+  "format": "KHIARATI_MCQ_V1",
+  "title": "اللغة العربية - النحو",
+  "language": "ar",
+  "description": "أسئلة في قواعد النحو العربي",
+  "questions": [
+    {
+      "id": "ar-q001",
+      "question": "ما هو المبتدأ في جملة «الطالبُ مجتهدٌ»؟",
+      "options": ["الطالبُ", "مجتهدٌ", "جملة كاملة"],
+      "correctAnswerIndex": 0,
+      "explanation": "المبتدأ هو الاسم الذي نبدأ به الجملة الاسمية.",
+      "difficulty": "easy",
+      "topic": "الجملة الاسمية"
+    },
+    {
+      "id": "ar-q002",
+      "question": "أيُّ الكلمات التالية فعلٌ ماضٍ؟",
+      "options": ["يكتبُ", "كتبَ", "اكتبْ"],
+      "correctAnswerIndex": 1,
+      "topic": "الأفعال"
+    }
+  ]
+}

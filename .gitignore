@@ -1,0 +1,32 @@
+# Dart / Flutter
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+
+# Android (generated in CI by `flutter create` + tool/configure_android.mjs)
+/android/
+/android_keystore/
+key.properties
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local scratch
+*.log
+/tmp/

@@ -1,0 +1,216 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../core/constants/app_constants.dart';
+import '../data/database/app_database.dart';
+import '../data/repositories/bank_repository.dart';
+import '../data/repositories/learning_repository.dart';
+import '../data/repositories/question_repository.dart';
+import '../data/repositories/settings_repository.dart';
+import '../data/repositories/statistics_repository.dart';
+import '../data/services/backup_service.dart';
+import '../data/services/import_service.dart';
+import '../domain/entities/app_preferences.dart';
+import '../domain/entities/app_settings.dart';
+import '../domain/entities/bank_overview.dart';
+import '../domain/entities/question.dart';
+import '../domain/entities/question_bank.dart';
+import '../domain/entities/statistics.dart';
+import '../domain/entities/study_mode.dart';
+import '../domain/entities/study_plan.dart';
+import '../domain/services/import_parser.dart';
+import '../domain/services/question_selector.dart';
+
+/// Overridden in `main()` with the opened database. Throwing keeps a missing
+/// override loud instead of silently creating a second connection.
+final Provider<AppDatabase> appDatabaseProvider = Provider<AppDatabase>(
+  (Ref ref) => throw UnimplementedError('appDatabaseProvider must be overridden'),
+);
+
+/// Overridden in `main()` with the settings loaded before the first frame, so
+/// the app does not flash the wrong theme or language.
+final Provider<AppSettings> bootstrapSettingsProvider = Provider<AppSettings>(
+  (Ref ref) => const AppSettings(),
+);
+
+final Provider<SettingsRepository> settingsRepositoryProvider =
+    Provider<SettingsRepository>((Ref ref) => const SettingsRepository());
+
+final Provider<BankRepository> bankRepositoryProvider =
+    Provider<BankRepository>((Ref ref) => BankRepository(ref.watch(appDatabaseProvider)));
+
+final Provider<QuestionRepository> questionRepositoryProvider =
+    Provider<QuestionRepository>(
+        (Ref ref) => QuestionRepository(ref.watch(appDatabaseProvider)));
+
+final Provider<LearningRepository> learningRepositoryProvider =
+    Provider<LearningRepository>(
+        (Ref ref) => LearningRepository(ref.watch(appDatabaseProvider)));
+
+final Provider<StatisticsRepository> statisticsRepositoryProvider =
+    Provider<StatisticsRepository>((Ref ref) => StatisticsRepository(
+          ref.watch(appDatabaseProvider),
+          ref.watch(bankRepositoryProvider),
+        ));
+
+final Provider<ImportService> importServiceProvider = Provider<ImportService>(
+  (Ref ref) => ImportService(
+    ref.watch(appDatabaseProvider),
+    ref.watch(bankRepositoryProvider),
+    ref.watch(questionRepositoryProvider),
+  ),
+);
+
+final Provider<BackupService> backupServiceProvider =
+    Provider<BackupService>((Ref ref) => BackupService(ref.watch(appDatabaseProvider)));
+
+final Provider<ImportParser> importParserProvider =
+    Provider<ImportParser>((Ref ref) => const ImportParser());
+
+final Provider<QuestionSelector> questionSelectorProvider =
+    Provider<QuestionSelector>((Ref ref) => const QuestionSelector());
+
+// ---------------------------------------------------------------------------
+// Settings
+// ---------------------------------------------------------------------------
+final NotifierProvider<SettingsController, AppSettings> settingsControllerProvider =
+    NotifierProvider<SettingsController, AppSettings>(SettingsController.new);
+
+class SettingsController extends Notifier<AppSettings> {
+  @override
+  AppSettings build() => ref.watch(bootstrapSettingsProvider);
+
+  Future<void> _commit(AppSettings next, {bool reevaluateMastery = false}) async {
+    state = next;
+    await ref.read(settingsRepositoryProvider).save(next);
+    if (reevaluateMastery) {
+      await ref
+          .read(learningRepositoryProvider)
+          .reevaluateMastery(next.masteryThreshold);
+      ref.invalidate(banksControllerProvider);
+      ref.invalidate(statisticsProvider);
+    }
+  }
+
+  Future<void> setLanguage(AppLanguage language) =>
+      _commit(state.copyWith(language: language));
+
+  Future<void> setTheme(ThemePreference theme) =>
+      _commit(state.copyWith(theme: theme));
+
+  Future<void> setMasteryThreshold(int threshold) => _commit(
+        state.copyWith(
+          masteryThreshold:
+              threshold < 1 ? AppConstants.defaultMasteryThreshold : threshold,
+        ),
+        reevaluateMastery: true,
+      );
+
+  Future<void> setDefaultStudyMode(StudyMode mode) =>
+      _commit(state.copyWith(defaultStudyMode: mode));
+
+  Future<void> setRandomOrder(bool value) =>
+      _commit(state.copyWith(randomOrder: value));
+
+  /// Resets learning preferences to their defaults while keeping the chosen
+  /// interface language and theme. Used by "reset all data".
+  Future<void> resetLearningPreferences() => _commit(AppSettings(
+        language: state.language,
+        theme: state.theme,
+      ));
+}
+
+// ---------------------------------------------------------------------------
+// Banks
+// ---------------------------------------------------------------------------
+final AsyncNotifierProvider<BanksController, List<BankOverview>> banksControllerProvider =
+    AsyncNotifierProvider<BanksController, List<BankOverview>>(
+        BanksController.new);
+
+class BanksController extends AsyncNotifier<List<BankOverview>> {
+  @override
+  Future<List<BankOverview>> build() {
+    return ref.watch(bankRepositoryProvider).overviews();
+  }
+
+  /// Creates an empty bank and refreshes the list.
+  Future<int> createBank(
+    String title, {
+    String description = '',
+    String language = 'en',
+  }) async {
+    final int id = await ref.read(bankRepositoryProvider).create(
+          QuestionBank(
+            title: title,
+            description: description,
+            language: language,
+          ),
+        );
+    ref.invalidateSelf();
+    ref.invalidate(statisticsProvider);
+    return id;
+  }
+
+  Future<void> renameBank(int id, String title) async {
+    await ref.read(bankRepositoryProvider).rename(id, title);
+    ref.invalidateSelf();
+  }
+
+  Future<void> deleteBank(int id) async {
+    await ref.read(bankRepositoryProvider).delete(id);
+    ref.invalidateSelf();
+    ref.invalidate(statisticsProvider);
+  }
+
+  /// Called after a study session so mastery counts on the home and bank lists
+  /// reflect the new history.
+  void refresh() {
+    ref.invalidateSelf();
+    ref.invalidate(statisticsProvider);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Statistics / home summary
+// ---------------------------------------------------------------------------
+final FutureProvider<StatisticsSnapshot> statisticsProvider =
+    FutureProvider<StatisticsSnapshot>((Ref ref) {
+  return ref.watch(statisticsRepositoryProvider).snapshot();
+});
+
+/// A single bank's questions, including options (used by the quiz loader).
+final bankQuestionsProvider = FutureProvider.family<List<Question>, int>(
+  (Ref ref, int bankId) =>
+      ref.watch(questionRepositoryProvider).getByBank(bankId),
+);
+
+/// The full bank row for headers and app bars.
+final bankByIdProvider = FutureProvider.family<QuestionBank?, int>(
+  (Ref ref, int bankId) =>
+      ref.watch(bankRepositoryProvider).getById(bankId),
+);
+
+/// A bank's questions, histories and per-mode counts, loaded together.
+final studyPlanProvider = FutureProvider.family<StudyPlan, int>(
+  (Ref ref, int bankId) async {
+    final List<Question> questions =
+        await ref.watch(questionRepositoryProvider).getByBank(bankId);
+    final stats =
+        await ref.watch(learningRepositoryProvider).statsForBank(bankId);
+    final QuestionSelector selector = ref.watch(questionSelectorProvider);
+    final Map<StudyMode, int> counts = <StudyMode, int>{
+      for (final StudyMode mode in StudyMode.values)
+        mode: selector
+            .select(
+              questions: questions,
+              statsByQuestionId: stats,
+              mode: mode,
+            )
+            .length,
+    };
+    return StudyPlan(
+      questions: questions,
+      statsByQuestionId: stats,
+      counts: counts,
+    );
+  },
+);

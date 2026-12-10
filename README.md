@@ -1,0 +1,209 @@
+# Khiarati — خياراتي
+
+An offline-first, bilingual (Arabic / English) multiple-choice-question study
+companion. Turn ChatGPT-generated MCQs from your own study material into smart,
+mastery-based review sessions — entirely on your device.
+
+<p align="center"><em>Khiarati · خياراتي · “my choices”</em></p>
+
+---
+
+## Purpose
+
+Studying from lecture notes, slides and textbooks is slow. The intended workflow:
+
+1. Upload your material to ChatGPT (PDF, Word, PowerPoint, images…).
+2. Ask it to produce questions in the **`KHIARATI_MCQ_V1`** JSON format.
+3. Copy the JSON.
+4. Open Khiarati → **Import questions**.
+5. Paste, validate, preview, import.
+
+The questions then live on the device and are reviewed with a learning engine
+that tracks per-question history and mastery. No account, no server, no network
+required after install.
+
+## Features
+
+- **Import** — paste JSON, validate, preview (valid / invalid / duplicate,
+  topics, examples) and import. Markdown fences are handled; malformed questions
+  are reported, never silently accepted.
+- **Five review modes** — Smart Retry, Full Review, Wrong Answers Only, All
+  Questions, Mastered — with sequential or random order.
+- **Learning engine** — per-question attempts, correct/incorrect counts,
+  consecutive-answer streaks, mastery (two correct in a row by default), last
+  answer, accuracy and dates. History is never erased.
+- **Statistics** — totals, mastery, accuracy, a 7-day activity chart,
+  per-bank progress and your most-missed questions.
+- **Banks** — create, import, search, sort, rename, delete, each with its own
+  progress.
+- **Backup & restore** — export the whole library to JSON (clipboard) and
+  restore it after validation.
+- **Themes** — light, dark or system.
+- **Languages** — Arabic (RTL) and English (LTR), switchable at runtime.
+
+## Supported languages
+
+Interface: **العربية** and **English**. Content: any language; each question is
+stored and displayed in its original script and is never translated.
+
+## Architecture
+
+Clean-Architecture-lite, Riverpod 2 (no code generation), SQLite via `sqflite`.
+
+```
+lib/
+  main.dart            opens the DB, loads settings, starts the app
+  app/                 MaterialApp + all provider wiring
+  core/                constants, theme, utils, reusable widgets
+  data/                database, repositories, services
+  domain/              entities + pure services (learning engine, selector, parser)
+  features/            home, question_banks, quiz, import_questions, statistics, settings, shell
+  l10n/                ARB files + generated localizations
+```
+
+The learning rules, mode selection and JSON validation are pure Dart in
+`domain/services/` and are unit-tested independently of the UI.
+
+## Project structure
+
+```
+khiarati/
+  AGENTS.md  TASKS.md  README.md
+  pubspec.yaml  analysis_options.yaml
+  assets/branding/  assets/fonts/
+  android_assets/                 generated launcher icons (committed)
+  lib/  test/  docs/
+  tool/gen_l10n.mjs               ARB -> Dart
+  tool/gen_branding.mjs           logo + icons (dependency-free PNG encoder)
+  tool/configure_android.mjs      applies label/icons/signing in CI
+  .github/workflows/android-release.yml
+```
+
+## Setup
+
+Requires a Flutter SDK (stable, ≥ 3.22) with Android tooling.
+
+```bash
+flutter pub get
+node tool/gen_l10n.mjs        # regenerate localizations from the ARB files
+node tool/gen_branding.mjs    # regenerate brand PNGs (only if the logo changes)
+flutter run
+```
+
+> The development machine this repository is maintained on has no Flutter SDK;
+> `node tool/gen_l10n.mjs` is the only generation step that must be run by hand
+> after editing an ARB file (its output is committed).
+
+## Development commands
+
+```bash
+flutter analyze
+flutter test --reporter expanded
+dart format lib test
+flutter build apk --release --split-per-abi
+```
+
+## Question JSON format
+
+Full specification: [`docs/json-protocol.md`](docs/json-protocol.md). Minimal
+example:
+
+```json
+{
+  "format": "KHIARATI_MCQ_V1",
+  "title": "Human Anatomy - Chapter 1",
+  "language": "en",
+  "questions": [
+    {
+      "id": "anatomy-q001",
+      "question": "Which organ pumps blood throughout the body?",
+      "options": ["Liver", "Heart", "Kidney", "Lung"],
+      "correctAnswerIndex": 1,
+      "explanation": "The heart pumps blood through the circulatory system.",
+      "difficulty": "easy",
+      "topic": "Cardiovascular System"
+    }
+  ]
+}
+```
+
+## Import instructions
+
+1. From ChatGPT, ask for a single JSON object in the `KHIARATI_MCQ_V1` format.
+2. Copy it.
+3. In Khiarati, tap **Import questions** (Home or Banks).
+4. Tap **Paste from clipboard** (or paste manually).
+5. Tap **Validate**, review the preview and report.
+6. Tap **Import**. The bank appears immediately.
+
+Re-importing to the same bank updates changed questions in place and preserves
+all learning history; a changed question loses mastery but keeps its attempts.
+
+## Database behaviour
+
+- Store of record: SQLite (`khiarati.db`), schema version 1, foreign keys on.
+- Tables: `banks`, `questions`, `options`, `question_stats`, `attempts`.
+- Deleting a bank cascades to its questions, options, stats and attempts only.
+- Migrations are forward-only and additive; they never drop learning history.
+- `Settings → Back up data` writes a `KHIARATI_BACKUP_V1` JSON document;
+  `Restore` validates it and replaces the library inside one transaction.
+
+## Testing
+
+```bash
+flutter test
+```
+
+- `test/unit` — learning engine, question selection, JSON parser.
+- `test/integration` — real SQLite via `sqflite_common_ffi`: import, history
+  preservation across re-import, cascade deletion, statistics.
+- `test/widget` — English LTR and Arabic RTL home, and the quiz answer flow.
+
+## Android APK build
+
+The release build expects an Android project. `android/` is not committed; CI
+generates it:
+
+```bash
+flutter create --platforms=android --org com.aljerk --project-name khiarati --no-pub /tmp/scaffold
+cp -R /tmp/scaffold/android ./android
+node tool/configure_android.mjs
+flutter build apk --release --split-per-abi
+```
+
+`tool/configure_android.mjs` sets the localised app name, installs the generated
+launcher/adaptive icons, applies the optional release signing config, enables
+R8 minification and resource shrinking, and adds a Maven mirror for CI.
+
+## GitHub Actions workflow
+
+`.github/workflows/android-release.yml` runs on manual dispatch and on `v*` tags:
+
+1. set up JDK 17 and Flutter (stable);
+2. generate and configure the Android project;
+3. `flutter pub get`, verify localizations are in sync, check formatting;
+4. `flutter analyze` and `flutter test`;
+5. build split-per-ABI release APKs;
+6. upload them as a workflow artifact;
+7. on a tag, publish a GitHub Release with the APKs, `SHA256SUMS.txt` and notes.
+
+Signing is optional: add the repository secrets `ANDROID_KEYSTORE_BASE64`,
+`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` to
+produce a release-signed APK. Without them the build is debug-signed.
+
+## Release instructions
+
+```bash
+# bump version in pubspec.yaml and AppConstants.appVersion, then
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+The tag push runs the workflow and creates the release with the APKs attached.
+To build without releasing, run the workflow manually from the Actions tab (it
+produces an artifact, not a release).
+
+## License
+
+MIT — see [LICENSE](LICENSE). Bundled fonts are OFL-licensed
+(`assets/fonts/OFL.txt`).

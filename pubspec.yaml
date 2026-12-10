@@ -1,0 +1,52 @@
+name: khiarati
+description: >-
+  Khiarati (خياراتي) — an offline-first, bilingual multiple-choice-question
+  study companion that turns ChatGPT-generated MCQs into smart review sessions.
+publish_to: 'none'
+
+# version: <semver>+<build number>. The release workflow derives the APK name
+# and the GitHub release tag from this value.
+version: 0.1.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+  flutter: '>=3.22.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: any
+  # State management. Riverpod 2 without code generation.
+  flutter_riverpod: ^2.5.1
+  # Local store of record: banks, questions, learning history, attempts.
+  sqflite: ^2.3.3
+  path: ^1.9.0
+  # Small, non-critical preferences (language, theme, ordering).
+  shared_preferences: ^2.3.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+  # Runs the real sqflite API against a temp file inside `flutter test`.
+  sqflite_common_ffi: ^2.3.3
+
+flutter:
+  uses-material-design: true
+
+  # Bundled assets. Nothing is downloaded at runtime; the app is fully offline.
+  assets:
+    - assets/branding/
+
+  # Bundled fonts: Almarai carries both the Arabic and the Latin faces, so the
+  # interface keeps one voice in either language. OFL-licensed; see
+  # assets/fonts/OFL.txt.
+  fonts:
+    - family: Almarai
+      fonts:
+        - asset: assets/fonts/Almarai-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Almarai-Bold.ttf
+          weight: 700

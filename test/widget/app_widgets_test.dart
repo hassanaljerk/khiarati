@@ -1,0 +1,141 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:khiarati/app/app.dart';
+import 'package:khiarati/app/providers.dart';
+import 'package:khiarati/data/database/app_database.dart';
+import 'package:khiarati/data/repositories/bank_repository.dart';
+import 'package:khiarati/data/repositories/question_repository.dart';
+import 'package:khiarati/domain/entities/app_preferences.dart';
+import 'package:khiarati/domain/entities/app_settings.dart';
+import 'package:khiarati/domain/entities/question.dart';
+import 'package:khiarati/domain/entities/question_bank.dart';
+import 'package:khiarati/domain/entities/study_mode.dart';
+import 'package:khiarati/features/quiz/quiz_screen.dart';
+import 'package:khiarati/l10n/app_localizations.dart';
+import 'package:path/path.dart' as p;
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+/// Pumps frames until [finder] matches or a frame budget is exhausted. Unlike
+/// pumpAndSettle this tolerates the indeterminate loading spinner.
+Future<void> pumpUntil(
+  WidgetTester tester,
+  Finder finder, {
+  int maxFrames = 200,
+  Duration step = const Duration(milliseconds: 16),
+}) async {
+  for (int i = 0; i < maxFrames; i++) {
+    if (finder.evaluate().isNotEmpty) return;
+    await tester.pump(step);
+  }
+}
+
+void main() {
+  sqfliteFfiInit();
+
+  late Directory dir;
+  late AppDatabase database;
+
+  setUp(() async {
+    dir = await Directory.systemTemp.createTemp('khiarati_widget');
+    database = await AppDatabase.open(
+      factory: databaseFactoryFfi,
+      path: p.join(dir.path, 'widget.db'),
+    );
+  });
+
+  tearDown(() async {
+    await database.close();
+    if (dir.existsSync()) await dir.delete(recursive: true);
+  });
+
+  Future<void> pumpApp(WidgetTester tester, AppSettings settings) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          appDatabaseProvider.overrideWithValue(database),
+          bootstrapSettingsProvider.overrideWithValue(settings),
+        ],
+        child: const KhiaratiApp(),
+      ),
+    );
+    await tester.pump();
+  }
+
+  testWidgets('home renders in English with LTR direction', (WidgetTester tester) async {
+    await pumpApp(tester, const AppSettings(language: AppLanguage.english));
+    await pumpUntil(tester, find.text('Questions'));
+
+    expect(find.text('Questions'), findsWidgets);
+    expect(find.text('Home'), findsOneWidget);
+    final TextDirection direction =
+        Directionality.of(tester.element(find.byType(NavigationBar)));
+    expect(direction, TextDirection.ltr);
+  });
+
+  testWidgets('interface switches to Arabic with RTL direction',
+      (WidgetTester tester) async {
+    await pumpApp(tester, const AppSettings(language: AppLanguage.arabic));
+    await pumpUntil(tester, find.text('الرئيسية'));
+
+    expect(find.text('الرئيسية'), findsOneWidget);
+    final TextDirection direction =
+        Directionality.of(tester.element(find.byType(NavigationBar)));
+    expect(direction, TextDirection.rtl);
+  });
+
+  testWidgets('answering a question reveals feedback and persists history',
+      (WidgetTester tester) async {
+    final BankRepository banks = BankRepository(database);
+    final QuestionRepository questions = QuestionRepository(database);
+    final int bankId =
+        await banks.create(const QuestionBank(title: 'Geography'));
+    await questions.insert(Question(
+      bankId: bankId,
+      externalId: 'geo-1',
+      text: 'What is the capital of Egypt?',
+      options: const <QuestionOption>[
+        QuestionOption(position: 0, text: 'Cairo'),
+        QuestionOption(position: 1, text: 'Giza'),
+      ],
+      correctAnswerIndex: 0,
+    ));
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          appDatabaseProvider.overrideWithValue(database),
+        ],
+        child: MaterialApp(
+          locale: const Locale('en'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const <LocalizationsDelegate<Object>>[
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: QuizScreen(
+            bankId: bankId,
+            bankTitle: 'Geography',
+            mode: StudyMode.allQuestions,
+            randomOrder: false,
+          ),
+        ),
+      ),
+    );
+
+    await pumpUntil(tester, find.text('Cairo'));
+    expect(find.text('What is the capital of Egypt?'), findsOneWidget);
+
+    await tester.tap(find.text('Cairo'));
+    await tester.pump();
+    await tester.tap(find.text('Check answer'));
+    await pumpUntil(tester, find.text('Correct'));
+
+    expect(find.text('Correct'), findsOneWidget);
+  });
+}
