@@ -23,7 +23,9 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final AsyncValue<StatisticsSnapshot> statistics = ref.watch(statisticsProvider);
+    final AsyncValue<StatisticsSnapshot> statistics = ref.watch(
+      statisticsProvider,
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -64,16 +66,15 @@ class HomeScreen extends ConsumerWidget {
             children: <Widget>[
               Text(
                 l10n.homeWelcomeBack,
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+                style: Theme.of(context).textTheme.headlineSmall
+                    ?.copyWith(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 4),
               Text(
                 l10n.homeGreeting,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: 20),
               _OverallProgressCard(
@@ -141,7 +142,9 @@ class HomeScreen extends ConsumerWidget {
                 title: l10n.homeRecentBanks,
                 action: TextButton(
                   onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(builder: (_) => const BanksScreen()),
+                    MaterialPageRoute<void>(
+                      builder: (_) => const BanksScreen(),
+                    ),
                   ),
                   child: Text(l10n.homeSeeAll),
                 ),
@@ -168,16 +171,18 @@ class HomeScreen extends ConsumerWidget {
   }
 
   Future<void> _openImport(BuildContext context, WidgetRef ref) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const ImportScreen()),
-    );
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const ImportScreen()));
     ref.invalidate(banksControllerProvider);
     ref.invalidate(statisticsProvider);
   }
 }
 
 class _OverallProgressCard extends StatelessWidget {
-  const _OverallProgressCard({required this.statistics, required this.onImport});
+  const _OverallProgressCard({
+    required this.statistics,
+    required this.onImport,
+  });
 
   final GlobalStatistics statistics;
   final VoidCallback onImport;
@@ -200,17 +205,16 @@ class _OverallProgressCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     l10n.homeOverallProgress,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                 ),
                 Text(
                   formatPercent(context, statistics.masteryRate),
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: scheme.primary,
-                      ),
+                    fontWeight: FontWeight.w700,
+                    color: scheme.primary,
+                  ),
                 ),
               ],
             ),
@@ -219,9 +223,8 @@ class _OverallProgressCard extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               '${statistics.masteredQuestions} / ${statistics.totalQuestions}',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ],
         ),
@@ -239,57 +242,60 @@ class _RecentBanks extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: banks
-          .map((BankOverview bank) => Card(
-                elevation: 0,
-                margin: const EdgeInsets.only(bottom: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18),
+          .map(
+            (BankOverview bank) => Card(
+              elevation: 0,
+              margin: const EdgeInsets.only(bottom: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+              ),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest
+                  .withValues(alpha: 0.35),
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
                 ),
-                color: Theme.of(context)
-                    .colorScheme
-                    .surfaceContainerHighest
-                    .withValues(alpha: 0.35),
-                child: ListTile(
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  leading: CircleAvatar(
-                    backgroundColor:
-                        Theme.of(context).colorScheme.primaryContainer,
-                    child: Icon(
-                      Icons.library_books_rounded,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                  ),
-                  title: Text(
-                    bank.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      const SizedBox(height: 6),
-                      AppProgressBar(value: bank.progress, height: 5),
-                      const SizedBox(height: 6),
-                      Text(
-                        AppLocalizations.of(context).banksStatsLine(
-                          bank.masteredQuestions,
-                          bank.totalQuestions,
-                        ),
-                      ),
-                    ],
-                  ),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => BankStudyScreen(
-                        bankId: bank.bankId,
-                        bankTitle: bank.title,
-                      ),
-                    ),
+                leading: CircleAvatar(
+                  backgroundColor: Theme.of(context)
+                      .colorScheme
+                      .primaryContainer,
+                  child: Icon(
+                    Icons.library_books_rounded,
+                    color: Theme.of(context).colorScheme.primary,
                   ),
                 ),
-              ))
+                title: Text(
+                  bank.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const SizedBox(height: 6),
+                    AppProgressBar(value: bank.progress, height: 5),
+                    const SizedBox(height: 6),
+                    Text(
+                      AppLocalizations.of(context).banksStatsLine(
+                        bank.masteredQuestions,
+                        bank.totalQuestions,
+                      ),
+                    ),
+                  ],
+                ),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => BankStudyScreen(
+                      bankId: bank.bankId,
+                      bankTitle: bank.title,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          )
           .toList(),
     );
   }
@@ -307,10 +313,7 @@ class _HomeError extends StatelessWidget {
       icon: Icons.error_outline,
       title: l10n.commonError,
       body: l10n.errorUnexpected,
-      action: FilledButton(
-        onPressed: onRetry,
-        child: Text(l10n.commonRetry),
-      ),
+      action: FilledButton(onPressed: onRetry, child: Text(l10n.commonRetry)),
     );
   }
 }

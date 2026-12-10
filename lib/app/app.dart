@@ -31,7 +31,9 @@ class KhiaratiApp extends ConsumerWidget {
       ],
       localeResolutionCallback: (Locale? locale, Iterable<Locale> supported) {
         if (locale != null &&
-            supported.any((Locale l) => l.languageCode == locale.languageCode)) {
+            supported.any(
+              (Locale l) => l.languageCode == locale.languageCode,
+            )) {
           return locale;
         }
         return const Locale('en');

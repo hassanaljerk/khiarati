@@ -41,13 +41,16 @@ class ImportService {
     // single-user, so there is no concurrent writer to race with.
     final Map<String, Question> existing = <String, Question>{};
     if (existingBankId != null) {
-      for (final Question question in await _questions.getByBank(existingBankId)) {
+      for (final Question question in await _questions.getByBank(
+        existingBankId,
+      )) {
         existing[question.externalId] = question;
       }
     }
 
     return _appDatabase.db.transaction<ImportReport>((Transaction txn) async {
-      final int bankId = existingBankId ??
+      final int bankId =
+          existingBankId ??
           await _banks.create(
             QuestionBank(
               title: preview.title,

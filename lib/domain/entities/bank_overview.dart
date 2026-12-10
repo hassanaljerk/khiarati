@@ -19,7 +19,8 @@ class BankOverview {
   final int attemptedQuestions;
   final DateTime updatedAt;
 
-  int get remainingQuestions => (totalQuestions - masteredQuestions).clamp(0, totalQuestions);
+  int get remainingQuestions =>
+      (totalQuestions - masteredQuestions).clamp(0, totalQuestions);
 
   /// 0..1, zero when the bank is empty.
   double get progress =>

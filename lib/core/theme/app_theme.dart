@@ -24,10 +24,7 @@ class AppTheme {
     final ColorScheme scheme = ColorScheme.fromSeed(
       seedColor: seed,
       brightness: brightness,
-    ).copyWith(
-      tertiary: accent,
-      onTertiary: Colors.white,
-    );
+    ).copyWith(tertiary: accent, onTertiary: Colors.white);
 
     return ThemeData(
       useMaterial3: true,

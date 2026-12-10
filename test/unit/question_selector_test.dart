@@ -9,12 +9,8 @@ import 'package:khiarati/domain/services/question_selector.dart';
 void main() {
   const QuestionSelector selector = QuestionSelector();
 
-  Question question(int id) => Question(
-        id: id,
-        bankId: 1,
-        externalId: 'q$id',
-        text: 'Question $id',
-      );
+  Question question(int id) =>
+      Question(id: id, bankId: 1, externalId: 'q$id', text: 'Question $id');
 
   QuestionStats stats(
     int id, {
@@ -47,7 +43,8 @@ void main() {
     4: stats(4, total: 1, correct: 1, streak: 1, mastered: false),
   };
 
-  List<int> ids(List<Question> list) => list.map((Question q) => q.id!).toList();
+  List<int> ids(List<Question> list) =>
+      list.map((Question q) => q.id!).toList();
 
   group('Smart Retry', () {
     test('includes never-attempted and unmastered, excludes mastered', () {

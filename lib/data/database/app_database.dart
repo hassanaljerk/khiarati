@@ -23,7 +23,8 @@ class AppDatabase {
     String? path,
   }) async {
     final DatabaseFactory effectiveFactory = factory ?? databaseFactory;
-    final String databasePath = path ??
+    final String databasePath =
+        path ??
         p.join(
           await effectiveFactory.getDatabasesPath(),
           AppConstants.databaseName,
@@ -112,7 +113,9 @@ class AppDatabase {
 
     batch.execute('CREATE INDEX idx_questions_bank ON questions(bank_id)');
     batch.execute('CREATE INDEX idx_options_question ON options(question_id)');
-    batch.execute('CREATE INDEX idx_attempts_question ON attempts(question_id)');
+    batch.execute(
+      'CREATE INDEX idx_attempts_question ON attempts(question_id)',
+    );
     batch.execute('CREATE INDEX idx_attempts_time ON attempts(attempted_at)');
 
     await batch.commit(noResult: true);

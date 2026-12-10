@@ -17,28 +17,34 @@ class ImportParser {
   ImportPreview parse(String raw) {
     final String text = stripCodeFences(raw).trim();
     if (text.isEmpty) {
-      return ImportPreview.fatal(const ImportIssue(
-        code: ImportIssueCode.emptyInput,
-        severity: ImportIssueSeverity.error,
-      ));
+      return ImportPreview.fatal(
+        const ImportIssue(
+          code: ImportIssueCode.emptyInput,
+          severity: ImportIssueSeverity.error,
+        ),
+      );
     }
 
     final Object? decoded;
     try {
       decoded = jsonDecode(text);
     } on FormatException catch (error) {
-      return ImportPreview.fatal(ImportIssue(
-        code: ImportIssueCode.syntax,
-        severity: ImportIssueSeverity.error,
-        detail: error.message,
-      ));
+      return ImportPreview.fatal(
+        ImportIssue(
+          code: ImportIssueCode.syntax,
+          severity: ImportIssueSeverity.error,
+          detail: error.message,
+        ),
+      );
     }
 
     if (decoded is! Map) {
-      return ImportPreview.fatal(const ImportIssue(
-        code: ImportIssueCode.notAnObject,
-        severity: ImportIssueSeverity.error,
-      ));
+      return ImportPreview.fatal(
+        const ImportIssue(
+          code: ImportIssueCode.notAnObject,
+          severity: ImportIssueSeverity.error,
+        ),
+      );
     }
 
     final Map<String, Object?> root = decoded.map(
@@ -47,27 +53,33 @@ class ImportParser {
 
     final String format = _string(root['format']) ?? '';
     if (format != AppConstants.importProtocolId) {
-      return ImportPreview.fatal(ImportIssue(
-        code: ImportIssueCode.formatId,
-        severity: ImportIssueSeverity.error,
-        detail: format,
-      ));
+      return ImportPreview.fatal(
+        ImportIssue(
+          code: ImportIssueCode.formatId,
+          severity: ImportIssueSeverity.error,
+          detail: format,
+        ),
+      );
     }
 
     final String title = _string(root['title'])?.trim() ?? '';
     if (title.isEmpty) {
-      return ImportPreview.fatal(const ImportIssue(
-        code: ImportIssueCode.missingTitle,
-        severity: ImportIssueSeverity.error,
-      ));
+      return ImportPreview.fatal(
+        const ImportIssue(
+          code: ImportIssueCode.missingTitle,
+          severity: ImportIssueSeverity.error,
+        ),
+      );
     }
 
     final Object? rawQuestions = root['questions'];
     if (rawQuestions is! List || rawQuestions.isEmpty) {
-      return ImportPreview.fatal(const ImportIssue(
-        code: ImportIssueCode.noQuestions,
-        severity: ImportIssueSeverity.error,
-      ));
+      return ImportPreview.fatal(
+        const ImportIssue(
+          code: ImportIssueCode.noQuestions,
+          severity: ImportIssueSeverity.error,
+        ),
+      );
     }
 
     final List<ImportIssue> issues = <ImportIssue>[];
@@ -79,53 +91,61 @@ class ImportParser {
       final int index = i + 1; // 1-based for humans
       final Object? item = rawQuestions[i];
       if (item is! Map) {
-        issues.add(ImportIssue(
-          code: ImportIssueCode.questionNotObject,
-          severity: ImportIssueSeverity.error,
-          questionIndex: index,
-        ));
+        issues.add(
+          ImportIssue(
+            code: ImportIssueCode.questionNotObject,
+            severity: ImportIssueSeverity.error,
+            questionIndex: index,
+          ),
+        );
         continue;
       }
       final Map<String, Object?> q = item.map(
-        (Object? key, Object? value) => MapEntry<String, Object?>('$key', value),
+        (Object? key, Object? value) =>
+            MapEntry<String, Object?>('$key', value),
       );
 
       final String? id = _idOf(q['id']);
       if (id == null || id.trim().isEmpty) {
-        issues.add(ImportIssue(
-          code: ImportIssueCode.missingQuestionId,
-          severity: ImportIssueSeverity.error,
-          questionIndex: index,
-        ));
+        issues.add(
+          ImportIssue(
+            code: ImportIssueCode.missingQuestionId,
+            severity: ImportIssueSeverity.error,
+            questionIndex: index,
+          ),
+        );
         continue;
       }
 
       if (!seenIds.add(id)) {
         duplicateIds.add(id);
-        issues.add(ImportIssue(
-          code: ImportIssueCode.duplicateId,
-          severity: ImportIssueSeverity.error,
-          questionIndex: index,
-          questionId: id,
-        ));
+        issues.add(
+          ImportIssue(
+            code: ImportIssueCode.duplicateId,
+            severity: ImportIssueSeverity.error,
+            questionIndex: index,
+            questionId: id,
+          ),
+        );
         continue;
       }
 
       final List<ImportIssue> local = <ImportIssue>[];
       final String questionText = _string(q['question'])?.trim() ?? '';
       if (questionText.isEmpty) {
-        local.add(ImportIssue(
-          code: ImportIssueCode.missingQuestionText,
-          severity: ImportIssueSeverity.error,
-          questionIndex: index,
-          questionId: id,
-        ));
+        local.add(
+          ImportIssue(
+            code: ImportIssueCode.missingQuestionText,
+            severity: ImportIssueSeverity.error,
+            questionIndex: index,
+            questionId: id,
+          ),
+        );
       }
 
       final List<String> options = _optionsOf(q['options'], index, id, local);
 
-      final int? correctIndex =
-          _correctIndexOf(q, options, index, id, local);
+      final int? correctIndex = _correctIndexOf(q, options, index, id, local);
 
       // Difficulty is metadata: an unknown label is reported as a warning and
       // the question is still imported, marked unspecified.
@@ -136,13 +156,15 @@ class ImportParser {
             QuestionDifficulty.isValidProtocolValue(rawDifficulty)) {
           difficulty = QuestionDifficulty.fromName(rawDifficulty);
         } else {
-          issues.add(ImportIssue(
-            code: ImportIssueCode.badDifficulty,
-            severity: ImportIssueSeverity.warning,
-            questionIndex: index,
-            questionId: id,
-            detail: '$rawDifficulty',
-          ));
+          issues.add(
+            ImportIssue(
+              code: ImportIssueCode.badDifficulty,
+              severity: ImportIssueSeverity.warning,
+              questionIndex: index,
+              questionId: id,
+              detail: '$rawDifficulty',
+            ),
+          );
         }
       }
 
@@ -151,16 +173,18 @@ class ImportParser {
         continue;
       }
 
-      valid.add(ParsedQuestion(
-        externalId: id,
-        text: questionText,
-        options: options,
-        correctAnswerIndex: correctIndex!,
-        explanation: _string(q['explanation'])?.trim() ?? '',
-        topic: _string(q['topic'])?.trim() ?? '',
-        difficulty: difficulty,
-        sourceIndex: index,
-      ));
+      valid.add(
+        ParsedQuestion(
+          externalId: id,
+          text: questionText,
+          options: options,
+          correctAnswerIndex: correctIndex!,
+          explanation: _string(q['explanation'])?.trim() ?? '',
+          topic: _string(q['topic'])?.trim() ?? '',
+          difficulty: difficulty,
+          sourceIndex: index,
+        ),
+      );
     }
 
     return ImportPreview(
@@ -198,23 +222,27 @@ class ImportParser {
     List<ImportIssue> local,
   ) {
     if (raw is! List || raw.length < 2) {
-      local.add(ImportIssue(
-        code: ImportIssueCode.tooFewOptions,
-        severity: ImportIssueSeverity.error,
-        questionIndex: index,
-        questionId: id,
-      ));
+      local.add(
+        ImportIssue(
+          code: ImportIssueCode.tooFewOptions,
+          severity: ImportIssueSeverity.error,
+          questionIndex: index,
+          questionId: id,
+        ),
+      );
       return const <String>[];
     }
     final List<String> options = <String>[];
     for (final Object? option in raw) {
       if (option is! String || option.trim().isEmpty) {
-        local.add(ImportIssue(
-          code: ImportIssueCode.emptyOption,
-          severity: ImportIssueSeverity.error,
-          questionIndex: index,
-          questionId: id,
-        ));
+        local.add(
+          ImportIssue(
+            code: ImportIssueCode.emptyOption,
+            severity: ImportIssueSeverity.error,
+            questionIndex: index,
+            questionId: id,
+          ),
+        );
         continue;
       }
       options.add(option.trim());
@@ -250,12 +278,14 @@ class ImportParser {
     }
 
     if (resolved == null || resolved < 0 || resolved >= options.length) {
-      local.add(ImportIssue(
-        code: ImportIssueCode.badCorrectIndex,
-        severity: ImportIssueSeverity.error,
-        questionIndex: index,
-        questionId: id,
-      ));
+      local.add(
+        ImportIssue(
+          code: ImportIssueCode.badCorrectIndex,
+          severity: ImportIssueSeverity.error,
+          questionIndex: index,
+          questionId: id,
+        ),
+      );
       return null;
     }
     return resolved;

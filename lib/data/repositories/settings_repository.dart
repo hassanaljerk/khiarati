@@ -14,15 +14,20 @@ class SettingsRepository {
 
   Future<AppSettings> load() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
-    final int threshold = prefs.getInt(AppConstants.prefMasteryThreshold) ??
+    final int threshold =
+        prefs.getInt(AppConstants.prefMasteryThreshold) ??
         AppConstants.defaultMasteryThreshold;
     return AppSettings(
-      language: AppLanguage.fromName(prefs.getString(AppConstants.prefLanguage)),
+      language: AppLanguage.fromName(
+        prefs.getString(AppConstants.prefLanguage),
+      ),
       theme: ThemePreference.fromName(prefs.getString(AppConstants.prefTheme)),
-      masteryThreshold:
-          threshold < 1 ? AppConstants.defaultMasteryThreshold : threshold,
-      defaultStudyMode:
-          StudyMode.fromName(prefs.getString(AppConstants.prefDefaultMode)),
+      masteryThreshold: threshold < 1
+          ? AppConstants.defaultMasteryThreshold
+          : threshold,
+      defaultStudyMode: StudyMode.fromName(
+        prefs.getString(AppConstants.prefDefaultMode),
+      ),
       randomOrder: prefs.getBool(AppConstants.prefRandomOrder) ?? false,
     );
   }

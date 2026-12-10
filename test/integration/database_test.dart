@@ -73,10 +73,10 @@ void main() {
   });
 
   test('answering twice masters a question and records attempts', () async {
-    final ImportReport report =
-        await importService.commit(parser.parse(fixture('valid_en.json')));
-    final Question question =
-        (await questions.getByBank(report.bankId)).first;
+    final ImportReport report = await importService.commit(
+      parser.parse(fixture('valid_en.json')),
+    );
+    final Question question = (await questions.getByBank(report.bankId)).first;
 
     final DateTime now = DateTime(2026, 3, 1);
     await learning.recordAnswer(
@@ -106,10 +106,10 @@ void main() {
 
   test('reimporting preserves history, updates in place and revokes mastery '
       'only on a significant change', () async {
-    final ImportReport first =
-        await importService.commit(parser.parse(fixture('valid_en.json')));
-    final Question question =
-        (await questions.getByBank(first.bankId)).first;
+    final ImportReport first = await importService.commit(
+      parser.parse(fixture('valid_en.json')),
+    );
+    final Question question = (await questions.getByBank(first.bankId)).first;
 
     // Master the question.
     for (int i = 0; i < 2; i++) {
@@ -152,10 +152,12 @@ void main() {
   });
 
   test('deleting a bank removes only that bank', () async {
-    final ImportReport a =
-        await importService.commit(parser.parse(fixture('valid_en.json')));
-    final ImportReport b =
-        await importService.commit(parser.parse(fixture('valid_ar.json')));
+    final ImportReport a = await importService.commit(
+      parser.parse(fixture('valid_en.json')),
+    );
+    final ImportReport b = await importService.commit(
+      parser.parse(fixture('valid_ar.json')),
+    );
 
     await banks.delete(a.bankId);
 
@@ -166,8 +168,9 @@ void main() {
   });
 
   test('statistics are computed from stored rows', () async {
-    final ImportReport report =
-        await importService.commit(parser.parse(fixture('valid_en.json')));
+    final ImportReport report = await importService.commit(
+      parser.parse(fixture('valid_en.json')),
+    );
     final List<Question> stored = await questions.getByBank(report.bankId);
 
     await learning.recordAnswer(
@@ -179,7 +182,8 @@ void main() {
     );
     await learning.recordAnswer(
       questionId: stored[1].id!,
-      selectedIndex: (stored[1].correctAnswerIndex + 1) % stored[1].options.length,
+      selectedIndex:
+          (stored[1].correctAnswerIndex + 1) % stored[1].options.length,
       correct: false,
       now: DateTime.now(),
       masteryThreshold: 2,

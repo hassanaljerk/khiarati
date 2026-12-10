@@ -118,10 +118,8 @@ class BankStudyScreen extends ConsumerWidget {
   Future<void> _importIntoBank(BuildContext context, WidgetRef ref) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => ImportScreen(
-          existingBankId: bankId,
-          existingBankTitle: bankTitle,
-        ),
+        builder: (_) =>
+            ImportScreen(existingBankId: bankId, existingBankTitle: bankTitle),
       ),
     );
     ref.invalidate(studyPlanProvider(bankId));
@@ -153,17 +151,16 @@ class _BankHeader extends StatelessWidget {
                 Expanded(
                   child: Text(
                     l10n.banksStatsLine(plan.mastered, plan.total),
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                 ),
                 Text(
                   formatPercent(context, plan.progress),
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: scheme.primary,
-                      ),
+                    fontWeight: FontWeight.w700,
+                    color: scheme.primary,
+                  ),
                 ),
               ],
             ),
@@ -172,9 +169,8 @@ class _BankHeader extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               l10n.banksQuestionCount(plan.total),
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ],
         ),
@@ -203,8 +199,9 @@ class _ModeCard extends StatelessWidget {
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 12),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      color: scheme.surfaceContainerHighest
-          .withValues(alpha: enabled ? 0.35 : 0.18),
+      color: scheme.surfaceContainerHighest.withValues(
+        alpha: enabled ? 0.35 : 0.18,
+      ),
       child: ListTile(
         enabled: enabled,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -232,9 +229,9 @@ class _ModeCard extends StatelessWidget {
             Text(
               '$count',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: enabled ? scheme.primary : scheme.onSurfaceVariant,
-                  ),
+                fontWeight: FontWeight.w700,
+                color: enabled ? scheme.primary : scheme.onSurfaceVariant,
+              ),
             ),
             const Icon(Icons.chevron_right, size: 18),
           ],

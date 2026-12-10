@@ -32,30 +32,38 @@ class BankRepository {
       ORDER BY b.updated_at DESC, b.id DESC
     ''');
 
-    return rows.map((Map<String, Object?> row) {
-      return BankOverview(
-        bankId: row['id'] as int,
-        title: (row['title'] as String?) ?? '',
-        language: (row['language'] as String?) ?? 'en',
-        totalQuestions: (row['total'] as int?) ?? 0,
-        masteredQuestions: (row['mastered'] as int?) ?? 0,
-        attemptedQuestions: (row['attempted'] as int?) ?? 0,
-        updatedAt: DateTime.fromMillisecondsSinceEpoch(
-          (row['updated_at'] as int?) ?? 0,
-        ),
-      );
-    }).toList(growable: false);
+    return rows
+        .map((Map<String, Object?> row) {
+          return BankOverview(
+            bankId: row['id'] as int,
+            title: (row['title'] as String?) ?? '',
+            language: (row['language'] as String?) ?? 'en',
+            totalQuestions: (row['total'] as int?) ?? 0,
+            masteredQuestions: (row['mastered'] as int?) ?? 0,
+            attemptedQuestions: (row['attempted'] as int?) ?? 0,
+            updatedAt: DateTime.fromMillisecondsSinceEpoch(
+              (row['updated_at'] as int?) ?? 0,
+            ),
+          );
+        })
+        .toList(growable: false);
   }
 
   Future<List<QuestionBank>> getAll() async {
-    final List<Map<String, Object?>> rows =
-        await _db.query('banks', orderBy: 'updated_at DESC, id DESC');
+    final List<Map<String, Object?>> rows = await _db.query(
+      'banks',
+      orderBy: 'updated_at DESC, id DESC',
+    );
     return rows.map(_fromRow).toList(growable: false);
   }
 
   Future<QuestionBank?> getById(int id) async {
-    final List<Map<String, Object?>> rows =
-        await _db.query('banks', where: 'id = ?', whereArgs: <Object?>[id], limit: 1);
+    final List<Map<String, Object?>> rows = await _db.query(
+      'banks',
+      where: 'id = ?',
+      whereArgs: <Object?>[id],
+      limit: 1,
+    );
     if (rows.isEmpty) return null;
     return _fromRow(rows.first);
   }
@@ -89,7 +97,11 @@ class BankRepository {
     );
   }
 
-  Future<void> touch(int id, {DateTime? now, DatabaseExecutor? executor}) async {
+  Future<void> touch(
+    int id, {
+    DateTime? now,
+    DatabaseExecutor? executor,
+  }) async {
     final DatabaseExecutor ex = executor ?? _db;
     await ex.update(
       'banks',

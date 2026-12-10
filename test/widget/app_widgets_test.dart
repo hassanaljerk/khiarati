@@ -68,50 +68,57 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('home renders in English with LTR direction', (WidgetTester tester) async {
+  testWidgets('home renders in English with LTR direction', (
+    WidgetTester tester,
+  ) async {
     await pumpApp(tester, const AppSettings(language: AppLanguage.english));
     await pumpUntil(tester, find.text('Questions'));
 
     expect(find.text('Questions'), findsWidgets);
     expect(find.text('Home'), findsOneWidget);
-    final TextDirection direction =
-        Directionality.of(tester.element(find.byType(NavigationBar)));
+    final TextDirection direction = Directionality.of(
+      tester.element(find.byType(NavigationBar)),
+    );
     expect(direction, TextDirection.ltr);
   });
 
-  testWidgets('interface switches to Arabic with RTL direction',
-      (WidgetTester tester) async {
+  testWidgets('interface switches to Arabic with RTL direction', (
+    WidgetTester tester,
+  ) async {
     await pumpApp(tester, const AppSettings(language: AppLanguage.arabic));
     await pumpUntil(tester, find.text('الرئيسية'));
 
     expect(find.text('الرئيسية'), findsOneWidget);
-    final TextDirection direction =
-        Directionality.of(tester.element(find.byType(NavigationBar)));
+    final TextDirection direction = Directionality.of(
+      tester.element(find.byType(NavigationBar)),
+    );
     expect(direction, TextDirection.rtl);
   });
 
-  testWidgets('answering a question reveals feedback and persists history',
-      (WidgetTester tester) async {
+  testWidgets('answering a question reveals feedback and persists history', (
+    WidgetTester tester,
+  ) async {
     final BankRepository banks = BankRepository(database);
     final QuestionRepository questions = QuestionRepository(database);
-    final int bankId =
-        await banks.create(const QuestionBank(title: 'Geography'));
-    await questions.insert(Question(
-      bankId: bankId,
-      externalId: 'geo-1',
-      text: 'What is the capital of Egypt?',
-      options: const <QuestionOption>[
-        QuestionOption(position: 0, text: 'Cairo'),
-        QuestionOption(position: 1, text: 'Giza'),
-      ],
-      correctAnswerIndex: 0,
-    ));
+    final int bankId = await banks.create(
+      const QuestionBank(title: 'Geography'),
+    );
+    await questions.insert(
+      Question(
+        bankId: bankId,
+        externalId: 'geo-1',
+        text: 'What is the capital of Egypt?',
+        options: const <QuestionOption>[
+          QuestionOption(position: 0, text: 'Cairo'),
+          QuestionOption(position: 1, text: 'Giza'),
+        ],
+        correctAnswerIndex: 0,
+      ),
+    );
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: <Override>[
-          appDatabaseProvider.overrideWithValue(database),
-        ],
+        overrides: <Override>[appDatabaseProvider.overrideWithValue(database)],
         child: MaterialApp(
           locale: const Locale('en'),
           supportedLocales: AppLocalizations.supportedLocales,

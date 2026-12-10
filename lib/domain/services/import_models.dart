@@ -124,18 +124,17 @@ class ImportPreview {
   int get validCount => validQuestions.length;
 
   /// Questions rejected by an error, including duplicates.
-  int get invalidCount =>
-      totalQuestions - validQuestions.length < 0
-          ? 0
-          : totalQuestions - validQuestions.length;
+  int get invalidCount => totalQuestions - validQuestions.length < 0
+      ? 0
+      : totalQuestions - validQuestions.length;
 
   int get duplicateCount => duplicateIds.length;
 
-  int get errorCount =>
-      issues.where((ImportIssue i) => i.isError).length;
+  int get errorCount => issues.where((ImportIssue i) => i.isError).length;
 
-  int get warningCount =>
-      issues.where((ImportIssue i) => i.severity == ImportIssueSeverity.warning).length;
+  int get warningCount => issues
+      .where((ImportIssue i) => i.severity == ImportIssueSeverity.warning)
+      .length;
 
   /// Distinct non-empty topics, in first-seen order.
   List<String> get topics {

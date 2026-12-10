@@ -24,19 +24,24 @@ class QuestionRepository {
     );
     if (questionRows.isEmpty) return const <Question>[];
 
-    final List<Map<String, Object?>> optionRows = await _db.rawQuery('''
+    final List<Map<String, Object?>> optionRows = await _db.rawQuery(
+      '''
       SELECT o.question_id, o.position, o.text
       FROM options o
       JOIN questions q ON q.id = o.question_id
       WHERE q.bank_id = ?
       ORDER BY o.question_id ASC, o.position ASC
-    ''', <Object?>[bankId]);
+    ''',
+      <Object?>[bankId],
+    );
 
     final Map<int, List<QuestionOption>> optionsByQuestion =
         <int, List<QuestionOption>>{};
     for (final Map<String, Object?> row in optionRows) {
       final int questionId = row['question_id'] as int;
-      optionsByQuestion.putIfAbsent(questionId, () => <QuestionOption>[]).add(
+      optionsByQuestion
+          .putIfAbsent(questionId, () => <QuestionOption>[])
+          .add(
             QuestionOption(
               questionId: questionId,
               position: (row['position'] as int?) ?? 0,
@@ -46,14 +51,22 @@ class QuestionRepository {
     }
 
     return questionRows
-        .map((Map<String, Object?> row) =>
-            _fromRow(row, optionsByQuestion[row['id'] as int] ?? const <QuestionOption>[]))
+        .map(
+          (Map<String, Object?> row) => _fromRow(
+            row,
+            optionsByQuestion[row['id'] as int] ?? const <QuestionOption>[],
+          ),
+        )
         .toList(growable: false);
   }
 
   Future<Question?> getById(int id) async {
-    final List<Map<String, Object?>> rows =
-        await _db.query('questions', where: 'id = ?', whereArgs: <Object?>[id], limit: 1);
+    final List<Map<String, Object?>> rows = await _db.query(
+      'questions',
+      where: 'id = ?',
+      whereArgs: <Object?>[id],
+      limit: 1,
+    );
     if (rows.isEmpty) return null;
     final List<Map<String, Object?>> optionRows = await _db.query(
       'options',
@@ -62,12 +75,14 @@ class QuestionRepository {
       orderBy: 'position ASC',
     );
     final List<QuestionOption> options = optionRows
-        .map((Map<String, Object?> row) => QuestionOption(
-              id: row['id'] as int?,
-              questionId: id,
-              position: (row['position'] as int?) ?? 0,
-              text: (row['text'] as String?) ?? '',
-            ))
+        .map(
+          (Map<String, Object?> row) => QuestionOption(
+            id: row['id'] as int?,
+            questionId: id,
+            position: (row['position'] as int?) ?? 0,
+            text: (row['text'] as String?) ?? '',
+          ),
+        )
         .toList(growable: false);
     return _fromRow(rows.first, options);
   }
@@ -130,7 +145,11 @@ class QuestionRepository {
       where: 'id = ?',
       whereArgs: <Object?>[id],
     );
-    await ex.delete('options', where: 'question_id = ?', whereArgs: <Object?>[id]);
+    await ex.delete(
+      'options',
+      where: 'question_id = ?',
+      whereArgs: <Object?>[id],
+    );
     await _insertOptions(ex, id, question.options);
   }
 

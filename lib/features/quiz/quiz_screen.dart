@@ -53,11 +53,15 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
 
   Future<void> _load() async {
     try {
-      final questions =
-          await ref.read(questionRepositoryProvider).getByBank(widget.bankId);
-      final stats =
-          await ref.read(learningRepositoryProvider).statsForBank(widget.bankId);
-      final selected = ref.read(questionSelectorProvider).select(
+      final questions = await ref
+          .read(questionRepositoryProvider)
+          .getByBank(widget.bankId);
+      final stats = await ref
+          .read(learningRepositoryProvider)
+          .statsForBank(widget.bankId);
+      final selected = ref
+          .read(questionSelectorProvider)
+          .select(
             questions: questions,
             statsByQuestionId: stats,
             mode: widget.mode,
@@ -91,8 +95,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
       bankTitle: widget.bankTitle,
       questions: questions,
       learningRepository: ref.read(learningRepositoryProvider),
-      masteryThreshold:
-          ref.read(settingsControllerProvider).masteryThreshold,
+      masteryThreshold: ref.read(settingsControllerProvider).masteryThreshold,
     );
   }
 
@@ -115,7 +118,10 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
           icon: Icons.error_outline,
           title: l10n.commonError,
           body: l10n.errorUnexpected,
-          action: FilledButton(onPressed: _retry, child: Text(l10n.commonRetry)),
+          action: FilledButton(
+            onPressed: _retry,
+            child: Text(l10n.commonRetry),
+          ),
         ),
       );
     }
@@ -229,16 +235,14 @@ class _QuizBody extends StatelessWidget {
                         controller.index + 1,
                         controller.length,
                       ),
-                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
+                      style: Theme.of(context).textTheme.labelLarge
+                          ?.copyWith(color: scheme.onSurfaceVariant),
                     ),
                   ),
                   Text(
                     l10n.quizAnswered(controller.answeredCount),
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
+                    style: Theme.of(context).textTheme.labelSmall
+                        ?.copyWith(color: scheme.onSurfaceVariant),
                   ),
                 ],
               ),
@@ -282,10 +286,8 @@ class _QuizBody extends StatelessWidget {
                   ),
                 BidiText(
                   question.text,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        height: 1.4,
-                      ),
+                  style: Theme.of(context).textTheme.titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w700, height: 1.4),
                 ),
                 const SizedBox(height: 20),
                 for (int i = 0; i < question.options.length; i++)
@@ -299,8 +301,7 @@ class _QuizBody extends StatelessWidget {
                         ? () => controller.select(i)
                         : null,
                   ),
-                if (controller.revealed)
-                  _FeedbackPanel(controller: controller),
+                if (controller.revealed) _FeedbackPanel(controller: controller),
               ],
             ),
           ),
@@ -392,9 +393,8 @@ class _MetaChip extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             label,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
+            style: Theme.of(context).textTheme.labelSmall
+                ?.copyWith(color: scheme.onSurfaceVariant),
           ),
         ],
       ),
@@ -499,8 +499,9 @@ class _OptionTile extends StatelessWidget {
                           fontSize: 16,
                           height: 1.4,
                           color: foreground,
-                          fontWeight:
-                              selected ? FontWeight.w700 : FontWeight.w400,
+                          fontWeight: selected
+                              ? FontWeight.w700
+                              : FontWeight.w400,
                         ),
                       ),
                     ),
@@ -554,10 +555,8 @@ class _FeedbackPanel extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 isCorrect ? l10n.quizCorrect : l10n.quizIncorrect,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: color,
-                      fontWeight: FontWeight.w700,
-                    ),
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(color: color, fontWeight: FontWeight.w700),
               ),
             ],
           ),
@@ -573,16 +572,15 @@ class _FeedbackPanel extends StatelessWidget {
             Text(
               l10n.quizExplanation,
               style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: scheme.onSurfaceVariant,
-                  ),
+                fontWeight: FontWeight.w700,
+                color: scheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 4),
             BidiText(
               question.explanation,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    height: 1.5,
-                  ),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(height: 1.5),
             ),
           ],
         ],
@@ -625,25 +623,26 @@ class _ResultsView extends StatelessWidget {
               color: scheme.primaryContainer.withValues(alpha: 0.5),
               shape: BoxShape.circle,
             ),
-            child: Icon(Icons.emoji_events_outlined,
-                size: 46, color: scheme.primary),
+            child: Icon(
+              Icons.emoji_events_outlined,
+              size: 46,
+              color: scheme.primary,
+            ),
           ),
         ),
         const SizedBox(height: 20),
         Text(
           l10n.quizResultsTitle,
           textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+          style: Theme.of(context).textTheme.headlineSmall
+              ?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 8),
         Text(
           l10n.quizScore(controller.correctCount, controller.length),
           textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(color: scheme.onSurfaceVariant),
         ),
         const SizedBox(height: 24),
         Row(
@@ -696,10 +695,7 @@ class _ResultsView extends StatelessWidget {
               label: Text(l10n.quizRetryWrong),
             ),
           ),
-        FilledButton(
-          onPressed: onDone,
-          child: Text(l10n.quizDone),
-        ),
+        FilledButton(onPressed: onDone, child: Text(l10n.quizDone)),
       ],
     );
   }

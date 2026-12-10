@@ -23,7 +23,8 @@ import '../domain/services/question_selector.dart';
 /// Overridden in `main()` with the opened database. Throwing keeps a missing
 /// override loud instead of silently creating a second connection.
 final Provider<AppDatabase> appDatabaseProvider = Provider<AppDatabase>(
-  (Ref ref) => throw UnimplementedError('appDatabaseProvider must be overridden'),
+  (Ref ref) =>
+      throw UnimplementedError('appDatabaseProvider must be overridden'),
 );
 
 /// Overridden in `main()` with the settings loaded before the first frame, so
@@ -36,21 +37,27 @@ final Provider<SettingsRepository> settingsRepositoryProvider =
     Provider<SettingsRepository>((Ref ref) => const SettingsRepository());
 
 final Provider<BankRepository> bankRepositoryProvider =
-    Provider<BankRepository>((Ref ref) => BankRepository(ref.watch(appDatabaseProvider)));
+    Provider<BankRepository>(
+      (Ref ref) => BankRepository(ref.watch(appDatabaseProvider)),
+    );
 
 final Provider<QuestionRepository> questionRepositoryProvider =
     Provider<QuestionRepository>(
-        (Ref ref) => QuestionRepository(ref.watch(appDatabaseProvider)));
+      (Ref ref) => QuestionRepository(ref.watch(appDatabaseProvider)),
+    );
 
 final Provider<LearningRepository> learningRepositoryProvider =
     Provider<LearningRepository>(
-        (Ref ref) => LearningRepository(ref.watch(appDatabaseProvider)));
+      (Ref ref) => LearningRepository(ref.watch(appDatabaseProvider)),
+    );
 
 final Provider<StatisticsRepository> statisticsRepositoryProvider =
-    Provider<StatisticsRepository>((Ref ref) => StatisticsRepository(
-          ref.watch(appDatabaseProvider),
-          ref.watch(bankRepositoryProvider),
-        ));
+    Provider<StatisticsRepository>(
+      (Ref ref) => StatisticsRepository(
+        ref.watch(appDatabaseProvider),
+        ref.watch(bankRepositoryProvider),
+      ),
+    );
 
 final Provider<ImportService> importServiceProvider = Provider<ImportService>(
   (Ref ref) => ImportService(
@@ -60,11 +67,13 @@ final Provider<ImportService> importServiceProvider = Provider<ImportService>(
   ),
 );
 
-final Provider<BackupService> backupServiceProvider =
-    Provider<BackupService>((Ref ref) => BackupService(ref.watch(appDatabaseProvider)));
+final Provider<BackupService> backupServiceProvider = Provider<BackupService>(
+  (Ref ref) => BackupService(ref.watch(appDatabaseProvider)),
+);
 
-final Provider<ImportParser> importParserProvider =
-    Provider<ImportParser>((Ref ref) => const ImportParser());
+final Provider<ImportParser> importParserProvider = Provider<ImportParser>(
+  (Ref ref) => const ImportParser(),
+);
 
 final Provider<QuestionSelector> questionSelectorProvider =
     Provider<QuestionSelector>((Ref ref) => const QuestionSelector());
@@ -72,14 +81,19 @@ final Provider<QuestionSelector> questionSelectorProvider =
 // ---------------------------------------------------------------------------
 // Settings
 // ---------------------------------------------------------------------------
-final NotifierProvider<SettingsController, AppSettings> settingsControllerProvider =
-    NotifierProvider<SettingsController, AppSettings>(SettingsController.new);
+final NotifierProvider<SettingsController, AppSettings>
+settingsControllerProvider = NotifierProvider<SettingsController, AppSettings>(
+  SettingsController.new,
+);
 
 class SettingsController extends Notifier<AppSettings> {
   @override
   AppSettings build() => ref.watch(bootstrapSettingsProvider);
 
-  Future<void> _commit(AppSettings next, {bool reevaluateMastery = false}) async {
+  Future<void> _commit(
+    AppSettings next, {
+    bool reevaluateMastery = false,
+  }) async {
     state = next;
     await ref.read(settingsRepositoryProvider).save(next);
     if (reevaluateMastery) {
@@ -98,12 +112,13 @@ class SettingsController extends Notifier<AppSettings> {
       _commit(state.copyWith(theme: theme));
 
   Future<void> setMasteryThreshold(int threshold) => _commit(
-        state.copyWith(
-          masteryThreshold:
-              threshold < 1 ? AppConstants.defaultMasteryThreshold : threshold,
-        ),
-        reevaluateMastery: true,
-      );
+    state.copyWith(
+      masteryThreshold: threshold < 1
+          ? AppConstants.defaultMasteryThreshold
+          : threshold,
+    ),
+    reevaluateMastery: true,
+  );
 
   Future<void> setDefaultStudyMode(StudyMode mode) =>
       _commit(state.copyWith(defaultStudyMode: mode));
@@ -113,18 +128,18 @@ class SettingsController extends Notifier<AppSettings> {
 
   /// Resets learning preferences to their defaults while keeping the chosen
   /// interface language and theme. Used by "reset all data".
-  Future<void> resetLearningPreferences() => _commit(AppSettings(
-        language: state.language,
-        theme: state.theme,
-      ));
+  Future<void> resetLearningPreferences() =>
+      _commit(AppSettings(language: state.language, theme: state.theme));
 }
 
 // ---------------------------------------------------------------------------
 // Banks
 // ---------------------------------------------------------------------------
-final AsyncNotifierProvider<BanksController, List<BankOverview>> banksControllerProvider =
+final AsyncNotifierProvider<BanksController, List<BankOverview>>
+banksControllerProvider =
     AsyncNotifierProvider<BanksController, List<BankOverview>>(
-        BanksController.new);
+      BanksController.new,
+    );
 
 class BanksController extends AsyncNotifier<List<BankOverview>> {
   @override
@@ -138,7 +153,9 @@ class BanksController extends AsyncNotifier<List<BankOverview>> {
     String description = '',
     String language = 'en',
   }) async {
-    final int id = await ref.read(bankRepositoryProvider).create(
+    final int id = await ref
+        .read(bankRepositoryProvider)
+        .create(
           QuestionBank(
             title: title,
             description: description,
@@ -174,8 +191,8 @@ class BanksController extends AsyncNotifier<List<BankOverview>> {
 // ---------------------------------------------------------------------------
 final FutureProvider<StatisticsSnapshot> statisticsProvider =
     FutureProvider<StatisticsSnapshot>((Ref ref) {
-  return ref.watch(statisticsRepositoryProvider).snapshot();
-});
+      return ref.watch(statisticsRepositoryProvider).snapshot();
+    });
 
 /// A single bank's questions, including options (used by the quiz loader).
 final bankQuestionsProvider = FutureProvider.family<List<Question>, int>(
@@ -185,32 +202,30 @@ final bankQuestionsProvider = FutureProvider.family<List<Question>, int>(
 
 /// The full bank row for headers and app bars.
 final bankByIdProvider = FutureProvider.family<QuestionBank?, int>(
-  (Ref ref, int bankId) =>
-      ref.watch(bankRepositoryProvider).getById(bankId),
+  (Ref ref, int bankId) => ref.watch(bankRepositoryProvider).getById(bankId),
 );
 
 /// A bank's questions, histories and per-mode counts, loaded together.
-final studyPlanProvider = FutureProvider.family<StudyPlan, int>(
-  (Ref ref, int bankId) async {
-    final List<Question> questions =
-        await ref.watch(questionRepositoryProvider).getByBank(bankId);
-    final stats =
-        await ref.watch(learningRepositoryProvider).statsForBank(bankId);
-    final QuestionSelector selector = ref.watch(questionSelectorProvider);
-    final Map<StudyMode, int> counts = <StudyMode, int>{
-      for (final StudyMode mode in StudyMode.values)
-        mode: selector
-            .select(
-              questions: questions,
-              statsByQuestionId: stats,
-              mode: mode,
-            )
-            .length,
-    };
-    return StudyPlan(
-      questions: questions,
-      statsByQuestionId: stats,
-      counts: counts,
-    );
-  },
-);
+final studyPlanProvider = FutureProvider.family<StudyPlan, int>((
+  Ref ref,
+  int bankId,
+) async {
+  final List<Question> questions = await ref
+      .watch(questionRepositoryProvider)
+      .getByBank(bankId);
+  final stats = await ref
+      .watch(learningRepositoryProvider)
+      .statsForBank(bankId);
+  final QuestionSelector selector = ref.watch(questionSelectorProvider);
+  final Map<StudyMode, int> counts = <StudyMode, int>{
+    for (final StudyMode mode in StudyMode.values)
+      mode: selector
+          .select(questions: questions, statsByQuestionId: stats, mode: mode)
+          .length,
+  };
+  return StudyPlan(
+    questions: questions,
+    statsByQuestionId: stats,
+    counts: counts,
+  );
+});

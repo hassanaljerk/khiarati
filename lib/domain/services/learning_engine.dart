@@ -68,10 +68,7 @@ class LearningEngine {
   /// Recomputes mastery from a history when the threshold changes without any
   /// new answer. This never erases counts; it only re-evaluates the flag so a
   /// lowered threshold can promote a question whose streak already qualifies.
-  QuestionStats reevaluateMastery(
-    QuestionStats stats,
-    int masteryThreshold,
-  ) {
+  QuestionStats reevaluateMastery(QuestionStats stats, int masteryThreshold) {
     final int threshold = masteryThreshold < 1 ? 1 : masteryThreshold;
     if (stats.isMastered) return stats;
     if (stats.consecutiveCorrect >= threshold) {

@@ -30,9 +30,9 @@ class QuizController extends ChangeNotifier {
     required this.masteryThreshold,
     this.updateHistory = true,
     DateTime Function()? clock,
-  })  : _questions = questions,
-        _learning = learningRepository,
-        _clock = clock ?? DateTime.now;
+  }) : _questions = questions,
+       _learning = learningRepository,
+       _clock = clock ?? DateTime.now;
 
   final String bankTitle;
   final int masteryThreshold;
@@ -75,8 +75,10 @@ class QuizController extends ChangeNotifier {
         .map((QuizAnswerRecord record) => record.questionId)
         .toSet();
     return _questions
-        .where((Question question) =>
-            question.id != null && ids.contains(question.id))
+        .where(
+          (Question question) =>
+              question.id != null && ids.contains(question.id),
+        )
         .toList(growable: false);
   }
 
@@ -114,11 +116,13 @@ class QuizController extends ChangeNotifier {
       }
 
       if (correct) _correct++;
-      _records.add(QuizAnswerRecord(
-        questionId: questionId,
-        selectedIndex: selected,
-        correct: correct,
-      ));
+      _records.add(
+        QuizAnswerRecord(
+          questionId: questionId,
+          selectedIndex: selected,
+          correct: correct,
+        ),
+      );
       _revealed = true;
     } finally {
       _submitting = false;

@@ -21,7 +21,8 @@ class StatisticsRepository {
     final DateTime moment = now ?? DateTime.now();
     final List<BankOverview> banks = await _banks.overviews();
 
-    final List<Map<String, Object?>> globalRows = await _appDatabase.db.rawQuery('''
+    final List<Map<String, Object?>> globalRows = await _appDatabase.db
+        .rawQuery('''
       SELECT
         (SELECT COUNT(*) FROM banks) AS banks,
         (SELECT COUNT(*) FROM questions) AS total,
@@ -31,8 +32,9 @@ class StatisticsRepository {
         (SELECT COALESCE(SUM(correct_attempts), 0) FROM question_stats) AS correct,
         (SELECT COALESCE(SUM(incorrect_attempts), 0) FROM question_stats) AS incorrect
     ''');
-    final Map<String, Object?> g =
-        globalRows.isEmpty ? const <String, Object?>{} : globalRows.first;
+    final Map<String, Object?> g = globalRows.isEmpty
+        ? const <String, Object?>{}
+        : globalRows.first;
 
     final int total = (g['total'] as int?) ?? 0;
     final int mastered = (g['mastered'] as int?) ?? 0;
@@ -49,8 +51,10 @@ class StatisticsRepository {
       incorrectAttempts: (g['incorrect'] as int?) ?? 0,
     );
 
-    final List<DailyActivity> activity =
-        await _recentActivity(moment, recentDays);
+    final List<DailyActivity> activity = await _recentActivity(
+      moment,
+      recentDays,
+    );
     final List<WeakQuestion> weak = await _weakQuestions(weakLimit);
 
     return StatisticsSnapshot(
@@ -66,8 +70,9 @@ class StatisticsRepository {
     int recentDays,
   ) async {
     final DateTime startOfToday = DateTime(now.year, now.month, now.day);
-    final DateTime firstDay =
-        startOfToday.subtract(Duration(days: recentDays - 1));
+    final DateTime firstDay = startOfToday.subtract(
+      Duration(days: recentDays - 1),
+    );
 
     final List<Map<String, Object?>> rows = await _appDatabase.db.query(
       'attempts',
@@ -81,8 +86,11 @@ class StatisticsRepository {
     for (final Map<String, Object?> row in rows) {
       final int stamp = (row['attempted_at'] as int?) ?? 0;
       final DateTime date = DateTime.fromMillisecondsSinceEpoch(stamp);
-      final int key = DateTime(date.year, date.month, date.day)
-          .millisecondsSinceEpoch;
+      final int key = DateTime(
+        date.year,
+        date.month,
+        date.day,
+      ).millisecondsSinceEpoch;
       attemptsByDay[key] = (attemptsByDay[key] ?? 0) + 1;
       if (((row['is_correct'] as int?) ?? 0) == 1) {
         correctByDay[key] = (correctByDay[key] ?? 0) + 1;
@@ -93,17 +101,20 @@ class StatisticsRepository {
     for (int i = 0; i < recentDays; i++) {
       final DateTime day = firstDay.add(Duration(days: i));
       final int key = day.millisecondsSinceEpoch;
-      days.add(DailyActivity(
-        date: day,
-        attempts: attemptsByDay[key] ?? 0,
-        correct: correctByDay[key] ?? 0,
-      ));
+      days.add(
+        DailyActivity(
+          date: day,
+          attempts: attemptsByDay[key] ?? 0,
+          correct: correctByDay[key] ?? 0,
+        ),
+      );
     }
     return days;
   }
 
   Future<List<WeakQuestion>> _weakQuestions(int limit) async {
-    final List<Map<String, Object?>> rows = await _appDatabase.db.rawQuery('''
+    final List<Map<String, Object?>> rows = await _appDatabase.db.rawQuery(
+      '''
       SELECT
         q.id AS id,
         q.text AS text,
@@ -116,16 +127,20 @@ class StatisticsRepository {
       WHERE s.incorrect_attempts > 0
       ORDER BY s.incorrect_attempts DESC, s.total_attempts DESC, q.id ASC
       LIMIT ?
-    ''', <Object?>[limit]);
+    ''',
+      <Object?>[limit],
+    );
 
     return rows
-        .map((Map<String, Object?> row) => WeakQuestion(
-              questionId: row['id'] as int,
-              questionText: (row['text'] as String?) ?? '',
-              bankTitle: (row['bank_title'] as String?) ?? '',
-              incorrectAttempts: (row['incorrect'] as int?) ?? 0,
-              totalAttempts: (row['total'] as int?) ?? 0,
-            ))
+        .map(
+          (Map<String, Object?> row) => WeakQuestion(
+            questionId: row['id'] as int,
+            questionText: (row['text'] as String?) ?? '',
+            bankTitle: (row['bank_title'] as String?) ?? '',
+            incorrectAttempts: (row['incorrect'] as int?) ?? 0,
+            totalAttempts: (row['total'] as int?) ?? 0,
+          ),
+        )
         .toList(growable: false);
   }
 }

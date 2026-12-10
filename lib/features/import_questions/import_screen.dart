@@ -15,16 +15,11 @@ import '../../domain/services/import_parser.dart';
 /// Parses on a background isolate when possible. The parser is pure and the
 /// result is plain data, so a failure to send it across isolates falls back to
 /// the same parser on the main isolate.
-ImportPreview parseImportPayload(String raw) =>
-    const ImportParser().parse(raw);
+ImportPreview parseImportPayload(String raw) => const ImportParser().parse(raw);
 
 /// The import experience: paste, validate, preview and commit.
 class ImportScreen extends ConsumerStatefulWidget {
-  const ImportScreen({
-    super.key,
-    this.existingBankId,
-    this.existingBankTitle,
-  });
+  const ImportScreen({super.key, this.existingBankId, this.existingBankTitle});
 
   final int? existingBankId;
   final String? existingBankTitle;
@@ -71,16 +66,15 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
           Text(
             l10n.importIntro,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
           if (widget.existingBankTitle != null) ...<Widget>[
             const SizedBox(height: 8),
             Text(
               widget.existingBankTitle!,
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+              style: Theme.of(context).textTheme.titleSmall
+                  ?.copyWith(fontWeight: FontWeight.w700),
             ),
           ],
           const SizedBox(height: 16),
@@ -91,7 +85,9 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
             keyboardType: TextInputType.multiline,
             style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
             onChanged: (_) {
-              if (_preview != null || _report != null || _validationError != null) {
+              if (_preview != null ||
+                  _report != null ||
+                  _validationError != null) {
                 setState(() {
                   _preview = null;
                   _report = null;
@@ -150,9 +146,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.save_alt),
-                  label: Text(
-                    _busy ? l10n.importImporting : l10n.importImport,
-                  ),
+                  label: Text(_busy ? l10n.importImporting : l10n.importImport),
                 ),
               ),
             ],
@@ -181,8 +175,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
 
   Future<void> _paste() async {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ClipboardData? data =
-        await Clipboard.getData(Clipboard.kTextPlain);
+    final ClipboardData? data = await Clipboard.getData(Clipboard.kTextPlain);
     final String? text = data?.text;
     if (text == null || text.trim().isEmpty) {
       if (!mounted) return;
@@ -230,10 +223,12 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       // If the payload cannot be sent to an isolate, parse it here with the
       // same pure parser. Correctness is identical; only the thread differs.
       preview = _json.text.isEmpty
-          ? ImportPreview.fatal(const ImportIssue(
-              code: ImportIssueCode.emptyInput,
-              severity: ImportIssueSeverity.error,
-            ))
+          ? ImportPreview.fatal(
+              const ImportIssue(
+                code: ImportIssueCode.emptyInput,
+                severity: ImportIssueSeverity.error,
+              ),
+            )
           : ref.read(importParserProvider).parse(_json.text);
     }
     if (!mounted) return;
@@ -249,10 +244,9 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     final AppLocalizations l10n = AppLocalizations.of(context);
     setState(() => _busy = true);
     try {
-      final ImportReport report = await ref.read(importServiceProvider).commit(
-            preview,
-            existingBankId: widget.existingBankId,
-          );
+      final ImportReport report = await ref
+          .read(importServiceProvider)
+          .commit(preview, existingBankId: widget.existingBankId);
       ref.invalidate(banksControllerProvider);
       ref.invalidate(statisticsProvider);
       if (widget.existingBankId != null) {
@@ -322,17 +316,15 @@ class _PreviewCard extends StatelessWidget {
             if (preview.title.isNotEmpty)
               Text(
                 preview.title,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w700),
               ),
             if (preview.description.isNotEmpty) ...<Widget>[
               const SizedBox(height: 4),
               Text(
                 preview.description,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: scheme.onSurfaceVariant),
               ),
             ],
             const SizedBox(height: 12),
@@ -356,9 +348,8 @@ class _PreviewCard extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               l10n.importTopics,
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
+              style: Theme.of(context).textTheme.labelLarge
+                  ?.copyWith(color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 8),
             if (preview.topics.isEmpty)
@@ -371,23 +362,25 @@ class _PreviewCard extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: preview.topics
-                    .map((String topic) => Chip(
-                          label: Text(topic),
-                          visualDensity: VisualDensity.compact,
-                        ))
+                    .map(
+                      (String topic) => Chip(
+                        label: Text(topic),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    )
                     .toList(),
               ),
             if (preview.validQuestions.isNotEmpty) ...<Widget>[
               const SizedBox(height: 16),
               Text(
                 l10n.importExamples,
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
+                style: Theme.of(context).textTheme.labelLarge
+                    ?.copyWith(color: scheme.onSurfaceVariant),
               ),
               const SizedBox(height: 8),
-              for (final ParsedQuestion question
-                  in preview.validQuestions.take(2))
+              for (final ParsedQuestion question in preview.validQuestions.take(
+                2,
+              ))
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: Column(
@@ -452,9 +445,8 @@ class _IssuesCard extends StatelessWidget {
                 preview.invalidCount,
                 preview.duplicateCount,
               ),
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 12),
             for (final ImportIssue issue in preview.issues)
@@ -468,9 +460,7 @@ class _IssuesCard extends StatelessWidget {
                           ? Icons.error_outline
                           : Icons.warning_amber_rounded,
                       size: 20,
-                      color: issue.isError
-                          ? scheme.error
-                          : AppTheme.accent,
+                      color: issue.isError ? scheme.error : AppTheme.accent,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -479,13 +469,9 @@ class _IssuesCard extends StatelessWidget {
                         children: <Widget>[
                           Text(
                             issue.questionIndex != null
-                                ? l10n.importIssueQuestion(
-                                    issue.questionIndex!,
-                                  )
+                                ? l10n.importIssueQuestion(issue.questionIndex!)
                                 : l10n.importIssuePayload,
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelSmall
+                            style: Theme.of(context).textTheme.labelSmall
                                 ?.copyWith(color: scheme.onSurfaceVariant),
                           ),
                           Text(_messageFor(l10n, issue)),
@@ -551,14 +537,11 @@ class _KeyValue extends StatelessWidget {
             child: Text(
               label,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
-          Text(
-            value,
-            style: const TextStyle(fontWeight: FontWeight.w700),
-          ),
+          Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
         ],
       ),
     );
@@ -590,9 +573,8 @@ class _ReportCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     l10n.importSuccessTitle,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                 ),
               ],

@@ -2,11 +2,7 @@ import 'package:flutter/material.dart';
 
 /// A section title with an optional trailing action.
 class SectionHeader extends StatelessWidget {
-  const SectionHeader({
-    super.key,
-    required this.title,
-    this.action,
-  });
+  const SectionHeader({super.key, required this.title, this.action});
 
   final String title;
   final Widget? action;
@@ -18,9 +14,8 @@ class SectionHeader extends StatelessWidget {
         Expanded(
           child: Text(
             title,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w700),
           ),
         ),
         if (action != null) action!,

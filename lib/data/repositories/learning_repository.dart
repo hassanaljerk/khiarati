@@ -11,8 +11,10 @@ import '../database/app_database.dart';
 /// aggregate statistics in a single transaction, so an interrupted write can
 /// never leave the two disagreeing.
 class LearningRepository {
-  LearningRepository(this._appDatabase, {LearningEngine engine = const LearningEngine()})
-      : _engine = engine;
+  LearningRepository(
+    this._appDatabase, {
+    LearningEngine engine = const LearningEngine(),
+  }) : _engine = engine;
 
   final AppDatabase _appDatabase;
   final LearningEngine _engine;
@@ -21,12 +23,15 @@ class LearningRepository {
 
   /// All histories for every question in a bank, keyed by question id.
   Future<Map<int, QuestionStats>> statsForBank(int bankId) async {
-    final List<Map<String, Object?>> rows = await _db.rawQuery('''
+    final List<Map<String, Object?>> rows = await _db.rawQuery(
+      '''
       SELECT s.*
       FROM question_stats s
       JOIN questions q ON q.id = s.question_id
       WHERE q.bank_id = ?
-    ''', <Object?>[bankId]);
+    ''',
+      <Object?>[bankId],
+    );
     final Map<int, QuestionStats> result = <int, QuestionStats>{};
     for (final Map<String, Object?> row in rows) {
       result[row['question_id'] as int] = _fromRow(row);
@@ -53,15 +58,17 @@ class LearningRepository {
       orderBy: 'attempted_at ASC',
     );
     return rows
-        .map((Map<String, Object?> row) => Attempt(
-              id: row['id'] as int?,
-              questionId: row['question_id'] as int,
-              selectedIndex: (row['selected_index'] as int?) ?? 0,
-              isCorrect: ((row['is_correct'] as int?) ?? 0) == 1,
-              attemptedAt: DateTime.fromMillisecondsSinceEpoch(
-                (row['attempted_at'] as int?) ?? 0,
-              ),
-            ))
+        .map(
+          (Map<String, Object?> row) => Attempt(
+            id: row['id'] as int?,
+            questionId: row['question_id'] as int,
+            selectedIndex: (row['selected_index'] as int?) ?? 0,
+            isCorrect: ((row['is_correct'] as int?) ?? 0) == 1,
+            attemptedAt: DateTime.fromMillisecondsSinceEpoch(
+              (row['attempted_at'] as int?) ?? 0,
+            ),
+          ),
+        )
         .toList(growable: false);
   }
 
@@ -112,11 +119,13 @@ class LearningRepository {
   /// only the mastered flag may be promoted.
   Future<void> reevaluateMastery(int masteryThreshold) async {
     await _db.transaction((Transaction txn) async {
-      final List<Map<String, Object?>> rows =
-          await txn.query('question_stats');
+      final List<Map<String, Object?>> rows = await txn.query('question_stats');
       for (final Map<String, Object?> row in rows) {
         final QuestionStats stats = _fromRow(row);
-        final QuestionStats updated = _engine.reevaluateMastery(stats, masteryThreshold);
+        final QuestionStats updated = _engine.reevaluateMastery(
+          stats,
+          masteryThreshold,
+        );
         // copyWith collapses null-safe fields, so compare the flag directly.
         if (updated.isMastered != stats.isMastered) {
           await txn.update(

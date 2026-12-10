@@ -36,8 +36,9 @@ class _BanksScreenState extends ConsumerState<BanksScreen> {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final AsyncValue<List<BankOverview>> banks =
-        ref.watch(banksControllerProvider);
+    final AsyncValue<List<BankOverview>> banks = ref.watch(
+      banksControllerProvider,
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -97,8 +98,8 @@ class _BanksScreenState extends ConsumerState<BanksScreen> {
                 Text(
                   l10n.banksSort,
                   style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
                 const SizedBox(width: 8),
                 DropdownButton<_BankSort>(
@@ -140,9 +141,11 @@ class _BanksScreenState extends ConsumerState<BanksScreen> {
               data: (List<BankOverview> all) {
                 final List<BankOverview> visible = _sorted(
                   all
-                      .where((BankOverview bank) =>
-                          _query.isEmpty ||
-                          bank.title.toLowerCase().contains(_query))
+                      .where(
+                        (BankOverview bank) =>
+                            _query.isEmpty ||
+                            bank.title.toLowerCase().contains(_query),
+                      )
                       .toList(),
                 );
                 if (all.isEmpty) {
@@ -181,8 +184,7 @@ class _BanksScreenState extends ConsumerState<BanksScreen> {
                       100,
                     ),
                     itemCount: visible.length,
-                    itemBuilder: (BuildContext context, int index) =>
-                        _BankCard(
+                    itemBuilder: (BuildContext context, int index) => _BankCard(
                       bank: visible[index],
                       onOpen: () => _openBank(visible[index]),
                       onRename: () => _renameBank(visible[index]),
@@ -202,22 +204,26 @@ class _BanksScreenState extends ConsumerState<BanksScreen> {
     final List<BankOverview> copy = List<BankOverview>.of(banks);
     switch (_sort) {
       case _BankSort.recent:
-        copy.sort((BankOverview a, BankOverview b) =>
-            b.updatedAt.compareTo(a.updatedAt));
+        copy.sort(
+          (BankOverview a, BankOverview b) =>
+              b.updatedAt.compareTo(a.updatedAt),
+        );
       case _BankSort.name:
-        copy.sort((BankOverview a, BankOverview b) =>
-            a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+        copy.sort(
+          (BankOverview a, BankOverview b) =>
+              a.title.toLowerCase().compareTo(b.title.toLowerCase()),
+        );
       case _BankSort.progress:
-        copy.sort((BankOverview a, BankOverview b) =>
-            b.progress.compareTo(a.progress));
+        copy.sort(
+          (BankOverview a, BankOverview b) => b.progress.compareTo(a.progress),
+        );
     }
     return copy;
   }
 
   Future<void> _openImport() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const ImportScreen()),
-    );
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const ImportScreen()));
     ref.invalidate(banksControllerProvider);
     ref.invalidate(statisticsProvider);
   }
@@ -225,17 +231,15 @@ class _BanksScreenState extends ConsumerState<BanksScreen> {
   void _openBank(BankOverview bank) {
     Navigator.of(context)
         .push(
-      MaterialPageRoute<void>(
-        builder: (_) => BankStudyScreen(
-          bankId: bank.bankId,
-          bankTitle: bank.title,
-        ),
-      ),
-    )
+          MaterialPageRoute<void>(
+            builder: (_) =>
+                BankStudyScreen(bankId: bank.bankId, bankTitle: bank.title),
+          ),
+        )
         .then((_) {
-      ref.invalidate(banksControllerProvider);
-      ref.invalidate(statisticsProvider);
-    });
+          ref.invalidate(banksControllerProvider);
+          ref.invalidate(statisticsProvider);
+        });
   }
 
   Future<void> _createBank() async {
@@ -253,14 +257,15 @@ class _BanksScreenState extends ConsumerState<BanksScreen> {
       if (!mounted) return;
       Navigator.of(context)
           .push(
-        MaterialPageRoute<void>(
-          builder: (_) => BankStudyScreen(bankId: id, bankTitle: draft.title),
-        ),
-      )
+            MaterialPageRoute<void>(
+              builder: (_) =>
+                  BankStudyScreen(bankId: id, bankTitle: draft.title),
+            ),
+          )
           .then((_) {
-        ref.invalidate(banksControllerProvider);
-        ref.invalidate(statisticsProvider);
-      });
+            ref.invalidate(banksControllerProvider);
+            ref.invalidate(statisticsProvider);
+          });
     } catch (_) {
       if (!mounted) return;
       showAppSnack(context, AppLocalizations.of(context).errorUnexpected);
@@ -276,7 +281,9 @@ class _BanksScreenState extends ConsumerState<BanksScreen> {
       confirm: l10n.commonSave,
     );
     if (name == null || name.isEmpty) return;
-    await ref.read(banksControllerProvider.notifier).renameBank(bank.bankId, name);
+    await ref
+        .read(banksControllerProvider.notifier)
+        .renameBank(bank.bankId, name);
     if (!mounted) return;
     showAppSnack(context, l10n.banksRenamed);
   }
@@ -302,8 +309,9 @@ class _BanksScreenState extends ConsumerState<BanksScreen> {
     required String confirm,
   }) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final TextEditingController controller =
-        TextEditingController(text: initial);
+    final TextEditingController controller = TextEditingController(
+      text: initial,
+    );
     return showDialog<String>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
@@ -369,9 +377,7 @@ class _BankCard extends StatelessWidget {
                       bank.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleMedium
+                      style: Theme.of(context).textTheme.titleMedium
                           ?.copyWith(fontWeight: FontWeight.w700),
                     ),
                   ),
@@ -382,36 +388,38 @@ class _BankCard extends StatelessWidget {
                     },
                     itemBuilder: (BuildContext context) =>
                         <PopupMenuEntry<String>>[
-                      PopupMenuItem<String>(
-                        value: 'rename',
-                        child: Text(l10n.banksRename),
-                      ),
-                      PopupMenuItem<String>(
-                        value: 'delete',
-                        child: Text(l10n.banksDelete),
-                      ),
-                    ],
+                          PopupMenuItem<String>(
+                            value: 'rename',
+                            child: Text(l10n.banksRename),
+                          ),
+                          PopupMenuItem<String>(
+                            value: 'delete',
+                            child: Text(l10n.banksDelete),
+                          ),
+                        ],
                   ),
                 ],
               ),
               Row(
                 children: <Widget>[
-                  Icon(Icons.help_outline,
-                      size: 16, color: scheme.onSurfaceVariant),
+                  Icon(
+                    Icons.help_outline,
+                    size: 16,
+                    color: scheme.onSurfaceVariant,
+                  ),
                   const SizedBox(width: 6),
                   Text(
                     l10n.banksQuestionCount(bank.totalQuestions),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: scheme.onSurfaceVariant),
                   ),
                   const Spacer(),
                   Text(
                     formatPercent(context, bank.progress),
                     style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          color: scheme.primary,
-                          fontWeight: FontWeight.w700,
-                        ),
+                      color: scheme.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ],
               ),
@@ -423,9 +431,8 @@ class _BankCard extends StatelessWidget {
                   bank.masteredQuestions,
                   bank.totalQuestions,
                 ),
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: scheme.onSurfaceVariant),
               ),
             ],
           ),

@@ -84,14 +84,17 @@ void main() {
       expect(stats.lastAttemptedAt, now);
     });
 
-    test('consecutive incorrect counter grows and resets on a correct answer', () {
-      QuestionStats stats = answer(null, correct: false);
-      stats = answer(stats, correct: false);
-      expect(stats.consecutiveIncorrect, 2);
-      stats = answer(stats, correct: true);
-      expect(stats.consecutiveIncorrect, 0);
-      expect(stats.consecutiveCorrect, 1);
-    });
+    test(
+      'consecutive incorrect counter grows and resets on a correct answer',
+      () {
+        QuestionStats stats = answer(null, correct: false);
+        stats = answer(stats, correct: false);
+        expect(stats.consecutiveIncorrect, 2);
+        stats = answer(stats, correct: true);
+        expect(stats.consecutiveIncorrect, 0);
+        expect(stats.consecutiveCorrect, 1);
+      },
+    );
   });
 
   group('reevaluateMastery', () {

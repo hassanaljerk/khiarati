@@ -131,10 +131,12 @@ void main() {
         '{"format": "KHIARATI_MCQ_V1", "title": "T", "questions": [$questions]}';
 
     test('duplicate ids are reported and the first is kept', () {
-      final ImportPreview preview = parser.parse(wrap(
-        '{"id": "dup", "question": "A?", "options": ["1", "2"], "correctAnswerIndex": 0},'
-        '{"id": "dup", "question": "B?", "options": ["1", "2"], "correctAnswerIndex": 1}',
-      ));
+      final ImportPreview preview = parser.parse(
+        wrap(
+          '{"id": "dup", "question": "A?", "options": ["1", "2"], "correctAnswerIndex": 0},'
+          '{"id": "dup", "question": "B?", "options": ["1", "2"], "correctAnswerIndex": 1}',
+        ),
+      );
       expect(preview.canImport, isTrue);
       expect(preview.validCount, 1);
       expect(preview.duplicateCount, 1);
@@ -143,52 +145,67 @@ void main() {
     });
 
     test('a missing question id is rejected', () {
-      final ImportPreview preview = parser.parse(wrap(
-        '{"question": "No id", "options": ["1", "2"], "correctAnswerIndex": 0}',
-      ));
+      final ImportPreview preview = parser.parse(
+        wrap(
+          '{"question": "No id", "options": ["1", "2"], "correctAnswerIndex": 0}',
+        ),
+      );
       expect(preview.validCount, 0);
       expect(hasIssue(preview, ImportIssueCode.missingQuestionId), isTrue);
     });
 
     test('an out-of-range correct index is rejected', () {
-      final ImportPreview preview = parser.parse(wrap(
-        '{"id": "x", "question": "Q", "options": ["1", "2", "3"], "correctAnswerIndex": 5}',
-      ));
+      final ImportPreview preview = parser.parse(
+        wrap(
+          '{"id": "x", "question": "Q", "options": ["1", "2", "3"], "correctAnswerIndex": 5}',
+        ),
+      );
       expect(preview.validCount, 0);
       expect(hasIssue(preview, ImportIssueCode.badCorrectIndex), isTrue);
     });
 
     test('fewer than two options is rejected', () {
-      final ImportPreview preview = parser.parse(wrap(
-        '{"id": "x", "question": "Q", "options": ["only"], "correctAnswerIndex": 0}',
-      ));
+      final ImportPreview preview = parser.parse(
+        wrap(
+          '{"id": "x", "question": "Q", "options": ["only"], "correctAnswerIndex": 0}',
+        ),
+      );
       expect(preview.validCount, 0);
       expect(hasIssue(preview, ImportIssueCode.tooFewOptions), isTrue);
     });
 
     test('empty question text is rejected', () {
-      final ImportPreview preview = parser.parse(wrap(
-        '{"id": "x", "question": "   ", "options": ["1", "2"], "correctAnswerIndex": 0}',
-      ));
+      final ImportPreview preview = parser.parse(
+        wrap(
+          '{"id": "x", "question": "   ", "options": ["1", "2"], "correctAnswerIndex": 0}',
+        ),
+      );
       expect(preview.validCount, 0);
       expect(hasIssue(preview, ImportIssueCode.missingQuestionText), isTrue);
     });
 
     test('an unknown difficulty is a warning, not an error', () {
-      final ImportPreview preview = parser.parse(wrap(
-        '{"id": "x", "question": "Q", "options": ["1", "2"], "correctAnswerIndex": 0, "difficulty": "insane"}',
-      ));
+      final ImportPreview preview = parser.parse(
+        wrap(
+          '{"id": "x", "question": "Q", "options": ["1", "2"], "correctAnswerIndex": 0, "difficulty": "insane"}',
+        ),
+      );
       expect(preview.canImport, isTrue);
       expect(preview.warningCount, 1);
       expect(hasIssue(preview, ImportIssueCode.badDifficulty), isTrue);
-      expect(preview.validQuestions.first.difficulty, QuestionDifficulty.unspecified);
+      expect(
+        preview.validQuestions.first.difficulty,
+        QuestionDifficulty.unspecified,
+      );
     });
 
     test('invalidCount counts rejected questions', () {
-      final ImportPreview preview = parser.parse(wrap(
-        '{"id": "ok", "question": "Q", "options": ["1", "2"], "correctAnswerIndex": 0},'
-        '{"id": "bad", "question": "Q", "options": ["1"], "correctAnswerIndex": 0}',
-      ));
+      final ImportPreview preview = parser.parse(
+        wrap(
+          '{"id": "ok", "question": "Q", "options": ["1", "2"], "correctAnswerIndex": 0},'
+          '{"id": "bad", "question": "Q", "options": ["1"], "correctAnswerIndex": 0}',
+        ),
+      );
       expect(preview.validCount, 1);
       expect(preview.invalidCount, 1);
     });

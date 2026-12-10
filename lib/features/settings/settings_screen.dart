@@ -22,8 +22,9 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final AppSettings settings = ref.watch(settingsControllerProvider);
-    final SettingsController controller =
-        ref.read(settingsControllerProvider.notifier);
+    final SettingsController controller = ref.read(
+      settingsControllerProvider.notifier,
+    );
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settingsTitle)),
@@ -102,8 +103,10 @@ class SettingsScreen extends ConsumerWidget {
                 title: Text(l10n.settingsMasteryThreshold),
                 subtitle: Text(l10n.settingsMasteryThresholdDesc),
                 trailing: DropdownButton<int>(
-                  value: AppConstants.masteryThresholdOptions.contains(
-                          settings.masteryThreshold)
+                  value:
+                      AppConstants.masteryThresholdOptions.contains(
+                        settings.masteryThreshold,
+                      )
                       ? settings.masteryThreshold
                       : AppConstants.defaultMasteryThreshold,
                   underline: const SizedBox.shrink(),
@@ -111,10 +114,12 @@ class SettingsScreen extends ConsumerWidget {
                     if (value != null) controller.setMasteryThreshold(value);
                   },
                   items: AppConstants.masteryThresholdOptions
-                      .map((int value) => DropdownMenuItem<int>(
-                            value: value,
-                            child: Text(l10n.settingsThresholdValue(value)),
-                          ))
+                      .map(
+                        (int value) => DropdownMenuItem<int>(
+                          value: value,
+                          child: Text(l10n.settingsThresholdValue(value)),
+                        ),
+                      )
                       .toList(),
                 ),
               ),
@@ -129,10 +134,12 @@ class SettingsScreen extends ConsumerWidget {
                     if (value != null) controller.setDefaultStudyMode(value);
                   },
                   items: StudyMode.values
-                      .map((StudyMode mode) => DropdownMenuItem<StudyMode>(
-                            value: mode,
-                            child: Text(studyModeTitle(l10n, mode)),
-                          ))
+                      .map(
+                        (StudyMode mode) => DropdownMenuItem<StudyMode>(
+                          value: mode,
+                          child: Text(studyModeTitle(l10n, mode)),
+                        ),
+                      )
                       .toList(),
                 ),
               ),
@@ -140,9 +147,11 @@ class SettingsScreen extends ConsumerWidget {
               SwitchListTile(
                 secondary: const Icon(Icons.shuffle),
                 title: Text(l10n.settingsOrder),
-                subtitle: Text(settings.randomOrder
-                    ? l10n.settingsOrderRandom
-                    : l10n.settingsOrderSequential),
+                subtitle: Text(
+                  settings.randomOrder
+                      ? l10n.settingsOrderRandom
+                      : l10n.settingsOrderSequential,
+                ),
                 value: settings.randomOrder,
                 onChanged: controller.setRandomOrder,
               ),
@@ -210,8 +219,8 @@ class SettingsScreen extends ConsumerWidget {
             child: Text(
               '${l10n.appName} · ${AppConstants.appVersion}',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
         ],
@@ -265,7 +274,9 @@ class SettingsScreen extends ConsumerWidget {
     if (!confirmed) return;
     try {
       await ref.read(backupServiceProvider).wipe();
-      await ref.read(settingsControllerProvider.notifier).resetLearningPreferences();
+      await ref
+          .read(settingsControllerProvider.notifier)
+          .resetLearningPreferences();
       ref.invalidate(banksControllerProvider);
       ref.invalidate(statisticsProvider);
       if (!context.mounted) return;
@@ -287,9 +298,7 @@ class _SettingsCard extends StatelessWidget {
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      color: Theme.of(context)
-          .colorScheme
-          .surfaceContainerHighest
+      color: Theme.of(context).colorScheme.surfaceContainerHighest
           .withValues(alpha: 0.3),
       child: Column(children: children),
     );

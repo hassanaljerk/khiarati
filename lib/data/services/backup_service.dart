@@ -42,7 +42,7 @@ class BackupService {
   }
 
   /// Deletes every row in every table (foreign keys respected) but keeps the
-/// schema. Used only by the strongly-confirmed "reset all data" action.
+  /// schema. Used only by the strongly-confirmed "reset all data" action.
   Future<void> wipe() async {
     await _appDatabase.db.transaction((Transaction txn) async {
       for (final String table in _tables.reversed) {
@@ -85,9 +85,12 @@ class BackupService {
       if (rows is List) {
         for (final Object? row in rows) {
           if (row is! Map) throw BackupException('table:$table');
-          parsed.add(row.map(
-            (Object? key, Object? value) => MapEntry<String, Object?>('$key', value),
-          ));
+          parsed.add(
+            row.map(
+              (Object? key, Object? value) =>
+                  MapEntry<String, Object?>('$key', value),
+            ),
+          );
         }
       }
       tables[table] = parsed;
@@ -102,8 +105,11 @@ class BackupService {
       for (final String table in _tables) {
         final Batch batch = txn.batch();
         for (final Map<String, Object?> row in tables[table]!) {
-          batch.insert(table, row,
-              conflictAlgorithm: ConflictAlgorithm.replace);
+          batch.insert(
+            table,
+            row,
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
         }
         await batch.commit(noResult: true);
       }
