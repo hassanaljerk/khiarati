@@ -8,12 +8,14 @@ import '../../core/widgets/bidi_text.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/progress_bar.dart';
+import '../../core/widgets/section_header.dart';
 import '../../core/widgets/stat_tile.dart';
 import '../../domain/entities/question.dart';
 import '../../domain/entities/question_difficulty.dart';
 import '../../domain/entities/study_mode.dart';
 import '../../l10n/app_localizations.dart';
 import 'quiz_controller.dart';
+import 'study_mode_text.dart';
 
 /// A distraction-free question-solving session.
 class QuizScreen extends ConsumerStatefulWidget {
@@ -280,7 +282,7 @@ class _QuizBody extends StatelessWidget {
                             QuestionDifficulty.unspecified)
                           _MetaChip(
                             icon: Icons.speed_outlined,
-                            label: _difficultyLabel(l10n, question.difficulty),
+                            label: difficultyLabel(l10n, question.difficulty),
                           ),
                       ],
                     ),
@@ -326,22 +328,6 @@ class _QuizBody extends StatelessWidget {
         ),
       ],
     );
-  }
-
-  String _difficultyLabel(
-    AppLocalizations l10n,
-    QuestionDifficulty difficulty,
-  ) {
-    switch (difficulty) {
-      case QuestionDifficulty.easy:
-        return l10n.difficultyEasy;
-      case QuestionDifficulty.medium:
-        return l10n.difficultyMedium;
-      case QuestionDifficulty.hard:
-        return l10n.difficultyHard;
-      case QuestionDifficulty.unspecified:
-        return '';
-    }
   }
 }
 
@@ -695,6 +681,8 @@ class _ResultsView extends StatelessWidget {
             ),
           ],
         ),
+        const SizedBox(height: 24),
+        _AnswerReview(controller: controller),
         const SizedBox(height: 28),
         if (onRetryMissed != null)
           Padding(
@@ -707,6 +695,160 @@ class _ResultsView extends StatelessWidget {
           ),
         FilledButton(onPressed: onDone, child: Text(l10n.quizDone)),
       ],
+    );
+  }
+}
+
+/// A collapsed list of the session's answers, expandable to see the options.
+class _AnswerReview extends StatelessWidget {
+  const _AnswerReview({required this.controller});
+
+  final QuizController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final Map<int, Question> byId = <int, Question>{
+      for (final Question question in controller.questions)
+        if (question.id != null) question.id!: question,
+    };
+    final List<QuizAnswerRecord> records = controller.records;
+    if (records.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        SectionHeader(title: l10n.quizReviewAnswers),
+        const SizedBox(height: 8),
+        for (final QuizAnswerRecord record in records)
+          if (byId[record.questionId] != null)
+            _ReviewTile(question: byId[record.questionId]!, record: record),
+      ],
+    );
+  }
+}
+
+class _ReviewTile extends StatelessWidget {
+  const _ReviewTile({required this.question, required this.record});
+
+  final Question question;
+  final QuizAnswerRecord record;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final Color color = record.correct ? AppTheme.success : scheme.error;
+
+    return Card(
+      elevation: 0,
+      margin: const EdgeInsets.only(bottom: 8),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      color: scheme.surfaceContainerHighest.withValues(alpha: 0.3),
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          leading: Icon(
+            record.correct ? Icons.check_circle : Icons.cancel,
+            color: color,
+          ),
+          title: BidiText(
+            question.text,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            for (int i = 0; i < question.options.length; i++)
+              _ReviewOption(
+                index: i,
+                text: question.options[i].text,
+                isCorrect: i == question.correctAnswerIndex,
+                isSelected: i == record.selectedIndex,
+              ),
+            if (question.explanation.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 8),
+              Text(
+                l10n.quizExplanation,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurfaceVariant,
+                    ),
+              ),
+              const SizedBox(height: 4),
+              BidiText(question.explanation),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ReviewOption extends StatelessWidget {
+  const _ReviewOption({
+    required this.index,
+    required this.text,
+    required this.isCorrect,
+    required this.isSelected,
+  });
+
+  final int index;
+  final String text;
+  final bool isCorrect;
+  final bool isSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final Color color = isCorrect
+        ? AppTheme.success
+        : (isSelected ? scheme.error : scheme.onSurfaceVariant);
+    final String? tag = isCorrect
+        ? l10n.browseCorrect
+        : (isSelected ? l10n.quizYourAnswer : null);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          SizedBox(
+            width: 22,
+            child: Text(
+              String.fromCharCode(0x41 + index),
+              style: TextStyle(color: color, fontWeight: FontWeight.w700),
+            ),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                BidiText(
+                  text,
+                  style: TextStyle(
+                    color: isCorrect || isSelected
+                        ? scheme.onSurface
+                        : scheme.onSurfaceVariant,
+                  ),
+                ),
+                if (tag != null)
+                  Text(
+                    tag,
+                    style: TextStyle(
+                      color: color,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

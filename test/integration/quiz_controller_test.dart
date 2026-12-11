@@ -1,0 +1,122 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:khiarati/data/database/app_database.dart';
+import 'package:khiarati/data/repositories/bank_repository.dart';
+import 'package:khiarati/data/repositories/learning_repository.dart';
+import 'package:khiarati/data/repositories/question_repository.dart';
+import 'package:khiarati/domain/entities/question.dart';
+import 'package:khiarati/domain/entities/question_bank.dart';
+import 'package:khiarati/features/quiz/quiz_controller.dart';
+import 'package:path/path.dart' as p;
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+void main() {
+  sqfliteFfiInit();
+
+  late Directory dir;
+  late AppDatabase database;
+  late BankRepository banks;
+  late QuestionRepository questions;
+  late LearningRepository learning;
+
+  setUp(() async {
+    dir = await Directory.systemTemp.createTemp('khiarati_quiz');
+    database = await AppDatabase.open(
+      factory: databaseFactoryFfi,
+      path: p.join(dir.path, 'quiz.db'),
+    );
+    banks = BankRepository(database);
+    questions = QuestionRepository(database);
+    learning = LearningRepository(database);
+  });
+
+  tearDown(() async {
+    await database.close();
+    if (dir.existsSync()) await dir.delete(recursive: true);
+  });
+
+  Future<QuizController> buildSession() async {
+    final int bankId = await banks.create(const QuestionBank(title: 'Test'));
+    await questions.insert(Question(
+      bankId: bankId,
+      externalId: 'q1',
+      text: 'Q1',
+      options: const <QuestionOption>[
+        QuestionOption(position: 0, text: 'A'),
+        QuestionOption(position: 1, text: 'B'),
+      ],
+      correctAnswerIndex: 0,
+    ));
+    await questions.insert(Question(
+      bankId: bankId,
+      externalId: 'q2',
+      text: 'Q2',
+      options: const <QuestionOption>[
+        QuestionOption(position: 0, text: 'C'),
+        QuestionOption(position: 1, text: 'D'),
+      ],
+      correctAnswerIndex: 1,
+    ));
+    final List<Question> list = await questions.getByBank(bankId);
+    return QuizController(
+      bankTitle: 'Test',
+      questions: list,
+      learningRepository: learning,
+      masteryThreshold: 2,
+      clock: () => DateTime(2026, 1, 1),
+    );
+  }
+
+  test('a session records answers, advances, and reports missed questions',
+      () async {
+    final QuizController controller = await buildSession();
+    expect(controller.length, 2);
+    expect(controller.index, 0);
+    expect(controller.revealed, isFalse);
+
+    // Answer the first question correctly.
+    controller.select(0);
+    await controller.submit();
+    expect(controller.revealed, isTrue);
+    expect(controller.correctCount, 1);
+    controller.next();
+    expect(controller.index, 1);
+
+    // Answer the second question incorrectly (correct index is 1).
+    controller.select(0);
+    await controller.submit();
+    expect(controller.correctCount, 1);
+    controller.next();
+    expect(controller.finished, isTrue);
+
+    expect(controller.records.length, 2);
+    expect(controller.missedQuestions.length, 1);
+    expect(controller.missedQuestions.first.text, 'Q2');
+  });
+
+  test('answers are persisted through the learning repository', () async {
+    final QuizController controller = await buildSession();
+
+    controller.select(0);
+    await controller.submit();
+    controller.next();
+    controller.select(1);
+    await controller.submit();
+
+    final Question first = controller.questions[0];
+    final Question second = controller.questions[1];
+
+    final statsFirst = await learning.statsForQuestion(first.id!);
+    expect(statsFirst, isNotNull);
+    expect(statsFirst!.totalAttempts, 1);
+    expect(statsFirst.correctAttempts, 1);
+    expect(statsFirst.isMastered, isFalse); // needs two in a row
+
+    final statsSecond = await learning.statsForQuestion(second.id!);
+    expect(statsSecond!.totalAttempts, 1);
+    expect(statsSecond.incorrectAttempts, 1);
+
+    expect(await learning.attemptsForQuestion(first.id!), hasLength(1));
+  });
+}

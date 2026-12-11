@@ -51,6 +51,10 @@ class QuizController extends ChangeNotifier {
   final Set<int> _masteredNow = <int>{};
 
   List<Question> get questions => List<Question>.unmodifiable(_questions);
+
+  /// The answers given so far, in session order.
+  List<QuizAnswerRecord> get records =>
+      List<QuizAnswerRecord>.unmodifiable(_records);
   int get length => _questions.length;
   int get index => _index;
   Question get current => _questions[_index];

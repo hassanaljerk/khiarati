@@ -8,9 +8,10 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bidi_text.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/section_header.dart';
+import '../../domain/services/import_examples.dart';
 import '../../domain/services/import_models.dart';
-import '../../l10n/app_localizations.dart';
 import '../../domain/services/import_parser.dart';
+import '../../l10n/app_localizations.dart';
 
 /// Parses on a background isolate when possible. The parser is pure and the
 /// result is plain data, so a failure to send it across isolates falls back to
@@ -125,7 +126,15 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed: _busy ? null : _insertExample,
+              icon: const Icon(Icons.auto_fix_high_outlined),
+              label: Text(l10n.importInsertExample),
+            ),
+          ),
+          const SizedBox(height: 4),
           Row(
             children: <Widget>[
               Expanded(
@@ -195,6 +204,15 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
 
   void _clear() {
     _json.clear();
+    setState(() {
+      _preview = null;
+      _report = null;
+      _validationError = null;
+    });
+  }
+
+  void _insertExample() {
+    _json.text = khiaratiImportExample;
     setState(() {
       _preview = null;
       _report = null;

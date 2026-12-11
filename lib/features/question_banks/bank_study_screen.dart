@@ -13,6 +13,7 @@ import '../../l10n/app_localizations.dart';
 import '../import_questions/import_screen.dart';
 import '../quiz/quiz_screen.dart';
 import '../quiz/study_mode_text.dart';
+import 'browse_questions_screen.dart';
 
 /// A bank's overview and its study-mode picker.
 class BankStudyScreen extends ConsumerWidget {
@@ -76,6 +77,15 @@ class BankStudyScreen extends ConsumerWidget {
             ),
             children: <Widget>[
               _BankHeader(plan: data),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () => _browse(context, ref),
+                  icon: const Icon(Icons.menu_book_outlined),
+                  label: Text(l10n.browseEntry),
+                ),
+              ),
               const SizedBox(height: AppTheme.sectionGap),
               SectionHeader(title: l10n.modeTitle),
               const SizedBox(height: 12),
@@ -113,6 +123,18 @@ class BankStudyScreen extends ConsumerWidget {
     ref.invalidate(studyPlanProvider(bankId));
     ref.invalidate(banksControllerProvider);
     ref.invalidate(statisticsProvider);
+  }
+
+  Future<void> _browse(BuildContext context, WidgetRef ref) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => BrowseQuestionsScreen(
+          bankId: bankId,
+          bankTitle: bankTitle,
+        ),
+      ),
+    );
+    ref.invalidate(studyPlanProvider(bankId));
   }
 
   Future<void> _importIntoBank(BuildContext context, WidgetRef ref) async {

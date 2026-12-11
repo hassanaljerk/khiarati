@@ -229,6 +229,20 @@ class AppLocalizations {
   String get settingsProtocol => _strings['settingsProtocol']!;
   String get settingsDangerZone => _strings['settingsDangerZone']!;
   String get settingsGeneral => _strings['settingsGeneral']!;
+  String get browseTitle => _strings['browseTitle']!;
+  String get browseEntry => _strings['browseEntry']!;
+  String get browseSearchHint => _strings['browseSearchHint']!;
+  String get browseNoResults => _strings['browseNoResults']!;
+  String get browseCorrect => _strings['browseCorrect']!;
+  String get browseYourAnswer => _strings['browseYourAnswer']!;
+  String get browseNotAttempted => _strings['browseNotAttempted']!;
+  String browseAttempts(Object count) => _strings['browseAttempts']!.replaceAll('{count}', count.toString());
+  String get browseStatusMastered => _strings['browseStatusMastered']!;
+  String get browseStatusLearning => _strings['browseStatusLearning']!;
+  String browseQuestionNumber(Object index) => _strings['browseQuestionNumber']!.replaceAll('{index}', index.toString());
+  String get quizReviewAnswers => _strings['quizReviewAnswers']!;
+  String get quizYourAnswer => _strings['quizYourAnswer']!;
+  String get importInsertExample => _strings['importInsertExample']!;
   String get timeJustNow => _strings['timeJustNow']!;
   String timeMinutesAgo(Object count) => _strings['timeMinutesAgo']!.replaceAll('{count}', count.toString());
   String timeHoursAgo(Object count) => _strings['timeHoursAgo']!.replaceAll('{count}', count.toString());
@@ -458,6 +472,20 @@ const Map<String, String> _en = <String, String>{
   'settingsProtocol': 'Import protocol',
   'settingsDangerZone': 'Danger zone',
   'settingsGeneral': 'General',
+  'browseTitle': 'Browse questions',
+  'browseEntry': 'Browse all questions',
+  'browseSearchHint': 'Search questions',
+  'browseNoResults': 'No questions match your search',
+  'browseCorrect': 'Correct answer',
+  'browseYourAnswer': 'Your last answer',
+  'browseNotAttempted': 'Not attempted',
+  'browseAttempts': '{count} attempts',
+  'browseStatusMastered': 'Mastered',
+  'browseStatusLearning': 'In progress',
+  'browseQuestionNumber': 'Question {index}',
+  'quizReviewAnswers': 'Review your answers',
+  'quizYourAnswer': 'Your answer',
+  'importInsertExample': 'Insert example',
   'timeJustNow': 'Just now',
   'timeMinutesAgo': '{count} min ago',
   'timeHoursAgo': '{count} h ago',
@@ -670,6 +698,20 @@ const Map<String, String> _ar = <String, String>{
   'settingsProtocol': 'صيغة الاستيراد',
   'settingsDangerZone': 'منطقة الخطر',
   'settingsGeneral': 'عام',
+  'browseTitle': 'تصفّح الأسئلة',
+  'browseEntry': 'تصفّح كل الأسئلة',
+  'browseSearchHint': 'ابحث في الأسئلة',
+  'browseNoResults': 'لا توجد أسئلة مطابقة لبحثك',
+  'browseCorrect': 'الإجابة الصحيحة',
+  'browseYourAnswer': 'إجابتك السابقة',
+  'browseNotAttempted': 'لم تُجرَّب',
+  'browseAttempts': '{count} محاولة',
+  'browseStatusMastered': 'متقن',
+  'browseStatusLearning': 'قيد التعلّم',
+  'browseQuestionNumber': 'السؤال {index}',
+  'quizReviewAnswers': 'راجع إجاباتك',
+  'quizYourAnswer': 'إجابتك',
+  'importInsertExample': 'إدراج مثال',
   'timeJustNow': 'الآن',
   'timeMinutesAgo': 'قبل {count} دقيقة',
   'timeHoursAgo': 'قبل {count} ساعة',

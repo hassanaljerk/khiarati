@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../domain/entities/question_difficulty.dart';
 import '../../../domain/entities/study_mode.dart';
 import '../../../l10n/app_localizations.dart';
 
@@ -48,5 +49,19 @@ IconData studyModeIcon(StudyMode mode) {
       return Icons.list_alt_outlined;
     case StudyMode.masteredOnly:
       return Icons.verified_outlined;
+  }
+}
+
+/// The localized label for a question's difficulty (empty when unspecified).
+String difficultyLabel(AppLocalizations l10n, QuestionDifficulty difficulty) {
+  switch (difficulty) {
+    case QuestionDifficulty.easy:
+      return l10n.difficultyEasy;
+    case QuestionDifficulty.medium:
+      return l10n.difficultyMedium;
+    case QuestionDifficulty.hard:
+      return l10n.difficultyHard;
+    case QuestionDifficulty.unspecified:
+      return '';
   }
 }
