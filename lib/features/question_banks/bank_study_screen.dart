@@ -14,6 +14,7 @@ import '../import_questions/import_screen.dart';
 import '../quiz/quiz_screen.dart';
 import '../quiz/study_mode_text.dart';
 import 'browse_questions_screen.dart';
+import 'study_groups_section.dart';
 
 /// A bank's overview and its study-mode picker.
 class BankStudyScreen extends ConsumerWidget {
@@ -97,6 +98,8 @@ class BankStudyScreen extends ConsumerWidget {
                       ? null
                       : () => _startQuiz(context, ref, mode, randomOrder),
                 ),
+              const SizedBox(height: AppTheme.sectionGap),
+              StudyGroupsSection(bankId: bankId, bankTitle: bankTitle),
             ],
           );
         },
@@ -121,6 +124,7 @@ class BankStudyScreen extends ConsumerWidget {
       ),
     );
     ref.invalidate(studyPlanProvider(bankId));
+    ref.invalidate(groupSummariesProvider(bankId));
     ref.invalidate(banksControllerProvider);
     ref.invalidate(statisticsProvider);
   }
@@ -145,6 +149,7 @@ class BankStudyScreen extends ConsumerWidget {
       ),
     );
     ref.invalidate(studyPlanProvider(bankId));
+    ref.invalidate(groupSummariesProvider(bankId));
     ref.invalidate(banksControllerProvider);
     ref.invalidate(statisticsProvider);
   }

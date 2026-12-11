@@ -6,6 +6,21 @@ release tags (`vMAJOR.MINOR.PATCH`).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-11
+
+### Added
+- **Study Groups** — divide any bank's questions into named groups (with an
+  optional description, colour and icon), assign questions (a question may
+  belong to several groups), move questions between groups, reorder groups, and
+  study one group at a time. Group cards show question count, attempted count,
+  mastery and last-studied date.
+- Browse a single group's questions; group-scoped study sessions reuse the full
+  quiz experience (feedback, explanations, results, answer review).
+- Group progress is derived from the existing per-question history, so a shared
+  question never duplicates its progress.
+- Database schema v2 with an additive migration; existing banks, questions and
+  learning history are untouched.
+
 ## [0.1.1] - 2026-12-11
 
 ### Added

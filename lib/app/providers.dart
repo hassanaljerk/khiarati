@@ -7,11 +7,13 @@ import '../data/repositories/learning_repository.dart';
 import '../data/repositories/question_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../data/repositories/statistics_repository.dart';
+import '../data/repositories/study_group_repository.dart';
 import '../data/services/backup_service.dart';
 import '../data/services/import_service.dart';
 import '../domain/entities/app_preferences.dart';
 import '../domain/entities/app_settings.dart';
 import '../domain/entities/bank_overview.dart';
+import '../domain/entities/group_summary.dart';
 import '../domain/entities/question.dart';
 import '../domain/entities/question_bank.dart';
 import '../domain/entities/statistics.dart';
@@ -56,6 +58,14 @@ final Provider<StatisticsRepository> statisticsRepositoryProvider =
   (Ref ref) => StatisticsRepository(
     ref.watch(appDatabaseProvider),
     ref.watch(bankRepositoryProvider),
+  ),
+);
+
+final Provider<StudyGroupRepository> studyGroupRepositoryProvider =
+    Provider<StudyGroupRepository>(
+  (Ref ref) => StudyGroupRepository(
+    ref.watch(appDatabaseProvider),
+    ref.watch(learningRepositoryProvider),
   ),
 );
 
@@ -225,3 +235,16 @@ final studyPlanProvider = FutureProvider.family<StudyPlan, int>((
     counts: counts,
   );
 });
+
+/// Study groups for a bank, with live per-group counts derived from the shared
+/// question history.
+final groupSummariesProvider = FutureProvider.family<List<GroupSummary>, int>(
+  (Ref ref, int bankId) =>
+      ref.watch(studyGroupRepositoryProvider).summariesForBank(bankId),
+);
+
+/// The question ids currently in one group, in group order.
+final groupQuestionIdsProvider = FutureProvider.family<List<int>, int>(
+  (Ref ref, int groupId) =>
+      ref.watch(studyGroupRepositoryProvider).questionIds(groupId),
+);

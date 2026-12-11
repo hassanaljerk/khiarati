@@ -11,7 +11,7 @@ class AppConstants {
 
   /// Human-readable version shown in Settings → About.
   /// Keep in sync with `version:` in pubspec.yaml.
-  static const String appVersion = '0.1.1';
+  static const String appVersion = '0.2.0';
 
   /// Technical project / package name.
   static const String projectName = 'khiarati';
@@ -30,7 +30,7 @@ class AppConstants {
   static const String databaseName = 'khiarati.db';
 
   /// Current schema version. Bump only together with an onUpgrade migration.
-  static const int databaseVersion = 1;
+  static const int databaseVersion = 2;
 
   /// Preferences keys (shared_preferences).
   static const String prefLanguage = 'khiarati.language';

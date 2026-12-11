@@ -6,9 +6,9 @@ import '../../core/constants/app_constants.dart';
 /// Owns the SQLite connection and its schema.
 ///
 /// The database is the local store of record: question banks, questions,
-/// options, learning history and attempts all live here and survive app
-/// restarts and upgrades. Learning history is protected by foreign keys that
-/// cascade only from a bank or question the user explicitly deleted.
+/// options, learning history, attempts and study groups all live here and
+/// survive app restarts and upgrades. Learning history is protected by foreign
+/// keys that cascade only from a bank or question the user explicitly deleted.
 class AppDatabase {
   AppDatabase._(this.db);
 
@@ -46,9 +46,12 @@ class AppDatabase {
   Future<void> close() => db.close();
 
   static Future<void> _onCreate(Database db, int version) async {
-    final Batch batch = db.batch();
+    await _createCoreTables(db);
+    await _createStudyGroupTables(db);
+  }
 
-    batch.execute('''
+  static Future<void> _createCoreTables(DatabaseExecutor db) async {
+    await db.execute('''
       CREATE TABLE banks (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         title TEXT NOT NULL,
@@ -59,7 +62,7 @@ class AppDatabase {
       )
     ''');
 
-    batch.execute('''
+    await db.execute('''
       CREATE TABLE questions (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         bank_id INTEGER NOT NULL REFERENCES banks(id) ON DELETE CASCADE,
@@ -75,7 +78,7 @@ class AppDatabase {
       )
     ''');
 
-    batch.execute('''
+    await db.execute('''
       CREATE TABLE options (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         question_id INTEGER NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
@@ -85,7 +88,7 @@ class AppDatabase {
       )
     ''');
 
-    batch.execute('''
+    await db.execute('''
       CREATE TABLE question_stats (
         question_id INTEGER PRIMARY KEY REFERENCES questions(id) ON DELETE CASCADE,
         total_attempts INTEGER NOT NULL DEFAULT 0,
@@ -100,7 +103,7 @@ class AppDatabase {
       )
     ''');
 
-    batch.execute('''
+    await db.execute('''
       CREATE TABLE attempts (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         question_id INTEGER NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
@@ -110,14 +113,52 @@ class AppDatabase {
       )
     ''');
 
-    batch.execute('CREATE INDEX idx_questions_bank ON questions(bank_id)');
-    batch.execute('CREATE INDEX idx_options_question ON options(question_id)');
-    batch.execute(
+    await db.execute('CREATE INDEX idx_questions_bank ON questions(bank_id)');
+    await db.execute(
+      'CREATE INDEX idx_options_question ON options(question_id)',
+    );
+    await db.execute(
       'CREATE INDEX idx_attempts_question ON attempts(question_id)',
     );
-    batch.execute('CREATE INDEX idx_attempts_time ON attempts(attempted_at)');
+    await db
+        .execute('CREATE INDEX idx_attempts_time ON attempts(attempted_at)');
+  }
 
-    await batch.commit(noResult: true);
+  /// Study groups are organizational collections of a bank's questions. A
+  /// question may belong to several groups, so membership is a many-to-many
+  /// join table; progress is never duplicated — it stays on the question.
+  static Future<void> _createStudyGroupTables(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE study_groups (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        bank_id INTEGER NOT NULL REFERENCES banks(id) ON DELETE CASCADE,
+        name TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        color INTEGER,
+        icon TEXT,
+        position INTEGER NOT NULL DEFAULT 0,
+        session_count INTEGER NOT NULL DEFAULT 0,
+        last_studied_at INTEGER,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE group_questions (
+        group_id INTEGER NOT NULL REFERENCES study_groups(id) ON DELETE CASCADE,
+        question_id INTEGER NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
+        position INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (group_id, question_id)
+      )
+    ''');
+
+    await db.execute(
+      'CREATE INDEX idx_study_groups_bank ON study_groups(bank_id)',
+    );
+    await db.execute(
+      'CREATE INDEX idx_group_questions_question ON group_questions(question_id)',
+    );
   }
 
   /// Forward-only migrations. Every schema change appends an
@@ -129,10 +170,10 @@ class AppDatabase {
     int oldVersion,
     int newVersion,
   ) async {
-    // Version 1 is the initial schema; there is nothing to upgrade yet.
-    // Example for a future release:
-    // if (oldVersion < 2) {
-    //   await db.execute('ALTER TABLE banks ADD COLUMN color INTEGER');
-    // }
+    if (oldVersion < 2) {
+      // v2 adds study groups. Purely additive: existing banks, questions and
+      // learning history are untouched.
+      await _createStudyGroupTables(db);
+    }
   }
 }

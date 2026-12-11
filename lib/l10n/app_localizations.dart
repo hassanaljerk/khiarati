@@ -243,6 +243,57 @@ class AppLocalizations {
   String get quizReviewAnswers => _strings['quizReviewAnswers']!;
   String get quizYourAnswer => _strings['quizYourAnswer']!;
   String get importInsertExample => _strings['importInsertExample']!;
+  String get groupSectionTitle => _strings['groupSectionTitle']!;
+  String get groupSectionSubtitle => _strings['groupSectionSubtitle']!;
+  String get groupNew => _strings['groupNew']!;
+  String get groupCreateTitle => _strings['groupCreateTitle']!;
+  String get groupEditTitle => _strings['groupEditTitle']!;
+  String get groupNameLabel => _strings['groupNameLabel']!;
+  String get groupNameRequired => _strings['groupNameRequired']!;
+  String get groupDescriptionLabel => _strings['groupDescriptionLabel']!;
+  String get groupColorLabel => _strings['groupColorLabel']!;
+  String get groupIconLabel => _strings['groupIconLabel']!;
+  String get groupSave => _strings['groupSave']!;
+  String get groupCreated => _strings['groupCreated']!;
+  String get groupSaved => _strings['groupSaved']!;
+  String get groupDeleteTitle => _strings['groupDeleteTitle']!;
+  String groupDeleteBody(Object name) => _strings['groupDeleteBody']!.replaceAll('{name}', name.toString());
+  String get groupDeleted => _strings['groupDeleted']!;
+  String get groupEdit => _strings['groupEdit']!;
+  String get groupDelete => _strings['groupDelete']!;
+  String get groupMoveUp => _strings['groupMoveUp']!;
+  String get groupMoveDown => _strings['groupMoveDown']!;
+  String get groupEmptyTitle => _strings['groupEmptyTitle']!;
+  String get groupEmptyBody => _strings['groupEmptyBody']!;
+  String get groupStart => _strings['groupStart']!;
+  String get groupBrowseGroup => _strings['groupBrowseGroup']!;
+  String groupQuestions(Object count) => _strings['groupQuestions']!.replaceAll('{count}', count.toString());
+  String groupAttemptedShort(Object count) => _strings['groupAttemptedShort']!.replaceAll('{count}', count.toString());
+  String groupMasteredShort(Object count) => _strings['groupMasteredShort']!.replaceAll('{count}', count.toString());
+  String get groupMastery => _strings['groupMastery']!;
+  String groupLastStudied(Object when) => _strings['groupLastStudied']!.replaceAll('{when}', when.toString());
+  String get groupNotStudied => _strings['groupNotStudied']!;
+  String groupSessions(Object count) => _strings['groupSessions']!.replaceAll('{count}', count.toString());
+  String get groupStatsTitle => _strings['groupStatsTitle']!;
+  String get groupStatUnattempted => _strings['groupStatUnattempted']!;
+  String get groupStatInProgress => _strings['groupStatInProgress']!;
+  String get groupStatMastered => _strings['groupStatMastered']!;
+  String get groupQuestionsTitle => _strings['groupQuestionsTitle']!;
+  String get groupQuestionsEmpty => _strings['groupQuestionsEmpty']!;
+  String get groupAddQuestions => _strings['groupAddQuestions']!;
+  String get groupRemoveQuestion => _strings['groupRemoveQuestion']!;
+  String get groupQuestionRemoved => _strings['groupQuestionRemoved']!;
+  String get groupQuestionsAdded => _strings['groupQuestionsAdded']!;
+  String get groupMoveTo => _strings['groupMoveTo']!;
+  String get groupMoveNoOther => _strings['groupMoveNoOther']!;
+  String get groupMoved => _strings['groupMoved']!;
+  String get pickerAddTitle => _strings['pickerAddTitle']!;
+  String get pickerAlreadyIn => _strings['pickerAlreadyIn']!;
+  String pickerSelected(Object count) => _strings['pickerSelected']!.replaceAll('{count}', count.toString());
+  String get pickerAdd => _strings['pickerAdd']!;
+  String get pickerSelectAll => _strings['pickerSelectAll']!;
+  String get pickerClearSelection => _strings['pickerClearSelection']!;
+  String get pickerNoQuestions => _strings['pickerNoQuestions']!;
   String get timeJustNow => _strings['timeJustNow']!;
   String timeMinutesAgo(Object count) => _strings['timeMinutesAgo']!.replaceAll('{count}', count.toString());
   String timeHoursAgo(Object count) => _strings['timeHoursAgo']!.replaceAll('{count}', count.toString());
@@ -486,6 +537,57 @@ const Map<String, String> _en = <String, String>{
   'quizReviewAnswers': 'Review your answers',
   'quizYourAnswer': 'Your answer',
   'importInsertExample': 'Insert example',
+  'groupSectionTitle': 'Study Groups',
+  'groupSectionSubtitle': 'Focus on part of this bank.',
+  'groupNew': 'New group',
+  'groupCreateTitle': 'Create study group',
+  'groupEditTitle': 'Edit study group',
+  'groupNameLabel': 'Group name',
+  'groupNameRequired': 'Enter a group name',
+  'groupDescriptionLabel': 'Description (optional)',
+  'groupColorLabel': 'Color',
+  'groupIconLabel': 'Icon',
+  'groupSave': 'Save',
+  'groupCreated': 'Group created',
+  'groupSaved': 'Group updated',
+  'groupDeleteTitle': 'Delete group?',
+  'groupDeleteBody': '“{name}” will be deleted. Its questions stay in the bank and in any other group.',
+  'groupDeleted': 'Group deleted',
+  'groupEdit': 'Edit',
+  'groupDelete': 'Delete',
+  'groupMoveUp': 'Move up',
+  'groupMoveDown': 'Move down',
+  'groupEmptyTitle': 'No study groups yet',
+  'groupEmptyBody': 'Create a group to study part of this bank on its own.',
+  'groupStart': 'Study group',
+  'groupBrowseGroup': 'Browse this group',
+  'groupQuestions': '{count} questions',
+  'groupAttemptedShort': '{count} attempted',
+  'groupMasteredShort': '{count} mastered',
+  'groupMastery': 'Mastery',
+  'groupLastStudied': 'Last studied {when}',
+  'groupNotStudied': 'Not studied yet',
+  'groupSessions': '{count} sessions',
+  'groupStatsTitle': 'Group progress',
+  'groupStatUnattempted': 'Unattempted',
+  'groupStatInProgress': 'In progress',
+  'groupStatMastered': 'Mastered',
+  'groupQuestionsTitle': 'Questions in this group',
+  'groupQuestionsEmpty': 'No questions in this group yet.',
+  'groupAddQuestions': 'Add questions',
+  'groupRemoveQuestion': 'Remove from group',
+  'groupQuestionRemoved': 'Question removed from group',
+  'groupQuestionsAdded': 'Questions added',
+  'groupMoveTo': 'Move to another group',
+  'groupMoveNoOther': 'There is no other group to move to.',
+  'groupMoved': 'Question moved',
+  'pickerAddTitle': 'Add questions',
+  'pickerAlreadyIn': 'Already in group',
+  'pickerSelected': '{count} selected',
+  'pickerAdd': 'Add',
+  'pickerSelectAll': 'Select all',
+  'pickerClearSelection': 'Clear',
+  'pickerNoQuestions': 'No questions to add',
   'timeJustNow': 'Just now',
   'timeMinutesAgo': '{count} min ago',
   'timeHoursAgo': '{count} h ago',
@@ -712,6 +814,57 @@ const Map<String, String> _ar = <String, String>{
   'quizReviewAnswers': 'راجع إجاباتك',
   'quizYourAnswer': 'إجابتك',
   'importInsertExample': 'إدراج مثال',
+  'groupSectionTitle': 'مجموعات الدراسة',
+  'groupSectionSubtitle': 'ركّز على جزء من هذا البنك.',
+  'groupNew': 'مجموعة جديدة',
+  'groupCreateTitle': 'إنشاء مجموعة دراسة',
+  'groupEditTitle': 'تعديل مجموعة الدراسة',
+  'groupNameLabel': 'اسم المجموعة',
+  'groupNameRequired': 'أدخل اسمًا للمجموعة',
+  'groupDescriptionLabel': 'الوصف (اختياري)',
+  'groupColorLabel': 'اللون',
+  'groupIconLabel': 'الأيقونة',
+  'groupSave': 'حفظ',
+  'groupCreated': 'تم إنشاء المجموعة',
+  'groupSaved': 'تم تحديث المجموعة',
+  'groupDeleteTitle': 'حذف المجموعة؟',
+  'groupDeleteBody': 'سيُحذف «{name}». ستبقى أسئلته في البنك وفي أي مجموعة أخرى.',
+  'groupDeleted': 'تم حذف المجموعة',
+  'groupEdit': 'تعديل',
+  'groupDelete': 'حذف',
+  'groupMoveUp': 'تحريك للأعلى',
+  'groupMoveDown': 'تحريك للأسفل',
+  'groupEmptyTitle': 'لا توجد مجموعات بعد',
+  'groupEmptyBody': 'أنشئ مجموعة لدراسة جزء من هذا البنك بمفرده.',
+  'groupStart': 'دراسة المجموعة',
+  'groupBrowseGroup': 'تصفّح هذه المجموعة',
+  'groupQuestions': '{count} سؤالًا',
+  'groupAttemptedShort': 'جُرّب {count}',
+  'groupMasteredShort': 'أُتقن {count}',
+  'groupMastery': 'الإتقان',
+  'groupLastStudied': 'آخر دراسة {when}',
+  'groupNotStudied': 'لم تُدرس بعد',
+  'groupSessions': '{count} جلسة',
+  'groupStatsTitle': 'تقدّم المجموعة',
+  'groupStatUnattempted': 'لم تُجرَّب',
+  'groupStatInProgress': 'قيد التعلّم',
+  'groupStatMastered': 'متقنة',
+  'groupQuestionsTitle': 'أسئلة هذه المجموعة',
+  'groupQuestionsEmpty': 'لا توجد أسئلة في هذه المجموعة بعد.',
+  'groupAddQuestions': 'إضافة أسئلة',
+  'groupRemoveQuestion': 'إزالة من المجموعة',
+  'groupQuestionRemoved': 'أُزيل السؤال من المجموعة',
+  'groupQuestionsAdded': 'أُضيفت الأسئلة',
+  'groupMoveTo': 'نقل إلى مجموعة أخرى',
+  'groupMoveNoOther': 'لا توجد مجموعة أخرى للنقل إليها.',
+  'groupMoved': 'نُقل السؤال',
+  'pickerAddTitle': 'إضافة أسئلة',
+  'pickerAlreadyIn': 'موجود في المجموعة',
+  'pickerSelected': 'حُدّد {count}',
+  'pickerAdd': 'إضافة',
+  'pickerSelectAll': 'تحديد الكل',
+  'pickerClearSelection': 'مسح',
+  'pickerNoQuestions': 'لا توجد أسئلة للإضافة',
   'timeJustNow': 'الآن',
   'timeMinutesAgo': 'قبل {count} دقيقة',
   'timeHoursAgo': 'قبل {count} ساعة',

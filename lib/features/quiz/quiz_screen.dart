@@ -25,12 +25,17 @@ class QuizScreen extends ConsumerStatefulWidget {
     required this.bankTitle,
     required this.mode,
     required this.randomOrder,
+    this.restrictToQuestionIds,
   });
 
   final int bankId;
   final String bankTitle;
   final StudyMode mode;
   final bool randomOrder;
+
+  /// When set, only these question ids are studied (used to study a single
+  /// study group). Null means the whole bank.
+  final List<int>? restrictToQuestionIds;
 
   @override
   ConsumerState<QuizScreen> createState() => _QuizScreenState();
@@ -55,13 +60,19 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
 
   Future<void> _load() async {
     try {
-      final questions =
+      final List<Question> all =
           await ref.read(questionRepositoryProvider).getByBank(widget.bankId);
+      final List<int>? restrict = widget.restrictToQuestionIds;
+      final List<Question> scoped = restrict == null
+          ? all
+          : all
+              .where((Question q) => q.id != null && restrict.contains(q.id))
+              .toList(growable: false);
       final stats = await ref
           .read(learningRepositoryProvider)
           .statsForBank(widget.bankId);
       final selected = ref.read(questionSelectorProvider).select(
-            questions: questions,
+            questions: scoped,
             statsByQuestionId: stats,
             mode: widget.mode,
             randomOrder: widget.randomOrder,

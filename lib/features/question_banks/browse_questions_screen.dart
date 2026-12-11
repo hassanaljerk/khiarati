@@ -20,10 +20,19 @@ class BrowseQuestionsScreen extends ConsumerStatefulWidget {
     super.key,
     required this.bankId,
     required this.bankTitle,
+    this.restrictToQuestionIds,
+    this.title,
   });
 
   final int bankId;
   final String bankTitle;
+
+  /// When set, only these question ids are listed (used to browse a single
+  /// study group). Null means the whole bank.
+  final List<int>? restrictToQuestionIds;
+
+  /// Optional header override (e.g. the group name).
+  final String? title;
 
   @override
   ConsumerState<BrowseQuestionsScreen> createState() =>
@@ -47,7 +56,7 @@ class _BrowseQuestionsScreenState extends ConsumerState<BrowseQuestionsScreen> {
         ref.watch(studyPlanProvider(widget.bankId));
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.browseTitle)),
+      appBar: AppBar(title: Text(widget.title ?? l10n.browseTitle)),
       body: plan.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (Object error, StackTrace stack) => EmptyState(
@@ -60,7 +69,15 @@ class _BrowseQuestionsScreenState extends ConsumerState<BrowseQuestionsScreen> {
           ),
         ),
         data: (StudyPlan data) {
-          final List<Question> visible = _filter(data.questions);
+          final List<int>? restrict = widget.restrictToQuestionIds;
+          final List<Question> source = restrict == null
+              ? data.questions
+              : data.questions
+                  .where(
+                    (Question q) => q.id != null && restrict.contains(q.id),
+                  )
+                  .toList(growable: false);
+          final List<Question> visible = _filter(source);
           return Column(
             children: <Widget>[
               Padding(
@@ -103,7 +120,7 @@ class _BrowseQuestionsScreenState extends ConsumerState<BrowseQuestionsScreen> {
                         itemBuilder: (BuildContext context, int index) {
                           final Question question = visible[index];
                           return _QuestionCard(
-                            number: data.questions.indexOf(question) + 1,
+                            number: source.indexOf(question) + 1,
                             question: question,
                             stats: question.id == null
                                 ? null

@@ -148,4 +148,54 @@ void main() {
 
     expect(find.text('Correct'), findsOneWidget);
   });
+
+  testWidgets('a group-scoped session contains only the group questions',
+      (WidgetTester tester) async {
+    final BankRepository banks = BankRepository(database);
+    final QuestionRepository questions = QuestionRepository(database);
+    final int bankId = await banks.create(const QuestionBank(title: 'Bank'));
+    final List<int> ids = <int>[];
+    for (int i = 0; i < 3; i++) {
+      ids.add(await questions.insert(Question(
+        bankId: bankId,
+        externalId: 'q$i',
+        text: 'Question number $i',
+        options: const <QuestionOption>[
+          QuestionOption(position: 0, text: 'a'),
+          QuestionOption(position: 1, text: 'b'),
+        ],
+        correctAnswerIndex: 0,
+      )));
+    }
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[appDatabaseProvider.overrideWithValue(database)],
+        child: MaterialApp(
+          locale: const Locale('en'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const <LocalizationsDelegate<Object>>[
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: QuizScreen(
+            bankId: bankId,
+            bankTitle: 'Group',
+            mode: StudyMode.allQuestions,
+            randomOrder: false,
+            restrictToQuestionIds: <int>[ids[1]],
+          ),
+        ),
+      ),
+    );
+
+    await pumpUntil(tester, find.text('Question number 1'));
+    expect(find.text('Question number 1'), findsOneWidget);
+    expect(find.text('Question number 0'), findsNothing);
+    expect(find.text('Question number 2'), findsNothing);
+    // Exactly one question in the session.
+    expect(find.text('Question 1 of 1'), findsOneWidget);
+  });
 }
