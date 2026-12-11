@@ -163,7 +163,7 @@ Last updated: 2026-12-11.
   language only: حسن الجرك in Arabic, Hassan Aljerk in English.
 - [x] Unit test for the language mapping and widget tests asserting the other
   language's name is absent.
-- [ ] CI green for v0.5.2 (analyze, all tests, APK build).
+- [x] CI green for v0.5.2 (run 48803128619: analyze, all tests, APK build).
 - [ ] Signed `v0.5.2` release published and verified.
 
 ## Known limitations / decisions needing future attention
