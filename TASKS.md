@@ -142,7 +142,7 @@ Last updated: 2026-12-11.
 - [x] Persist the tour as seen (inverse `onboarding_done` preference) so it runs
   once on a fresh install; re-show it from Settings → About without resetting
   the flag.
-- [x] Developer credit (حسن الجرك / Hassan Alkerk) in Settings → About and on the
+- [x] Developer credit (حسن الجرك / Jassan Alkerk) in Settings → About and on the
   tour.
 - [x] Unit tests for onboarding persistence and widget tests for skip/advance.
 - [x] CI green for v0.5.0 (run 48792261937: analyze, all tests, APK build).
@@ -151,7 +151,7 @@ Last updated: 2026-12-11.
 
 ## Phase 12 — Developer name correction (v0.5.1)
 
-- [x] Correct the English developer name to **Hassan Alkerk** everywhere it is
+- [x] Correct the English developer name to **Hassan Aljerk** everywhere it is
   shown (Settings → About, welcome tour, docs) while keeping حسن الجرك.
 - [ ] CI green for v0.5.1 (analyze, all tests, APK build).
 - [ ] Signed `v0.5.1` release published and verified.

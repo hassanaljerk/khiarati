@@ -15,7 +15,7 @@ class AppConstants {
 
   /// Developer credit, shown in Settings → About and on the intro screen.
   static const String developerNameAr = 'حسن الجرك';
-  static const String developerNameEn = 'Hassan Alkerk';
+  static const String developerNameEn = 'Hassan Aljerk';
 
   /// The developer credit in the app's current interface language.
   static String developerName(String languageCode) =>

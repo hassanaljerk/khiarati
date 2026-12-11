@@ -9,7 +9,7 @@ release tags (`vMAJOR.MINOR.PATCH`).
 ## [0.5.1] - 2026-12-11
 
 ### Fixed
-- Correct the developer's English name to **Hassan Alkerk** (was Jassan
+- Correct the developer's English name to **Hassan Aljerk** (was Jassan
   Alkerk) in Settings → About and on the welcome tour.
 
 ## [0.5.0] - 2026-12-11
@@ -20,7 +20,7 @@ release tags (`vMAJOR.MINOR.PATCH`).
   dark themes, and the developer credit. It can be replayed from
   Settings → About → App introduction.
 - **Developer credit** — Settings → About now shows the developer name
-  (حسن الجرك / Hassan Alkerk).
+  (حسن الجرك / Jassan Alkerk).
 
 ### Changed
 - The introduction is remembered in preferences; resetting learning data does
