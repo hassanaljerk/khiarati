@@ -269,7 +269,8 @@ class _OptionRow extends StatelessWidget {
     if (isCorrect) {
       background = AppTheme.success.withValues(alpha: 0.14);
       border = AppTheme.success;
-      trailing = Icon(Icons.check_circle, color: AppTheme.success, size: 20);
+      trailing =
+          const Icon(Icons.check_circle, color: AppTheme.success, size: 20);
       if (isLastAnswer) {
         foreground = scheme.onSurface;
       }
