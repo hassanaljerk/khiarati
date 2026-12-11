@@ -5,7 +5,7 @@ or not yet verified (a note says which) · A task is only ticked after its tests
 pass in CI. There is no local Flutter SDK, so verification happens in GitHub
 Actions.
 
-Last updated: 2026-12-10.
+Last updated: 2026-12-11.
 
 ---
 
@@ -117,7 +117,8 @@ Last updated: 2026-12-10.
 - [x] Integration tests (new, existing, already-grouped, invalid, cross-bank
   rejection, rollback) and a widget test for the destination → import → open
   flow.
-- [ ] CI green for v0.3.0 and a signed `v0.3.0` release published.
+- [x] CI green for v0.3.0 (run 48734223697: analyze, all tests, APK build).
+- [ ] Signed `v0.3.0` release published.
 
 ## Known limitations / decisions needing future attention
 - **No local compile check.** Everything is validated by CI. If CI is

@@ -5,7 +5,7 @@ this repository; `TASKS.md` is the ordered work tracker and `README.md` is the
 user-facing manual. If they disagree, trust this file for facts and `TASKS.md`
 for what to do next.
 
-Last updated: 2026-12-10.
+Last updated: 2026-12-11.
 
 ---
 
@@ -38,11 +38,11 @@ protocol id — is original to Khiarati.
 - `android/` is **not committed** except the generated branding PNGs, which live
   under `android_assets/`. CI regenerates `android/` with `flutter create` and
   then runs `node tool/configure_android.mjs`.
-- CI uses Flutter **stable** (3.50.2 at the time of writing). That Flutter
+- CI uses Flutter **stable** (3.50.3 at the time of writing). That Flutter
   deprecates `package:flutter/material.dart` in favour of a `material_ui`
   package that is not yet declared here; `deprecated_member_use` is therefore
   ignored in `analysis_options.yaml` so the analyzer output stays signal-only.
-  A verified green run is `48630393705`.
+  A verified green run is `48734223697` (v0.3.0).
 - The `dart format` CI check is **enforced** (excluding the generated
   `lib/l10n/app_localizations.dart`). A Termux Dart SDK is available via
   `pkg install dart`; format with the project language version (the pubspec
