@@ -243,6 +243,7 @@ void main() {
       ),
     );
 
+    await pumpUntil(tester, find.text('open-picker'));
     await tester.tap(find.text('open-picker'));
     await tester.pump();
     await pumpUntil(tester, find.text('Skip'));

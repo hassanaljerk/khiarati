@@ -108,6 +108,11 @@ node tool/gen_branding.mjs   # -> assets/branding/*.png and android_assets/mipma
 
 Edit the ARB files or the branding script, never the generated Dart/PNG directly.
 
+Do **not** run `dart format lib` — it reformats the generated
+`lib/l10n/app_localizations.dart` and makes the CI sync check fail. Format only
+the hand-written trees:
+`dart format lib/app lib/core lib/data lib/domain lib/features lib/main.dart test`.
+
 ## 6. Localization & direction
 
 - All user-facing strings live in `lib/l10n/app_en.arb` and `app_ar.arb`. Never
