@@ -154,7 +154,8 @@ Last updated: 2026-12-11.
 - [x] Correct the English developer name to **Hassan Aljerk** everywhere it is
   shown (Settings → About, welcome tour, docs) while keeping حسن الجرك.
 - [x] CI green for v0.5.1 (run 48799083615: analyze, all tests, APK build).
-- [ ] Signed `v0.5.1` release published and verified.
+- [x] Signed `v0.5.1` release published (run 48800263553): arm64 19,390,123 B,
+  arm32 17,239,543 B, SHA256SUMS verified against mirror downloads.
 
 ## Known limitations / decisions needing future attention
 - **No local compile check.** Everything is validated by CI. If CI is
