@@ -120,6 +120,14 @@ number of questions detected, how many are valid/invalid/duplicate, the distinct
 topics, and the first two example questions. The import button is enabled only
 when at least one question is valid.
 
+The interface also asks for an **import destination**: the current bank (or a
+new bank when opened from Home), or an existing **study group**. Choosing a
+group shows how many questions will be new, how many already exist in the bank,
+how many will be added to the group, and how many are already members. This
+choice is interface state only — it is never written into the JSON and does not
+change the protocol. Questions are still stored once in the bank; the group
+receives membership rows in the same database transaction.
+
 ## 6. Duplicate policy on re-import
 
 Question identity is the pair **(bank, `id`)**:

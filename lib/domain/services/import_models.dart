@@ -76,6 +76,85 @@ class ParsedQuestion {
   final int sourceIndex;
 }
 
+/// An existing study group offered as an import destination, together with the
+/// bank it belongs to. Groups never own questions: the import writes the
+/// questions into the bank and only adds membership rows.
+class ImportGroupTarget {
+  const ImportGroupTarget({
+    required this.groupId,
+    required this.groupName,
+    required this.bankId,
+    required this.bankTitle,
+  });
+
+  final int groupId;
+  final String groupName;
+  final int bankId;
+  final String bankTitle;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ImportGroupTarget && other.groupId == groupId;
+
+  @override
+  int get hashCode => groupId.hashCode;
+}
+
+/// How an [ImportPreview] will resolve against a chosen destination.
+///
+/// This is a read-only projection computed by the import service before the
+/// commit, so the preview can show exactly what will happen without writing
+/// anything.
+class ImportResolution {
+  const ImportResolution({
+    required this.bankId,
+    required this.bankTitle,
+    required this.groupId,
+    required this.groupName,
+    required this.totalQuestions,
+    required this.validQuestions,
+    required this.newQuestions,
+    required this.existingQuestions,
+    required this.toLink,
+    required this.alreadyInGroup,
+    required this.invalidQuestions,
+    required this.duplicateIds,
+  });
+
+  /// Null when the import will create a brand-new bank.
+  final int? bankId;
+  final String bankTitle;
+
+  /// Null for a bank-only import.
+  final int? groupId;
+  final String? groupName;
+
+  final int totalQuestions;
+  final int validQuestions;
+
+  /// Valid questions whose `externalId` is new for the target bank.
+  final int newQuestions;
+
+  /// Valid questions that already exist in the target bank; their row ids and
+  /// learning history are preserved.
+  final int existingQuestions;
+
+  /// Questions that will end up linked to the group because of this import.
+  final int toLink;
+
+  /// Valid questions that are already members of the selected group.
+  final int alreadyInGroup;
+
+  final int invalidQuestions;
+  final int duplicateIds;
+
+  bool get intoGroup => groupId != null;
+
+  /// Existing bank questions that are not yet in the group.
+  int get existingToLink =>
+      (existingQuestions - alreadyInGroup).clamp(0, existingQuestions);
+}
+
 /// Everything the import screen needs to render a preview before committing.
 class ImportPreview {
   const ImportPreview({
@@ -148,6 +227,9 @@ class ImportPreview {
 }
 
 /// The outcome of committing an [ImportPreview] to the database.
+///
+/// Every count reflects the rows actually written inside the commit
+/// transaction. The optional group fields are zero/null for a bank-only import.
 class ImportReport {
   const ImportReport({
     required this.bankId,
@@ -155,6 +237,13 @@ class ImportReport {
     required this.inserted,
     required this.updated,
     required this.skipped,
+    this.groupId,
+    this.groupName,
+    this.linked = 0,
+    this.alreadyInGroup = 0,
+    this.invalid = 0,
+    this.totalProcessed = 0,
+    this.failed = 0,
   });
 
   final int bankId;
@@ -168,6 +257,32 @@ class ImportReport {
 
   /// Existing questions whose content was identical; nothing changed.
   final int skipped;
+
+  /// Destination group, when the import targeted one.
+  final int? groupId;
+  final String? groupName;
+
+  /// Questions newly associated with [groupId] (new or pre-existing).
+  final int linked;
+
+  /// Valid questions that were already members of [groupId].
+  final int alreadyInGroup;
+
+  /// Questions rejected by validation; never written or linked.
+  final int invalid;
+
+  /// Questions present in the payload, valid or not.
+  final int totalProcessed;
+
+  /// Operations that failed. The commit is atomic, so a failure rolls back and
+  /// no report is produced; this stays 0 for a successful import.
+  final int failed;
+
+  bool get intoGroup => groupId != null;
+
+  /// Existing bank questions newly linked to the group (everything linked
+  /// except the questions inserted by this import).
+  int get existingLinked => (linked - inserted).clamp(0, linked);
 
   int get total => inserted + updated + skipped;
 }

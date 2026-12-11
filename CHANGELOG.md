@@ -6,6 +6,24 @@ release tags (`vMAJOR.MINOR.PATCH`).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-11
+
+### Added
+- **Import directly into a study group** — the import screen now has a
+  destination selector. Choose the current bank only, or an existing study
+  group (the list shows each group's bank). Imported questions are linked to the
+  group automatically; no manual picker step afterwards.
+- The preview reports new questions, existing bank questions, how many will be
+  added to the group, and how many are already members.
+- The report shows real database counts and offers **Open the group**.
+
+### Changed
+- The import commit writes the questions and the `group_questions` membership in
+  one transaction: a failure rolls back both, so questions can never be imported
+  without their intended group links.
+- Existing questions keep their ids and learning history when linked; no
+  duplicate question rows are created. Invalid questions are never linked.
+
 ## [0.2.1] - 2026-12-11
 
 ### Changed

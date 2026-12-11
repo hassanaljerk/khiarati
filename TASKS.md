@@ -99,7 +99,25 @@ Last updated: 2026-12-10.
 - [x] Group-scoped quiz (`restrictToQuestionIds`) and per-group browsing.
 - [x] Integration tests (CRUD, move, shared progress, v1→v2 migration) and a
   scoped-quiz widget test.
-- [ ] CI green for v0.2.0 and a signed `v0.2.0` release published.
+- [x] CI green for v0.2.0 and a signed `v0.2.0` release published.
+- [x] Group creation opens the question picker immediately, with a Skip action
+  for an empty group (v0.2.1).
+
+## Phase 9 — Import directly into a study group (v0.3.0)
+
+- [x] Import destination selector (bank only / existing study group) inside the
+  existing import workflow; the group list shows each group's bank title.
+- [x] `ImportService.resolve` preview projection (new / existing / to link /
+  already in group) and an atomic `commit` that writes the questions and the
+  `group_questions` membership in one transaction.
+- [x] Duplicate policy reused: new ids are inserted, existing ids are linked
+  without copies, history is preserved, already-grouped questions are reported,
+  and invalid questions are never linked.
+- [x] Report shows the real counts and offers a direct "Open the group" action.
+- [x] Integration tests (new, existing, already-grouped, invalid, cross-bank
+  rejection, rollback) and a widget test for the destination → import → open
+  flow.
+- [ ] CI green for v0.3.0 and a signed `v0.3.0` release published.
 
 ## Known limitations / decisions needing future attention
 - **No local compile check.** Everything is validated by CI. If CI is

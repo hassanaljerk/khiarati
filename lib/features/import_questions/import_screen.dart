@@ -8,10 +8,12 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bidi_text.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/section_header.dart';
+import '../../domain/entities/study_group.dart';
 import '../../domain/services/import_examples.dart';
 import '../../domain/services/import_models.dart';
 import '../../domain/services/import_parser.dart';
 import '../../l10n/app_localizations.dart';
+import '../question_banks/group_editor_screen.dart';
 
 /// Parses on a background isolate when possible. The parser is pure and the
 /// result is plain data, so a failure to send it across isolates falls back to
@@ -33,8 +35,12 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   final TextEditingController _json = TextEditingController();
   ImportPreview? _preview;
   ImportReport? _report;
+  ImportResolution? _resolution;
+  ImportGroupTarget? _target;
+  bool _intoGroup = false;
   bool _busy = false;
   String? _validationError;
+  int _resolveSeq = 0;
 
   @override
   void dispose() {
@@ -45,6 +51,9 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final AsyncValue<List<ImportGroupTarget>> targets = ref.watch(
+      importGroupTargetsProvider(widget.existingBankId),
+    );
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.importTitle),
@@ -81,6 +90,17 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
             ),
           ],
           const SizedBox(height: 16),
+          _DestinationCard(
+            currentBankTitle: widget.existingBankTitle,
+            intoGroup: _intoGroup,
+            target: _target,
+            targets: targets,
+            busy: _busy,
+            onModeChanged: _setIntoGroup,
+            onChooseGroup: () =>
+                _pickTarget(targets.valueOrNull ?? const <ImportGroupTarget>[]),
+          ),
+          const SizedBox(height: 16),
           TextField(
             controller: _json,
             minLines: 8,
@@ -94,6 +114,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                 setState(() {
                   _preview = null;
                   _report = null;
+                  _resolution = null;
                   _validationError = null;
                 });
               }
@@ -168,7 +189,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
           ],
           if (_preview != null) ...<Widget>[
             const SizedBox(height: AppTheme.sectionGap),
-            _PreviewCard(preview: _preview!),
+            _PreviewCard(preview: _preview!, resolution: _resolution),
             const SizedBox(height: 12),
             _IssuesCard(preview: _preview!),
           ],
@@ -177,6 +198,8 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
             _ReportCard(
               report: _report!,
               onDone: () => Navigator.of(context).pop(),
+              onOpenGroup:
+                  _report!.intoGroup ? () => _openGroup(_report!) : null,
             ),
           ],
         ],
@@ -197,6 +220,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     setState(() {
       _preview = null;
       _report = null;
+      _resolution = null;
       _validationError = null;
     });
     await _validate();
@@ -207,6 +231,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     setState(() {
       _preview = null;
       _report = null;
+      _resolution = null;
       _validationError = null;
     });
   }
@@ -216,6 +241,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     setState(() {
       _preview = null;
       _report = null;
+      _resolution = null;
       _validationError = null;
     });
   }
@@ -227,6 +253,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       setState(() {
         _preview = null;
         _report = null;
+        _resolution = null;
         _validationError = l10n.importPasteEmpty;
       });
       return;
@@ -234,43 +261,129 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     setState(() {
       _busy = true;
       _report = null;
+      _resolution = null;
       _validationError = null;
     });
+    final String raw = _json.text;
     ImportPreview preview;
-    try {
-      preview = await compute(parseImportPayload, _json.text);
-    } catch (_) {
-      // If the payload cannot be sent to an isolate, parse it here with the
-      // same pure parser. Correctness is identical; only the thread differs.
-      preview = _json.text.isEmpty
-          ? ImportPreview.fatal(
-              const ImportIssue(
-                code: ImportIssueCode.emptyInput,
-                severity: ImportIssueSeverity.error,
-              ),
-            )
-          : ref.read(importParserProvider).parse(_json.text);
+    // Small payloads parse synchronously (fast and deterministic); large ones
+    // are parsed on a background isolate so the interface stays responsive.
+    if (raw.length <= 128 * 1024) {
+      preview = ref.read(importParserProvider).parse(raw);
+    } else {
+      try {
+        preview = await compute(parseImportPayload, raw);
+      } catch (_) {
+        // If the payload cannot be sent to an isolate, parse it here with the
+        // same pure parser. Correctness is identical; only the thread differs.
+        preview = ref.read(importParserProvider).parse(raw);
+      }
     }
     if (!mounted) return;
     setState(() {
       _preview = preview;
       _busy = false;
     });
+    await _resolve();
+  }
+
+  void _setIntoGroup(bool value) {
+    if (_busy) return;
+    setState(() => _intoGroup = value);
+    _resolve();
+  }
+
+  /// Projects the current preview against the destination so the preview shows
+  /// real counts. Never writes anything.
+  Future<void> _resolve() async {
+    final int seq = ++_resolveSeq;
+    final ImportPreview? preview = _preview;
+    if (preview == null ||
+        !preview.canImport ||
+        (_intoGroup && _target == null)) {
+      if (mounted) setState(() => _resolution = null);
+      return;
+    }
+    try {
+      final ImportResolution resolution =
+          await ref.read(importServiceProvider).resolve(
+                preview,
+                existingBankId: widget.existingBankId,
+                groupId: _intoGroup ? _target?.groupId : null,
+              );
+      if (!mounted || seq != _resolveSeq) return;
+      setState(() => _resolution = resolution);
+    } catch (_) {
+      if (!mounted || seq != _resolveSeq) return;
+      setState(() => _resolution = null);
+    }
+  }
+
+  Future<void> _pickTarget(List<ImportGroupTarget> targets) async {
+    if (targets.isEmpty) return;
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ImportGroupTarget? chosen =
+        await showModalBottomSheet<ImportGroupTarget>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (BuildContext sheetContext) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.of(sheetContext).size.height * 0.6,
+          child: ListView(
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                child: Text(
+                  l10n.importChooseGroup,
+                  style: Theme.of(sheetContext)
+                      .textTheme
+                      .titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+              for (final ImportGroupTarget target in targets)
+                ListTile(
+                  leading: const Icon(Icons.groups_2_outlined),
+                  title: Text(target.groupName),
+                  subtitle: Text(target.bankTitle),
+                  selected: target == _target,
+                  trailing: target == _target ? const Icon(Icons.check) : null,
+                  onTap: () => Navigator.of(sheetContext).pop(target),
+                ),
+              const SizedBox(height: 12),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (chosen == null) return;
+    setState(() => _target = chosen);
+    await _resolve();
   }
 
   Future<void> _commit() async {
     final ImportPreview? preview = _preview;
     if (preview == null || !preview.canImport) return;
     final AppLocalizations l10n = AppLocalizations.of(context);
+    if (_intoGroup && _target == null) {
+      showAppSnack(context, l10n.importGroupRequired);
+      return;
+    }
     setState(() => _busy = true);
     try {
-      final ImportReport report = await ref
-          .read(importServiceProvider)
-          .commit(preview, existingBankId: widget.existingBankId);
+      final ImportReport report = await ref.read(importServiceProvider).commit(
+            preview,
+            existingBankId: widget.existingBankId,
+            groupId: _intoGroup ? _target!.groupId : null,
+          );
       ref.invalidate(banksControllerProvider);
       ref.invalidate(statisticsProvider);
-      if (widget.existingBankId != null) {
-        ref.invalidate(studyPlanProvider(widget.existingBankId!));
+      ref.invalidate(studyPlanProvider(report.bankId));
+      ref.invalidate(groupSummariesProvider(report.bankId));
+      ref.invalidate(importGroupTargetsProvider(widget.existingBankId));
+      if (report.groupId != null) {
+        ref.invalidate(groupQuestionIdsProvider(report.groupId!));
       }
       if (!mounted) return;
       setState(() {
@@ -282,9 +395,152 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _validationError = l10n.errorUnexpected;
+        _validationError = l10n.importFailedBody;
       });
     }
+  }
+
+  Future<void> _openGroup(ImportReport report) async {
+    final int? groupId = report.groupId;
+    if (groupId == null) return;
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final StudyGroup? group =
+        await ref.read(studyGroupRepositoryProvider).byId(groupId);
+    if (!mounted) return;
+    if (group == null) {
+      showAppSnack(context, l10n.errorUnexpected);
+      return;
+    }
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => GroupEditorScreen(
+          bankId: report.bankId,
+          bankTitle: report.bankTitle,
+          group: group,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    ref.invalidate(groupSummariesProvider(report.bankId));
+    ref.invalidate(studyPlanProvider(report.bankId));
+  }
+}
+
+class _DestinationCard extends StatelessWidget {
+  const _DestinationCard({
+    required this.currentBankTitle,
+    required this.intoGroup,
+    required this.target,
+    required this.targets,
+    required this.busy,
+    required this.onModeChanged,
+    required this.onChooseGroup,
+  });
+
+  /// The bank the import was opened from, or null when a new bank will be
+  /// created from the payload title.
+  final String? currentBankTitle;
+  final bool intoGroup;
+  final ImportGroupTarget? target;
+  final AsyncValue<List<ImportGroupTarget>> targets;
+  final bool busy;
+  final ValueChanged<bool> onModeChanged;
+  final VoidCallback onChooseGroup;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      color: scheme.surfaceContainerHighest.withValues(alpha: 0.35),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            SectionHeader(title: l10n.importDestinationTitle),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                ChoiceChip(
+                  label: Text(
+                    currentBankTitle == null
+                        ? l10n.importDestinationNewBank
+                        : l10n.importDestinationBank,
+                  ),
+                  selected: !intoGroup,
+                  onSelected: busy ? null : (_) => onModeChanged(false),
+                ),
+                ChoiceChip(
+                  label: Text(l10n.importDestinationGroup),
+                  selected: intoGroup,
+                  onSelected: busy ? null : (_) => onModeChanged(true),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            if (!intoGroup)
+              Text(
+                currentBankTitle == null
+                    ? l10n.importDestinationNewBankHint
+                    : l10n.importDestinationBankHint,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+              )
+            else ...<Widget>[
+              Text(
+                l10n.importDestinationGroupHint,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+              ),
+              const SizedBox(height: 10),
+              targets.when(
+                loading: () => const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: Center(
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  ),
+                ),
+                error: (Object error, StackTrace stack) =>
+                    Text(l10n.errorUnexpected),
+                data: (List<ImportGroupTarget> groups) {
+                  if (groups.isEmpty) {
+                    return Text(
+                      l10n.importNoGroups,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                    );
+                  }
+                  return OutlinedButton.icon(
+                    onPressed: busy ? null : onChooseGroup,
+                    icon: const Icon(Icons.groups_2_outlined),
+                    label: Text(
+                      target == null
+                          ? l10n.importChooseGroup
+                          : l10n.importGroupOption(
+                              target!.bankTitle,
+                              target!.groupName,
+                            ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -314,9 +570,13 @@ class _ErrorBanner extends StatelessWidget {
 }
 
 class _PreviewCard extends StatelessWidget {
-  const _PreviewCard({required this.preview});
+  const _PreviewCard({required this.preview, this.resolution});
 
   final ImportPreview preview;
+
+  /// Projection against the current destination; null until a valid payload is
+  /// validated (or while a group still has to be chosen).
+  final ImportResolution? resolution;
 
   @override
   Widget build(BuildContext context) {
@@ -352,6 +612,18 @@ class _PreviewCard extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 12),
+            if (resolution != null) ...<Widget>[
+              _KeyValue(
+                label: l10n.importBankTitle,
+                value: resolution!.bankTitle,
+              ),
+              if (resolution!.intoGroup)
+                _KeyValue(
+                  label: l10n.importPreviewGroup,
+                  value: resolution!.groupName ?? '',
+                ),
+              const SizedBox(height: 4),
+            ],
             _KeyValue(label: l10n.importLanguage, value: preview.language),
             _KeyValue(
               label: l10n.importQuestionsDetected,
@@ -361,6 +633,34 @@ class _PreviewCard extends StatelessWidget {
               label: l10n.importValidQuestions,
               value: '${preview.validCount}',
             ),
+            if (resolution != null) ...<Widget>[
+              _KeyValue(
+                label: l10n.importPreviewNewQuestions,
+                value: '${resolution!.newQuestions}',
+              ),
+              _KeyValue(
+                label: l10n.importPreviewExistingQuestions,
+                value: '${resolution!.existingQuestions}',
+              ),
+              if (resolution!.intoGroup) ...<Widget>[
+                _KeyValue(
+                  label: l10n.importPreviewToLink,
+                  value: '${resolution!.toLink}',
+                ),
+                _KeyValue(
+                  label: l10n.importPreviewAlreadyInGroup,
+                  value: '${resolution!.alreadyInGroup}',
+                ),
+              ],
+            ] else if (preview.canImport) ...<Widget>[
+              const SizedBox(height: 4),
+              Text(
+                l10n.importPreviewChooseGroup,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+              ),
+            ],
             _KeyValue(
               label: l10n.importInvalidQuestions,
               value: '${preview.invalidCount}',
@@ -581,10 +881,15 @@ class _KeyValue extends StatelessWidget {
 }
 
 class _ReportCard extends StatelessWidget {
-  const _ReportCard({required this.report, required this.onDone});
+  const _ReportCard({
+    required this.report,
+    required this.onDone,
+    this.onOpenGroup,
+  });
 
   final ImportReport report;
   final VoidCallback onDone;
+  final VoidCallback? onOpenGroup;
 
   @override
   Widget build(BuildContext context) {
@@ -615,20 +920,78 @@ class _ReportCard extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Text(
-              l10n.importSuccessBody(
-                report.bankTitle,
-                report.inserted,
-                report.updated,
-                report.skipped,
-              ),
+              report.intoGroup
+                  ? l10n.importSuccessGroupBody(
+                      report.bankTitle,
+                      report.groupName ?? '',
+                      report.inserted,
+                      report.updated,
+                      report.skipped,
+                    )
+                  : l10n.importSuccessBody(
+                      report.bankTitle,
+                      report.inserted,
+                      report.updated,
+                      report.skipped,
+                    ),
             ),
-            const SizedBox(height: 16),
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: FilledButton(
-                onPressed: onDone,
-                child: Text(l10n.commonClose),
+            const SizedBox(height: 12),
+            _KeyValue(
+              label: l10n.importReportProcessed,
+              value: '${report.totalProcessed}',
+            ),
+            _KeyValue(
+              label: l10n.importReportNew,
+              value: '${report.inserted}',
+            ),
+            _KeyValue(
+              label: l10n.importReportUpdated,
+              value: '${report.updated}',
+            ),
+            _KeyValue(
+              label: l10n.importReportUnchanged,
+              value: '${report.skipped}',
+            ),
+            if (report.intoGroup) ...<Widget>[
+              _KeyValue(
+                label: l10n.importReportLinked,
+                value: '${report.linked}',
               ),
+              _KeyValue(
+                label: l10n.importReportExistingLinked,
+                value: '${report.existingLinked}',
+              ),
+              _KeyValue(
+                label: l10n.importReportAlreadyInGroup,
+                value: '${report.alreadyInGroup}',
+              ),
+            ],
+            _KeyValue(
+              label: l10n.importReportInvalid,
+              value: '${report.invalid}',
+            ),
+            if (report.failed > 0)
+              _KeyValue(
+                label: l10n.importReportFailed,
+                value: '${report.failed}',
+              ),
+            const SizedBox(height: 16),
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                OutlinedButton(
+                  onPressed: onDone,
+                  child: Text(l10n.commonClose),
+                ),
+                if (onOpenGroup != null)
+                  FilledButton.icon(
+                    onPressed: onOpenGroup,
+                    icon: const Icon(Icons.open_in_new, size: 18),
+                    label: Text(l10n.importOpenGroup),
+                  ),
+              ],
             ),
           ],
         ),

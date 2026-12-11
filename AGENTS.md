@@ -146,6 +146,12 @@ the hand-written trees:
 - The parser never invents data. Malformed questions are reported, not accepted.
 - Duplicate identity is (bank, question id). Re-import preserves history; a
   significant content change revokes mastery but keeps attempts.
+- An import may target an existing **study group**. The destination is interface
+  state, never a JSON field: `ImportService` writes each question once into the
+  bank and adds the `group_questions` membership rows in the same transaction,
+  so questions and links commit or roll back together. Existing questions keep
+  their ids and history; already-grouped questions are reported, never
+  duplicated.
 
 ## 9. Testing
 

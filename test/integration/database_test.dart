@@ -6,6 +6,7 @@ import 'package:khiarati/data/repositories/bank_repository.dart';
 import 'package:khiarati/data/repositories/learning_repository.dart';
 import 'package:khiarati/data/repositories/question_repository.dart';
 import 'package:khiarati/data/repositories/statistics_repository.dart';
+import 'package:khiarati/data/repositories/study_group_repository.dart';
 import 'package:khiarati/data/services/import_service.dart';
 import 'package:khiarati/domain/entities/question.dart';
 import 'package:khiarati/domain/entities/question_bank.dart';
@@ -26,6 +27,7 @@ void main() {
   late QuestionRepository questions;
   late LearningRepository learning;
   late StatisticsRepository statistics;
+  late StudyGroupRepository groups;
   late ImportService importService;
 
   setUp(() async {
@@ -38,7 +40,8 @@ void main() {
     questions = QuestionRepository(database);
     learning = LearningRepository(database);
     statistics = StatisticsRepository(database, banks);
-    importService = ImportService(database, banks, questions);
+    groups = StudyGroupRepository(database, learning);
+    importService = ImportService(database, banks, questions, groups);
   });
 
   tearDown(() async {

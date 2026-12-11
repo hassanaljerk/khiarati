@@ -11,7 +11,7 @@ class AppConstants {
 
   /// Human-readable version shown in Settings → About.
   /// Keep in sync with `version:` in pubspec.yaml.
-  static const String appVersion = '0.2.1';
+  static const String appVersion = '0.3.0';
 
   /// Technical project / package name.
   static const String projectName = 'khiarati';

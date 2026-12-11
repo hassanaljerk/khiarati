@@ -3,6 +3,7 @@ import 'package:sqflite/sqflite.dart';
 import '../../domain/entities/group_summary.dart';
 import '../../domain/entities/question_stats.dart';
 import '../../domain/entities/study_group.dart';
+import '../../domain/services/import_models.dart';
 import '../database/app_database.dart';
 import 'learning_repository.dart';
 
@@ -38,6 +39,35 @@ class StudyGroupRepository {
     );
     if (rows.isEmpty) return null;
     return _fromRow(rows.first);
+  }
+
+  /// Every group offered as an import destination, with its bank title.
+  ///
+  /// Pass [bankId] to restrict the list to one bank (the common case when the
+  /// import was opened from a bank). Null lists groups across all banks.
+  Future<List<ImportGroupTarget>> importTargets({int? bankId}) async {
+    final String where = bankId == null ? '' : 'WHERE g.bank_id = ?';
+    final List<Map<String, Object?>> rows = await _db.rawQuery(
+      '''
+      SELECT g.id AS group_id, g.name AS group_name,
+             g.bank_id AS bank_id, b.title AS bank_title
+      FROM study_groups g
+      JOIN banks b ON b.id = g.bank_id
+      $where
+      ORDER BY b.title COLLATE NOCASE ASC, g.position ASC, g.id ASC
+    ''',
+      bankId == null ? const <Object?>[] : <Object?>[bankId],
+    );
+    return rows
+        .map(
+          (Map<String, Object?> row) => ImportGroupTarget(
+            groupId: row['group_id'] as int,
+            groupName: (row['group_name'] as String?) ?? '',
+            bankId: row['bank_id'] as int,
+            bankTitle: (row['bank_title'] as String?) ?? '',
+          ),
+        )
+        .toList(growable: false);
   }
 
   /// Groups with their current counts, derived from live question history.
@@ -130,8 +160,14 @@ class StudyGroupRepository {
     );
   }
 
-  Future<List<int>> questionIds(int groupId) async {
-    final List<Map<String, Object?>> rows = await _db.query(
+  /// The ids of a group's questions, in group order. Pass [executor] to read
+  /// inside an existing transaction (the import commit).
+  Future<List<int>> questionIds(
+    int groupId, {
+    DatabaseExecutor? executor,
+  }) async {
+    final DatabaseExecutor ex = executor ?? _db;
+    final List<Map<String, Object?>> rows = await ex.query(
       'group_questions',
       columns: <String>['question_id'],
       where: 'group_id = ?',
@@ -144,29 +180,46 @@ class StudyGroupRepository {
   }
 
   /// Adds questions to a group. Questions already in the group are left as they
-  /// are, so calling this twice is safe.
-  Future<void> addQuestions(int groupId, List<int> questionIds) async {
+  /// are, so calling this twice is safe. Pass [executor] to take part in a
+  /// larger transaction (the import commit) instead of opening a new one.
+  Future<void> addQuestions(
+    int groupId,
+    List<int> questionIds, {
+    DatabaseExecutor? executor,
+  }) async {
     if (questionIds.isEmpty) return;
-    await _db.transaction((Transaction txn) async {
-      final List<Map<String, Object?>> rows = await txn.rawQuery(
-        'SELECT COALESCE(MAX(position), -1) AS p FROM group_questions WHERE group_id = ?',
-        <Object?>[groupId],
+    if (executor != null) {
+      await _addQuestionsWith(executor, groupId, questionIds);
+      return;
+    }
+    await _db.transaction(
+      (Transaction txn) => _addQuestionsWith(txn, groupId, questionIds),
+    );
+  }
+
+  Future<void> _addQuestionsWith(
+    DatabaseExecutor ex,
+    int groupId,
+    List<int> questionIds,
+  ) async {
+    final List<Map<String, Object?>> rows = await ex.rawQuery(
+      'SELECT COALESCE(MAX(position), -1) AS p FROM group_questions WHERE group_id = ?',
+      <Object?>[groupId],
+    );
+    int position = ((rows.first['p'] as int?) ?? -1) + 1;
+    final Batch batch = ex.batch();
+    for (final int questionId in questionIds) {
+      batch.insert(
+        'group_questions',
+        <String, Object?>{
+          'group_id': groupId,
+          'question_id': questionId,
+          'position': position++,
+        },
+        conflictAlgorithm: ConflictAlgorithm.ignore,
       );
-      int position = ((rows.first['p'] as int?) ?? -1) + 1;
-      final Batch batch = txn.batch();
-      for (final int questionId in questionIds) {
-        batch.insert(
-          'group_questions',
-          <String, Object?>{
-            'group_id': groupId,
-            'question_id': questionId,
-            'position': position++,
-          },
-          conflictAlgorithm: ConflictAlgorithm.ignore,
-        );
-      }
-      await batch.commit(noResult: true);
-    });
+    }
+    await batch.commit(noResult: true);
   }
 
   /// Removes questions from one group without deleting them from the bank.

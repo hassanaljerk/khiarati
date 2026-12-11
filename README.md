@@ -25,8 +25,10 @@ required after install.
 ## Features
 
 - **Import** — paste JSON, validate, preview (valid / invalid / duplicate,
-  topics, examples) and import. Markdown fences are handled; malformed questions
-  are reported, never silently accepted.
+  topics, examples) and import. Choose whether to import into the current bank
+  or directly into an existing **study group**; new, existing and
+  already-grouped questions are each reported. Markdown fences are handled;
+  malformed questions are reported, never silently accepted.
 - **Five review modes** — Smart Retry, Full Review, Wrong Answers Only, All
   Questions, Mastered — with sequential or random order.
 - **Study Groups** — divide any bank into named groups (optional description,
@@ -142,11 +144,17 @@ example:
 2. Copy it.
 3. In Khiarati, tap **Import questions** (Home or Banks).
 4. Tap **Paste from clipboard** (or paste manually).
-5. Tap **Validate**, review the preview and report.
-6. Tap **Import**. The bank appears immediately.
+5. Under **Import destination**, keep the bank only, or choose **Study group**
+   and pick an existing group. The preview then shows how many questions are
+   new, how many already exist and how many are already in the group.
+6. Tap **Validate**, review the preview.
+7. Tap **Import**. The bank appears immediately, and the questions are already
+   inside the selected group — no manual assignment needed.
 
 Re-importing to the same bank updates changed questions in place and preserves
 all learning history; a changed question loses mastery but keeps its attempts.
+Existing questions are linked to the selected group without creating copies, and
+questions already in the group are reported as already present.
 
 ## Database behaviour
 

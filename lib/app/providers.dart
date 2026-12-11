@@ -19,6 +19,7 @@ import '../domain/entities/question_bank.dart';
 import '../domain/entities/statistics.dart';
 import '../domain/entities/study_mode.dart';
 import '../domain/entities/study_plan.dart';
+import '../domain/services/import_models.dart';
 import '../domain/services/import_parser.dart';
 import '../domain/services/question_selector.dart';
 
@@ -74,7 +75,16 @@ final Provider<ImportService> importServiceProvider = Provider<ImportService>(
     ref.watch(appDatabaseProvider),
     ref.watch(bankRepositoryProvider),
     ref.watch(questionRepositoryProvider),
+    ref.watch(studyGroupRepositoryProvider),
   ),
+);
+
+/// Existing study groups offered as import destinations. Pass a bank id to
+/// restrict the list to that bank, or null to list groups across all banks.
+final importGroupTargetsProvider =
+    FutureProvider.family<List<ImportGroupTarget>, int?>(
+  (Ref ref, int? bankId) =>
+      ref.watch(studyGroupRepositoryProvider).importTargets(bankId: bankId),
 );
 
 final Provider<BackupService> backupServiceProvider = Provider<BackupService>(

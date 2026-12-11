@@ -8,12 +8,16 @@ import 'package:khiarati/app/app.dart';
 import 'package:khiarati/app/providers.dart';
 import 'package:khiarati/data/database/app_database.dart';
 import 'package:khiarati/data/repositories/bank_repository.dart';
+import 'package:khiarati/data/repositories/learning_repository.dart';
 import 'package:khiarati/data/repositories/question_repository.dart';
+import 'package:khiarati/data/repositories/study_group_repository.dart';
 import 'package:khiarati/domain/entities/app_preferences.dart';
 import 'package:khiarati/domain/entities/app_settings.dart';
 import 'package:khiarati/domain/entities/question.dart';
 import 'package:khiarati/domain/entities/question_bank.dart';
+import 'package:khiarati/domain/entities/study_group.dart';
 import 'package:khiarati/domain/entities/study_mode.dart';
+import 'package:khiarati/features/import_questions/import_screen.dart';
 import 'package:khiarati/features/quiz/quiz_screen.dart';
 import 'package:khiarati/features/question_banks/question_picker_screen.dart';
 import 'package:khiarati/l10n/app_localizations.dart';
@@ -253,5 +257,95 @@ void main() {
 
     expect(result, isNotNull);
     expect(result, isEmpty);
+  });
+
+  testWidgets('importing into a group links questions and opens the group',
+      (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 2400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final BankRepository banks = BankRepository(database);
+    final QuestionRepository questions = QuestionRepository(database);
+    final LearningRepository learning = LearningRepository(database);
+    final StudyGroupRepository groups =
+        StudyGroupRepository(database, learning);
+
+    final int bankId = await banks.create(const QuestionBank(title: 'Bio'));
+    final int existingId = await questions.insert(
+      Question(
+        bankId: bankId,
+        externalId: 'existing-1',
+        text: 'Existing question',
+        options: const <QuestionOption>[
+          QuestionOption(position: 0, text: 'a'),
+          QuestionOption(position: 1, text: 'b'),
+        ],
+        correctAnswerIndex: 0,
+      ),
+    );
+    final int groupId =
+        await groups.create(StudyGroup(bankId: bankId, name: 'Cardio'));
+    await groups.addQuestions(groupId, <int>[existingId]);
+
+    const String payload = '''
+{
+  "format": "KHIARATI_MCQ_V1",
+  "title": "Bio",
+  "language": "en",
+  "questions": [
+    {"id": "existing-1", "question": "Existing question", "options": ["a", "b"], "correctAnswerIndex": 0},
+    {"id": "new-1", "question": "New question one", "options": ["a", "b"], "correctAnswerIndex": 0},
+    {"id": "new-2", "question": "New question two", "options": ["a", "b"], "correctAnswerIndex": 1},
+    {"id": "bad-1", "question": "Broken", "options": ["a", "b"], "correctAnswerIndex": 7}
+  ]
+}
+''';
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[appDatabaseProvider.overrideWithValue(database)],
+        child: MaterialApp(
+          locale: const Locale('en'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const <LocalizationsDelegate<Object>>[
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: ImportScreen(existingBankId: bankId, existingBankTitle: 'Bio'),
+        ),
+      ),
+    );
+
+    await pumpUntil(tester, find.text('Validate'));
+    await tester.enterText(find.byType(TextField).first, payload);
+    await tester.tap(find.text('Validate'));
+    await pumpUntil(tester, find.text('Overview'));
+
+    // Switch the destination to a study group and pick it from the list.
+    await tester.tap(find.text('Study group'));
+    await tester.pump();
+    await pumpUntil(tester, find.text('Choose a study group'));
+    await tester.tap(find.text('Choose a study group'));
+    await pumpUntil(tester, find.text('Cardio'));
+    await tester.tap(find.text('Cardio'));
+    await tester.pump();
+    await pumpUntil(tester, find.text('To add to the group'));
+
+    expect(find.text('Already in the group'), findsWidgets);
+
+    await tester.tap(find.text('Import'));
+    await pumpUntil(tester, find.text('Import complete'));
+
+    // Real database state: three questions in the bank (no duplicate for the
+    // existing question) and all three linked to the group.
+    expect((await questions.getByBank(bankId)).length, 3);
+    expect((await groups.questionIds(groupId)).length, 3);
+
+    // The report opens the destination group in one tap.
+    await tester.tap(find.text('Open the group'));
+    await pumpUntil(tester, find.text('Edit study group'));
+    expect(find.text('Edit study group'), findsOneWidget);
   });
 }

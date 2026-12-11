@@ -166,6 +166,35 @@ class AppLocalizations {
   String importIssueDuplicateId(Object detail) => _strings['importIssueDuplicateId']!.replaceAll('{detail}', detail.toString());
   String get importCannotImport => _strings['importCannotImport']!;
   String get importWarningTitle => _strings['importWarningTitle']!;
+  String get importDestinationTitle => _strings['importDestinationTitle']!;
+  String get importDestinationBank => _strings['importDestinationBank']!;
+  String get importDestinationNewBank => _strings['importDestinationNewBank']!;
+  String get importDestinationGroup => _strings['importDestinationGroup']!;
+  String get importDestinationBankHint => _strings['importDestinationBankHint']!;
+  String get importDestinationNewBankHint => _strings['importDestinationNewBankHint']!;
+  String get importDestinationGroupHint => _strings['importDestinationGroupHint']!;
+  String get importChooseGroup => _strings['importChooseGroup']!;
+  String get importNoGroups => _strings['importNoGroups']!;
+  String get importGroupRequired => _strings['importGroupRequired']!;
+  String importGroupOption(Object bank, Object group) => _strings['importGroupOption']!.replaceAll('{bank}', bank.toString()).replaceAll('{group}', group.toString());
+  String get importPreviewGroup => _strings['importPreviewGroup']!;
+  String get importPreviewNewQuestions => _strings['importPreviewNewQuestions']!;
+  String get importPreviewExistingQuestions => _strings['importPreviewExistingQuestions']!;
+  String get importPreviewToLink => _strings['importPreviewToLink']!;
+  String get importPreviewAlreadyInGroup => _strings['importPreviewAlreadyInGroup']!;
+  String get importPreviewChooseGroup => _strings['importPreviewChooseGroup']!;
+  String importSuccessGroupBody(Object title, Object group, Object inserted, Object updated, Object skipped) => _strings['importSuccessGroupBody']!.replaceAll('{title}', title.toString()).replaceAll('{group}', group.toString()).replaceAll('{inserted}', inserted.toString()).replaceAll('{updated}', updated.toString()).replaceAll('{skipped}', skipped.toString());
+  String get importReportProcessed => _strings['importReportProcessed']!;
+  String get importReportNew => _strings['importReportNew']!;
+  String get importReportUpdated => _strings['importReportUpdated']!;
+  String get importReportUnchanged => _strings['importReportUnchanged']!;
+  String get importReportLinked => _strings['importReportLinked']!;
+  String get importReportExistingLinked => _strings['importReportExistingLinked']!;
+  String get importReportAlreadyInGroup => _strings['importReportAlreadyInGroup']!;
+  String get importReportInvalid => _strings['importReportInvalid']!;
+  String get importReportFailed => _strings['importReportFailed']!;
+  String get importOpenGroup => _strings['importOpenGroup']!;
+  String get importFailedBody => _strings['importFailedBody']!;
   String get statsTitle => _strings['statsTitle']!;
   String get statsTotalQuestions => _strings['statsTotalQuestions']!;
   String get statsMastered => _strings['statsMastered']!;
@@ -461,6 +490,35 @@ const Map<String, String> _en = <String, String>{
   'importIssueDuplicateId': 'Duplicate question id “{detail}”.',
   'importCannotImport': 'Fix the errors above before importing.',
   'importWarningTitle': 'Warnings',
+  'importDestinationTitle': 'Import destination',
+  'importDestinationBank': 'Question bank only',
+  'importDestinationNewBank': 'New question bank',
+  'importDestinationGroup': 'Study group',
+  'importDestinationBankHint': 'The questions are added to the bank. Nothing is assigned to a group.',
+  'importDestinationNewBankHint': 'A new bank is created from the file title.',
+  'importDestinationGroupHint': 'Imported questions are linked to the group automatically.',
+  'importChooseGroup': 'Choose a study group',
+  'importNoGroups': 'No study groups yet. Create one inside a bank first, then import into it.',
+  'importGroupRequired': 'Choose a study group before importing.',
+  'importGroupOption': '{bank} — {group}',
+  'importPreviewGroup': 'Study group',
+  'importPreviewNewQuestions': 'New questions',
+  'importPreviewExistingQuestions': 'Existing questions',
+  'importPreviewToLink': 'To add to the group',
+  'importPreviewAlreadyInGroup': 'Already in the group',
+  'importPreviewChooseGroup': 'Choose a group to see how many questions will be linked.',
+  'importSuccessGroupBody': 'Imported into “{title}” and linked to the group “{group}”: {inserted} new, {updated} updated, {skipped} unchanged.',
+  'importReportProcessed': 'Questions processed',
+  'importReportNew': 'New questions added',
+  'importReportUpdated': 'Existing questions updated',
+  'importReportUnchanged': 'Existing questions unchanged',
+  'importReportLinked': 'Linked to the group',
+  'importReportExistingLinked': 'Existing questions linked',
+  'importReportAlreadyInGroup': 'Already in the group',
+  'importReportInvalid': 'Rejected (invalid)',
+  'importReportFailed': 'Failed operations',
+  'importOpenGroup': 'Open the group',
+  'importFailedBody': 'Nothing was imported. Your questions and progress are unchanged.',
   'statsTitle': 'Statistics',
   'statsTotalQuestions': 'Questions',
   'statsMastered': 'Mastered',
@@ -739,6 +797,35 @@ const Map<String, String> _ar = <String, String>{
   'importIssueDuplicateId': 'معرّف سؤال مكرّر «{detail}».',
   'importCannotImport': 'أصلح الأخطاء أعلاه قبل الاستيراد.',
   'importWarningTitle': 'تحذيرات',
+  'importDestinationTitle': 'وجهة الاستيراد',
+  'importDestinationBank': 'بنك الأسئلة فقط',
+  'importDestinationNewBank': 'بنك أسئلة جديد',
+  'importDestinationGroup': 'مجموعة دراسية',
+  'importDestinationBankHint': 'تُضاف الأسئلة إلى البنك، دون إسنادها إلى أي مجموعة.',
+  'importDestinationNewBankHint': 'يُنشأ بنك جديد من عنوان الملف.',
+  'importDestinationGroupHint': 'تُربط الأسئلة المستوردة بالمجموعة تلقائيًا.',
+  'importChooseGroup': 'اختر مجموعة دراسية',
+  'importNoGroups': 'لا توجد مجموعات دراسية بعد. أنشئ مجموعة داخل بنك أولًا ثم استورد إليها.',
+  'importGroupRequired': 'اختر مجموعة دراسية قبل الاستيراد.',
+  'importGroupOption': '{bank} — {group}',
+  'importPreviewGroup': 'المجموعة الدراسية',
+  'importPreviewNewQuestions': 'أسئلة جديدة',
+  'importPreviewExistingQuestions': 'أسئلة موجودة',
+  'importPreviewToLink': 'ستُضاف إلى المجموعة',
+  'importPreviewAlreadyInGroup': 'موجودة مسبقًا في المجموعة',
+  'importPreviewChooseGroup': 'اختر مجموعة لمعرفة عدد الأسئلة التي ستُربط.',
+  'importSuccessGroupBody': 'استُوردت إلى «{title}» ورُبطت بالمجموعة «{group}»: جديد {inserted}، محدّث {updated}، دون تغيير {skipped}.',
+  'importReportProcessed': 'الأسئلة المعالجة',
+  'importReportNew': 'أسئلة جديدة أُضيفت',
+  'importReportUpdated': 'أسئلة موجودة حُدّثت',
+  'importReportUnchanged': 'أسئلة موجودة دون تغيير',
+  'importReportLinked': 'رُبطت بالمجموعة',
+  'importReportExistingLinked': 'أسئلة موجودة رُبطت',
+  'importReportAlreadyInGroup': 'موجودة مسبقًا في المجموعة',
+  'importReportInvalid': 'مرفوضة (غير صالحة)',
+  'importReportFailed': 'عمليات فاشلة',
+  'importOpenGroup': 'فتح المجموعة',
+  'importFailedBody': 'لم يُستورد شيء. أسئلتك وتقدّمك دون تغيير.',
   'statsTitle': 'الإحصاءات',
   'statsTotalQuestions': 'الأسئلة',
   'statsMastered': 'المتقنة',
