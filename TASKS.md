@@ -145,7 +145,7 @@ Last updated: 2026-12-11.
 - [x] Developer credit (حسن الجرك / Jassan Alkerk) in Settings → About and on the
   tour.
 - [x] Unit tests for onboarding persistence and widget tests for skip/advance.
-- [ ] CI green for v0.5.0 (analyze, all tests, APK build).
+- [x] CI green for v0.5.0 (run 48792261937: analyze, all tests, APK build).
 - [ ] Signed `v0.5.0` release published and verified.
 
 ## Known limitations / decisions needing future attention
