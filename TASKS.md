@@ -76,6 +76,17 @@ Last updated: 2026-12-10.
 - [ ] Confirm adaptive + legacy launcher icons render on a device.
 - [ ] Manual on-device pass: import a real ChatGPT payload, study, restart.
 
+## Phase 7 — Increment v0.1.1
+
+- [x] Browse questions screen (read-only list with answers, explanations,
+  status, search) reached from the bank study screen.
+- [x] Post-session "Review your answers" list on the results screen.
+- [x] Import "Insert example" template button.
+- [x] `docs/chatgpt-prompt.md` copy-paste prompt.
+- [x] Quiz session integration test (`test/integration/quiz_controller_test.dart`).
+- [x] Release signing configured (own keystore + GitHub secrets).
+- [ ] CI green for v0.1.1 and a signed `v0.1.1` release published.
+
 ## Known limitations / decisions needing future attention
 
 - **No local compile check.** Everything is validated by CI. If CI is

@@ -101,7 +101,7 @@ void main() {
     controller.select(0);
     await controller.submit();
     controller.next();
-    controller.select(1);
+    controller.select(0); // Q2's correct index is 1, so this is wrong
     await controller.submit();
 
     final Question first = controller.questions[0];

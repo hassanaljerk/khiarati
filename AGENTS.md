@@ -147,8 +147,16 @@ run in CI. Prefer pure unit tests for domain logic; use `sqflite_common_ffi`
   `v*` tags: setup → generate android → pub get → l10n sync check → format →
   analyze → test → build split APKs → artifact → release on tag.
 - Signing uses GitHub secrets (`ANDROID_KEYSTORE_BASE64`,
-  `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`).
-  Without them the APK is debug-signed so forks still build. Never commit keys.
+  `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`,
+  `ANDROID_KEYSTORE_TYPE`). Without them the APK is debug-signed so forks still
+  build. Never commit keys.
+- Khiarati's own keystore lives **outside the repo** at
+  `../keys/khiarati-upload.p12` (PKCS12, alias `upload`, `CN=Khiarati`,
+  expires 2054); its password is in `../keys/khiarati-upload-password.txt`. The
+  secrets above are already set on the repository, so releases are
+  release-signed.
+- **`flutter analyze` here treats `info` as fatal**, so the tree must stay free
+  of all lints (the `material.dart` deprecation is the only one ignored).
 - To release: bump `version:` in `pubspec.yaml` and `AppConstants.appVersion`,
   commit, then `git tag vX.Y.Z && git push origin vX.Y.Z`.
 

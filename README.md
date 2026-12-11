@@ -29,6 +29,10 @@ required after install.
   are reported, never silently accepted.
 - **Five review modes** — Smart Retry, Full Review, Wrong Answers Only, All
   Questions, Mastered — with sequential or random order.
+- **Browse questions** — a read-only list of every question with the correct
+  answer, explanation, difficulty, your last answer and your status, with search.
+- **Session review** — after finishing, expand each answer to compare your
+  choice with the correct one.
 - **Learning engine** — per-question attempts, correct/incorrect counts,
   consecutive-answer streaks, mastery (two correct in a row by default), last
   answer, accuracy and dates. History is never erased.
@@ -187,9 +191,10 @@ R8 minification and resource shrinking, and adds a Maven mirror for CI.
 6. upload them as a workflow artifact;
 7. on a tag, publish a GitHub Release with the APKs, `SHA256SUMS.txt` and notes.
 
-Signing is optional: add the repository secrets `ANDROID_KEYSTORE_BASE64`,
-`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` to
-produce a release-signed APK. Without them the build is debug-signed.
+Signing is configured for this repository: the `ANDROID_KEYSTORE_*` secrets are
+set, so tagged releases are signed with Khiarati's own key
+(`openssl`-generated PKCS12, `CN=Khiarati`). For a fork without the secrets the
+build falls back to the debug key.
 
 ## Release instructions
 
