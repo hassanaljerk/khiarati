@@ -131,12 +131,12 @@ Last updated: 2026-12-11.
   that have only ever been answered correctly. Existing modes are unchanged.
 - [x] Unit tests for the shuffler and selector, an integration test for canonical
   answer storage, and a widget assertion for the shuffled quiz flow.
-- [ ] CI green for v0.4.0 (analyze, all tests, APK build).
+- [x] CI green for v0.4.0 (run 48759573862: analyze, all tests, APK build).
 - [ ] Signed `v0.4.0` release published and verified.
 
 ## Known limitations / decisions needing future attention
 - **No local compile check.** Everything is validated by CI. If CI is
-  unavailable, treat all Dart as unverified. CI currently runs Flutter 3.50.2.
+  unavailable, treat all Dart as unverified. CI currently runs Flutter 3.50.3.
 - **`dart format` is an enforced CI gate.** It excludes the generated
   `lib/l10n/app_localizations.dart`. Format locally with a Dart that uses the
   project language version (3.4) so local and CI agree; the Termux `dart`
