@@ -177,6 +177,44 @@ void main() {
     );
   });
 
+  testWidgets('About shows only the English developer name in English', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await pumpApp(tester, const AppSettings(language: AppLanguage.english));
+    await pumpUntil(tester, find.text('Home'));
+
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Hassan Aljerk'),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
+
+    expect(find.text('Hassan Aljerk'), findsOneWidget);
+    expect(find.text('حسن الجرك'), findsNothing);
+  });
+
+  testWidgets('About shows only the Arabic developer name in Arabic', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await pumpApp(tester, const AppSettings(language: AppLanguage.arabic));
+    await pumpUntil(tester, find.text('الرئيسية'));
+
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('حسن الجرك'),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
+
+    expect(find.text('حسن الجرك'), findsOneWidget);
+    expect(find.text('Hassan Aljerk'), findsNothing);
+  });
+
   testWidgets('answering a question reveals feedback and persists history', (
     WidgetTester tester,
   ) async {

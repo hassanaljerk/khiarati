@@ -157,6 +157,15 @@ Last updated: 2026-12-11.
 - [x] Signed `v0.5.1` release published (run 48800263553): arm64 19,390,123 B,
   arm32 17,239,543 B, SHA256SUMS verified against mirror downloads.
 
+## Phase 13 — Localized developer credit (v0.5.2)
+
+- [x] Show the developer name in Settings → About according to the interface
+  language only: حسن الجرك in Arabic, Hassan Aljerk in English.
+- [x] Unit test for the language mapping and widget tests asserting the other
+  language's name is absent.
+- [ ] CI green for v0.5.2 (analyze, all tests, APK build).
+- [ ] Signed `v0.5.2` release published and verified.
+
 ## Known limitations / decisions needing future attention
 - **No local compile check.** Everything is validated by CI. If CI is
   unavailable, treat all Dart as unverified. CI currently runs Flutter 3.50.3.

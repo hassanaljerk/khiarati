@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/bidi_text.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/section_header.dart';
 import '../../data/services/backup_service.dart';
@@ -205,14 +204,10 @@ class SettingsScreen extends ConsumerWidget {
               ListTile(
                 leading: const Icon(Icons.person_outline),
                 title: Text(l10n.settingsDeveloper),
-                isThreeLine: true,
-                subtitle: const Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    BidiText(AppConstants.developerNameAr),
-                    BidiText(AppConstants.developerNameEn),
-                  ],
+                subtitle: Text(
+                  AppConstants.developerName(
+                    Localizations.localeOf(context).languageCode,
+                  ),
                 ),
               ),
               const Divider(height: 1),

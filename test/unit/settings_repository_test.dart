@@ -41,4 +41,10 @@ void main() {
     expect(loaded.showOnboarding, isTrue);
     expect(loaded.language, AppLanguage.english);
   });
+
+  test('the developer credit follows the interface language', () {
+    expect(AppConstants.developerName('ar'), AppConstants.developerNameAr);
+    expect(AppConstants.developerName('en'), AppConstants.developerNameEn);
+    expect(AppConstants.developerName('fr'), AppConstants.developerNameEn);
+  });
 }

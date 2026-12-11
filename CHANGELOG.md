@@ -6,6 +6,13 @@ release tags (`vMAJOR.MINOR.PATCH`).
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-11
+
+### Changed
+- The developer credit in Settings → About now follows the interface language
+  instead of showing the Arabic and English names simultaneously: Arabic UI
+  shows حسن الجرك, English UI shows Hassan Aljerk.
+
 ## [0.5.1] - 2026-12-11
 
 ### Fixed
