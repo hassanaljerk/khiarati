@@ -29,9 +29,11 @@ class QuizController extends ChangeNotifier {
     required LearningRepository learningRepository,
     required this.masteryThreshold,
     this.updateHistory = true,
+    Map<int, List<int>> canonicalOptionIndexes = const <int, List<int>>{},
     DateTime Function()? clock,
   })  : _questions = questions,
         _learning = learningRepository,
+        _canonicalOptionIndexes = canonicalOptionIndexes,
         _clock = clock ?? DateTime.now;
 
   final String bankTitle;
@@ -40,6 +42,12 @@ class QuizController extends ChangeNotifier {
   final LearningRepository _learning;
   final DateTime Function() _clock;
   final List<Question> _questions;
+
+  /// For each question id, `canonicalOptionIndexes[id][displayIndex]` is the
+  /// option's index in the stored order. The results screen uses display
+  /// indexes, but history is always written in canonical order, so it stays
+  /// meaningful when the options are shuffled differently next session.
+  final Map<int, List<int>> _canonicalOptionIndexes;
 
   int _index = 0;
   int? _selectedIndex;
@@ -107,11 +115,16 @@ class QuizController extends ChangeNotifier {
     try {
       final int selected = _selectedIndex!;
       final bool correct = selected == question.correctAnswerIndex;
+      final List<int>? mapping = _canonicalOptionIndexes[questionId];
+      final int storedIndex =
+          (mapping != null && selected >= 0 && selected < mapping.length)
+              ? mapping[selected]
+              : selected;
 
       if (updateHistory) {
         final stats = await _learning.recordAnswer(
           questionId: questionId,
-          selectedIndex: selected,
+          selectedIndex: storedIndex,
           correct: correct,
           now: _clock(),
           masteryThreshold: masteryThreshold,

@@ -17,7 +17,12 @@ enum StudyMode {
   allQuestions,
 
   /// Only questions that are currently mastered.
-  masteredOnly;
+  masteredOnly,
+
+  /// Never attempted, or answered incorrectly at least once. Questions that
+  /// have only ever been answered correctly are hidden, even when they are not
+  /// mastered yet. Unlike [wrongOnly], never-attempted questions are included.
+  needsPractice;
 
   /// Parses a stored/JSON value, falling back to [StudyMode.smartRetry].
   static StudyMode fromName(String? value) {

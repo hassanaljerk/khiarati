@@ -13,6 +13,7 @@ import '../../core/widgets/stat_tile.dart';
 import '../../domain/entities/question.dart';
 import '../../domain/entities/question_difficulty.dart';
 import '../../domain/entities/study_mode.dart';
+import '../../domain/services/option_shuffler.dart';
 import '../../l10n/app_localizations.dart';
 import 'quiz_controller.dart';
 import 'study_mode_text.dart';
@@ -46,6 +47,10 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
   Object? _error;
   QuizController? _controller;
 
+  /// Display -> canonical option indexes for the current session, keyed by
+  /// question id. Kept so "retry missed" reuses the same shuffled view.
+  Map<int, List<int>> _canonicalOptions = const <int, List<int>>{};
+
   @override
   void initState() {
     super.initState();
@@ -77,9 +82,25 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
             mode: widget.mode,
             randomOrder: widget.randomOrder,
           );
+      // Shuffle each question's options for this session only. The bank keeps
+      // its canonical order; the mapping lets the controller store the answer
+      // against the canonical option, so history survives the next shuffle.
+      final List<ShuffledQuestion> shuffled =
+          ref.read(optionShufflerProvider).shuffleAll(selected);
+      final Map<int, List<int>> canonical = <int, List<int>>{
+        for (final ShuffledQuestion item in shuffled)
+          if (item.question.id != null)
+            item.question.id!: item.canonicalIndexes,
+      };
       if (!mounted) return;
       setState(() {
-        _controller = _makeController(selected);
+        _canonicalOptions = canonical;
+        _controller = _makeController(
+          <Question>[
+            for (final ShuffledQuestion item in shuffled) item.question
+          ],
+          canonical,
+        );
         _loading = false;
         _error = null;
       });
@@ -100,10 +121,14 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
     _load();
   }
 
-  QuizController _makeController(List<Question> questions) {
+  QuizController _makeController(
+    List<Question> questions,
+    Map<int, List<int>> canonicalOptions,
+  ) {
     return QuizController(
       bankTitle: widget.bankTitle,
       questions: questions,
+      canonicalOptionIndexes: canonicalOptions,
       learningRepository: ref.read(learningRepositoryProvider),
       masteryThreshold: ref.read(settingsControllerProvider).masteryThreshold,
     );
@@ -193,7 +218,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
     if (missed.isEmpty) return;
     setState(() {
       _controller?.dispose();
-      _controller = _makeController(missed);
+      _controller = _makeController(missed, _canonicalOptions);
     });
   }
 

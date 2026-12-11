@@ -6,6 +6,24 @@ release tags (`vMAJOR.MINOR.PATCH`).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-11
+
+### Added
+- **Needs Practice** study mode — keeps questions you missed or have never
+  attempted, and hides any question you have only ever answered correctly
+  (mastered or not). Wrong Answers Only remains available for exactly the
+  missed questions.
+- **Shuffled answer options** — options are reordered randomly every time a
+  study session opens, including the first time, so a generator that always puts
+  the correct answer first cannot be gamed. The order is fixed for the session
+  and the correct answer is remapped for feedback and review.
+
+### Changed
+- Chosen answers are stored against the bank's canonical option index even when
+  shown shuffled. Browse, history and statistics therefore keep highlighting the
+  option the student actually picked, and future sessions with a different order
+  stay consistent.
+
 ## [0.3.0] - 2026-12-11
 
 ### Added

@@ -17,6 +17,8 @@ String studyModeTitle(AppLocalizations l10n, StudyMode mode) {
       return l10n.modeAllQuestions;
     case StudyMode.masteredOnly:
       return l10n.modeMastered;
+    case StudyMode.needsPractice:
+      return l10n.modeNeedsPractice;
   }
 }
 
@@ -33,6 +35,8 @@ String studyModeDescription(AppLocalizations l10n, StudyMode mode) {
       return l10n.modeAllQuestionsDesc;
     case StudyMode.masteredOnly:
       return l10n.modeMasteredDesc;
+    case StudyMode.needsPractice:
+      return l10n.modeNeedsPracticeDesc;
   }
 }
 
@@ -49,6 +53,8 @@ IconData studyModeIcon(StudyMode mode) {
       return Icons.list_alt_outlined;
     case StudyMode.masteredOnly:
       return Icons.verified_outlined;
+    case StudyMode.needsPractice:
+      return Icons.fitness_center_outlined;
   }
 }
 

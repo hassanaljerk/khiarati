@@ -76,6 +76,8 @@ class AppLocalizations {
   String get modeAllQuestionsDesc => _strings['modeAllQuestionsDesc']!;
   String get modeMastered => _strings['modeMastered']!;
   String get modeMasteredDesc => _strings['modeMasteredDesc']!;
+  String get modeNeedsPractice => _strings['modeNeedsPractice']!;
+  String get modeNeedsPracticeDesc => _strings['modeNeedsPracticeDesc']!;
   String get modeEmpty => _strings['modeEmpty']!;
   String get modeEmptyHint => _strings['modeEmptyHint']!;
   String get banksTitle => _strings['banksTitle']!;
@@ -401,6 +403,8 @@ const Map<String, String> _en = <String, String>{
   'modeAllQuestionsDesc': 'Every question, sequential or random',
   'modeMastered': 'Mastered',
   'modeMasteredDesc': 'Only questions you have mastered',
+  'modeNeedsPractice': 'Needs practice',
+  'modeNeedsPracticeDesc': 'Missed or never attempted; questions you always answer correctly are hidden',
   'modeEmpty': 'No questions match this mode yet',
   'modeEmptyHint': 'Try another mode or import more questions.',
   'banksTitle': 'Question banks',
@@ -709,6 +713,8 @@ const Map<String, String> _ar = <String, String>{
   'modeAllQuestionsDesc': 'كل الأسئلة، بالترتيب أو عشوائيًا',
   'modeMastered': 'المتقنة',
   'modeMasteredDesc': 'الأسئلة التي أتقنتها فقط',
+  'modeNeedsPractice': 'يحتاج تدريبًا',
+  'modeNeedsPracticeDesc': 'الأسئلة التي أخطأت فيها أو التي لم تُجرَّب؛ تُخفى الأسئلة التي تجيب عنها إجابة صحيحة دائمًا',
   'modeEmpty': 'لا توجد أسئلة مطابقة لهذا النمط بعد',
   'modeEmptyHint': 'جرّب نمطًا آخر أو استورد أسئلة إضافية.',
   'banksTitle': 'بنوك الأسئلة',

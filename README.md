@@ -29,8 +29,12 @@ required after install.
   or directly into an existing **study group**; new, existing and
   already-grouped questions are each reported. Markdown fences are handled;
   malformed questions are reported, never silently accepted.
-- **Five review modes** — Smart Retry, Full Review, Wrong Answers Only, All
-  Questions, Mastered — with sequential or random order.
+- **Six review modes** — Smart Retry, Full Review, Wrong Answers Only, All
+  Questions, Mastered, Needs Practice (wrong or never attempted; questions you
+  always answer correctly are hidden) — with sequential or random order.
+- **Shuffled answer options** — each study session displays every question's
+  options in a fresh random order, so the correct answer is not always first.
+  History still stores the canonical option, so browse and later sessions agree.
 - **Study Groups** — divide any bank into named groups (optional description,
   colour and icon), assign questions (a question may be in several groups), move
   questions between groups, reorder them, and study one group at a time. Each

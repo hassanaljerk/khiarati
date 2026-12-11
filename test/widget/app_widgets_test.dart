@@ -108,7 +108,7 @@ void main() {
     final int bankId = await banks.create(
       const QuestionBank(title: 'Geography'),
     );
-    await questions.insert(
+    final int questionId = await questions.insert(
       Question(
         bankId: bankId,
         externalId: 'geo-1',
@@ -152,6 +152,13 @@ void main() {
     await pumpUntil(tester, find.text('Correct'));
 
     expect(find.text('Correct'), findsOneWidget);
+
+    // Options are shuffled for display, but history stores the canonical index
+    // so the browse screen and future sessions agree on the selected answer.
+    final stats =
+        await LearningRepository(database).statsForQuestion(questionId);
+    expect(stats!.lastSelectedIndex, 0);
+    expect(stats.correctAttempts, 1);
   });
 
   testWidgets('a group-scoped session contains only the group questions',

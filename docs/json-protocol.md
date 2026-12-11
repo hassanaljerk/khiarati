@@ -85,6 +85,11 @@ each question keeps whatever script it was written in and is never translated.
 present the index wins. If neither resolves to a valid option the question is
 rejected — the app never guesses a correct answer.
 
+The option order in the JSON is the **canonical** order. The app shuffles the
+display order during study so a generator that always puts the correct answer
+first cannot be memorised by position; `correctAnswerIndex` always refers to the
+order written here.
+
 ---
 
 ## 4. Validation rules

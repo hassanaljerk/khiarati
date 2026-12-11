@@ -46,6 +46,8 @@
   "modeAllQuestionsDesc": "Every question, sequential or random",
   "modeMastered": "Mastered",
   "modeMasteredDesc": "Only questions you have mastered",
+  "modeNeedsPractice": "Needs practice",
+  "modeNeedsPracticeDesc": "Missed or never attempted; questions you always answer correctly are hidden",
   "modeEmpty": "No questions match this mode yet",
   "modeEmptyHint": "Try another mode or import more questions.",
   "banksTitle": "Question banks",

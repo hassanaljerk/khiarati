@@ -131,7 +131,13 @@ the hand-written trees:
   is recorded forever. Counts and dates are never destroyed.
 - Modes: **Smart Retry** (never attempted / wrong / unmastered, mastered
   excluded, wrong-first priority), **Full Review** (all), **Wrong Answers Only**
-  (≥1 wrong), **All Questions**, **Mastered** (mastered only).
+  (≥1 wrong), **All Questions**, **Mastered** (mastered only), **Needs Practice**
+  (wrong or never attempted; hides questions that have only ever been answered
+  correctly, whether mastered or not).
+- Answer options are shuffled for display in every study session. The chosen
+  answer is always stored in the bank's canonical option order, so browsing,
+  stats and a later shuffle all point at the same option. The stored
+  `correctAnswerIndex` is never changed.
 - Answering always updates history through `LearningRepository.recordAnswer`,
   which applies the engine inside a transaction.
 - **Study groups** reuse everything above: a group session is a normal

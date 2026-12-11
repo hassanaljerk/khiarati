@@ -29,7 +29,8 @@ class QuestionSelector {
 
     if (randomOrder) {
       filtered.shuffle(random ?? Random());
-    } else if (mode == StudyMode.smartRetry) {
+    } else if (mode == StudyMode.smartRetry ||
+        mode == StudyMode.needsPractice) {
       filtered.sort(_smartRetryComparator(statsByQuestionId));
     }
     return filtered;
@@ -53,6 +54,10 @@ class QuestionSelector {
         return stats != null && stats.incorrectAttempts > 0;
       case StudyMode.masteredOnly:
         return stats != null && stats.isMastered;
+      case StudyMode.needsPractice:
+        // Keep mistakes and questions never tried; hide anything the student
+        // has only ever answered correctly (mastered or not).
+        return stats == null || stats.incorrectAttempts > 0;
     }
   }
 

@@ -121,6 +121,19 @@ Last updated: 2026-12-11.
 - [x] Signed `v0.3.0` release published (run 48735704520): arm64 19,389,591 B,
   arm32 17,157,091 B, SHA256SUMS verified against the CI artifact.
 
+## Phase 10 — Session option shuffling + Needs Practice (v0.4.0)
+
+- [x] Shuffle each question's answer options per session, including the first
+  opening, with the correct index remapped for feedback and session review.
+- [x] Store the selected answer in the canonical option order so browse,
+  statistics and later shuffles point at the same option.
+- [x] Add the **Needs Practice** mode: wrong or never attempted; hides questions
+  that have only ever been answered correctly. Existing modes are unchanged.
+- [x] Unit tests for the shuffler and selector, an integration test for canonical
+  answer storage, and a widget assertion for the shuffled quiz flow.
+- [ ] CI green for v0.4.0 (analyze, all tests, APK build).
+- [ ] Signed `v0.4.0` release published and verified.
+
 ## Known limitations / decisions needing future attention
 - **No local compile check.** Everything is validated by CI. If CI is
   unavailable, treat all Dart as unverified. CI currently runs Flutter 3.50.2.

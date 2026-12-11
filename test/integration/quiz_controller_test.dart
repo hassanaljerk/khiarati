@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:khiarati/data/database/app_database.dart';
@@ -7,6 +8,7 @@ import 'package:khiarati/data/repositories/learning_repository.dart';
 import 'package:khiarati/data/repositories/question_repository.dart';
 import 'package:khiarati/domain/entities/question.dart';
 import 'package:khiarati/domain/entities/question_bank.dart';
+import 'package:khiarati/domain/services/option_shuffler.dart';
 import 'package:khiarati/features/quiz/quiz_controller.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -118,5 +120,59 @@ void main() {
     expect(statsSecond.incorrectAttempts, 1);
 
     expect(await learning.attemptsForQuestion(first.id!), hasLength(1));
+  });
+
+  test('a shuffled session stores the answer against the canonical option',
+      () async {
+    final int bankId = await banks.create(const QuestionBank(title: 'Shuffle'));
+    await questions.insert(Question(
+      bankId: bankId,
+      externalId: 'q1',
+      text: 'Q1',
+      options: const <QuestionOption>[
+        QuestionOption(position: 0, text: 'A'),
+        QuestionOption(position: 1, text: 'B'),
+        QuestionOption(position: 2, text: 'C'),
+        QuestionOption(position: 3, text: 'D'),
+      ],
+      correctAnswerIndex: 0,
+    ));
+    final Question stored = (await questions.getByBank(bankId)).single;
+
+    const OptionShuffler shuffler = OptionShuffler();
+    ShuffledQuestion shuffled = shuffler.shuffle(stored, random: Random(0));
+    for (int seed = 1;
+        seed < 64 && shuffled.question.correctAnswerIndex == 0;
+        seed++) {
+      shuffled = shuffler.shuffle(stored, random: Random(seed));
+    }
+    expect(shuffled.question.correctAnswerIndex, isNot(0));
+
+    final QuizController controller = QuizController(
+      bankTitle: 'Shuffle',
+      questions: <Question>[shuffled.question],
+      canonicalOptionIndexes: <int, List<int>>{
+        stored.id!: shuffled.canonicalIndexes,
+      },
+      learningRepository: learning,
+      masteryThreshold: 2,
+      clock: () => DateTime(2026, 1, 1),
+    );
+
+    controller.select(shuffled.question.correctAnswerIndex);
+    await controller.submit();
+
+    expect(controller.correctCount, 1);
+    // The results screen keeps the display index for its own review...
+    expect(
+      controller.records.single.selectedIndex,
+      shuffled.question.correctAnswerIndex,
+    );
+    // ...but history stores the canonical index (A is stored first).
+    final stats = await learning.statsForQuestion(stored.id!);
+    expect(stats!.lastSelectedIndex, 0);
+    expect(stats.correctAttempts, 1);
+    final attempts = await learning.attemptsForQuestion(stored.id!);
+    expect(attempts.single.selectedIndex, 0);
   });
 }

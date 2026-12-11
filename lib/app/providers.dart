@@ -21,6 +21,7 @@ import '../domain/entities/study_mode.dart';
 import '../domain/entities/study_plan.dart';
 import '../domain/services/import_models.dart';
 import '../domain/services/import_parser.dart';
+import '../domain/services/option_shuffler.dart';
 import '../domain/services/question_selector.dart';
 
 /// Overridden in `main()` with the opened database. Throwing keeps a missing
@@ -97,6 +98,9 @@ final Provider<ImportParser> importParserProvider = Provider<ImportParser>(
 
 final Provider<QuestionSelector> questionSelectorProvider =
     Provider<QuestionSelector>((Ref ref) => const QuestionSelector());
+
+final Provider<OptionShuffler> optionShufflerProvider =
+    Provider<OptionShuffler>((Ref ref) => const OptionShuffler());
 
 // ---------------------------------------------------------------------------
 // Settings

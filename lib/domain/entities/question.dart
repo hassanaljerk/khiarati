@@ -12,7 +12,9 @@ class QuestionOption {
   final int? id;
   final int? questionId;
 
-  /// Zero-based display order, also the value stored as the selected index.
+  /// Zero-based canonical order, also the index stored as the selected answer.
+  /// Study sessions may display options in a different order; history always
+  /// uses this canonical position.
   final int position;
   final String text;
 

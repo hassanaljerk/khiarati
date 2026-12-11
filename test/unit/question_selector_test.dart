@@ -123,6 +123,49 @@ void main() {
     });
   });
 
+  group('Needs Practice', () {
+    test('keeps wrong and never-attempted, hides always-correct', () {
+      final List<Question> result = selector.select(
+        questions: questions,
+        statsByQuestionId: history,
+        mode: StudyMode.needsPractice,
+      );
+      // Wrong answers come first; then never-attempted. Question 3 (mastered)
+      // and question 4 (correct once) have never been wrong, so they are out.
+      expect(ids(result), <int>[2, 1]);
+    });
+
+    test('keeps a mastered question that has a recorded wrong answer', () {
+      final Question extra = question(5);
+      final QuestionStats masteredWithWrong = QuestionStats(
+        questionId: 5,
+        totalAttempts: 3,
+        correctAttempts: 2,
+        incorrectAttempts: 1,
+        consecutiveCorrect: 2,
+        isMastered: true,
+      );
+
+      final List<Question> result = selector.select(
+        questions: <Question>[extra],
+        statsByQuestionId: <int, QuestionStats>{5: masteredWithWrong},
+        mode: StudyMode.needsPractice,
+      );
+      expect(ids(result), <int>[5]);
+    });
+
+    test('random order keeps the same set', () {
+      final List<Question> result = selector.select(
+        questions: questions,
+        statsByQuestionId: history,
+        mode: StudyMode.needsPractice,
+        randomOrder: true,
+        random: Random(3),
+      );
+      expect(ids(result).toSet(), <int>{1, 2});
+    });
+  });
+
   test('an empty bank yields an empty selection in every mode', () {
     for (final StudyMode mode in StudyMode.values) {
       expect(
