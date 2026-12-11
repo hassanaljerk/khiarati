@@ -6,6 +6,24 @@ release tags (`vMAJOR.MINOR.PATCH`).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-11
+
+### Added
+- **Question generation prompt** — a new screen (from Import or Settings →
+  Tools) that shows the exact ChatGPT prompt for building Khiarati-ready banks,
+  in two variants: **no explanations** (empty `explanation` field, smallest
+  JSON) and **with explanations** (a short, source-supported note per answer).
+  Copy it to the clipboard with one tap.
+
+### Changed
+- **Material 3 Expressive** — the theme now uses the expressive dynamic colour
+  variant, larger rounded shapes, stadium buttons, a taller navigation bar,
+  the fade-forwards page transition and floating snackbars. Card and field
+  corners were normalised across the app to match.
+- **Home dashboard** — the four statistics cards are laid out as intrinsic-height
+  pairs, so the label and value can no longer overflow the card at any system
+  text size. Values scale down and labels ellipsize when space is tight.
+
 ## [0.5.2] - 2026-12-11
 
 ### Changed

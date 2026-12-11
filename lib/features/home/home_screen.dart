@@ -84,13 +84,7 @@ class HomeScreen extends ConsumerWidget {
                 onImport: () => _openImport(context, ref),
               ),
               const SizedBox(height: 20),
-              GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: 1.55,
+              _StatRow(
                 children: <Widget>[
                   StatTile(
                     icon: Icons.help_outline_rounded,
@@ -102,6 +96,11 @@ class HomeScreen extends ConsumerWidget {
                     label: l10n.homeTotalBanks,
                     value: '${snapshot.global.totalBanks}',
                   ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              _StatRow(
+                children: <Widget>[
                   StatTile(
                     icon: Icons.verified_outlined,
                     label: l10n.homeMastered,
@@ -195,7 +194,7 @@ class _OverallProgressCard extends StatelessWidget {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     return Card(
       elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
       color: scheme.primaryContainer.withValues(alpha: 0.55),
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -253,7 +252,7 @@ class _RecentBanks extends StatelessWidget {
               elevation: 0,
               margin: const EdgeInsets.only(bottom: 12),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(20),
               ),
               color: Theme.of(context)
                   .colorScheme
@@ -321,6 +320,32 @@ class _HomeError extends StatelessWidget {
       title: l10n.commonError,
       body: l10n.errorUnexpected,
       action: FilledButton(onPressed: onRetry, child: Text(l10n.commonRetry)),
+    );
+  }
+}
+
+/// A pair of stat tiles stretched to equal height.
+///
+/// [IntrinsicHeight] lets the taller card (a wrapped label or a large system
+/// text size) define the row height, so the value and label can never spill out
+/// of their container.
+class _StatRow extends StatelessWidget {
+  const _StatRow({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final List<Widget> spaced = <Widget>[];
+    for (int i = 0; i < children.length; i++) {
+      if (i > 0) spaced.add(const SizedBox(width: 12));
+      spaced.add(Expanded(child: children[i]));
+    }
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: spaced,
+      ),
     );
   }
 }

@@ -229,7 +229,7 @@ class _ModeCard extends StatelessWidget {
     return Card(
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       color: scheme.surfaceContainerHighest.withValues(
         alpha: enabled ? 0.35 : 0.18,
       ),

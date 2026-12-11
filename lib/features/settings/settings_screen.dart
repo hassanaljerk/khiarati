@@ -13,6 +13,7 @@ import '../../domain/entities/app_settings.dart';
 import '../../domain/entities/study_mode.dart';
 import '../../l10n/app_localizations.dart';
 import '../onboarding/onboarding_screen.dart';
+import '../prompts/prompt_screen.dart';
 import '../quiz/study_mode_text.dart';
 
 /// Language, theme, learning rules, backup/restore and about.
@@ -154,6 +155,23 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 value: settings.randomOrder,
                 onChanged: controller.setRandomOrder,
+              ),
+            ],
+          ),
+          const SizedBox(height: AppTheme.sectionGap),
+          SectionHeader(title: l10n.settingsTools),
+          const SizedBox(height: 8),
+          _SettingsCard(
+            children: <Widget>[
+              ListTile(
+                leading: const Icon(Icons.auto_awesome_outlined),
+                title: Text(l10n.promptTitle),
+                subtitle: Text(l10n.promptOpenDesc),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const PromptScreen(),
+                  ),
+                ),
               ),
             ],
           ),
@@ -324,7 +342,7 @@ class _SettingsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       color: Theme.of(context)
           .colorScheme
           .surfaceContainerHighest

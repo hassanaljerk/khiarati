@@ -156,7 +156,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           onPressed: _next,
                           style: FilledButton.styleFrom(
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(18),
+                              borderRadius: BorderRadius.circular(20),
                             ),
                             textStyle: const TextStyle(
                               fontSize: 16,

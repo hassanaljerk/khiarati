@@ -138,6 +138,16 @@ class AppLocalizations {
   String quizAnswered(Object answered) => _strings['quizAnswered']!.replaceAll('{answered}', answered.toString());
   String get importTitle => _strings['importTitle']!;
   String get importIntro => _strings['importIntro']!;
+  String get promptTitle => _strings['promptTitle']!;
+  String get promptIntro => _strings['promptIntro']!;
+  String get promptWithoutExplanations => _strings['promptWithoutExplanations']!;
+  String get promptWithExplanations => _strings['promptWithExplanations']!;
+  String get promptWithoutExplanationsDesc => _strings['promptWithoutExplanationsDesc']!;
+  String get promptWithExplanationsDesc => _strings['promptWithExplanationsDesc']!;
+  String get promptCopy => _strings['promptCopy']!;
+  String get promptCopied => _strings['promptCopied']!;
+  String get promptOpenDesc => _strings['promptOpenDesc']!;
+  String get promptNote => _strings['promptNote']!;
   String get importHint => _strings['importHint']!;
   String get importPaste => _strings['importPaste']!;
   String get importClear => _strings['importClear']!;
@@ -250,6 +260,7 @@ class AppLocalizations {
   String get settingsOrder => _strings['settingsOrder']!;
   String get settingsOrderSequential => _strings['settingsOrderSequential']!;
   String get settingsOrderRandom => _strings['settingsOrderRandom']!;
+  String get settingsTools => _strings['settingsTools']!;
   String get settingsData => _strings['settingsData']!;
   String get settingsBackup => _strings['settingsBackup']!;
   String get settingsBackupDesc => _strings['settingsBackupDesc']!;
@@ -479,6 +490,16 @@ const Map<String, String> _en = <String, String>{
   'quizAnswered': '{answered} answered',
   'importTitle': 'Import questions',
   'importIntro': 'Paste the JSON ChatGPT generated. It must use the KHIARATI_MCQ_V1 format.',
+  'promptTitle': 'Question generation prompt',
+  'promptIntro': 'Copy this prompt into ChatGPT together with your PDF files, then import the JSON it produces here.',
+  'promptWithoutExplanations': 'No explanations',
+  'promptWithExplanations': 'With explanations',
+  'promptWithoutExplanationsDesc': 'Smallest output: the explanation field is always empty.',
+  'promptWithExplanationsDesc': 'Every answer carries a short explanation supported by the source.',
+  'promptCopy': 'Copy prompt',
+  'promptCopied': 'Prompt copied to clipboard',
+  'promptOpenDesc': 'The exact prompt to paste into ChatGPT.',
+  'promptNote': 'The prompt is written in English; ChatGPT applies it to sources in any language.',
   'importHint': 'Paste JSON here',
   'importPaste': 'Paste from clipboard',
   'importClear': 'Clear',
@@ -591,6 +612,7 @@ const Map<String, String> _en = <String, String>{
   'settingsOrder': 'Question order',
   'settingsOrderSequential': 'Sequential',
   'settingsOrderRandom': 'Random',
+  'settingsTools': 'Tools',
   'settingsData': 'Data',
   'settingsBackup': 'Back up data',
   'settingsBackupDesc': 'Copies a full JSON backup to the clipboard.',
@@ -803,6 +825,16 @@ const Map<String, String> _ar = <String, String>{
   'quizAnswered': 'أُجيب عن {answered}',
   'importTitle': 'استيراد أسئلة',
   'importIntro': 'الصق ملف JSON الذي أنشأه ChatGPT. يجب أن يستخدم صيغة KHIARATI_MCQ_V1.',
+  'promptTitle': 'برومت توليد الأسئلة',
+  'promptIntro': 'انسخ هذا البرومت إلى ChatGPT مع ملفات PDF، ثم استورد ملف JSON الناتج هنا.',
+  'promptWithoutExplanations': 'بدون شرح',
+  'promptWithExplanations': 'مع الشرح',
+  'promptWithoutExplanationsDesc': 'أصغر حجمًا: حقل الشرح فارغ دائمًا.',
+  'promptWithExplanationsDesc': 'كل إجابة معها شرح موجز مدعوم من المصدر.',
+  'promptCopy': 'نسخ البرومت',
+  'promptCopied': 'تم نسخ البرومت إلى الحافظة',
+  'promptOpenDesc': 'البرومت الجاهز للصقه في ChatGPT.',
+  'promptNote': 'البرومت مكتوب بالإنجليزية، ويطبّقه ChatGPT على المصادر بأي لغة.',
   'importHint': 'الصق JSON هنا',
   'importPaste': 'لصق من الحافظة',
   'importClear': 'مسح',
@@ -915,6 +947,7 @@ const Map<String, String> _ar = <String, String>{
   'settingsOrder': 'ترتيب الأسئلة',
   'settingsOrderSequential': 'متسلسل',
   'settingsOrderRandom': 'عشوائي',
+  'settingsTools': 'أدوات',
   'settingsData': 'البيانات',
   'settingsBackup': 'نسخ احتياطي',
   'settingsBackupDesc': 'ينسخ نسخة JSON كاملة إلى الحافظة.',

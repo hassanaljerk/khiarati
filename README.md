@@ -29,6 +29,9 @@ required after install.
   or directly into an existing **study group**; new, existing and
   already-grouped questions are each reported. Markdown fences are handled;
   malformed questions are reported, never silently accepted.
+- **Question prompt** — the exact ChatGPT prompt for producing importable
+  banks, in a *no explanations* and a *with explanations* variant, ready to
+  copy from the Import screen or Settings → Tools.
 - **Six review modes** — Smart Retry, Full Review, Wrong Answers Only, All
   Questions, Mastered, Needs Practice (wrong or never attempted; questions you
   always answer correctly are hidden) — with sequential or random order.
@@ -53,7 +56,9 @@ required after install.
   progress.
 - **Backup & restore** — export the whole library to JSON (clipboard) and
   restore it after validation.
-- **Themes** — light, dark or system.
+- **Themes** — light, dark or system, with a **Material 3 Expressive** design
+  language: expressive colours, large rounded shapes, stadium buttons and
+  fade-forwards transitions.
 - **Languages** — Arabic (RTL) and English (LTR), switchable at runtime.
 - **Welcome tour** — a polished, theme-aware introduction on first launch with
   skip/next controls, animated page dots and developer credit. Replay it from

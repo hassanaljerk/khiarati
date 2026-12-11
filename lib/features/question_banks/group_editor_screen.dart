@@ -448,7 +448,7 @@ class _QuestionRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHighest.withValues(alpha: 0.3),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         children: <Widget>[
@@ -564,7 +564,7 @@ class _IconPicker extends StatelessWidget {
                 color: selected == entry.key
                     ? color.withValues(alpha: 0.16)
                     : scheme.surfaceContainerHighest.withValues(alpha: 0.3),
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: selected == entry.key ? color : Colors.transparent,
                   width: 2,

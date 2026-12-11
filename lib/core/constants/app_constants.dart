@@ -11,7 +11,7 @@ class AppConstants {
 
   /// Human-readable version shown in Settings → About.
   /// Keep in sync with `version:` in pubspec.yaml.
-  static const String appVersion = '0.5.2';
+  static const String appVersion = '0.6.0';
 
   /// Developer credit, shown in Settings → About and on the intro screen.
   static const String developerNameAr = 'حسن الجرك';

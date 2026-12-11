@@ -13,6 +13,7 @@ import '../../domain/services/import_examples.dart';
 import '../../domain/services/import_models.dart';
 import '../../domain/services/import_parser.dart';
 import '../../l10n/app_localizations.dart';
+import '../prompts/prompt_screen.dart';
 import '../question_banks/group_editor_screen.dart';
 
 /// Parses on a background isolate when possible. The parser is pure and the
@@ -59,6 +60,15 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         title: Text(l10n.importTitle),
         actions: <Widget>[
           IconButton(
+            tooltip: l10n.promptTitle,
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const PromptScreen(),
+              ),
+            ),
+            icon: const Icon(Icons.auto_awesome_outlined),
+          ),
+          IconButton(
             tooltip: l10n.importClear,
             onPressed: _busy ? null : _clear,
             icon: const Icon(Icons.delete_sweep_outlined),
@@ -89,6 +99,20 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                   ?.copyWith(fontWeight: FontWeight.w700),
             ),
           ],
+          const SizedBox(height: 16),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.auto_awesome_outlined),
+              title: Text(l10n.promptTitle),
+              subtitle: Text(l10n.promptOpenDesc),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const PromptScreen(),
+                ),
+              ),
+            ),
+          ),
           const SizedBox(height: 16),
           _DestinationCard(
             currentBankTitle: widget.existingBankTitle,
@@ -453,7 +477,7 @@ class _DestinationCard extends StatelessWidget {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     return Card(
       elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       color: scheme.surfaceContainerHighest.withValues(alpha: 0.35),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -556,7 +580,7 @@ class _ErrorBanner extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: scheme.errorContainer.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         children: <Widget>[
@@ -584,7 +608,7 @@ class _PreviewCard extends StatelessWidget {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     return Card(
       elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       color: scheme.surfaceContainerHighest.withValues(alpha: 0.35),
       child: Padding(
         padding: const EdgeInsets.all(18),
@@ -762,7 +786,7 @@ class _IssuesCard extends StatelessWidget {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     return Card(
       elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       color: scheme.surfaceContainerHighest.withValues(alpha: 0.25),
       child: Padding(
         padding: const EdgeInsets.all(18),
@@ -900,7 +924,7 @@ class _ReportCard extends StatelessWidget {
     final AppLocalizations l10n = AppLocalizations.of(context);
     return Card(
       elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       color: AppTheme.success.withValues(alpha: 0.12),
       child: Padding(
         padding: const EdgeInsets.all(18),

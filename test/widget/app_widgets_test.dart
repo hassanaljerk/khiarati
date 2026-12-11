@@ -19,6 +19,7 @@ import 'package:khiarati/domain/entities/question_bank.dart';
 import 'package:khiarati/domain/entities/study_group.dart';
 import 'package:khiarati/domain/entities/study_mode.dart';
 import 'package:khiarati/features/import_questions/import_screen.dart';
+import 'package:khiarati/features/prompts/prompt_screen.dart';
 import 'package:khiarati/features/quiz/quiz_screen.dart';
 import 'package:khiarati/features/question_banks/question_picker_screen.dart';
 import 'package:khiarati/l10n/app_localizations.dart';
@@ -100,6 +101,19 @@ void main() {
       tester.element(find.byType(NavigationBar)),
     );
     expect(direction, TextDirection.rtl);
+  });
+
+  testWidgets('the home dashboard survives a large system text size', (
+    WidgetTester tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await pumpApp(tester, const AppSettings(language: AppLanguage.english));
+    await pumpUntil(tester, find.text('Questions'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('first launch shows the welcome tour and skipping opens the app',
@@ -213,6 +227,40 @@ void main() {
 
     expect(find.text('حسن الجرك'), findsOneWidget);
     expect(find.text('Hassan Aljerk'), findsNothing);
+  });
+
+  testWidgets('the prompt screen switches between both variants', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: const <LocalizationsDelegate<Object>>[
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        home: const PromptScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Smallest output: the explanation field is always empty.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('With explanations'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'Every answer carries a short explanation supported by the source.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('answering a question reveals feedback and persists history', (

@@ -167,6 +167,23 @@ Last updated: 2026-12-11.
 - [x] Signed `v0.5.2` release published (run 48804152279): arm64 19,390,123 B,
   arm32 17,239,543 B, SHA256SUMS verified against mirror downloads.
 
+## Phase 14 — Material 3 Expressive + prompt library (v0.6.0)
+
+- [x] Adopt Material 3 Expressive: expressive dynamic colour variant, rounder
+  shapes, stadium buttons, taller navigation bar, fade-forwards page
+  transition and floating snackbars.
+- [x] Normalise card/field corner radii across the app to the expressive scale.
+- [x] Fix the four home statistics cards overflowing their container: they are
+  now intrinsic-height pairs, with scaling values and ellipsizing labels.
+- [x] Widget test at 1.6× system text size proving the dashboard does not
+  overflow.
+- [x] Question-generation prompt screen with two variants (empty explanations /
+  source-supported explanations), copy-to-clipboard, opened from Import and
+  Settings → Tools. The full prompt text is a pure, unit-tested template.
+- [x] Unit tests for both prompt variants and a widget test for the toggle.
+- [ ] CI green for v0.6.0 (analyze, all tests, APK build).
+- [ ] Signed `v0.6.0` release published and verified.
+
 ## Known limitations / decisions needing future attention
 - **No local compile check.** Everything is validated by CI. If CI is
   unavailable, treat all Dart as unverified. CI currently runs Flutter 3.50.3.
