@@ -153,7 +153,7 @@ Last updated: 2026-12-11.
 
 - [x] Correct the English developer name to **Hassan Aljerk** everywhere it is
   shown (Settings → About, welcome tour, docs) while keeping حسن الجرك.
-- [ ] CI green for v0.5.1 (analyze, all tests, APK build).
+- [x] CI green for v0.5.1 (run 48799083615: analyze, all tests, APK build).
 - [ ] Signed `v0.5.1` release published and verified.
 
 ## Known limitations / decisions needing future attention
