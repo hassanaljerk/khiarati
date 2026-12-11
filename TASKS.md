@@ -118,7 +118,8 @@ Last updated: 2026-12-11.
   rejection, rollback) and a widget test for the destination → import → open
   flow.
 - [x] CI green for v0.3.0 (run 48734223697: analyze, all tests, APK build).
-- [ ] Signed `v0.3.0` release published.
+- [x] Signed `v0.3.0` release published (run 48735704520): arm64 19,389,591 B,
+  arm32 17,157,091 B, SHA256SUMS verified against the CI artifact.
 
 ## Known limitations / decisions needing future attention
 - **No local compile check.** Everything is validated by CI. If CI is
