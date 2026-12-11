@@ -206,7 +206,7 @@ class SettingsScreen extends ConsumerWidget {
                 leading: const Icon(Icons.person_outline),
                 title: Text(l10n.settingsDeveloper),
                 isThreeLine: true,
-                subtitle: Column(
+                subtitle: const Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
