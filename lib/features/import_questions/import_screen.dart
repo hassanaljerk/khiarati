@@ -648,6 +648,10 @@ class _PreviewCard extends StatelessWidget {
                   value: '${resolution!.toLink}',
                 ),
                 _KeyValue(
+                  label: l10n.importPreviewExistingToLink,
+                  value: '${resolution!.existingToLink}',
+                ),
+                _KeyValue(
                   label: l10n.importPreviewAlreadyInGroup,
                   value: '${resolution!.alreadyInGroup}',
                 ),

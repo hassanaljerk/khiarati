@@ -181,6 +181,7 @@ class AppLocalizations {
   String get importPreviewNewQuestions => _strings['importPreviewNewQuestions']!;
   String get importPreviewExistingQuestions => _strings['importPreviewExistingQuestions']!;
   String get importPreviewToLink => _strings['importPreviewToLink']!;
+  String get importPreviewExistingToLink => _strings['importPreviewExistingToLink']!;
   String get importPreviewAlreadyInGroup => _strings['importPreviewAlreadyInGroup']!;
   String get importPreviewChooseGroup => _strings['importPreviewChooseGroup']!;
   String importSuccessGroupBody(Object title, Object group, Object inserted, Object updated, Object skipped) => _strings['importSuccessGroupBody']!.replaceAll('{title}', title.toString()).replaceAll('{group}', group.toString()).replaceAll('{inserted}', inserted.toString()).replaceAll('{updated}', updated.toString()).replaceAll('{skipped}', skipped.toString());
@@ -505,6 +506,7 @@ const Map<String, String> _en = <String, String>{
   'importPreviewNewQuestions': 'New questions',
   'importPreviewExistingQuestions': 'Existing questions',
   'importPreviewToLink': 'To add to the group',
+  'importPreviewExistingToLink': 'Existing questions to add to the group',
   'importPreviewAlreadyInGroup': 'Already in the group',
   'importPreviewChooseGroup': 'Choose a group to see how many questions will be linked.',
   'importSuccessGroupBody': 'Imported into “{title}” and linked to the group “{group}”: {inserted} new, {updated} updated, {skipped} unchanged.',
@@ -812,6 +814,7 @@ const Map<String, String> _ar = <String, String>{
   'importPreviewNewQuestions': 'أسئلة جديدة',
   'importPreviewExistingQuestions': 'أسئلة موجودة',
   'importPreviewToLink': 'ستُضاف إلى المجموعة',
+  'importPreviewExistingToLink': 'أسئلة موجودة ستُضاف إلى المجموعة',
   'importPreviewAlreadyInGroup': 'موجودة مسبقًا في المجموعة',
   'importPreviewChooseGroup': 'اختر مجموعة لمعرفة عدد الأسئلة التي ستُربط.',
   'importSuccessGroupBody': 'استُوردت إلى «{title}» ورُبطت بالمجموعة «{group}»: جديد {inserted}، محدّث {updated}، دون تغيير {skipped}.',

@@ -329,12 +329,17 @@ void main() {
     await pumpUntil(tester, find.text('Choose a study group'));
     await tester.tap(find.text('Choose a study group'));
     await pumpUntil(tester, find.text('Cardio'));
+    // The sheet is in the tree before its slide-up animation ends; let it
+    // settle so the tile can receive the tap.
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text('Cardio'));
     await tester.pump();
     await pumpUntil(tester, find.text('To add to the group'));
 
     expect(find.text('Already in the group'), findsWidgets);
 
+    await tester.ensureVisible(find.text('Import'));
+    await tester.pump();
     await tester.tap(find.text('Import'));
     await pumpUntil(tester, find.text('Import complete'));
 
@@ -344,6 +349,8 @@ void main() {
     expect((await groups.questionIds(groupId)).length, 3);
 
     // The report opens the destination group in one tap.
+    await tester.ensureVisible(find.text('Open the group'));
+    await tester.pump();
     await tester.tap(find.text('Open the group'));
     await pumpUntil(tester, find.text('Edit study group'));
     expect(find.text('Edit study group'), findsOneWidget);

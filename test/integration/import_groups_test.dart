@@ -170,6 +170,7 @@ void main() {
     expect(second.inserted, 0);
     expect(second.skipped, 1);
     expect(second.linked, 1);
+    expect(second.existingLinked, 1);
     expect(second.alreadyInGroup, 0);
     expect(first.bankId, bankId);
     expect((await questions.getByBank(bankId)).length, 1);

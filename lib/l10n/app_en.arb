@@ -151,6 +151,7 @@
   "importPreviewNewQuestions": "New questions",
   "importPreviewExistingQuestions": "Existing questions",
   "importPreviewToLink": "To add to the group",
+  "importPreviewExistingToLink": "Existing questions to add to the group",
   "importPreviewAlreadyInGroup": "Already in the group",
   "importPreviewChooseGroup": "Choose a group to see how many questions will be linked.",
   "importSuccessGroupBody": "Imported into “{title}” and linked to the group “{group}”: {inserted} new, {updated} updated, {skipped} unchanged.",

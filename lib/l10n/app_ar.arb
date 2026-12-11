@@ -151,6 +151,7 @@
   "importPreviewNewQuestions": "أسئلة جديدة",
   "importPreviewExistingQuestions": "أسئلة موجودة",
   "importPreviewToLink": "ستُضاف إلى المجموعة",
+  "importPreviewExistingToLink": "أسئلة موجودة ستُضاف إلى المجموعة",
   "importPreviewAlreadyInGroup": "موجودة مسبقًا في المجموعة",
   "importPreviewChooseGroup": "اختر مجموعة لمعرفة عدد الأسئلة التي ستُربط.",
   "importSuccessGroupBody": "استُوردت إلى «{title}» ورُبطت بالمجموعة «{group}»: جديد {inserted}، محدّث {updated}، دون تغيير {skipped}.",
