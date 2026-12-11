@@ -181,7 +181,7 @@ Last updated: 2026-12-11.
   source-supported explanations), copy-to-clipboard, opened from Import and
   Settings → Tools. The full prompt text is a pure, unit-tested template.
 - [x] Unit tests for both prompt variants and a widget test for the toggle.
-- [ ] CI green for v0.6.0 (analyze, all tests, APK build).
+- [x] CI green for v0.6.0 (run 48825359222: analyze, all tests, APK build).
 - [ ] Signed `v0.6.0` release published and verified.
 
 ## Known limitations / decisions needing future attention
