@@ -54,7 +54,7 @@ class AppTheme {
           TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
           TargetPlatform.macOS: FadeForwardsPageTransitionsBuilder(),
           TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
-          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.iOS: FadeForwardsPageTransitionsBuilder(),
         },
       ),
       appBarTheme: AppBarTheme(
@@ -123,10 +123,10 @@ class AppTheme {
           ),
         ),
       ),
-      chipTheme: ChipThemeData(
-        shape: const StadiumBorder(),
+      chipTheme: const ChipThemeData(
+        shape: StadiumBorder(),
         side: BorderSide.none,
-        labelStyle: const TextStyle(
+        labelStyle: TextStyle(
           fontFamily: fontFamily,
           fontWeight: FontWeight.w600,
         ),
