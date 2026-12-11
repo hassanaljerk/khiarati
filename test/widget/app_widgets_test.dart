@@ -115,7 +115,7 @@ void main() {
     await pumpUntil(tester, find.text('Welcome to Khiarati'));
 
     expect(find.text('Skip'), findsOneWidget);
-    expect(find.text('Built by Jassan Alkerk'), findsOneWidget);
+    expect(find.text('Built by Hassan Alkerk'), findsOneWidget);
 
     await tester.tap(find.text('Skip'));
     await tester.pump();

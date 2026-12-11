@@ -61,9 +61,9 @@ required after install.
 
 ## Author
 
-**حسن الجرك — Jassan Alkerk**
+**حسن الجرك — Hassan Alkerk**
 
-Khiarati is designed and developed by Jassan Alkerk. The name is shown in
+Khiarati is designed and developed by Hassan Alkerk. The name is shown in
 Settings → About and on the welcome tour.
 
 ## Supported languages

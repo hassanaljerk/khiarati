@@ -11,11 +11,11 @@ class AppConstants {
 
   /// Human-readable version shown in Settings → About.
   /// Keep in sync with `version:` in pubspec.yaml.
-  static const String appVersion = '0.5.0';
+  static const String appVersion = '0.5.1';
 
   /// Developer credit, shown in Settings → About and on the intro screen.
   static const String developerNameAr = 'حسن الجرك';
-  static const String developerNameEn = 'Jassan Alkerk';
+  static const String developerNameEn = 'Hassan Alkerk';
 
   /// The developer credit in the app's current interface language.
   static String developerName(String languageCode) =>
