@@ -137,7 +137,7 @@ void main() {
 
     test('keeps a mastered question that has a recorded wrong answer', () {
       final Question extra = question(5);
-      final QuestionStats masteredWithWrong = QuestionStats(
+      const QuestionStats masteredWithWrong = QuestionStats(
         questionId: 5,
         totalAttempts: 3,
         correctAttempts: 2,
