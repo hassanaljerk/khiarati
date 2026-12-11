@@ -146,7 +146,8 @@ Last updated: 2026-12-11.
   tour.
 - [x] Unit tests for onboarding persistence and widget tests for skip/advance.
 - [x] CI green for v0.5.0 (run 48792261937: analyze, all tests, APK build).
-- [ ] Signed `v0.5.0` release published and verified.
+- [x] Signed `v0.5.0` release published (run 48793242450): arm64 19,390,123 B,
+  arm32 17,239,543 B, SHA256SUMS verified against mirror downloads.
 
 ## Known limitations / decisions needing future attention
 - **No local compile check.** Everything is validated by CI. If CI is
