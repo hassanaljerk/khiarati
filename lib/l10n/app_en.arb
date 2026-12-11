@@ -261,6 +261,7 @@
   "pickerAlreadyIn": "Already in group",
   "pickerSelected": "{count} selected",
   "pickerAdd": "Add",
+  "pickerSkip": "Skip",
   "pickerSelectAll": "Select all",
   "pickerClearSelection": "Clear",
   "pickerNoQuestions": "No questions to add",

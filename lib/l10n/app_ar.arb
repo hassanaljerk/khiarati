@@ -261,6 +261,7 @@
   "pickerAlreadyIn": "موجود في المجموعة",
   "pickerSelected": "حُدّد {count}",
   "pickerAdd": "إضافة",
+  "pickerSkip": "تخطّي",
   "pickerSelectAll": "تحديد الكل",
   "pickerClearSelection": "مسح",
   "pickerNoQuestions": "لا توجد أسئلة للإضافة",

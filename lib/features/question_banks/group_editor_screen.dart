@@ -163,7 +163,7 @@ class _GroupEditorScreenState extends ConsumerState<GroupEditorScreen> {
           now: now,
         );
       } else {
-        await repo.create(
+        final int id = await repo.create(
           StudyGroup(
             bankId: widget.bankId,
             name: name,
@@ -173,10 +173,33 @@ class _GroupEditorScreenState extends ConsumerState<GroupEditorScreen> {
           ),
           now: now,
         );
+        ref.invalidate(groupSummariesProvider(widget.bankId));
+        if (!mounted) return;
+        // Go straight to the question picker so the group can be filled in one
+        // step. Skipping (or dismissing) creates the empty group.
+        final List<int>? picked = await Navigator.of(context).push<List<int>>(
+          MaterialPageRoute<List<int>>(
+            builder: (_) => QuestionPickerScreen(
+              bankId: widget.bankId,
+              groupId: id,
+              alreadyInGroup: const <int>[],
+              allowSkip: true,
+            ),
+          ),
+        );
+        if (picked != null && picked.isNotEmpty) {
+          await repo.addQuestions(id, picked);
+          ref.invalidate(groupQuestionIdsProvider(id));
+          ref.invalidate(groupSummariesProvider(widget.bankId));
+        }
+        if (!mounted) return;
+        showAppSnack(context, l10n.groupCreated);
+        Navigator.of(context).pop();
+        return;
       }
       ref.invalidate(groupSummariesProvider(widget.bankId));
       if (!mounted) return;
-      showAppSnack(context, _editing ? l10n.groupSaved : l10n.groupCreated);
+      showAppSnack(context, l10n.groupSaved);
       Navigator.of(context).pop();
     } catch (_) {
       if (!mounted) return;

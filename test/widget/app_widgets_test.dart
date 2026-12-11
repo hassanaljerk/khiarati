@@ -15,6 +15,7 @@ import 'package:khiarati/domain/entities/question.dart';
 import 'package:khiarati/domain/entities/question_bank.dart';
 import 'package:khiarati/domain/entities/study_mode.dart';
 import 'package:khiarati/features/quiz/quiz_screen.dart';
+import 'package:khiarati/features/question_banks/question_picker_screen.dart';
 import 'package:khiarati/l10n/app_localizations.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -197,5 +198,59 @@ void main() {
     expect(find.text('Question number 2'), findsNothing);
     // Exactly one question in the session.
     expect(find.text('Question 1 of 1'), findsOneWidget);
+  });
+
+  testWidgets('the question picker returns an empty list when skipped',
+      (WidgetTester tester) async {
+    final BankRepository banks = BankRepository(database);
+    final int bankId = await banks.create(const QuestionBank(title: 'B'));
+
+    List<int>? result;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[appDatabaseProvider.overrideWithValue(database)],
+        child: MaterialApp(
+          locale: const Locale('en'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const <LocalizationsDelegate<Object>>[
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: Builder(
+            builder: (BuildContext context) => Scaffold(
+              body: Center(
+                child: FilledButton(
+                  onPressed: () async {
+                    result = await Navigator.of(context).push<List<int>>(
+                      MaterialPageRoute<List<int>>(
+                        builder: (_) => QuestionPickerScreen(
+                          bankId: bankId,
+                          groupId: 1,
+                          alreadyInGroup: const <int>[],
+                          allowSkip: true,
+                        ),
+                      ),
+                    );
+                  },
+                  child: const Text('open-picker'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('open-picker'));
+    await tester.pump();
+    await pumpUntil(tester, find.text('Skip'));
+    await tester.tap(find.text('Skip'));
+    await tester.pump();
+    await pumpUntil(tester, find.text('open-picker'));
+
+    expect(result, isNotNull);
+    expect(result, isEmpty);
   });
 }

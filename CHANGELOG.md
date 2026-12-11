@@ -6,6 +6,12 @@ release tags (`vMAJOR.MINOR.PATCH`).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-11
+
+### Changed
+- Creating a study group now opens the question picker immediately, with a
+  **Skip** action to create the group empty.
+
 ## [0.2.0] - 2026-12-11
 
 ### Added

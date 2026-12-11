@@ -18,11 +18,15 @@ class QuestionPickerScreen extends ConsumerStatefulWidget {
     required this.bankId,
     required this.groupId,
     required this.alreadyInGroup,
+    this.allowSkip = false,
   });
 
   final int bankId;
   final int groupId;
   final List<int> alreadyInGroup;
+
+  /// When true, a "Skip" action is offered so a group can be created empty.
+  final bool allowSkip;
 
   @override
   ConsumerState<QuestionPickerScreen> createState() =>
@@ -51,6 +55,11 @@ class _QuestionPickerScreenState extends ConsumerState<QuestionPickerScreen> {
       appBar: AppBar(
         title: Text(l10n.pickerAddTitle),
         actions: <Widget>[
+          if (widget.allowSkip)
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(const <int>[]),
+              child: Text(l10n.pickerSkip),
+            ),
           TextButton(
             onPressed: () => setState(() {
               if (_selected.isEmpty) {
