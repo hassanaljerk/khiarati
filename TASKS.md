@@ -132,7 +132,8 @@ Last updated: 2026-12-11.
 - [x] Unit tests for the shuffler and selector, an integration test for canonical
   answer storage, and a widget assertion for the shuffled quiz flow.
 - [x] CI green for v0.4.0 (run 48759573862: analyze, all tests, APK build).
-- [ ] Signed `v0.4.0` release published and verified.
+- [x] Signed `v0.4.0` release published (run 48760550217): arm64 19,389,667 B,
+  arm32 17,157,171 B, SHA256SUMS verified against mirror downloads.
 
 ## Known limitations / decisions needing future attention
 - **No local compile check.** Everything is validated by CI. If CI is
