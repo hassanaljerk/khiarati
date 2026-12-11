@@ -115,14 +115,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     alignment: AlignmentDirectional.centerEnd,
                     child: Padding(
                       padding: const EdgeInsetsDirectional.only(end: 10),
-                      child: TextButton(
-                        onPressed: widget.onDone,
-                        child: Text(
-                          widget.replay
-                              ? l10n.commonClose
-                              : l10n.onboardingSkip,
-                        ),
-                      ),
+                      child: isLast && !widget.replay
+                          ? const SizedBox.shrink()
+                          : TextButton(
+                              onPressed: widget.onDone,
+                              child: Text(
+                                widget.replay
+                                    ? l10n.commonClose
+                                    : l10n.onboardingSkip,
+                              ),
+                            ),
                     ),
                   ),
                 ),
