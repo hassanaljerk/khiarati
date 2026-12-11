@@ -198,7 +198,19 @@ Last updated: 2026-12-11.
   prompt; state that the prompt works with any capable AI.
 - [x] Publish a universal APK next to the per-ABI builds.
 - [x] CI green for v0.6.1 (run 48854299547: analyze, all tests, universal + split APKs).
-- [ ] Signed `v0.6.1` release published and verified.
+- [x] Signed `v0.6.1` release published (run 48858295543): universal 55,491,753 B,
+  arm64 19,521,311 B, arm32 17,354,347 B; SHA256SUMS verified against mirror
+  downloads.
+
+## Phase 16 — Tutorial video (after the release)
+
+- [x] Script and storyboard prepared in `docs/tutorial-video-script.md`: a short
+  (~90 s) and a full (~5 min) cut, scene list, on-screen text and Arabic
+  voice-over.
+- [ ] Record the screen capture + voice-over on a phone or PC with a recorder.
+- [ ] Edit, add Arabic/English subtitles, publish, and link it from the release
+  notes and README.
+
 
 ## Known limitations / decisions needing future attention
 - **No local compile check.** Everything is validated by CI. If CI is
