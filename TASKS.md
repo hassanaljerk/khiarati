@@ -182,7 +182,8 @@ Last updated: 2026-12-11.
   Settings → Tools. The full prompt text is a pure, unit-tested template.
 - [x] Unit tests for both prompt variants and a widget test for the toggle.
 - [x] CI green for v0.6.0 (run 48825359222: analyze, all tests, APK build).
-- [ ] Signed `v0.6.0` release published and verified.
+- [x] Signed `v0.6.0` release published (run 48826378816): arm64 19,521,311 B,
+  arm32 17,370,731 B, SHA256SUMS verified against mirror downloads.
 
 ## Known limitations / decisions needing future attention
 - **No local compile check.** Everything is validated by CI. If CI is
