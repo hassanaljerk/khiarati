@@ -83,6 +83,11 @@ Rules:
 
 - SQLite via `sqflite`. Schema lives in `data/database/app_database.dart`.
 - Foreign keys are ON; children cascade from a deleted bank/question only.
+- **Study groups** are two tables: `study_groups` (per bank) and
+  `group_questions` (many-to-many). They carry **no progress of their own**;
+  group statistics are computed from `question_stats` by
+  `StudyGroupRepository`, so a question shared by several groups reports one
+  consistent history.
 - **Learning history is sacred.** Never delete `question_stats` or `attempts`
   because a bank was re-imported, a question text changed, or a setting moved.
   History is only ever advanced (see `LearningRepository`).
@@ -124,6 +129,10 @@ Edit the ARB files or the branding script, never the generated Dart/PNG directly
   (≥1 wrong), **All Questions**, **Mastered** (mastered only).
 - Answering always updates history through `LearningRepository.recordAnswer`,
   which applies the engine inside a transaction.
+- **Study groups** reuse everything above: a group session is a normal
+  `QuizScreen` scoped with `restrictToQuestionIds`, and full-bank study is
+  unchanged. Group counts (total / attempted / mastered) come from the shared
+  question history, never from a parallel store.
 
 ## 8. Import protocol
 

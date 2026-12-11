@@ -29,6 +29,11 @@ required after install.
   are reported, never silently accepted.
 - **Five review modes** — Smart Retry, Full Review, Wrong Answers Only, All
   Questions, Mastered — with sequential or random order.
+- **Study Groups** — divide any bank into named groups (optional description,
+  colour and icon), assign questions (a question may be in several groups), move
+  questions between groups, reorder them, and study one group at a time. Each
+  group card shows its question count, attempted count, mastery and last-studied
+  date. Full-bank study is always still available.
 - **Browse questions** — a read-only list of every question with the correct
   answer, explanation, difficulty, your last answer and your status, with search.
 - **Session review** — after finishing, expand each answer to compare your
@@ -145,9 +150,13 @@ all learning history; a changed question loses mastery but keeps its attempts.
 
 ## Database behaviour
 
-- Store of record: SQLite (`khiarati.db`), schema version 1, foreign keys on.
-- Tables: `banks`, `questions`, `options`, `question_stats`, `attempts`.
-- Deleting a bank cascades to its questions, options, stats and attempts only.
+- Store of record: SQLite (`khiarati.db`), schema version 2, foreign keys on.
+- Tables: `banks`, `questions`, `options`, `question_stats`, `attempts`,
+  `study_groups`, `group_questions`.
+- Study groups are organizational: `group_questions` is a many-to-many join, and
+  a question shared by several groups keeps a single progress record.
+- Deleting a bank cascades to its questions, options, stats, attempts and study
+  groups only.
 - Migrations are forward-only and additive; they never drop learning history.
 - `Settings → Back up data` writes a `KHIARATI_BACKUP_V1` JSON document;
   `Restore` validates it and replaces the library inside one transaction.

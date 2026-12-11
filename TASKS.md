@@ -87,8 +87,21 @@ Last updated: 2026-12-10.
 - [x] Release signing configured (own keystore + GitHub secrets).
 - [x] CI green for v0.1.1 (`48707308505`) and a signed `v0.1.1` release published.
 
-## Known limitations / decisions needing future attention
+## Phase 8 — Study Groups (v0.2.0)
 
+- [x] Schema v2: `study_groups` + `group_questions` (additive migration).
+- [x] `StudyGroup`/`GroupSummary` entities; `StudyGroupRepository` reusing the
+  shared question history (no duplicated progress).
+- [x] Study Groups section with progress cards (create/edit/reorder/delete/study).
+- [x] Group editor (name, description, colour, icon) and question management
+  (add, remove, move to another group).
+- [x] Question picker (multi-select with search).
+- [x] Group-scoped quiz (`restrictToQuestionIds`) and per-group browsing.
+- [x] Integration tests (CRUD, move, shared progress, v1→v2 migration) and a
+  scoped-quiz widget test.
+- [ ] CI green for v0.2.0 and a signed `v0.2.0` release published.
+
+## Known limitations / decisions needing future attention
 - **No local compile check.** Everything is validated by CI. If CI is
   unavailable, treat all Dart as unverified. CI currently runs Flutter 3.50.2.
 - **`dart format` is an enforced CI gate.** It excludes the generated
