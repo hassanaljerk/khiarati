@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:khiarati/app/app.dart';
 import 'package:khiarati/app/providers.dart';
+import 'package:khiarati/core/constants/app_constants.dart';
 import 'package:khiarati/data/database/app_database.dart';
 import 'package:khiarati/data/repositories/bank_repository.dart';
 import 'package:khiarati/data/repositories/learning_repository.dart';
@@ -22,6 +23,7 @@ import 'package:khiarati/features/quiz/quiz_screen.dart';
 import 'package:khiarati/features/question_banks/question_picker_screen.dart';
 import 'package:khiarati/l10n/app_localizations.dart';
 import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// Pumps frames until [finder] matches or a frame budget is exhausted. Unlike
@@ -98,6 +100,81 @@ void main() {
       tester.element(find.byType(NavigationBar)),
     );
     expect(direction, TextDirection.rtl);
+  });
+
+  testWidgets('first launch shows the welcome tour and skipping opens the app',
+      (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await pumpApp(
+      tester,
+      const AppSettings(
+        language: AppLanguage.english,
+        showOnboarding: true,
+      ),
+    );
+    await pumpUntil(tester, find.text('Welcome to Khiarati'));
+
+    expect(find.text('Skip'), findsOneWidget);
+    expect(find.text('Built by Jassan Alkerk'), findsOneWidget);
+
+    await tester.tap(find.text('Skip'));
+    await tester.pump();
+    await pumpUntil(tester, find.text('Questions'));
+
+    expect(find.text('Home'), findsOneWidget);
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool(AppConstants.prefOnboardingDone), isTrue);
+  });
+
+  testWidgets('the welcome tour advances to the final page and starts', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await pumpApp(
+      tester,
+      const AppSettings(
+        language: AppLanguage.english,
+        showOnboarding: true,
+      ),
+    );
+    await pumpUntil(tester, find.text('Welcome to Khiarati'));
+
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('Study smarter'), findsOneWidget);
+
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('Organize and progress'), findsOneWidget);
+    expect(find.text('Get started'), findsOneWidget);
+    expect(find.text('Skip'), findsNothing);
+
+    await tester.tap(find.text('Get started'));
+    await tester.pump();
+    await pumpUntil(tester, find.text('Questions'));
+
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool(AppConstants.prefOnboardingDone), isTrue);
+  });
+
+  testWidgets('the Arabic welcome tour is RTL with the Arabic name', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await pumpApp(
+      tester,
+      const AppSettings(
+        language: AppLanguage.arabic,
+        showOnboarding: true,
+      ),
+    );
+    await pumpUntil(tester, find.text('مرحبًا بك في خياراتي'));
+
+    expect(find.text('من تطوير حسن الجرك'), findsOneWidget);
+    expect(
+      Directionality.of(tester.element(find.byType(PageView))),
+      TextDirection.rtl,
+    );
   });
 
   testWidgets('answering a question reveals feedback and persists history', (

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/theme/app_theme.dart';
 import '../l10n/app_localizations.dart';
+import '../features/onboarding/onboarding_screen.dart';
 import '../features/shell/shell_screen.dart';
 import 'providers.dart';
 
@@ -38,7 +39,13 @@ class KhiaratiApp extends ConsumerWidget {
         }
         return const Locale('en');
       },
-      home: const ShellScreen(),
+      home: settings.showOnboarding
+          ? OnboardingScreen(
+              onDone: () => ref
+                  .read(settingsControllerProvider.notifier)
+                  .completeOnboarding(),
+            )
+          : const ShellScreen(),
     );
   }
 }

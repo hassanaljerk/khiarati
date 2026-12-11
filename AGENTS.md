@@ -78,6 +78,13 @@ Rules:
 3. Repositories own all SQL. Widgets and controllers never write SQL.
 4. Dependencies are wired in `app/providers.dart`. `appDatabaseProvider` and
    `bootstrapSettingsProvider` are overridden in `main()` and in tests.
+5. The welcome tour is `features/onboarding/onboarding_screen.dart`. `main()`
+   loads `AppSettings.showOnboarding` from the inverse of the
+   `khiarati.onboarding_done` preference, so a missing preference (fresh
+   install) shows it once. Finishing or skipping calls
+   `SettingsController.completeOnboarding()` and persists the flag. Settings →
+   About can replay the same screen as a pushed route without touching the
+   flag.
 
 ## 4. Database rules
 

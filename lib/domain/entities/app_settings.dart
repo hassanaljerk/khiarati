@@ -10,6 +10,7 @@ class AppSettings {
     this.masteryThreshold = 2,
     this.defaultStudyMode = StudyMode.smartRetry,
     this.randomOrder = false,
+    this.showOnboarding = false,
   });
 
   final AppLanguage language;
@@ -24,12 +25,18 @@ class AppSettings {
   /// Whether "All Questions" / "Full Review" default to random order.
   final bool randomOrder;
 
+  /// True until the welcome tour has been completed or skipped. Stored as the
+  /// inverse of a "done" flag so a fresh install (missing preference) shows the
+  /// introduction exactly once.
+  final bool showOnboarding;
+
   AppSettings copyWith({
     AppLanguage? language,
     ThemePreference? theme,
     int? masteryThreshold,
     StudyMode? defaultStudyMode,
     bool? randomOrder,
+    bool? showOnboarding,
   }) {
     return AppSettings(
       language: language ?? this.language,
@@ -37,6 +44,7 @@ class AppSettings {
       masteryThreshold: masteryThreshold ?? this.masteryThreshold,
       defaultStudyMode: defaultStudyMode ?? this.defaultStudyMode,
       randomOrder: randomOrder ?? this.randomOrder,
+      showOnboarding: showOnboarding ?? this.showOnboarding,
     );
   }
 }

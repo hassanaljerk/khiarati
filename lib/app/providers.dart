@@ -150,6 +150,10 @@ class SettingsController extends Notifier<AppSettings> {
   Future<void> setRandomOrder(bool value) =>
       _commit(state.copyWith(randomOrder: value));
 
+  /// Marks the welcome tour as seen so it does not reopen on the next launch.
+  Future<void> completeOnboarding() =>
+      _commit(state.copyWith(showOnboarding: false));
+
   /// Resets learning preferences to their defaults while keeping the chosen
   /// interface language and theme. Used by "reset all data".
   Future<void> resetLearningPreferences() =>

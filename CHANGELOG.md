@@ -6,6 +6,21 @@ release tags (`vMAJOR.MINOR.PATCH`).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-11
+
+### Added
+- **Welcome tour** — a three-page introduction shown once on a fresh install,
+  with skip/next, a page indicator, Arabic/English copy, RTL support, light and
+  dark themes, and the developer credit. It can be replayed from
+  Settings → About → App introduction.
+- **Developer credit** — Settings → About now shows the developer name
+  (حسن الجرك / Jassan Alkerk).
+
+### Changed
+- The introduction is remembered in preferences; resetting learning data does
+  not force it to appear again.
+
+
 ## [0.4.0] - 2026-12-11
 
 ### Added

@@ -32,11 +32,22 @@ class AppLocalizations {
 
   String get appName => _strings['appName']!;
   String get appTagline => _strings['appTagline']!;
+  String get onboardingSkip => _strings['onboardingSkip']!;
+  String get onboardingNext => _strings['onboardingNext']!;
+  String get onboardingStart => _strings['onboardingStart']!;
+  String get onboardingTitle1 => _strings['onboardingTitle1']!;
+  String get onboardingBody1 => _strings['onboardingBody1']!;
+  String get onboardingTitle2 => _strings['onboardingTitle2']!;
+  String get onboardingBody2 => _strings['onboardingBody2']!;
+  String get onboardingTitle3 => _strings['onboardingTitle3']!;
+  String get onboardingBody3 => _strings['onboardingBody3']!;
+  String onboardingBuiltBy(Object name) => _strings['onboardingBuiltBy']!.replaceAll('{name}', name.toString());
   String get commonOk => _strings['commonOk']!;
   String get commonCancel => _strings['commonCancel']!;
   String get commonDelete => _strings['commonDelete']!;
   String get commonSave => _strings['commonSave']!;
   String get commonClose => _strings['commonClose']!;
+  String get commonDone => _strings['commonDone']!;
   String get commonRetry => _strings['commonRetry']!;
   String get commonSearch => _strings['commonSearch']!;
   String get commonBack => _strings['commonBack']!;
@@ -257,6 +268,9 @@ class AppLocalizations {
   String get settingsResetConfirm => _strings['settingsResetConfirm']!;
   String get settingsResetDone => _strings['settingsResetDone']!;
   String get settingsAbout => _strings['settingsAbout']!;
+  String get settingsDeveloper => _strings['settingsDeveloper']!;
+  String get settingsIntro => _strings['settingsIntro']!;
+  String get settingsIntroDesc => _strings['settingsIntroDesc']!;
   String get settingsVersion => _strings['settingsVersion']!;
   String get settingsProtocol => _strings['settingsProtocol']!;
   String get settingsDangerZone => _strings['settingsDangerZone']!;
@@ -359,11 +373,22 @@ class _AppLocalizationsDelegate
 const Map<String, String> _en = <String, String>{
   'appName': 'Khiarati',
   'appTagline': 'Smart review, offline.',
+  'onboardingSkip': 'Skip',
+  'onboardingNext': 'Next',
+  'onboardingStart': 'Get started',
+  'onboardingTitle1': 'Welcome to Khiarati',
+  'onboardingBody1': 'Turn ChatGPT-generated questions into question banks and smart review sessions that work entirely offline.',
+  'onboardingTitle2': 'Study smarter',
+  'onboardingBody2': 'Khiarati tracks every answer, hides what you have mastered, and brings your mistakes back first.',
+  'onboardingTitle3': 'Organize and progress',
+  'onboardingBody3': 'Question banks, study groups and clear statistics, with your data kept on your device.',
+  'onboardingBuiltBy': 'Built by {name}',
   'commonOk': 'OK',
   'commonCancel': 'Cancel',
   'commonDelete': 'Delete',
   'commonSave': 'Save',
   'commonClose': 'Close',
+  'commonDone': 'Done',
   'commonRetry': 'Retry',
   'commonSearch': 'Search',
   'commonBack': 'Back',
@@ -584,6 +609,9 @@ const Map<String, String> _en = <String, String>{
   'settingsResetConfirm': 'Delete everything',
   'settingsResetDone': 'All data deleted',
   'settingsAbout': 'About',
+  'settingsDeveloper': 'Developer',
+  'settingsIntro': 'App introduction',
+  'settingsIntroDesc': 'Watch the welcome tour again.',
   'settingsVersion': 'Version',
   'settingsProtocol': 'Import protocol',
   'settingsDangerZone': 'Danger zone',
@@ -669,11 +697,22 @@ const Map<String, String> _en = <String, String>{
 const Map<String, String> _ar = <String, String>{
   'appName': 'خياراتي',
   'appTagline': 'مراجعة ذكية، دون اتصال.',
+  'onboardingSkip': 'تخطّي',
+  'onboardingNext': 'التالي',
+  'onboardingStart': 'ابدأ الآن',
+  'onboardingTitle1': 'مرحبًا بك في خياراتي',
+  'onboardingBody1': 'حوّل أسئلة ChatGPT إلى بنوك أسئلة وجلسات مراجعة ذكية تعمل بالكامل دون إنترنت.',
+  'onboardingTitle2': 'ذاكر بذكاء',
+  'onboardingBody2': 'يتابع التطبيق كل إجابة، ويخفي ما أتقنته، ويعيد إليك ما أخطأت فيه أولًا.',
+  'onboardingTitle3': 'نظّم وتقدّم',
+  'onboardingBody3': 'بنوك ومجموعات دراسية وإحصاءات واضحة، مع بيانات تبقى على جهازك وحدك.',
+  'onboardingBuiltBy': 'من تطوير {name}',
   'commonOk': 'حسنًا',
   'commonCancel': 'إلغاء',
   'commonDelete': 'حذف',
   'commonSave': 'حفظ',
   'commonClose': 'إغلاق',
+  'commonDone': 'تم',
   'commonRetry': 'إعادة المحاولة',
   'commonSearch': 'بحث',
   'commonBack': 'رجوع',
@@ -894,6 +933,9 @@ const Map<String, String> _ar = <String, String>{
   'settingsResetConfirm': 'حذف كل شيء',
   'settingsResetDone': 'حُذفت كل البيانات',
   'settingsAbout': 'حول التطبيق',
+  'settingsDeveloper': 'المطوّر',
+  'settingsIntro': 'التعريف بالتطبيق',
+  'settingsIntroDesc': 'أعد مشاهدة الجولة التعريفية.',
   'settingsVersion': 'الإصدار',
   'settingsProtocol': 'صيغة الاستيراد',
   'settingsDangerZone': 'منطقة الخطر',

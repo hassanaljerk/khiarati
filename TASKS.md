@@ -135,6 +135,19 @@ Last updated: 2026-12-11.
 - [x] Signed `v0.4.0` release published (run 48760550217): arm64 19,389,667 B,
   arm32 17,157,171 B, SHA256SUMS verified against mirror downloads.
 
+## Phase 11 — Welcome tour + developer credit (v0.5.0)
+
+- [x] Three-page, theme-aware first-launch welcome tour with skip/next, animated
+  page indicator, responsive layout, RTL support and Arabic/English copy.
+- [x] Persist the tour as seen (inverse `onboarding_done` preference) so it runs
+  once on a fresh install; re-show it from Settings → About without resetting
+  the flag.
+- [x] Developer credit (حسن الجرك / Jassan Alkerk) in Settings → About and on the
+  tour.
+- [x] Unit tests for onboarding persistence and widget tests for skip/advance.
+- [ ] CI green for v0.5.0 (analyze, all tests, APK build).
+- [ ] Signed `v0.5.0` release published and verified.
+
 ## Known limitations / decisions needing future attention
 - **No local compile check.** Everything is validated by CI. If CI is
   unavailable, treat all Dart as unverified. CI currently runs Flutter 3.50.3.

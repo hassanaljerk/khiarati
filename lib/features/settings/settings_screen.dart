@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/bidi_text.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/section_header.dart';
 import '../../data/services/backup_service.dart';
@@ -12,6 +13,7 @@ import '../../domain/entities/app_preferences.dart';
 import '../../domain/entities/app_settings.dart';
 import '../../domain/entities/study_mode.dart';
 import '../../l10n/app_localizations.dart';
+import '../onboarding/onboarding_screen.dart';
 import '../quiz/study_mode_text.dart';
 
 /// Language, theme, learning rules, backup/restore and about.
@@ -200,6 +202,37 @@ class SettingsScreen extends ConsumerWidget {
           const SizedBox(height: 8),
           _SettingsCard(
             children: <Widget>[
+              ListTile(
+                leading: const Icon(Icons.person_outline),
+                title: Text(l10n.settingsDeveloper),
+                isThreeLine: true,
+                subtitle: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    BidiText(AppConstants.developerNameAr),
+                    BidiText(AppConstants.developerNameEn),
+                  ],
+                ),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.slideshow_outlined),
+                title: Text(l10n.settingsIntro),
+                subtitle: Text(l10n.settingsIntroDesc),
+                onTap: () {
+                  final NavigatorState navigator = Navigator.of(context);
+                  navigator.push(
+                    MaterialPageRoute<void>(
+                      builder: (BuildContext routeContext) => OnboardingScreen(
+                        replay: true,
+                        onDone: () => Navigator.of(routeContext).pop(),
+                      ),
+                    ),
+                  );
+                },
+              ),
+              const Divider(height: 1),
               ListTile(
                 leading: const Icon(Icons.info_outline),
                 title: Text(l10n.settingsVersion),

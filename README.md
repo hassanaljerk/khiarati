@@ -55,6 +55,16 @@ required after install.
   restore it after validation.
 - **Themes** — light, dark or system.
 - **Languages** — Arabic (RTL) and English (LTR), switchable at runtime.
+- **Welcome tour** — a polished, theme-aware introduction on first launch with
+  skip/next controls, animated page dots and developer credit. Replay it from
+  Settings → About.
+
+## Author
+
+**حسن الجرك — Jassan Alkerk**
+
+Khiarati is designed and developed by Jassan Alkerk. The name is shown in
+Settings → About and on the welcome tour.
 
 ## Supported languages
 
@@ -72,7 +82,7 @@ lib/
   core/                constants, theme, utils, reusable widgets
   data/                database, repositories, services
   domain/              entities + pure services (learning engine, selector, parser)
-  features/            home, question_banks, quiz, import_questions, statistics, settings, shell
+  features/            onboarding, home, question_banks, quiz, import_questions, statistics, settings, shell
   l10n/                ARB files + generated localizations
 ```
 

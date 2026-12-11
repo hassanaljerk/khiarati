@@ -27,6 +27,8 @@ class SettingsRepository {
         prefs.getString(AppConstants.prefDefaultMode),
       ),
       randomOrder: prefs.getBool(AppConstants.prefRandomOrder) ?? false,
+      showOnboarding:
+          !(prefs.getBool(AppConstants.prefOnboardingDone) ?? false),
     );
   }
 
@@ -43,5 +45,9 @@ class SettingsRepository {
       settings.defaultStudyMode.name,
     );
     await prefs.setBool(AppConstants.prefRandomOrder, settings.randomOrder);
+    await prefs.setBool(
+      AppConstants.prefOnboardingDone,
+      !settings.showOnboarding,
+    );
   }
 }

@@ -11,7 +11,15 @@ class AppConstants {
 
   /// Human-readable version shown in Settings → About.
   /// Keep in sync with `version:` in pubspec.yaml.
-  static const String appVersion = '0.4.0';
+  static const String appVersion = '0.5.0';
+
+  /// Developer credit, shown in Settings → About and on the intro screen.
+  static const String developerNameAr = 'حسن الجرك';
+  static const String developerNameEn = 'Jassan Alkerk';
+
+  /// The developer credit in the app's current interface language.
+  static String developerName(String languageCode) =>
+      languageCode == 'ar' ? developerNameAr : developerNameEn;
 
   /// Technical project / package name.
   static const String projectName = 'khiarati';
@@ -38,6 +46,7 @@ class AppConstants {
   static const String prefMasteryThreshold = 'khiarati.mastery_threshold';
   static const String prefDefaultMode = 'khiarati.default_mode';
   static const String prefRandomOrder = 'khiarati.random_order';
+  static const String prefOnboardingDone = 'khiarati.onboarding_done';
 
   /// Backup format identifier for the data backup / restore feature.
   static const String backupFormatId = 'KHIARATI_BACKUP_V1';
