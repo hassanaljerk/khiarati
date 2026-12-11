@@ -4,8 +4,8 @@ Khiarati imports multiple-choice questions from a single JSON object. The
 protocol identifier is **`KHIARATI_MCQ_V1`** and must appear verbatim in the
 `format` field. No other value is accepted.
 
-The payload is produced by ChatGPT from the student's study material and pasted
-into the **Import questions** screen. There is no network step: parsing,
+The payload is produced by an AI assistant from the student's study material and
+pasted into the **Import questions** screen. There is no network step: parsing,
 validation and storage all happen on the device.
 
 ---
@@ -148,9 +148,9 @@ Question identity is the pair **(bank, `id`)**:
 - Questions from previous imports that are absent from the new payload are left
   untouched.
 
-## 7. Practical guidance for ChatGPT
+## 7. Practical guidance for the AI assistant
 
-Ask ChatGPT for output that is *only* a JSON object:
+Ask the AI for output that is *only* a JSON object:
 
 > Generate multiple-choice questions from the attached material as a single JSON
 > object using the KHIARATI_MCQ_V1 format: a `title`, a `language` code, and a
@@ -167,4 +167,4 @@ present, but JSON without fences is preferred and validated the same way.
 The importer stores exactly what the payload contains. It never fabricates an
 answer, never fills a missing explanation, and never translates content. If the
 source does not clearly establish a correct answer, that question should be left
-out of the payload by ChatGPT rather than guessed.
+out of the payload by the AI rather than guessed.

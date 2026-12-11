@@ -30,7 +30,7 @@ class QuestionOption {
 
 /// A multiple-choice question.
 ///
-/// [externalId] is the stable identity supplied by the importer (ChatGPT).
+/// [externalId] is the stable identity supplied by the importer (the AI tool).
 /// [id] is the local row id. The learning history is keyed on the local row id
 /// and is never discarded as long as [externalId] inside a bank is unchanged.
 class Question {

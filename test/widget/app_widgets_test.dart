@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:khiarati/app/app.dart';
 import 'package:khiarati/app/providers.dart';
 import 'package:khiarati/core/constants/app_constants.dart';
+import 'package:khiarati/core/widgets/stat_tile.dart';
 import 'package:khiarati/data/database/app_database.dart';
 import 'package:khiarati/data/repositories/bank_repository.dart';
 import 'package:khiarati/data/repositories/learning_repository.dart';
@@ -113,6 +114,44 @@ void main() {
     await pumpUntil(tester, find.text('Questions'));
     await tester.pumpAndSettle();
 
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('stat tiles keep their value and label at a large text size', (
+    WidgetTester tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: Padding(
+            padding: EdgeInsets.all(20),
+            child: StatTileRow(
+              children: <Widget>[
+                StatTile(
+                  icon: Icons.help_outline_rounded,
+                  label: 'Total questions',
+                  value: '128',
+                ),
+                StatTile(
+                  icon: Icons.verified_outlined,
+                  label: 'Mastered',
+                  value: '64',
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('128'), findsOneWidget);
+    expect(find.text('Total questions'), findsOneWidget);
+    expect(find.text('64'), findsOneWidget);
+    expect(find.text('Mastered'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -247,6 +286,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.byType(SelectableText), findsNothing);
     expect(
       find.text('Smallest output: the explanation field is always empty.'),
       findsOneWidget,

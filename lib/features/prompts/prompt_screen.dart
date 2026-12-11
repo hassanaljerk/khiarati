@@ -6,11 +6,12 @@ import '../../core/widgets/dialogs.dart';
 import '../../domain/services/question_prompt.dart';
 import '../../l10n/app_localizations.dart';
 
-/// Shows the ChatGPT prompt that generates Khiarati-ready question banks.
+/// Shows the prompt that generates Khiarati-ready question banks.
 ///
-/// The student can switch between the compact variant (empty explanations) and
-/// the full variant (a short, source-supported explanation for every answer),
-/// then copy the whole prompt to the clipboard.
+/// The student picks the compact variant (empty explanations) or the full
+/// variant (a short, source-supported explanation for every answer) and copies
+/// the whole prompt to the clipboard. The prompt text itself is never shown;
+/// it lives in `domain/services/question_prompt.dart`.
 class PromptScreen extends StatefulWidget {
   const PromptScreen({super.key});
 
@@ -73,39 +74,18 @@ class _PromptScreenState extends State<PromptScreen> {
                   color: scheme.onSurfaceVariant,
                 ),
           ),
-          const SizedBox(height: 18),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerHighest.withValues(alpha: 0.6),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: scheme.outlineVariant),
-            ),
-            child: Directionality(
-              textDirection: TextDirection.ltr,
-              child: SelectableText(
-                prompt,
-                style: TextStyle(
-                  fontFamily: 'monospace',
-                  fontSize: 12,
-                  height: 1.55,
-                  color: scheme.onSurface,
-                ),
-              ),
-            ),
+          const SizedBox(height: 24),
+          FilledButton.icon(
+            onPressed: () => _copy(context, prompt),
+            icon: const Icon(Icons.copy_all_outlined),
+            label: Text(l10n.promptCopy),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
           Text(
             l10n.promptNote,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
-          ),
-          const SizedBox(height: 20),
-          FilledButton.icon(
-            onPressed: () => _copy(context, prompt),
-            icon: const Icon(Icons.copy_all_outlined),
-            label: Text(l10n.promptCopy),
           ),
         ],
       ),

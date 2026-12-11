@@ -1,7 +1,7 @@
 # Khiarati — خياراتي
 
 An offline-first, bilingual (Arabic / English) multiple-choice-question study
-companion. Turn ChatGPT-generated MCQs from your own study material into smart,
+companion. Turn AI-generated MCQs from your own study material into smart,
 mastery-based review sessions — entirely on your device.
 
 <p align="center"><em>Khiarati · خياراتي · “my choices”</em></p>
@@ -12,7 +12,7 @@ mastery-based review sessions — entirely on your device.
 
 Studying from lecture notes, slides and textbooks is slow. The intended workflow:
 
-1. Upload your material to ChatGPT (PDF, Word, PowerPoint, images…).
+1. Upload your material to any AI assistant (PDF, Word, PowerPoint, images…).
 2. Ask it to produce questions in the **`KHIARATI_MCQ_V1`** JSON format.
 3. Copy the JSON.
 4. Open Khiarati → **Import questions**.
@@ -29,7 +29,7 @@ required after install.
   or directly into an existing **study group**; new, existing and
   already-grouped questions are each reported. Markdown fences are handled;
   malformed questions are reported, never silently accepted.
-- **Question prompt** — the exact ChatGPT prompt for producing importable
+- **Question prompt** — the tool-agnostic AI prompt for producing importable
   banks, in a *no explanations* and a *with explanations* variant, ready to
   copy from the Import screen or Settings → Tools.
 - **Six review modes** — Smart Retry, Full Review, Wrong Answers Only, All
@@ -159,7 +159,7 @@ example:
 
 ## Import instructions
 
-1. From ChatGPT, ask for a single JSON object in the `KHIARATI_MCQ_V1` format.
+1. From any AI assistant, ask for a single JSON object in the `KHIARATI_MCQ_V1` format.
 2. Copy it.
 3. In Khiarati, tap **Import questions** (Home or Banks).
 4. Tap **Paste from clipboard** (or paste manually).

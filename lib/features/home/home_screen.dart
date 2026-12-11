@@ -84,7 +84,7 @@ class HomeScreen extends ConsumerWidget {
                 onImport: () => _openImport(context, ref),
               ),
               const SizedBox(height: 20),
-              _StatRow(
+              StatTileRow(
                 children: <Widget>[
                   StatTile(
                     icon: Icons.help_outline_rounded,
@@ -99,7 +99,7 @@ class HomeScreen extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 12),
-              _StatRow(
+              StatTileRow(
                 children: <Widget>[
                   StatTile(
                     icon: Icons.verified_outlined,
@@ -320,32 +320,6 @@ class _HomeError extends StatelessWidget {
       title: l10n.commonError,
       body: l10n.errorUnexpected,
       action: FilledButton(onPressed: onRetry, child: Text(l10n.commonRetry)),
-    );
-  }
-}
-
-/// A pair of stat tiles stretched to equal height.
-///
-/// [IntrinsicHeight] lets the taller card (a wrapped label or a large system
-/// text size) define the row height, so the value and label can never spill out
-/// of their container.
-class _StatRow extends StatelessWidget {
-  const _StatRow({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final List<Widget> spaced = <Widget>[];
-    for (int i = 0; i < children.length; i++) {
-      if (i > 0) spaced.add(const SizedBox(width: 12));
-      spaced.add(Expanded(child: children[i]));
-    }
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: spaced,
-      ),
     );
   }
 }

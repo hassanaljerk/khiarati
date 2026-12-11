@@ -6,14 +6,38 @@ release tags (`vMAJOR.MINOR.PATCH`).
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-11
+
+### Fixed
+- **Statistics metric cards** — the analytics grid used a fixed 1.55 aspect
+  ratio, which clipped the value and label on smaller screens and larger system
+  text sizes. It now uses the same intrinsic-height rows as the home dashboard,
+  so every metric always shows its number and label.
+
+### Changed
+- **Metric card colour** — the stat cards no longer use the warm neutral
+  surface; they now carry a soft tint of the brand teal with a subtle outline,
+  so all counters look coordinated in light and dark themes. The "incorrect"
+  accent follows the theme's error colour.
+- **Prompt screen** — the full prompt text is no longer rendered as a
+  copyable message. The screen keeps the *no explanations* / *with
+  explanations* choice and a single **Copy prompt** button.
+- **Tool-agnostic wording** — every "ChatGPT" reference in the interface, docs
+  and prompt itself now says "AI assistant/tool", and the prompt states that it
+  works with any capable AI that can read your files and return JSON.
+
+### Added
+- A **universal APK** (`khiarati-vX.Y.Z-universal.apk`) is now published next
+  to the per-ABI builds, so a device never has to guess its architecture.
+
 ## [0.6.0] - 2026-12-11
 
 ### Added
 - **Question generation prompt** — a new screen (from Import or Settings →
-  Tools) that shows the exact ChatGPT prompt for building Khiarati-ready banks,
-  in two variants: **no explanations** (empty `explanation` field, smallest
-  JSON) and **with explanations** (a short, source-supported note per answer).
-  Copy it to the clipboard with one tap.
+  Tools) that shows the tool-agnostic AI prompt for building Khiarati-ready
+  banks, in two variants: **no explanations** (empty `explanation` field,
+  smallest JSON) and **with explanations** (a short, source-supported note per
+  answer). Copy it to the clipboard with one tap.
 
 ### Changed
 - **Material 3 Expressive** — the theme now uses the expressive dynamic colour
@@ -118,7 +142,7 @@ release tags (`vMAJOR.MINOR.PATCH`).
 - **Review your answers** after a session — expand each result to compare your
   choice with the correct one.
 - **Insert example** button on the import screen.
-- `docs/chatgpt-prompt.md` — a copy-paste prompt for ChatGPT.
+- `docs/ai-prompt.md` — a copy-paste prompt for any AI assistant.
 - Quiz session integration test.
 
 ### Changed

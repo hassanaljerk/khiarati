@@ -1,12 +1,12 @@
 name: khiarati
 description: >-
   Khiarati (خياراتي) — an offline-first, bilingual multiple-choice-question
-  study companion that turns ChatGPT-generated MCQs into smart review sessions.
+  study companion that turns AI-generated MCQs into smart review sessions.
 publish_to: 'none'
 
 # version: <semver>+<build number>. The release workflow derives the APK name
 # and the GitHub release tag from this value.
-version: 0.6.0+10
+version: 0.6.1+11
 
 environment:
   sdk: '>=3.4.0 <4.0.0'

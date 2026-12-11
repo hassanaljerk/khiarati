@@ -105,56 +105,70 @@ class _MetricGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    return GridView.count(
-      crossAxisCount: 2,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 12,
-      crossAxisSpacing: 12,
-      childAspectRatio: 1.55,
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return Column(
       children: <Widget>[
-        StatTile(
-          icon: Icons.help_outline_rounded,
-          label: l10n.statsTotalQuestions,
-          value: '${global.totalQuestions}',
+        StatTileRow(
+          children: <Widget>[
+            StatTile(
+              icon: Icons.help_outline_rounded,
+              label: l10n.statsTotalQuestions,
+              value: '${global.totalQuestions}',
+            ),
+            StatTile(
+              icon: Icons.verified_outlined,
+              label: l10n.statsMastered,
+              value: '${global.masteredQuestions}',
+              accent: AppTheme.success,
+            ),
+          ],
         ),
-        StatTile(
-          icon: Icons.verified_outlined,
-          label: l10n.statsMastered,
-          value: '${global.masteredQuestions}',
-          accent: AppTheme.success,
+        const SizedBox(height: 12),
+        StatTileRow(
+          children: <Widget>[
+            StatTile(
+              icon: Icons.pending_outlined,
+              label: l10n.statsUnmastered,
+              value: '${global.unmasteredQuestions}',
+            ),
+            StatTile(
+              icon: Icons.new_releases_outlined,
+              label: l10n.statsUnanswered,
+              value: '${global.unansweredQuestions}',
+            ),
+          ],
         ),
-        StatTile(
-          icon: Icons.pending_outlined,
-          label: l10n.statsUnmastered,
-          value: '${global.unmasteredQuestions}',
+        const SizedBox(height: 12),
+        StatTileRow(
+          children: <Widget>[
+            StatTile(
+              icon: Icons.touch_app_outlined,
+              label: l10n.statsTotalAttempts,
+              value: '${global.totalAttempts}',
+            ),
+            StatTile(
+              icon: Icons.check_circle_outline,
+              label: l10n.statsCorrect,
+              value: '${global.correctAttempts}',
+              accent: AppTheme.success,
+            ),
+          ],
         ),
-        StatTile(
-          icon: Icons.new_releases_outlined,
-          label: l10n.statsUnanswered,
-          value: '${global.unansweredQuestions}',
-        ),
-        StatTile(
-          icon: Icons.touch_app_outlined,
-          label: l10n.statsTotalAttempts,
-          value: '${global.totalAttempts}',
-        ),
-        StatTile(
-          icon: Icons.check_circle_outline,
-          label: l10n.statsCorrect,
-          value: '${global.correctAttempts}',
-          accent: AppTheme.success,
-        ),
-        StatTile(
-          icon: Icons.cancel_outlined,
-          label: l10n.statsIncorrect,
-          value: '${global.incorrectAttempts}',
-          accent: AppTheme.danger,
-        ),
-        StatTile(
-          icon: Icons.percent_rounded,
-          label: l10n.statsAccuracy,
-          value: formatPercent(context, global.accuracy),
+        const SizedBox(height: 12),
+        StatTileRow(
+          children: <Widget>[
+            StatTile(
+              icon: Icons.cancel_outlined,
+              label: l10n.statsIncorrect,
+              value: '${global.incorrectAttempts}',
+              accent: scheme.error,
+            ),
+            StatTile(
+              icon: Icons.percent_rounded,
+              label: l10n.statsAccuracy,
+              value: formatPercent(context, global.accuracy),
+            ),
+          ],
         ),
       ],
     );

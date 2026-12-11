@@ -1,5 +1,7 @@
-/// The ChatGPT prompt that generates Khiarati-compatible question banks.
+/// The AI prompt that generates Khiarati-compatible question banks.
 ///
+/// It is deliberately tool-agnostic: the same text works with any capable AI
+/// assistant (text or chat based) that can read attachments and return JSON.
 /// Two flavours are offered from one template:
 /// * [build] with `withExplanations: false` keeps every `explanation` empty
 ///   (the smallest JSON); this is the historical prompt.
@@ -58,6 +60,8 @@ class QuestionPrompt {
 You are an expert in creating high-quality Multiple-Choice Questions (MCQs) for academic examinations.
 
 Your task is to convert the attached PDF file(s) into a comprehensive, accurate, exam-oriented question bank that can be imported directly into the Khiarati application.
+
+This prompt works with any capable AI assistant that can read the attached files and return JSON. Wherever it refers to "the uploaded files" or "the source", it means the material I attached.
 
 You must follow every instruction below without exception.
 

@@ -200,7 +200,7 @@ class ImportParser {
   }
 
   /// Removes a single leading/trailing Markdown code fence if present, so a
-  /// user can paste ChatGPT output that still has ```json around it. Only one
+  /// user can paste AI output that still has ```json around it. Only one
   /// outer fence is removed; the JSON inside is still fully validated.
   String stripCodeFences(String raw) {
     String text = raw.trim();

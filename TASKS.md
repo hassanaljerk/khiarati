@@ -74,7 +74,7 @@ Last updated: 2026-12-11.
 - [x] Confirm generated localizations freshness check passes in CI.
 - [x] Confirm the release APK builds (split per ABI) and the signature is verified.
 - [ ] Confirm adaptive + legacy launcher icons render on a device.
-- [ ] Manual on-device pass: import a real ChatGPT payload, study, restart.
+- [ ] Manual on-device pass: import a real AI-generated payload, study, restart.
 
 ## Phase 7 — Increment v0.1.1
 
@@ -82,7 +82,7 @@ Last updated: 2026-12-11.
   status, search) reached from the bank study screen.
 - [x] Post-session "Review your answers" list on the results screen.
 - [x] Import "Insert example" template button.
-- [x] `docs/chatgpt-prompt.md` copy-paste prompt.
+- [x] `docs/ai-prompt.md` copy-paste prompt.
 - [x] Quiz session integration test (`test/integration/quiz_controller_test.dart`).
 - [x] Release signing configured (own keystore + GitHub secrets).
 - [x] CI green for v0.1.1 (`48707308505`) and a signed `v0.1.1` release published.
@@ -184,6 +184,21 @@ Last updated: 2026-12-11.
 - [x] CI green for v0.6.0 (run 48825359222: analyze, all tests, APK build).
 - [x] Signed `v0.6.0` release published (run 48826378816): arm64 19,521,311 B,
   arm32 17,370,731 B, SHA256SUMS verified against mirror downloads.
+
+## Phase 15 — Metric-card fixes, copy-only prompt, any-AI wording (v0.6.1)
+
+- [x] Fix the statistics metric grid: drop the fixed 1.55 aspect ratio and use
+  `StatTileRow` (intrinsic height) so all eight cards show their value/label.
+- [x] Share one `StatTileRow` between home and statistics.
+- [x] Recolour stat cards with a soft brand-teal tint + outline; "incorrect"
+  uses the theme error colour.
+- [x] Prompt screen no longer renders the prompt text; it is copy-only, with
+  the no-explanation / with-explanation choice kept.
+- [x] Replace "ChatGPT" with "AI assistant/tool" across the UI, docs and the
+  prompt; state that the prompt works with any capable AI.
+- [x] Publish a universal APK next to the per-ABI builds.
+- [ ] CI green for v0.6.1.
+- [ ] Signed `v0.6.1` release published and verified.
 
 ## Known limitations / decisions needing future attention
 - **No local compile check.** Everything is validated by CI. If CI is

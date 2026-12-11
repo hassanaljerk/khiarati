@@ -78,7 +78,7 @@ jobs:
         run: |
           VERSION="$(grep -E '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//' | tr -d '[:space:]')"
           echo "value=${VERSION}" >> "$GITHUB_OUTPUT"
-          echo "Building khiarati-v${VERSION}-{arm64,arm32}.apk"
+          echo "Building khiarati-v${VERSION}-{universal,arm64,arm32}.apk"
 
       - name: Build release APKs (split per ABI)
         run: |
@@ -96,6 +96,22 @@ jobs:
           echo "error: release APK build failed after 4 attempts" >&2
           exit 1
 
+      - name: Build universal APK (all ABIs)
+        run: |
+          for attempt in 1 2 3 4; do
+            echo "::group::Build attempt ${attempt}"
+            if flutter build apk --release; then
+              echo "::endgroup::"
+              exit 0
+            fi
+            echo "::endgroup::"
+            delay=$(( attempt * 45 ))
+            echo "Attempt ${attempt} failed; retrying in ${delay}s"
+            sleep "${delay}"
+          done
+          echo "error: universal APK build failed after 4 attempts" >&2
+          exit 1
+
       - name: Collect and rename APKs
         run: |
           V="${{ steps.version.outputs.value }}"
@@ -103,6 +119,7 @@ jobs:
           mkdir -p dist
           cp "$OUT/app-arm64-v8a-release.apk"   "dist/khiarati-v${V}-arm64.apk"
           cp "$OUT/app-armeabi-v7a-release.apk" "dist/khiarati-v${V}-arm32.apk"
+          cp "$OUT/app-release.apk"             "dist/khiarati-v${V}-universal.apk"
           ls -lh dist
 
       - name: Write checksums and render release notes

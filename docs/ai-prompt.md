@@ -1,7 +1,9 @@
-# Khiarati prompt for ChatGPT (copy-paste)
+# Khiarati prompt for any AI assistant (copy-paste)
 
 Use this prompt to turn your study material into a Khiarati-importable payload.
-The canonical, copy-ready text lives **inside the app**: open
+It is tool-agnostic and works with any capable AI assistant that can read your
+files and return JSON — text or chat based, whichever you use. The canonical,
+copy-ready text lives **inside the app**: open
 **Import → Question generation prompt** (or **Settings → Tools**). It is
 generated from `lib/domain/services/question_prompt.dart`, so the app, the
 parser and this document describe the same protocol.

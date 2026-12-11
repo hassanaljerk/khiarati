@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 /// A compact metric card: icon, big value, small label.
 ///
 /// Built to never overflow: the value scales down for long numbers and the
-/// label ellipsizes instead of spilling out of the card. Callers that place
-/// several tiles side by side should size them to their intrinsic height (see
-/// the home dashboard) so a large system text size grows the cards.
+/// label ellipsizes instead of spilling out of the card. Lay several of them
+/// out with [StatTileRow] so a wrapped label or a large system text size grows
+/// the row instead of clipping the text.
 class StatTile extends StatelessWidget {
   const StatTile({
     super.key,
@@ -24,10 +24,21 @@ class StatTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     final Color color = accent ?? scheme.primary;
+    // A soft tint of the brand teal so the cards stay cool and coordinated in
+    // both themes, instead of the warmer neutral surface container.
+    final Color surface = Color.alphaBlend(
+      scheme.primary.withValues(
+        alpha: scheme.brightness == Brightness.dark ? 0.12 : 0.06,
+      ),
+      scheme.surfaceContainerLow,
+    );
     return Card(
       elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      color: scheme.surfaceContainerHigh,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.5)),
+      ),
+      color: surface,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -69,6 +80,32 @@ class StatTile extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// A row of two or more [StatTile]s stretched to equal height.
+///
+/// [IntrinsicHeight] lets the taller card (a wrapped label or a large system
+/// text size) define the row height, so the value and label can never spill out
+/// of their container. Use it instead of a fixed-aspect grid.
+class StatTileRow extends StatelessWidget {
+  const StatTileRow({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final List<Widget> spaced = <Widget>[];
+    for (int i = 0; i < children.length; i++) {
+      if (i > 0) spaced.add(const SizedBox(width: 12));
+      spaced.add(Expanded(child: children[i]));
+    }
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: spaced,
       ),
     );
   }
