@@ -164,7 +164,8 @@ Last updated: 2026-12-11.
 - [x] Unit test for the language mapping and widget tests asserting the other
   language's name is absent.
 - [x] CI green for v0.5.2 (run 48803128619: analyze, all tests, APK build).
-- [ ] Signed `v0.5.2` release published and verified.
+- [x] Signed `v0.5.2` release published (run 48804152279): arm64 19,390,123 B,
+  arm32 17,239,543 B, SHA256SUMS verified against mirror downloads.
 
 ## Known limitations / decisions needing future attention
 - **No local compile check.** Everything is validated by CI. If CI is
