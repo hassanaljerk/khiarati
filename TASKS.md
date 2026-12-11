@@ -85,7 +85,7 @@ Last updated: 2026-12-10.
 - [x] `docs/chatgpt-prompt.md` copy-paste prompt.
 - [x] Quiz session integration test (`test/integration/quiz_controller_test.dart`).
 - [x] Release signing configured (own keystore + GitHub secrets).
-- [ ] CI green for v0.1.1 and a signed `v0.1.1` release published.
+- [x] CI green for v0.1.1 (`48707308505`) and a signed `v0.1.1` release published.
 
 ## Known limitations / decisions needing future attention
 
@@ -105,7 +105,9 @@ Last updated: 2026-12-10.
   the isolate boundary; a future task could stream validation instead.
 - **`android/` is regenerated in CI**, so Gradle edits must go through
   `tool/configure_android.mjs` — never edit a checked-in Gradle file.
-- **No signing secrets configured yet**, so CI currently produces a debug-signed
-  APK. Add the `ANDROID_KEYSTORE_*` secrets to publish release-signed builds.
+- **Release signing is configured.** The `ANDROID_KEYSTORE_*` secrets are set on
+  the repository and the keystore lives at `../keys/khiarati-upload.p12`
+  (`CN=Khiarati`). Keep that file and its password; a lost key cannot be
+  replaced for already-published versions.
 - **Generated localization Dart is committed** (no `flutter gen-l10n` in CI)
   because the editing machine has no Flutter SDK.
