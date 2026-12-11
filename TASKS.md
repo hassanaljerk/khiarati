@@ -197,7 +197,7 @@ Last updated: 2026-12-11.
 - [x] Replace "ChatGPT" with "AI assistant/tool" across the UI, docs and the
   prompt; state that the prompt works with any capable AI.
 - [x] Publish a universal APK next to the per-ABI builds.
-- [ ] CI green for v0.6.1.
+- [x] CI green for v0.6.1 (run 48854299547: analyze, all tests, universal + split APKs).
 - [ ] Signed `v0.6.1` release published and verified.
 
 ## Known limitations / decisions needing future attention
