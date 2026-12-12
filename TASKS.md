@@ -220,7 +220,7 @@ Last updated: 2026-12-11.
   can never be a mix-up or a downgrade.
 - [x] Metric cards: the name now sits next to its icon on a large bold line,
   with the value underneath, in home, statistics and the quiz summary.
-- [ ] CI green for v0.6.2.
+- [x] CI green for v0.6.2 (run 48926469574: analyze, all tests, universal APK).
 - [ ] Signed `v0.6.2` release published and verified.
 
 
