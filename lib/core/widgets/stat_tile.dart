@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-/// A compact metric card: icon, big value, small label.
+/// A compact metric card: icon with its name beside it, and a big value below.
 ///
 /// Built to never overflow: the value scales down for long numbers and the
-/// label ellipsizes instead of spilling out of the card. Lay several of them
-/// out with [StatTileRow] so a wrapped label or a large system text size grows
-/// the row instead of clipping the text.
+/// name ellipsizes across up to two lines instead of spilling out of the card.
+/// Lay several of them out with [StatTileRow] so a wrapped label or a large
+/// system text size grows the row instead of clipping the text.
 class StatTile extends StatelessWidget {
   const StatTile({
     super.key,
@@ -45,38 +45,45 @@ class StatTile extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.14),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, color: color, size: 20),
+            Row(
+              children: <Widget>[
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.14),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, color: color, size: 20),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 2,
+                    softWrap: true,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          height: 1.15,
+                          color: scheme.onSurface,
+                        ),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: AlignmentDirectional.centerStart,
               child: Text(
                 value,
                 maxLines: 1,
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                       fontWeight: FontWeight.w800,
                       color: scheme.onSurface,
                     ),
               ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              maxLines: 2,
-              softWrap: true,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ],
         ),

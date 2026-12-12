@@ -5,8 +5,10 @@ description: >-
 publish_to: 'none'
 
 # version: <semver>+<build number>. The release workflow derives the APK name
-# and the GitHub release tag from this value.
-version: 0.6.1+11
+# and the GitHub release tag from this value. The build number becomes the
+# Android versionCode; 3000 keeps the single universal APK installable over the
+# per-ABI builds published up to v0.6.1 (which used codes 1000/2000 + build).
+version: 0.6.2+3000
 
 environment:
   sdk: '>=3.4.0 <4.0.0'

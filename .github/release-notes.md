@@ -4,11 +4,10 @@ An offline-first, bilingual multiple-choice study companion.
 
 ## Install
 
-1. Download **one** APK for your device:
-   - `khiarati-v{{VERSION}}-universal.apk` — works on every phone (largest).
-   - `khiarati-v{{VERSION}}-arm64.apk` — most phones since ~2017 (64-bit ARM).
-   - `khiarati-v{{VERSION}}-arm32.apk` — older or low-end 32-bit ARM devices.
+1. Download `khiarati-v{{VERSION}}.apk`. It is a universal build that works on
+   every phone (all ABIs), so there is nothing to choose.
 2. Open the file on the phone and allow installs from this source when asked.
+   If a previous Khiarati is installed, uninstall it first.
 3. Android {{MIN_ANDROID}} or newer is required.
 
 No internet connection is needed after installation.

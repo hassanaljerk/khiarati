@@ -207,9 +207,21 @@ Last updated: 2026-12-11.
 - [x] Script and storyboard prepared in `docs/tutorial-video-script.md`: a short
   (~90 s) and a full (~5 min) cut, scene list, on-screen text and Arabic
   voice-over.
+- [x] AI video-generation prompt + voice-over prompt + the exact recording
+  request prepared in `docs/video-generation-prompt.md`.
 - [ ] Record the screen capture + voice-over on a phone or PC with a recorder.
 - [ ] Edit, add Arabic/English subtitles, publish, and link it from the release
   notes and README.
+
+## Phase 17 — One universal APK + readable metric labels (v0.6.2)
+
+- [x] Ship a single universal APK (all ABIs) from the release workflow, with a
+  version code (3000) higher than every earlier per-ABI build, so installing
+  can never be a mix-up or a downgrade.
+- [x] Metric cards: the name now sits next to its icon on a large bold line,
+  with the value underneath, in home, statistics and the quiz summary.
+- [ ] CI green for v0.6.2.
+- [ ] Signed `v0.6.2` release published and verified.
 
 
 ## Known limitations / decisions needing future attention

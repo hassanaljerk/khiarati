@@ -6,6 +6,20 @@ release tags (`vMAJOR.MINOR.PATCH`).
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-12
+
+### Fixed
+- **Install failures** — the release now ships a single universal APK
+  (`khiarati-vX.Y.Z.apk`) for every device. Mixing per-ABI builds (version code
+  1000/2000 + build) with a universal build (version code = build) could look
+  like an "invalid package" or a downgrade; one file removes that whole class of
+  problem. Its version code (3000) is higher than every earlier per-ABI build.
+
+### Changed
+- **Metric card layout** — each statistic now writes its name on one large,
+  bold line next to the icon, with the value underneath in an even larger
+  weight, so every card reads the same in home, statistics and the quiz summary.
+
 ## [0.6.1] - 2026-12-11
 
 ### Fixed
