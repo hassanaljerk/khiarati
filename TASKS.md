@@ -221,7 +221,9 @@ Last updated: 2026-12-11.
 - [x] Metric cards: the name now sits next to its icon on a large bold line,
   with the value underneath, in home, statistics and the quiz summary.
 - [x] CI green for v0.6.2 (run 48926469574: analyze, all tests, universal APK).
-- [ ] Signed `v0.6.2` release published and verified.
+- [x] Signed `v0.6.2` release published (run 48926988789): single universal
+  `khiarati-v0.6.2.apk`, 55,491,757 B, versionCode 3000, SHA256
+  `0b72a07b…f2d51` verified against the mirror download.
 
 
 ## Known limitations / decisions needing future attention

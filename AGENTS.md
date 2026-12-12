@@ -42,7 +42,7 @@ protocol id — is original to Khiarati.
   deprecates `package:flutter/material.dart` in favour of a `material_ui`
   package that is not yet declared here; `deprecated_member_use` is therefore
   ignored in `analysis_options.yaml` so the analyzer output stays signal-only.
-  A verified green run is `48854299547` (v0.6.1).
+  A verified green run is `48926469574` (v0.6.2).
 - The `dart format` CI check is **enforced** (excluding the generated
   `lib/l10n/app_localizations.dart`). A Termux Dart SDK is available via
   `pkg install dart`; format with the project language version (the pubspec
@@ -187,7 +187,7 @@ run in CI. Prefer pure unit tests for domain logic; use `sqflite_common_ffi`
 
 - `.github/workflows/android-release.yml` runs on `workflow_dispatch` and on
   `v*` tags: setup → generate android → pub get → l10n sync check → format →
-  analyze → test → build split APKs → artifact → release on tag.
+  analyze → test → build the universal APK → artifact → release on tag.
 - Signing uses GitHub secrets (`ANDROID_KEYSTORE_BASE64`,
   `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`,
   `ANDROID_KEYSTORE_TYPE`). Without them the APK is debug-signed so forks still

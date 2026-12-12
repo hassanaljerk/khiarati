@@ -130,7 +130,7 @@ flutter run
 flutter analyze
 flutter test --reporter expanded
 dart format lib test
-flutter build apk --release --split-per-abi
+flutter build apk --release
 ```
 
 ## Question JSON format
@@ -208,7 +208,7 @@ generates it:
 flutter create --platforms=android --org com.aljerk --project-name khiarati --no-pub /tmp/scaffold
 cp -R /tmp/scaffold/android ./android
 node tool/configure_android.mjs
-flutter build apk --release --split-per-abi
+flutter build apk --release
 ```
 
 `tool/configure_android.mjs` sets the localised app name, installs the generated
@@ -223,7 +223,7 @@ R8 minification and resource shrinking, and adds a Maven mirror for CI.
 2. generate and configure the Android project;
 3. `flutter pub get`, verify localizations are in sync, check formatting;
 4. `flutter analyze` and `flutter test`;
-5. build split-per-ABI release APKs;
+5. build the universal release APK;
 6. upload them as a workflow artifact;
 7. on a tag, publish a GitHub Release with the APKs, `SHA256SUMS.txt` and notes.
 
