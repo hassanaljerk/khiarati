@@ -15,8 +15,8 @@ for a complete walkthrough. All narration is written in Arabic (MSA, neutral).
 - Enable **Do Not Disturb**, hide notifications and the status bar if possible.
 - Set the app to **English** for the short cut and to **Arabic** for the full
   cut (or record both and label them).
-- Prepare one small PDF (2–3 pages) and its AI-generated
-  `KHIARATI_MCQ_V1` JSON **before** recording, so no waiting is shown.
+- Prepare one small PDF (2–3 pages) and its AI-generated KQ2 JSON **before**
+  recording, so no waiting is shown.
 - Do a silent practice run once; then record the voice-over separately and lay
   it over the capture.
 - Keep taps deliberate: pause ~0.5 s after each tap so the viewer can follow.

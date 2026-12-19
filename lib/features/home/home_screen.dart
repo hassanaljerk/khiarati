@@ -6,7 +6,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/app_logo.dart';
 import '../../core/widgets/empty_state.dart';
-import '../../core/widgets/progress_bar.dart';
+import '../../core/widgets/segmented_progress_bar.dart';
 import '../../core/widgets/section_header.dart';
 import '../../core/widgets/stat_tile.dart';
 import '../../domain/entities/bank_overview.dart';
@@ -201,28 +201,11 @@ class _OverallProgressCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: Text(
-                    l10n.homeOverallProgress,
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                ),
-                Text(
-                  formatPercent(context, statistics.masteryRate),
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: scheme.primary,
-                      ),
-                ),
-              ],
+            LearningProgressSummary(
+              breakdown: statistics.progressBreakdown,
+              title: l10n.homeOverallProgress,
+              height: 10,
             ),
-            const SizedBox(height: 12),
-            AppProgressBar(value: statistics.masteryRate, height: 10),
             const SizedBox(height: 12),
             Text(
               '${statistics.masteredQuestions} / ${statistics.totalQuestions}',
@@ -281,13 +264,32 @@ class _RecentBanks extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     const SizedBox(height: 6),
-                    AppProgressBar(value: bank.progress, height: 5),
+                    SegmentedProgressBar(
+                      breakdown: bank.progressBreakdown,
+                      height: 6,
+                    ),
                     const SizedBox(height: 6),
-                    Text(
-                      AppLocalizations.of(context).banksStatsLine(
-                        bank.masteredQuestions,
-                        bank.totalQuestions,
-                      ),
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            AppLocalizations.of(context).banksStatsLine(
+                              bank.masteredQuestions,
+                              bank.totalQuestions,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          formatPercent(context, bank.progress),
+                          style: Theme.of(context)
+                              .textTheme
+                              .labelMedium
+                              ?.copyWith(
+                                color: Theme.of(context).colorScheme.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                        ),
+                      ],
                     ),
                   ],
                 ),

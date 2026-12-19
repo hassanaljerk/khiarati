@@ -1,3 +1,4 @@
+import 'progress_breakdown.dart';
 import 'study_group.dart';
 
 /// A study group together with the figures its card shows.
@@ -12,6 +13,7 @@ class GroupSummary {
     required this.total,
     required this.attempted,
     required this.mastered,
+    this.initialMastery = 0,
   });
 
   final StudyGroup group;
@@ -24,13 +26,30 @@ class GroupSummary {
   final int attempted;
   final int mastered;
 
+  /// Questions in the group answered correctly at least once but not mastered.
+  final int initialMastery;
+
   int get unattempted => (total - attempted).clamp(0, total);
 
   /// Attempted at least once but not yet mastered.
   int get inProgress => (attempted - mastered).clamp(0, total);
 
+  /// Segmented progress: dark completed mastery, light initial mastery, and
+  /// the arithmetic-average overall progress.
+  ProgressBreakdown get progressBreakdown => ProgressBreakdown.fromCounts(
+        total: total,
+        mastered: mastered,
+        initialMastery: initialMastery,
+      );
+
   /// Mastered share of the group's questions, 0..1.
-  double get masteryRate => total == 0 ? 0 : mastered / total;
+  double get masteryRate => progressBreakdown.completedMasteryFraction;
+
+  /// Initial mastery share of the group's questions, 0..1.
+  double get initialMasteryRate => progressBreakdown.initialMasteryFraction;
+
+  /// Overall progress, 0..1: arithmetic average of the two mastery rates.
+  double get progress => progressBreakdown.overallFraction;
 
   /// Share of the group reviewed at least once, 0..1.
   double get coverage => total == 0 ? 0 : attempted / total;

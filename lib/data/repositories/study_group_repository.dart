@@ -80,11 +80,16 @@ class StudyGroupRepository {
       final List<int> ids = membership[group.id] ?? const <int>[];
       int attempted = 0;
       int mastered = 0;
+      int initialMastery = 0;
       for (final int questionId in ids) {
         final QuestionStats? s = stats[questionId];
         if (s == null) continue;
         if (s.totalAttempts > 0) attempted++;
-        if (s.isMastered) mastered++;
+        if (s.isMastered) {
+          mastered++;
+        } else if (s.correctAttempts > 0) {
+          initialMastery++;
+        }
       }
       return GroupSummary(
         group: group,
@@ -92,6 +97,7 @@ class StudyGroupRepository {
         total: ids.length,
         attempted: attempted,
         mastered: mastered,
+        initialMastery: initialMastery,
       );
     }).toList(growable: false);
   }

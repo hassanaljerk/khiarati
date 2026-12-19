@@ -7,6 +7,7 @@ import '../../core/utils/formatters.dart';
 import '../../core/widgets/bidi_text.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/explanation_card.dart';
 import '../../core/widgets/progress_bar.dart';
 import '../../core/widgets/section_header.dart';
 import '../../core/widgets/stat_tile.dart';
@@ -561,58 +562,54 @@ class _FeedbackPanel extends StatelessWidget {
     final Color color = isCorrect ? AppTheme.success : scheme.error;
     final String? correctText = question.correctAnswerText;
 
-    return Container(
-      margin: const EdgeInsets.only(top: 4, bottom: 8),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.5)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Container(
+          margin: const EdgeInsets.only(top: 4, bottom: 4),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: color.withValues(alpha: 0.5)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Icon(
-                isCorrect ? Icons.check_circle : Icons.info_outline,
-                color: color,
+              Row(
+                children: <Widget>[
+                  Icon(
+                    isCorrect ? Icons.check_circle : Icons.info_outline,
+                    color: color,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      isCorrect ? l10n.quizCorrect : l10n.quizIncorrect,
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleMedium
+                          ?.copyWith(color: color, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
-              Text(
-                isCorrect ? l10n.quizCorrect : l10n.quizIncorrect,
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium
-                    ?.copyWith(color: color, fontWeight: FontWeight.w700),
-              ),
+              if (!isCorrect && correctText != null) ...<Widget>[
+                const SizedBox(height: 10),
+                BidiText(
+                  l10n.quizCorrectAnswer(correctText),
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              ],
             ],
           ),
-          if (!isCorrect && correctText != null) ...<Widget>[
-            const SizedBox(height: 10),
-            BidiText(
-              l10n.quizCorrectAnswer(correctText),
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-          ],
-          if (question.explanation.isNotEmpty) ...<Widget>[
-            const SizedBox(height: 12),
-            Text(
-              l10n.quizExplanation,
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: scheme.onSurfaceVariant,
-                  ),
-            ),
-            const SizedBox(height: 4),
-            BidiText(
-              question.explanation,
-              style:
-                  Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.5),
-            ),
-          ],
-        ],
-      ),
+        ),
+        if (question.explanation.isNotEmpty)
+          ExplanationCard(
+            text: question.explanation,
+            margin: const EdgeInsets.only(top: 8, bottom: 8),
+          ),
+      ],
     );
   }
 }
@@ -804,18 +801,11 @@ class _ReviewTile extends StatelessWidget {
                 isCorrect: i == question.correctAnswerIndex,
                 isSelected: i == record.selectedIndex,
               ),
-            if (question.explanation.isNotEmpty) ...<Widget>[
-              const SizedBox(height: 8),
-              Text(
-                l10n.quizExplanation,
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: scheme.onSurfaceVariant,
-                    ),
+            if (question.explanation.isNotEmpty)
+              ExplanationCard(
+                text: question.explanation,
+                margin: const EdgeInsets.only(top: 8),
               ),
-              const SizedBox(height: 4),
-              BidiText(question.explanation),
-            ],
           ],
         ),
       ),

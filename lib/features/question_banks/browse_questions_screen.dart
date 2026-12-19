@@ -5,6 +5,7 @@ import '../../app/providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bidi_text.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/explanation_card.dart';
 import '../../domain/entities/question.dart';
 import '../../domain/entities/question_difficulty.dart';
 import '../../domain/entities/question_stats.dart';
@@ -229,30 +230,11 @@ class _QuestionCard extends StatelessWidget {
                 isCorrect: i == question.correctAnswerIndex,
                 isLastAnswer: lastAnswer == i,
               ),
-            if (question.explanation.isNotEmpty) ...<Widget>[
-              const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: scheme.primaryContainer.withValues(alpha: 0.35),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      l10n.quizExplanation,
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                    ),
-                    const SizedBox(height: 4),
-                    BidiText(question.explanation),
-                  ],
-                ),
+            if (question.explanation.isNotEmpty)
+              ExplanationCard(
+                text: question.explanation,
+                margin: const EdgeInsets.only(top: 10),
               ),
-            ],
           ],
         ),
       ),

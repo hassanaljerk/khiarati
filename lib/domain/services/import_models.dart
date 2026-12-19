@@ -21,7 +21,10 @@ enum ImportIssueCode {
   missingQuestionText,
   tooFewOptions,
   emptyOption,
+  duplicateOption,
   badCorrectIndex,
+  badCorrectAnswer,
+  missingExplanation,
   badDifficulty,
   duplicateId,
 }

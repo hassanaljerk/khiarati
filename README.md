@@ -13,10 +13,15 @@ mastery-based review sessions — entirely on your device.
 Studying from lecture notes, slides and textbooks is slow. The intended workflow:
 
 1. Upload your material to any AI assistant (PDF, Word, PowerPoint, images…).
-2. Ask it to produce questions in the **`KHIARATI_MCQ_V1`** JSON format.
-3. Copy the JSON.
+2. Copy the built-in prompt from **Import → Question generation prompt**; it
+   asks for the compact **KQ2** JSON format (`"f": "KQ2"`).
+3. Copy the JSON the assistant returns.
 4. Open Khiarati → **Import questions**.
-5. Paste, validate, preview, import.
+5. Paste, validate, review the full preview (including the editable bank name),
+   and import.
+
+Legacy **`KHIARATI_MCQ_V1`** payloads remain supported for backward
+compatibility.
 
 The questions then live on the device and are reviewed with a learning engine
 that tracks per-question history and mastery. No account, no server, no network
@@ -24,14 +29,36 @@ required after install.
 
 ## Features
 
-- **Import** — paste JSON, validate, preview (valid / invalid / duplicate,
-  topics, examples) and import. Choose whether to import into the current bank
-  or directly into an existing **study group**; new, existing and
-  already-grouped questions are each reported. Markdown fences are handled;
-  malformed questions are reported, never silently accepted.
-- **Question prompt** — the tool-agnostic AI prompt for producing importable
-  banks, in a *no explanations* and a *with explanations* variant, ready to
-  copy from the Import screen or Settings → Tools.
+- **KQ2 import** — the compact default format (`f`, `n`, `l`, `q`, `i`, `t`,
+  `o`, `a`, `e`) with exact correct-answer matching, required explanations,
+  unique ids and at least two unique options. Legacy `KHIARATI_MCQ_V1` payloads
+  are still accepted.
+- **Import review** — paste JSON, validate, preview every valid question with
+  its text, options, marked correct answer and explanation, then import.
+  Choose whether to import into the current bank, a new bank or directly into an
+  existing **study group**; new, existing and already-grouped questions are each
+  reported. Malformed questions are reported with their number and id, never
+  silently dropped. Markdown fences are handled.
+- **Bank naming** — the suggested `n`/title name is editable before a new bank
+  is created and a non-empty name is required. Existing banks can be renamed
+  without touching questions or learning history. A duplicate bank name triggers
+  a warning and an offer to import into the existing bank.
+- **Question prompt** — one complete, tool-agnostic KQ2 prompt embedded in the
+  app, shown verbatim with a full **Copy prompt** button, an explanation of
+  every abbreviated key and a small valid JSON example (Import screen and
+  Settings → Tools).
+- **Explanations** — every explanation appears in a reusable titled container
+  (Explanation / الشرح) with a lightbulb icon and soft rounded background: while
+  answering, in the session review, in Browse questions and in the import
+  preview.
+- **Smart Review** — prioritises mistakes (repeated mistakes first), then new
+  questions, then questions answered correctly but not yet mastered (least
+  recently seen first), with mastered questions kept out of Smart Retry.
+- **Segmented progress** — one continuous bar: dark brand segment for completed
+  mastery, light brand segment for initial mastery, unfilled remainder. The
+  overall percentage is the arithmetic average of the two individual
+  percentages, shown above the bar with a compact legend below, on home, bank
+  cards, bank headers, statistics and study groups.
 - **Six review modes** — Smart Retry, Full Review, Wrong Answers Only, All
   Questions, Mastered, Needs Practice (wrong or never attempted; questions you
   always answer correctly are hidden) — with sequential or random order.
@@ -50,10 +77,11 @@ required after install.
 - **Learning engine** — per-question attempts, correct/incorrect counts,
   consecutive-answer streaks, mastery (two correct in a row by default), last
   answer, accuracy and dates. History is never erased.
-- **Statistics** — totals, mastery, accuracy, a 7-day activity chart,
-  per-bank progress and your most-missed questions.
+- **Statistics** — totals, mastery, accuracy, overall segmented progress, a
+  7-day activity chart, per-bank segmented progress and your most-missed
+  questions.
 - **Banks** — create, import, search, sort, rename, delete, each with its own
-  progress.
+  segmented progress and average overall progress.
 - **Backup & restore** — export the whole library to JSON (clipboard) and
   restore it after validation.
 - **Themes** — light, dark or system, with a **Material 3 Expressive** design
@@ -86,7 +114,7 @@ lib/
   app/                 MaterialApp + all provider wiring
   core/                constants, theme, utils, reusable widgets
   data/                database, repositories, services
-  domain/              entities + pure services (learning engine, selector, parser)
+  domain/              entities + pure services (learning engine, selector, Smart Review, parser, prompt)
   features/            onboarding, home, question_banks, quiz, import_questions, statistics, settings, shell
   l10n/                ARB files + generated localizations
 ```
@@ -133,47 +161,56 @@ dart format lib test
 flutter build apk --release
 ```
 
-## Question JSON format
+## Question JSON format — KQ2
 
 Full specification: [`docs/json-protocol.md`](docs/json-protocol.md). Minimal
 example:
 
 ```json
 {
-  "format": "KHIARATI_MCQ_V1",
-  "title": "Human Anatomy - Chapter 1",
-  "language": "en",
-  "questions": [
+  "f": "KQ2",
+  "n": "Human Anatomy",
+  "l": "en",
+  "q": [
     {
-      "id": "anatomy-q001",
-      "question": "Which organ pumps blood throughout the body?",
-      "options": ["Liver", "Heart", "Kidney", "Lung"],
-      "correctAnswerIndex": 1,
-      "explanation": "The heart pumps blood through the circulatory system.",
-      "difficulty": "easy",
-      "topic": "Cardiovascular System"
+      "i": "1",
+      "t": "Which organ pumps blood throughout the body?",
+      "o": ["Liver", "Heart", "Lung", "Kidney"],
+      "a": "Heart",
+      "e": "The heart pumps blood throughout the body through the circulatory system."
     }
   ]
 }
 ```
 
+Keys: `f` format (`KQ2`), `n` bank name, `l` language (`ar`/`en`), `q`
+questions, `i` unique id, `t` question text, `o` options, `a` exact correct
+answer, `e` required explanation. Legacy `KHIARATI_MCQ_V1` payloads are still
+accepted.
+
 ## Import instructions
 
-1. From any AI assistant, ask for a single JSON object in the `KHIARATI_MCQ_V1` format.
-2. Copy it.
+1. Open **Import → Question generation prompt** and tap **Copy prompt**; it
+   shows and copies the complete KQ2 prompt, every key's meaning, and a small
+   valid example.
+2. Send that prompt with your material to any AI assistant and copy the JSON it
+   returns.
 3. In Khiarati, tap **Import questions** (Home or Banks).
 4. Tap **Paste from clipboard** (or paste manually).
 5. Under **Import destination**, keep the bank only, or choose **Study group**
    and pick an existing group. The preview then shows how many questions are
    new, how many already exist and how many are already in the group.
-6. Tap **Validate**, review the preview.
+6. Tap **Validate**. Review every question, its options, the marked correct
+   answer and the explanation. For a new bank, edit the suggested **Bank name**
+   if you want; a duplicate name warns before creating another bank.
 7. Tap **Import**. The bank appears immediately, and the questions are already
    inside the selected group — no manual assignment needed.
 
 Re-importing to the same bank updates changed questions in place and preserves
 all learning history; a changed question loses mastery but keeps its attempts.
 Existing questions are linked to the selected group without creating copies, and
-questions already in the group are reported as already present.
+questions already in the group are reported as already present. Renaming a bank
+from the Banks list never changes its questions or history.
 
 ## Database behaviour
 

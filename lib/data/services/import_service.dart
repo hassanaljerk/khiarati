@@ -40,6 +40,7 @@ class ImportService {
     ImportPreview preview, {
     int? existingBankId,
     int? groupId,
+    String? newBankTitle,
   }) async {
     final StudyGroup? group = await _loadGroup(
       groupId,
@@ -48,7 +49,7 @@ class ImportService {
     final int? bankId = existingBankId ?? group?.bankId;
     final Map<String, Question> existing = await _existingByExternalId(bankId);
     final String bankTitle = bankId == null
-        ? preview.title
+        ? _approvedTitle(preview, newBankTitle)
         : (await _banks.getById(bankId))?.title ?? '';
     final Set<int> inGroup = group == null
         ? const <int>{}
@@ -88,6 +89,7 @@ class ImportService {
     ImportPreview preview, {
     int? existingBankId,
     int? groupId,
+    String? newBankTitle,
     DateTime? now,
   }) async {
     if (!preview.canImport) {
@@ -100,20 +102,21 @@ class ImportService {
       existingBankId: existingBankId,
     );
     final int? targetBankId = existingBankId ?? group?.bankId;
+    final String approvedTitle = _approvedTitle(preview, newBankTitle);
 
     // Read the existing rows outside the write transaction; the app is
     // single-user, so there is no concurrent writer to race with.
     final Map<String, Question> existing =
         await _existingByExternalId(targetBankId);
     final String targetBankTitle = targetBankId == null
-        ? preview.title
+        ? approvedTitle
         : (await _banks.getById(targetBankId))?.title ?? preview.title;
 
     return _appDatabase.db.transaction<ImportReport>((Transaction txn) async {
       final int bankId = targetBankId ??
           await _banks.create(
             QuestionBank(
-              title: preview.title,
+              title: approvedTitle,
               description: preview.description,
               language: preview.language,
             ),
@@ -215,6 +218,17 @@ class ImportService {
         totalProcessed: preview.totalQuestions,
       );
     });
+  }
+
+  /// The user-approved name for a brand-new bank, falling back to the title
+  /// suggested by the payload when no override is supplied.
+  String _approvedTitle(ImportPreview preview, String? newBankTitle) {
+    final String override = newBankTitle?.trim() ?? '';
+    final String title = override.isNotEmpty ? override : preview.title.trim();
+    if (title.isEmpty) {
+      throw ArgumentError('A non-empty bank name is required');
+    }
+    return title;
   }
 
   /// Loads and validates the destination group. A group that does not exist, or

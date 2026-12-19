@@ -1,0 +1,33 @@
+{
+  "f": "KQ2",
+  "n": "Human Anatomy",
+  "l": "en",
+  "q": [
+    {
+      "i": "1",
+      "t": "Which organ pumps blood throughout the body?",
+      "o": ["Liver", "Heart", "Lung", "Kidney"],
+      "a": "Heart",
+      "e": "The heart pumps blood throughout the body through the circulatory system."
+    },
+    {
+      "i": "2",
+      "t": "What is the main function of the lungs?",
+      "o": [
+        "Digest food",
+        "Exchange oxygen and carbon dioxide",
+        "Pump blood",
+        "Filter blood"
+      ],
+      "a": "Exchange oxygen and carbon dioxide",
+      "e": "The lungs exchange oxygen and carbon dioxide between the air and the blood."
+    },
+    {
+      "i": "3",
+      "t": "How many chambers does the human heart have?",
+      "o": ["Two", "Three", "Four", "Five"],
+      "a": "Four",
+      "e": "The human heart has four chambers: two atria and two ventricles."
+    }
+  ]
+}

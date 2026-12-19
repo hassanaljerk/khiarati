@@ -14,9 +14,11 @@ No internet connection is needed after installation.
 
 ## What is inside
 
-- Question banks imported from AI-generated `KHIARATI_MCQ_V1` JSON.
+- Question banks imported from AI-generated compact KQ2 JSON (legacy `KHIARATI_MCQ_V1` still supported).
+- Embedded complete KQ2 prompt with full copy button, field dictionary and example.
 - Smart Retry, Full Review, Wrong Answers Only, All Questions and Mastered review.
-- Per-question history and a configurable mastery rule (two correct in a row by default).
+- Per-question history, explanations in a dedicated card, and a configurable mastery rule (two correct in a row by default).
+- Segmented learning progress bar with arithmetic-average overall progress.
 - Statistics, light/dark themes, Arabic and English interfaces, backup and restore.
 
 ## Verify the download (optional)

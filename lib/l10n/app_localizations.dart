@@ -140,10 +140,6 @@ class AppLocalizations {
   String get importIntro => _strings['importIntro']!;
   String get promptTitle => _strings['promptTitle']!;
   String get promptIntro => _strings['promptIntro']!;
-  String get promptWithoutExplanations => _strings['promptWithoutExplanations']!;
-  String get promptWithExplanations => _strings['promptWithExplanations']!;
-  String get promptWithoutExplanationsDesc => _strings['promptWithoutExplanationsDesc']!;
-  String get promptWithExplanationsDesc => _strings['promptWithExplanationsDesc']!;
   String get promptCopy => _strings['promptCopy']!;
   String get promptCopied => _strings['promptCopied']!;
   String get promptOpenDesc => _strings['promptOpenDesc']!;
@@ -169,7 +165,6 @@ class AppLocalizations {
   String get importInvalidQuestions => _strings['importInvalidQuestions']!;
   String get importDuplicateQuestions => _strings['importDuplicateQuestions']!;
   String get importTopics => _strings['importTopics']!;
-  String get importExamples => _strings['importExamples']!;
   String get importNoTopics => _strings['importNoTopics']!;
   String get importIssuePayload => _strings['importIssuePayload']!;
   String importIssueQuestion(Object index) => _strings['importIssueQuestion']!.replaceAll('{index}', index.toString());
@@ -362,6 +357,33 @@ class AppLocalizations {
   String get errorDatabase => _strings['errorDatabase']!;
   String get errorUnexpected => _strings['errorUnexpected']!;
   String get splashLoading => _strings['splashLoading']!;
+  String get progressCompletedMastery => _strings['progressCompletedMastery']!;
+  String get progressInitialMastery => _strings['progressInitialMastery']!;
+  String get settingsProtocolDesc => _strings['settingsProtocolDesc']!;
+  String get promptFullPromptTitle => _strings['promptFullPromptTitle']!;
+  String get promptFormatTitle => _strings['promptFormatTitle']!;
+  String get promptFormatIntro => _strings['promptFormatIntro']!;
+  String get promptFieldF => _strings['promptFieldF']!;
+  String get promptFieldN => _strings['promptFieldN']!;
+  String get promptFieldL => _strings['promptFieldL']!;
+  String get promptFieldQ => _strings['promptFieldQ']!;
+  String get promptFieldI => _strings['promptFieldI']!;
+  String get promptFieldT => _strings['promptFieldT']!;
+  String get promptFieldO => _strings['promptFieldO']!;
+  String get promptFieldA => _strings['promptFieldA']!;
+  String get promptFieldE => _strings['promptFieldE']!;
+  String get promptExampleTitle => _strings['promptExampleTitle']!;
+  String get importBankNameLabel => _strings['importBankNameLabel']!;
+  String get importBankNameRequired => _strings['importBankNameRequired']!;
+  String importDuplicateBankWarning(Object name) => _strings['importDuplicateBankWarning']!.replaceAll('{name}', name.toString());
+  String get importDuplicateBankTitle => _strings['importDuplicateBankTitle']!;
+  String importDuplicateBankBody(Object name) => _strings['importDuplicateBankBody']!.replaceAll('{name}', name.toString());
+  String get importDuplicateBankUseExisting => _strings['importDuplicateBankUseExisting']!;
+  String get importDuplicateBankCreateAnyway => _strings['importDuplicateBankCreateAnyway']!;
+  String get importQuestionsPreview => _strings['importQuestionsPreview']!;
+  String get importIssueBadCorrectAnswer => _strings['importIssueBadCorrectAnswer']!;
+  String get importIssueMissingExplanation => _strings['importIssueMissingExplanation']!;
+  String importIssueDuplicateOption(Object detail) => _strings['importIssueDuplicateOption']!.replaceAll('{detail}', detail.toString());
 }
 
 class _AppLocalizationsDelegate
@@ -430,7 +452,7 @@ const Map<String, String> _en = <String, String>{
   'homeContinue': 'Continue',
   'modeTitle': 'Choose a study mode',
   'modeSmartRetry': 'Smart Retry',
-  'modeSmartRetryDesc': 'Never attempted, missed, or not yet mastered',
+  'modeSmartRetryDesc': 'Mistakes first, then new, then not yet mastered',
   'modeFullReview': 'Full Review',
   'modeFullReviewDesc': 'Every question, including mastered ones',
   'modeWrongOnly': 'Wrong Answers Only',
@@ -489,17 +511,13 @@ const Map<String, String> _en = <String, String>{
   'quizDone': 'Done',
   'quizAnswered': '{answered} answered',
   'importTitle': 'Import questions',
-  'importIntro': 'Paste the JSON your AI tool produced. It must use the KHIARATI_MCQ_V1 format.',
-  'promptTitle': 'Question generation prompt',
-  'promptIntro': 'Copy this prompt into any AI assistant along with your files, then import the JSON it produces here.',
-  'promptWithoutExplanations': 'No explanations',
-  'promptWithExplanations': 'With explanations',
-  'promptWithoutExplanationsDesc': 'Smallest output: the explanation field is always empty.',
-  'promptWithExplanationsDesc': 'Every answer carries a short explanation supported by the source.',
+  'importIntro': 'Paste the JSON your AI tool produced. KQ2 is the default format; legacy KHIARATI_MCQ_V1 payloads are still accepted.',
+  'promptTitle': 'KQ2 question generation prompt',
+  'promptIntro': 'Copy the complete prompt below into any AI assistant along with your study material, then import the KQ2 JSON it returns here.',
   'promptCopy': 'Copy prompt',
   'promptCopied': 'Prompt copied to clipboard',
-  'promptOpenDesc': 'The prompt to paste into any AI assistant.',
-  'promptNote': 'Written in English; works with any AI assistant that can read your files and return JSON.',
+  'promptOpenDesc': 'The complete KQ2 prompt to paste into any AI assistant.',
+  'promptNote': 'The prompt works with any AI assistant that can read your material and return JSON. The imported JSON uses the compact KQ2 format.',
   'importHint': 'Paste JSON here',
   'importPaste': 'Paste from clipboard',
   'importClear': 'Clear',
@@ -521,14 +539,13 @@ const Map<String, String> _en = <String, String>{
   'importInvalidQuestions': 'Invalid questions',
   'importDuplicateQuestions': 'Duplicate ids',
   'importTopics': 'Topics',
-  'importExamples': 'Examples',
   'importNoTopics': 'No topics',
   'importIssuePayload': 'Payload',
   'importIssueQuestion': 'Question {index}',
   'importIssueEmptyInput': 'Nothing to import.',
   'importIssueSyntax': 'The JSON is not valid.',
   'importIssueNotAnObject': 'The JSON must be an object.',
-  'importIssueFormatId': 'The format must be KHIARATI_MCQ_V1 (found “{detail}”).',
+  'importIssueFormatId': 'The format must be KQ2 (or legacy KHIARATI_MCQ_V1); found “{detail}”.',
   'importIssueMissingTitle': 'A bank title is required.',
   'importIssueNoQuestions': 'At least one question is required.',
   'importIssueQuestionNotObject': 'This question is not an object.',
@@ -546,7 +563,7 @@ const Map<String, String> _en = <String, String>{
   'importDestinationNewBank': 'New question bank',
   'importDestinationGroup': 'Study group',
   'importDestinationBankHint': 'The questions are added to the bank. Nothing is assigned to a group.',
-  'importDestinationNewBankHint': 'A new bank is created from the file title.',
+  'importDestinationNewBankHint': 'A new bank is created with the name below; edit it before importing.',
   'importDestinationGroupHint': 'Imported questions are linked to the group automatically.',
   'importChooseGroup': 'Choose a study group',
   'importNoGroups': 'No study groups yet. Create one inside a bank first, then import into it.',
@@ -714,6 +731,33 @@ const Map<String, String> _en = <String, String>{
   'errorDatabase': 'Could not open the local database.',
   'errorUnexpected': 'Something went wrong. Please try again.',
   'splashLoading': 'Loading your library…',
+  'progressCompletedMastery': 'Completed mastery',
+  'progressInitialMastery': 'Initial mastery',
+  'settingsProtocolDesc': 'KQ2 (legacy KHIARATI_MCQ_V1 is still supported)',
+  'promptFullPromptTitle': 'Complete prompt',
+  'promptFormatTitle': 'KQ2 JSON format',
+  'promptFormatIntro': 'Every generated bank uses these abbreviated keys:',
+  'promptFieldF': 'Format identifier: KQ2',
+  'promptFieldN': 'Question bank name',
+  'promptFieldL': 'Language: ar or en',
+  'promptFieldQ': 'Questions array',
+  'promptFieldI': 'Unique question ID',
+  'promptFieldT': 'Question text',
+  'promptFieldO': 'Answer options',
+  'promptFieldA': 'Exact correct answer',
+  'promptFieldE': 'Educational explanation',
+  'promptExampleTitle': 'Small valid example',
+  'importBankNameLabel': 'Bank name',
+  'importBankNameRequired': 'Enter a bank name',
+  'importDuplicateBankWarning': 'A bank named “{name}” already exists.',
+  'importDuplicateBankTitle': 'Bank already exists',
+  'importDuplicateBankBody': 'A bank named “{name}” already exists. Import into it to avoid creating a duplicate?',
+  'importDuplicateBankUseExisting': 'Import into existing',
+  'importDuplicateBankCreateAnyway': 'Create new anyway',
+  'importQuestionsPreview': 'Questions to import',
+  'importIssueBadCorrectAnswer': 'The correct answer must exactly match one of the answer choices.',
+  'importIssueMissingExplanation': 'Every question must include an explanation.',
+  'importIssueDuplicateOption': 'Duplicate answer choice “{detail}”.',
 };
 
 const Map<String, String> _ar = <String, String>{
@@ -765,7 +809,7 @@ const Map<String, String> _ar = <String, String>{
   'homeContinue': 'متابعة',
   'modeTitle': 'اختر نمط الدراسة',
   'modeSmartRetry': 'المراجعة الذكية',
-  'modeSmartRetryDesc': 'لم تُجرَّب، أو أُخطئ فيها، أو لم تُتقن بعد',
+  'modeSmartRetryDesc': 'الأخطاء أولًا، ثم الجديدة، ثم غير المتقنة',
   'modeFullReview': 'مراجعة كاملة',
   'modeFullReviewDesc': 'كل الأسئلة، بما فيها المتقنة',
   'modeWrongOnly': 'الأخطاء فقط',
@@ -809,7 +853,7 @@ const Map<String, String> _ar = <String, String>{
   'quizCorrect': 'إجابة صحيحة',
   'quizIncorrect': 'ليست صحيحة',
   'quizCorrectAnswer': 'الإجابة الصحيحة: {answer}',
-  'quizExplanation': 'التوضيح',
+  'quizExplanation': 'الشرح',
   'quizExitTitle': 'مغادرة الجلسة؟',
   'quizExitBody': 'تم حفظ إجاباتك حتى الآن. يمكنك متابعة هذا البنك لاحقًا.',
   'quizExit': 'مغادرة',
@@ -824,17 +868,13 @@ const Map<String, String> _ar = <String, String>{
   'quizDone': 'تم',
   'quizAnswered': 'أُجيب عن {answered}',
   'importTitle': 'استيراد أسئلة',
-  'importIntro': 'الصق ملف JSON الذي أنتجته أداة الذكاء الاصطناعي. يجب أن يستخدم صيغة KHIARATI_MCQ_V1.',
-  'promptTitle': 'برومت توليد الأسئلة',
-  'promptIntro': 'انسخ هذا البرومت إلى أي أداة ذكاء اصطناعي مع ملفاتك، ثم استورد ملف JSON الناتج هنا.',
-  'promptWithoutExplanations': 'بدون شرح',
-  'promptWithExplanations': 'مع الشرح',
-  'promptWithoutExplanationsDesc': 'أصغر حجمًا: حقل الشرح فارغ دائمًا.',
-  'promptWithExplanationsDesc': 'كل إجابة معها شرح موجز مدعوم من المصدر.',
+  'importIntro': 'الصق ملف JSON الذي أنتجته أداة الذكاء الاصطناعي. صيغة KQ2 هي الافتراضية، ولا تزال ملفات KHIARATI_MCQ_V1 القديمة مدعومة.',
+  'promptTitle': 'برومت توليد الأسئلة KQ2',
+  'promptIntro': 'انسخ البرومت الكامل أدناه إلى أي أداة ذكاء اصطناعي مع مادة الدراسة، ثم استورد ملف JSON بصيغة KQ2 الناتج هنا.',
   'promptCopy': 'نسخ البرومت',
   'promptCopied': 'تم نسخ البرومت إلى الحافظة',
-  'promptOpenDesc': 'البرومت الجاهز للصقه في أي أداة ذكاء اصطناعي.',
-  'promptNote': 'مكتوب بالإنجليزية؛ ويعمل مع أي أداة ذكاء اصطناعي تقرأ ملفاتك وتنتج JSON.',
+  'promptOpenDesc': 'برومت KQ2 الكامل للصقه في أي أداة ذكاء اصطناعي.',
+  'promptNote': 'يعمل البرومت مع أي أداة ذكاء اصطناعي تقرأ موادك وتعيد JSON. الملف المستورد يستخدم صيغة KQ2 المختصرة.',
   'importHint': 'الصق JSON هنا',
   'importPaste': 'لصق من الحافظة',
   'importClear': 'مسح',
@@ -856,14 +896,13 @@ const Map<String, String> _ar = <String, String>{
   'importInvalidQuestions': 'الأسئلة غير الصالحة',
   'importDuplicateQuestions': 'المعرّفات المكرّرة',
   'importTopics': 'الموضوعات',
-  'importExamples': 'أمثلة',
   'importNoTopics': 'لا توجد موضوعات',
   'importIssuePayload': 'الملف',
   'importIssueQuestion': 'السؤال {index}',
   'importIssueEmptyInput': 'لا يوجد ما يُستورد.',
   'importIssueSyntax': 'ملف JSON غير صالح.',
   'importIssueNotAnObject': 'يجب أن يكون JSON كائنًا.',
-  'importIssueFormatId': 'يجب أن تكون الصيغة KHIARATI_MCQ_V1 (وُجدت «{detail}»).',
+  'importIssueFormatId': 'يجب أن تكون الصيغة KQ2 (أو KHIARATI_MCQ_V1 القديمة)؛ وُجدت «{detail}».',
   'importIssueMissingTitle': 'اسم بنك مطلوب.',
   'importIssueNoQuestions': 'مطلوب سؤال واحد على الأقل.',
   'importIssueQuestionNotObject': 'هذا السؤال ليس كائنًا.',
@@ -881,7 +920,7 @@ const Map<String, String> _ar = <String, String>{
   'importDestinationNewBank': 'بنك أسئلة جديد',
   'importDestinationGroup': 'مجموعة دراسية',
   'importDestinationBankHint': 'تُضاف الأسئلة إلى البنك، دون إسنادها إلى أي مجموعة.',
-  'importDestinationNewBankHint': 'يُنشأ بنك جديد من عنوان الملف.',
+  'importDestinationNewBankHint': 'يُنشأ بنك جديد بالاسم أدناه؛ يمكنك تعديله قبل الاستيراد.',
   'importDestinationGroupHint': 'تُربط الأسئلة المستوردة بالمجموعة تلقائيًا.',
   'importChooseGroup': 'اختر مجموعة دراسية',
   'importNoGroups': 'لا توجد مجموعات دراسية بعد. أنشئ مجموعة داخل بنك أولًا ثم استورد إليها.',
@@ -1049,4 +1088,31 @@ const Map<String, String> _ar = <String, String>{
   'errorDatabase': 'تعذّر فتح قاعدة البيانات المحلية.',
   'errorUnexpected': 'حدث خطأ ما. حاول مرة أخرى.',
   'splashLoading': 'جارٍ تحميل مكتبتك…',
+  'progressCompletedMastery': 'الإتقان المكتمل',
+  'progressInitialMastery': 'الإتقان المبدئي',
+  'settingsProtocolDesc': 'KQ2 (مع دعم KHIARATI_MCQ_V1 القديمة)',
+  'promptFullPromptTitle': 'البرومت الكامل',
+  'promptFormatTitle': 'صيغة JSON المختصرة KQ2',
+  'promptFormatIntro': 'يستخدم كل بنك مُولَّد هذه المفاتيح المختصرة:',
+  'promptFieldF': 'معرّف الصيغة: KQ2',
+  'promptFieldN': 'اسم بنك الأسئلة',
+  'promptFieldL': 'اللغة: ar أو en',
+  'promptFieldQ': 'مصفوفة الأسئلة',
+  'promptFieldI': 'معرّف فريد لكل سؤال',
+  'promptFieldT': 'نص السؤال',
+  'promptFieldO': 'خيارات الإجابة',
+  'promptFieldA': 'نص الإجابة الصحيحة المطابق تمامًا',
+  'promptFieldE': 'الشرح التعليمي',
+  'promptExampleTitle': 'مثال صغير صالح',
+  'importBankNameLabel': 'اسم البنك',
+  'importBankNameRequired': 'أدخل اسمًا للبنك',
+  'importDuplicateBankWarning': 'يوجد بنك بالاسم «{name}» بالفعل.',
+  'importDuplicateBankTitle': 'البنك موجود مسبقًا',
+  'importDuplicateBankBody': 'يوجد بنك بالاسم «{name}» بالفعل. هل تريد الاستيراد إليه لتجنّب إنشاء نسخة مكررة؟',
+  'importDuplicateBankUseExisting': 'الاستيراد إلى الموجود',
+  'importDuplicateBankCreateAnyway': 'إنشاء بنك جديد رغم ذلك',
+  'importQuestionsPreview': 'الأسئلة التي ستُستورد',
+  'importIssueBadCorrectAnswer': 'يجب أن تطابق الإجابة الصحيحة أحد الخيارات نصًّا تمامًا.',
+  'importIssueMissingExplanation': 'يجب أن يتضمّن كل سؤال شرحًا.',
+  'importIssueDuplicateOption': 'خيار إجابة مكرر «{detail}».',
 };

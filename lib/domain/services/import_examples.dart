@@ -1,31 +1,31 @@
 import '../../core/constants/app_constants.dart';
 
-/// A small, valid payload the import screen can drop into the editor so a
-/// student sees the shape before pasting their own. It mixes an English and an
-/// Arabic question on purpose, and the protocol id is interpolated from
-/// [AppConstants] so it can never drift from the parser.
-const String khiaratiImportExample = '''
+/// The small, valid KQ2 payload shown in the prompt screen and inserted by the
+/// import screen's "Insert example" action. The protocol id is interpolated
+/// from [AppConstants] so it can never drift from the parser.
+const String kq2ImportExample = '''
 {
-  "format": "${AppConstants.importProtocolId}",
-  "title": "Example bank",
-  "language": "en",
-  "questions": [
+  "f": "${AppConstants.importProtocolIdKq2}",
+  "n": "Human Anatomy",
+  "l": "en",
+  "q": [
     {
-      "id": "example-1",
-      "question": "Which organ pumps blood throughout the body?",
-      "options": ["Liver", "Heart", "Kidney", "Lung"],
-      "correctAnswerIndex": 1,
-      "explanation": "The heart pumps blood through the circulatory system.",
-      "difficulty": "easy",
-      "topic": "Cardiovascular System"
+      "i": "1",
+      "t": "Which organ pumps blood throughout the body?",
+      "o": ["Liver", "Heart", "Lung", "Kidney"],
+      "a": "Heart",
+      "e": "The heart pumps blood throughout the body through the circulatory system."
     },
     {
-      "id": "example-2",
-      "question": "ما عاصمة مصر؟",
-      "options": ["القاهرة", "الإسكندرية", "الجيزة"],
-      "correctAnswerIndex": 0,
-      "topic": "الجغرافيا"
+      "i": "2",
+      "t": "ما عاصمة مصر؟",
+      "o": ["القاهرة", "الإسكندرية", "الجيزة", "أسوان"],
+      "a": "القاهرة",
+      "e": "القاهرة هي عاصمة مصر."
     }
   ]
 }
 ''';
+
+/// Backward-compatible name used by the import screen and documentation.
+const String khiaratiImportExample = kq2ImportExample;

@@ -1,4 +1,5 @@
 import 'bank_overview.dart';
+import 'progress_breakdown.dart';
 
 /// Aggregate figures for the whole library. Every value is measured from stored
 /// rows; nothing here is hardcoded or estimated.
@@ -7,6 +8,7 @@ class GlobalStatistics {
     required this.totalBanks,
     required this.totalQuestions,
     required this.masteredQuestions,
+    required this.initialMasteryQuestions,
     required this.unmasteredQuestions,
     required this.unansweredQuestions,
     required this.totalAttempts,
@@ -18,6 +20,7 @@ class GlobalStatistics {
       : totalBanks = 0,
         totalQuestions = 0,
         masteredQuestions = 0,
+        initialMasteryQuestions = 0,
         unmasteredQuestions = 0,
         unansweredQuestions = 0,
         totalAttempts = 0,
@@ -27,6 +30,10 @@ class GlobalStatistics {
   final int totalBanks;
   final int totalQuestions;
   final int masteredQuestions;
+
+  /// Questions answered correctly at least once but not yet mastered.
+  final int initialMasteryQuestions;
+
   final int unmasteredQuestions;
   final int unansweredQuestions;
   final int totalAttempts;
@@ -35,13 +42,26 @@ class GlobalStatistics {
 
   int get remainingQuestions => unmasteredQuestions;
 
+  /// Segmented progress: dark completed mastery, light initial mastery, and
+  /// the arithmetic-average overall progress.
+  ProgressBreakdown get progressBreakdown => ProgressBreakdown.fromCounts(
+        total: totalQuestions,
+        mastered: masteredQuestions,
+        initialMastery: initialMasteryQuestions,
+      );
+
   /// Correct share of all attempts, 0..1.
   double get accuracy =>
       totalAttempts == 0 ? 0 : correctAttempts / totalAttempts;
 
   /// Mastered share of all questions, 0..1.
-  double get masteryRate =>
-      totalQuestions == 0 ? 0 : masteredQuestions / totalQuestions;
+  double get masteryRate => progressBreakdown.completedMasteryFraction;
+
+  /// Initial mastery share of all questions, 0..1.
+  double get initialMasteryRate => progressBreakdown.initialMasteryFraction;
+
+  /// Overall progress, 0..1: arithmetic average of the two mastery rates.
+  double get overallProgressRate => progressBreakdown.overallFraction;
 }
 
 /// Attempts on one calendar day, for the recent-activity chart.

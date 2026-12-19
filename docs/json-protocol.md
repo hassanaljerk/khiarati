@@ -1,8 +1,9 @@
-# Khiarati JSON import protocol — `KHIARATI_MCQ_V1`
+# Khiarati JSON import protocol — KQ2 (with legacy KHIARATI_MCQ_V1)
 
 Khiarati imports multiple-choice questions from a single JSON object. The
-protocol identifier is **`KHIARATI_MCQ_V1`** and must appear verbatim in the
-`format` field. No other value is accepted.
+default, recommended format is the compact **KQ2** format (`"f": "KQ2"`).
+Legacy **`KHIARATI_MCQ_V1`** payloads remain fully supported for backward
+compatibility with previously generated payloads and existing banks.
 
 The payload is produced by an AI assistant from the student's study material and
 pasted into the **Import questions** screen. There is no network step: parsing,
@@ -10,23 +11,20 @@ validation and storage all happen on the device.
 
 ---
 
-## 1. Canonical shape
+## 1. KQ2 canonical shape
 
 ```json
 {
-  "format": "KHIARATI_MCQ_V1",
-  "title": "Human Anatomy - Chapter 1",
-  "language": "en",
-  "description": "Introduction to human anatomy",
-  "questions": [
+  "f": "KQ2",
+  "n": "Human Anatomy",
+  "l": "en",
+  "q": [
     {
-      "id": "anatomy-q001",
-      "question": "Which organ pumps blood throughout the body?",
-      "options": ["Liver", "Heart", "Kidney", "Lung"],
-      "correctAnswerIndex": 1,
-      "explanation": "The heart pumps blood through the circulatory system.",
-      "difficulty": "easy",
-      "topic": "Cardiovascular System"
+      "i": "1",
+      "t": "Which organ pumps blood throughout the body?",
+      "o": ["Liver", "Heart", "Lung", "Kidney"],
+      "a": "Heart",
+      "e": "The heart pumps blood throughout the body through the circulatory system."
     }
   ]
 }
@@ -36,135 +34,135 @@ An Arabic bank is identical except for the language code and the text:
 
 ```json
 {
-  "format": "KHIARATI_MCQ_V1",
-  "title": "اللغة العربية - النحو",
-  "language": "ar",
-  "questions": [
+  "f": "KQ2",
+  "n": "اللغة العربية - النحو",
+  "l": "ar",
+  "q": [
     {
-      "id": "ar-q001",
-      "question": "ما هو المبتدأ في جملة «الطالبُ مجتهدٌ»؟",
-      "options": ["الطالبُ", "مجتهدٌ", "جملة كاملة"],
-      "correctAnswerIndex": 0,
-      "explanation": "المبتدأ هو الاسم الذي نبدأ به الجملة الاسمية.",
-      "difficulty": "easy",
-      "topic": "الجملة الاسمية"
+      "i": "1",
+      "t": "ما هو المبتدأ في جملة «الطالبُ مجتهدٌ»؟",
+      "o": ["الطالبُ", "مجتهدٌ", "جملة كاملة"],
+      "a": "الطالبُ",
+      "e": "المبتدأ هو الاسم الذي نبدأ به الجملة الاسمية."
     }
   ]
 }
 ```
 
-Mixed-language banks are allowed: the `language` field is descriptive metadata;
-each question keeps whatever script it was written in and is never translated.
+Mixed-language content is supported; each question keeps its own script and is
+never translated.
 
----
+## 2. KQ2 field dictionary
 
-## 2. Top-level fields
+| Key | Meaning |
+| --- | --- |
+| `f` | Format identifier: `KQ2` |
+| `n` | Question bank name (suggested name; editable before creation) |
+| `l` | Language: `ar`, `en` (or `mixed` for mixed banks) |
+| `q` | Questions array |
+| `i` | Unique question ID within the bank |
+| `t` | Question text |
+| `o` | Answer options (at least two, normally four) |
+| `a` | Exact text of the correct option |
+| `e` | Educational explanation (required) |
 
-| Field | Required | Type | Notes |
-| --- | --- | --- | --- |
-| `format` | yes | string | Exactly `KHIARATI_MCQ_V1`. |
-| `title` | yes | string | Bank name shown in the library. Non-empty. |
-| `questions` | yes | array | At least one question. |
-| `language` | no | string | `ar`, `en`, or another code. Defaults to `en`. |
-| `description` | no | string | Optional bank description. |
+Do not require unnecessary metadata: KQ2 has no `format`, `title`, `options`,
+`correctAnswerIndex`, `difficulty` or `topic` fields. Extra unknown fields are
+ignored rather than treated as data.
 
-## 3. Question fields
-
-| Field | Required | Type | Notes |
-| --- | --- | --- | --- |
-| `id` | yes | string or int | Stable identity **within the bank**. Used for duplicate detection. |
-| `question` | yes | string | The prompt. Non-empty. |
-| `options` | yes | array of strings | At least two, each non-empty. Any count ≥ 2 is accepted. |
-| `correctAnswerIndex` | yes\* | integer | 0-based index into `options`. Must be in range. |
-| `correctAnswer` | yes\* | string | Alternative to the index: exact text of the correct option. |
-| `explanation` | no | string | Shown after answering. |
-| `topic` | no | string | Free text; shown as a chip and grouped in the preview. |
-| `difficulty` | no | string | `easy`, `medium` (or `intermediate`), `hard` (or `difficult`). |
-
-\* Provide **either** `correctAnswerIndex` **or** `correctAnswer`. If both are
-present the index wins. If neither resolves to a valid option the question is
-rejected — the app never guesses a correct answer.
-
-The option order in the JSON is the **canonical** order. The app shuffles the
-display order during study so a generator that always puts the correct answer
-first cannot be memorised by position; `correctAnswerIndex` always refers to the
-order written here.
-
----
-
-## 4. Validation rules
+## 3. KQ2 validation rules
 
 The importer reports every finding and never silently accepts a broken question.
+Invalid questions are rejected with an error that names the affected question
+(its 1-based position and id), while valid questions can still be reviewed and
+imported.
 
 Fatal (the whole payload is refused, nothing is imported):
 
 - the text is not valid JSON;
 - the top-level value is not an object;
-- `format` is missing or is not `KHIARATI_MCQ_V1`;
-- `title` is missing or empty;
-- `questions` is missing, empty, or not an array.
+- `f` is missing or is not exactly `KQ2`;
+- `n` is missing or empty;
+- `q` is missing, empty, or not an array.
 
 Per question (the question is refused, the rest still import):
 
-- `id` missing/empty, or duplicated within the payload (the first occurrence is
+- `i` missing/empty, or duplicated within the payload (the first occurrence is
   kept, later ones are reported as duplicates);
-- `question` missing or empty;
-- `options` missing or fewer than two entries, or any option empty/non-string;
-- `correctAnswerIndex` missing, not an integer, or out of range, and no valid
-  `correctAnswer` fallback.
+- `t` missing or empty;
+- `o` missing or fewer than two entries, any option empty/non-string, or a
+  duplicated option (so exactly one choice can be correct);
+- `a` missing, not a string, or not matching one option **exactly**
+  (case-sensitive, no index or near-match fallback);
+- `e` missing or empty — every KQ2 question must include an explanation.
 
-Warning (the question is imported, with a note):
+A question item that is not a JSON object is reported as well.
 
-- `difficulty` is present but not one of the recognised labels — it is stored as
-  unspecified.
+## 4. Import preview and bank naming
 
-## 5. Import preview
+Before committing, the app shows: the bank name, language, the number of
+questions detected, how many are valid/invalid/duplicate, distinct topics (when
+present), and **every valid question** with its text, all options (correct one
+marked), correct answer and explanation in the shared explanation card.
 
-Before committing, the app shows: the bank title, description, language, the
-number of questions detected, how many are valid/invalid/duplicate, the distinct
-topics, and the first two example questions. The import button is enabled only
-when at least one question is valid.
+When the import creates a new bank, the `n` suggested name is shown in an
+editable **Bank name** field. The user can keep or replace it; a non-empty name
+is required. The final approved name is the one used when creating the bank.
+Existing banks can also be renamed from the Banks list; renaming changes only
+the title and never touches questions, question IDs, attempts, mastery or
+learning history.
 
-The interface also asks for an **import destination**: the current bank (or a
-new bank when opened from Home), or an existing **study group**. Choosing a
-group shows how many questions will be new, how many already exist in the bank,
-how many will be added to the group, and how many are already members. This
-choice is interface state only — it is never written into the JSON and does not
-change the protocol. Questions are still stored once in the bank; the group
-receives membership rows in the same database transaction.
+If a bank with the approved name already exists (case-insensitive), the app
+warns and offers to import into the existing bank instead of accidentally
+creating a duplicate, with an explicit option to create a new bank anyway.
+Double-tapping Import cannot create two banks; the button is disabled while the
+transaction runs and the preview closes after success.
 
-## 6. Duplicate policy on re-import
+The import destination may also be the current bank or an existing **study
+group**. Choosing a group shows how many questions will be new, how many
+already exist in the bank, how many will be added to the group, and how many are
+already members. This choice is interface state only — it is never written into
+the JSON. Questions are still stored once in the bank; the group receives
+membership rows in the same database transaction.
 
-Question identity is the pair **(bank, `id`)**:
+## 5. Duplicate policy on re-import
 
-- A new `id` is inserted.
-- A repeat `id` with **identical** content is skipped; nothing changes.
-- A repeat `id` whose content changed is updated **in place**. Its row id — and
+Question identity is the pair **(bank, `i`/`id`)**:
+
+- A new id is inserted.
+- A repeat id with **identical** content is skipped; nothing changes.
+- A repeat id whose content changed is updated **in place**. Its row id — and
   therefore all of its learning history — is preserved. If the question wording
   or the correct answer changed, mastery is revoked but the attempt history
   remains, so the student must earn mastery again.
-- Questions with the same text but a different `id` are kept as **separate**
+- Questions with the same text but a different id are kept as **separate**
   questions; the app never assumes they are duplicates.
 - Questions from previous imports that are absent from the new payload are left
   untouched.
 
-## 7. Practical guidance for the AI assistant
+No migration is required for KQ2: it stores into the same banks, questions,
+options, question_stats and attempts tables as the legacy format. Existing
+banks, answers, mastery history, study groups and backups are untouched.
 
-Ask the AI for output that is *only* a JSON object:
+## 6. Backward compatibility — legacy `KHIARATI_MCQ_V1`
 
-> Generate multiple-choice questions from the attached material as a single JSON
-> object using the KHIARATI_MCQ_V1 format: a `title`, a `language` code, and a
-> `questions` array where each item has a stable `id`, the `question` text, an
-> `options` array, a `correctAnswerIndex`, and an `explanation` when the source
-> supports one. Do not wrap the JSON in Markdown fences. Do not translate the
-> source content.
+Payloads with `"format": "KHIARATI_MCQ_V1"` are still parsed with the original
+rules: `title`, optional `description`/`language`, a `questions` array with
+`id`, `question`, `options` (≥ 2), `correctAnswerIndex` or `correctAnswer`,
+optional `explanation`, `topic` and `difficulty`. Existing fixtures and tests
+for legacy payloads remain in place. KQ2 is the default everywhere: the
+embedded prompt, the Insert example button, documentation and new tests.
 
-The importer also strips a single surrounding ```` ```json ... ``` ```` fence if
-present, but JSON without fences is preferred and validated the same way.
-
-## 8. Nothing is invented
+## 7. Nothing is invented
 
 The importer stores exactly what the payload contains. It never fabricates an
 answer, never fills a missing explanation, and never translates content. If the
 source does not clearly establish a correct answer, that question should be left
 out of the payload by the AI rather than guessed.
+
+## 8. Prompt
+
+The complete KQ2 generation prompt is embedded in the application
+(`lib/domain/services/question_prompt.dart`), displayed verbatim in **Import →
+Question generation prompt** / **Settings → Tools**, and copied in full by the
+Copy prompt button. It is also reproduced in `docs/ai-prompt.md`.

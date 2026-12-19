@@ -3,9 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/utils/formatters.dart';
 import '../../core/widgets/empty_state.dart';
-import '../../core/widgets/progress_bar.dart';
+import '../../core/widgets/segmented_progress_bar.dart';
 import '../../core/widgets/section_header.dart';
 import '../../domain/entities/study_mode.dart';
 import '../../domain/entities/study_plan.dart';
@@ -173,29 +172,20 @@ class _BankHeader extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: Text(
-                    l10n.banksStatsLine(plan.mastered, plan.total),
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                ),
-                Text(
-                  formatPercent(context, plan.progress),
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: scheme.primary,
-                      ),
-                ),
-              ],
+            LearningProgressSummary(
+              breakdown: plan.progressBreakdown,
+              title: l10n.homeOverallProgress,
+              height: 10,
             ),
             const SizedBox(height: 12),
-            AppProgressBar(value: plan.progress, height: 10),
-            const SizedBox(height: 10),
+            Text(
+              l10n.banksStatsLine(plan.mastered, plan.total),
+              style: Theme.of(context)
+                  .textTheme
+                  .bodySmall
+                  ?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 2),
             Text(
               l10n.banksQuestionCount(plan.total),
               style: Theme.of(context)

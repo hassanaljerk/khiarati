@@ -1,3 +1,4 @@
+import 'progress_breakdown.dart';
 import 'question.dart';
 import 'question_stats.dart';
 import 'study_mode.dart';
@@ -27,7 +28,24 @@ class StudyPlan {
     return value;
   }
 
-  double get progress => total == 0 ? 0 : mastered / total;
+  /// Questions answered correctly at least once but not yet mastered.
+  int get initialMastery {
+    int value = 0;
+    for (final QuestionStats stats in statsByQuestionId.values) {
+      if (!stats.isMastered && stats.correctAttempts > 0) value++;
+    }
+    return value;
+  }
+
+  ProgressBreakdown get progressBreakdown => ProgressBreakdown.fromCounts(
+        total: total,
+        mastered: mastered,
+        initialMastery: initialMastery,
+      );
+
+  /// Overall progress, 0..1: arithmetic average of completed and initial
+  /// mastery rates.
+  double get progress => progressBreakdown.overallFraction;
 
   int countFor(StudyMode mode) => counts[mode] ?? 0;
 }

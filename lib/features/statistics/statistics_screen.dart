@@ -7,7 +7,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/bidi_text.dart';
 import '../../core/widgets/empty_state.dart';
-import '../../core/widgets/progress_bar.dart';
+import '../../core/widgets/segmented_progress_bar.dart';
 import '../../core/widgets/section_header.dart';
 import '../../core/widgets/stat_tile.dart';
 import '../../domain/entities/bank_overview.dart';
@@ -67,6 +67,8 @@ class StatisticsScreen extends ConsumerWidget {
                 32,
               ),
               children: <Widget>[
+                _GlobalProgressCard(global: data.global),
+                const SizedBox(height: AppTheme.sectionGap),
                 _MetricGrid(global: data.global),
                 const SizedBox(height: AppTheme.sectionGap),
                 SectionHeader(title: l10n.statsRecentActivity),
@@ -92,6 +94,31 @@ class StatisticsScreen extends ConsumerWidget {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _GlobalProgressCard extends StatelessWidget {
+  const _GlobalProgressCard({required this.global});
+
+  final GlobalStatistics global;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      color: scheme.primaryContainer.withValues(alpha: 0.45),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: LearningProgressSummary(
+          breakdown: global.progressBreakdown,
+          title: l10n.homeOverallProgress,
+          height: 10,
+        ),
       ),
     );
   }
@@ -348,8 +375,11 @@ class _BankProgressRow extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 6),
-          AppProgressBar(value: bank.progress, height: 6),
+          const SizedBox(height: 8),
+          LearningProgressSummary(
+            breakdown: bank.progressBreakdown,
+            height: 7,
+          ),
         ],
       ),
     );

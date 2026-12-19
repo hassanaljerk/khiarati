@@ -3,10 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/utils/formatters.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/empty_state.dart';
-import '../../core/widgets/progress_bar.dart';
+import '../../core/widgets/segmented_progress_bar.dart';
 import '../../domain/entities/bank_overview.dart';
 import '../../l10n/app_localizations.dart';
 import '../import_questions/import_screen.dart';
@@ -313,28 +312,45 @@ class _BanksScreenState extends ConsumerState<BanksScreen> {
     );
     return showDialog<String>(
       context: context,
-      builder: (BuildContext dialogContext) => AlertDialog(
-        title: Text(title),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          textInputAction: TextInputAction.done,
-          decoration: InputDecoration(labelText: label),
-          onSubmitted: (String value) =>
-              Navigator.of(dialogContext).pop(value.trim()),
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(l10n.commonCancel),
-          ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.of(dialogContext).pop(controller.text.trim()),
-            child: Text(confirm),
-          ),
-        ],
-      ),
+      builder: (BuildContext dialogContext) {
+        String? error;
+        return StatefulBuilder(
+          builder: (BuildContext context, StateSetter setDialogState) {
+            void submit() {
+              final String value = controller.text.trim();
+              if (value.isEmpty) {
+                setDialogState(() => error = l10n.banksNameRequired);
+                return;
+              }
+              Navigator.of(dialogContext).pop(value);
+            }
+
+            return AlertDialog(
+              title: Text(title),
+              content: TextField(
+                controller: controller,
+                autofocus: true,
+                textInputAction: TextInputAction.done,
+                decoration: InputDecoration(
+                  labelText: label,
+                  errorText: error,
+                ),
+                onSubmitted: (_) => submit(),
+              ),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: Text(l10n.commonCancel),
+                ),
+                FilledButton(
+                  onPressed: submit,
+                  child: Text(confirm),
+                ),
+              ],
+            );
+          },
+        );
+      },
     );
   }
 }
@@ -416,19 +432,15 @@ class _BankCard extends StatelessWidget {
                         .bodySmall
                         ?.copyWith(color: scheme.onSurfaceVariant),
                   ),
-                  const Spacer(),
-                  Text(
-                    formatPercent(context, bank.progress),
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          color: scheme.primary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                  ),
                 ],
               ),
+              const SizedBox(height: 12),
+              LearningProgressSummary(
+                breakdown: bank.progressBreakdown,
+                title: l10n.homeOverallProgress,
+                height: 8,
+              ),
               const SizedBox(height: 10),
-              AppProgressBar(value: bank.progress, height: 6),
-              const SizedBox(height: 8),
               Text(
                 l10n.banksStatsLine(
                   bank.masteredQuestions,

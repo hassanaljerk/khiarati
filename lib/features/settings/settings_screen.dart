@@ -255,7 +255,8 @@ class SettingsScreen extends ConsumerWidget {
               ListTile(
                 leading: const Icon(Icons.verified_outlined),
                 title: Text(l10n.settingsProtocol),
-                trailing: const Text(AppConstants.importProtocolId),
+                subtitle: Text(l10n.settingsProtocolDesc),
+                trailing: const Text(AppConstants.importProtocolIdKq2),
               ),
             ],
           ),

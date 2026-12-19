@@ -24,8 +24,12 @@ class AppConstants {
   /// Technical project / package name.
   static const String projectName = 'khiarati';
 
-  /// The one and only identifier accepted by the JSON import protocol.
-  /// Every parser, validator, test, doc and example uses this exact string.
+  /// The compact default question format: KQ2. Every new prompt, example and
+  /// import uses this identifier in the `f` field.
+  static const String importProtocolIdKq2 = 'KQ2';
+
+  /// Legacy full question protocol, still accepted for backward compatibility
+  /// with previously generated payloads and existing banks.
   static const String importProtocolId = 'KHIARATI_MCQ_V1';
 
   /// Default number of consecutive correct answers required for mastery.

@@ -4,11 +4,21 @@ import '../../core/constants/app_constants.dart';
 import '../entities/question_difficulty.dart';
 import 'import_models.dart';
 
-/// Reads and validates a `KHIARATI_MCQ_V1` payload.
+/// Reads and validates a KQ2 payload, with backward-compatible support for
+/// legacy `KHIARATI_MCQ_V1` payloads.
+///
+/// KQ2 is the default compact format:
+///
+/// ```json
+/// {"f":"KQ2","n":"Bank","l":"en","q":[
+///   {"i":"1","t":"Question?","o":["A","B","C","D"],"a":"A","e":"Why."}
+/// ]}
+/// ```
 ///
 /// The parser is deliberately strict: it never invents a correct answer, never
-/// silently drops a malformed question, and never accepts a wrong protocol id.
-/// Every finding is returned so the import screen can show a precise report.
+/// silently drops a malformed question, and never accepts an unknown protocol
+/// id. Every finding is returned so the import screen can show a precise
+/// report identifying the affected question.
 class ImportParser {
   const ImportParser();
 
@@ -47,10 +57,248 @@ class ImportParser {
       );
     }
 
-    final Map<String, Object?> root = decoded.map(
-      (Object? key, Object? value) => MapEntry<String, Object?>('$key', value),
-    );
+    final Map<String, Object?> root = _stringKeyed(decoded);
 
+    if (root.containsKey('f') || root['format'] == null) {
+      return _parseKq2(root);
+    }
+    if (root['format'] == AppConstants.importProtocolId) {
+      return _parseLegacy(root);
+    }
+    if (root['format'] == AppConstants.importProtocolIdKq2) {
+      return _parseKq2(root);
+    }
+    return ImportPreview.fatal(
+      ImportIssue(
+        code: ImportIssueCode.formatId,
+        severity: ImportIssueSeverity.error,
+        detail: '${root['format']}',
+      ),
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // KQ2 — compact default format
+  // -------------------------------------------------------------------------
+
+  ImportPreview _parseKq2(Map<String, Object?> root) {
+    final Object? rawFormat =
+        root.containsKey('f') ? root['f'] : root['format'];
+    final String format = rawFormat == null ? '' : '$rawFormat';
+    if (format != AppConstants.importProtocolIdKq2) {
+      return ImportPreview.fatal(
+        ImportIssue(
+          code: ImportIssueCode.formatId,
+          severity: ImportIssueSeverity.error,
+          detail: format,
+        ),
+      );
+    }
+
+    final String title = _string(root['n'])?.trim() ?? '';
+    if (title.isEmpty) {
+      return ImportPreview.fatal(
+        const ImportIssue(
+          code: ImportIssueCode.missingTitle,
+          severity: ImportIssueSeverity.error,
+        ),
+      );
+    }
+
+    final Object? rawQuestions = root['q'];
+    if (rawQuestions is! List || rawQuestions.isEmpty) {
+      return ImportPreview.fatal(
+        const ImportIssue(
+          code: ImportIssueCode.noQuestions,
+          severity: ImportIssueSeverity.error,
+        ),
+      );
+    }
+
+    final List<ImportIssue> issues = <ImportIssue>[];
+    final List<ParsedQuestion> valid = <ParsedQuestion>[];
+    final List<String> duplicateIds = <String>[];
+    final Set<String> seenIds = <String>{};
+
+    for (int i = 0; i < rawQuestions.length; i++) {
+      final int index = i + 1; // 1-based for humans
+      final Object? item = rawQuestions[i];
+      if (item is! Map) {
+        issues.add(
+          ImportIssue(
+            code: ImportIssueCode.questionNotObject,
+            severity: ImportIssueSeverity.error,
+            questionIndex: index,
+          ),
+        );
+        continue;
+      }
+      final Map<String, Object?> q = _stringKeyed(item);
+
+      final String? id = _idOf(q['i']);
+      if (id == null || id.trim().isEmpty) {
+        issues.add(
+          ImportIssue(
+            code: ImportIssueCode.missingQuestionId,
+            severity: ImportIssueSeverity.error,
+            questionIndex: index,
+          ),
+        );
+        continue;
+      }
+
+      if (!seenIds.add(id)) {
+        duplicateIds.add(id);
+        issues.add(
+          ImportIssue(
+            code: ImportIssueCode.duplicateId,
+            severity: ImportIssueSeverity.error,
+            questionIndex: index,
+            questionId: id,
+          ),
+        );
+        continue;
+      }
+
+      final List<ImportIssue> local = <ImportIssue>[];
+      final String questionText = _string(q['t'])?.trim() ?? '';
+      if (questionText.isEmpty) {
+        local.add(
+          ImportIssue(
+            code: ImportIssueCode.missingQuestionText,
+            severity: ImportIssueSeverity.error,
+            questionIndex: index,
+            questionId: id,
+          ),
+        );
+      }
+
+      final List<String> options = _kq2OptionsOf(q['o'], index, id, local);
+      final int? correctIndex =
+          _kq2CorrectIndexOf(q['a'], options, index, id, local);
+
+      final String explanation = _string(q['e'])?.trim() ?? '';
+      if (explanation.isEmpty) {
+        local.add(
+          ImportIssue(
+            code: ImportIssueCode.missingExplanation,
+            severity: ImportIssueSeverity.error,
+            questionIndex: index,
+            questionId: id,
+          ),
+        );
+      }
+
+      issues.addAll(local);
+      if (local.any((ImportIssue e) => e.isError)) {
+        continue;
+      }
+
+      valid.add(
+        ParsedQuestion(
+          externalId: id,
+          text: questionText,
+          options: options,
+          correctAnswerIndex: correctIndex!,
+          explanation: explanation,
+          sourceIndex: index,
+        ),
+      );
+    }
+
+    return ImportPreview(
+      title: title,
+      language: _languageOf(root['l']),
+      description: '',
+      totalQuestions: rawQuestions.length,
+      validQuestions: valid,
+      issues: issues,
+      duplicateIds: duplicateIds,
+      hasFatal: false,
+    );
+  }
+
+  /// Reads `o`: at least two unique non-empty strings.
+  List<String> _kq2OptionsOf(
+    Object? raw,
+    int index,
+    String id,
+    List<ImportIssue> local,
+  ) {
+    if (raw is! List || raw.length < 2) {
+      local.add(
+        ImportIssue(
+          code: ImportIssueCode.tooFewOptions,
+          severity: ImportIssueSeverity.error,
+          questionIndex: index,
+          questionId: id,
+        ),
+      );
+      return const <String>[];
+    }
+    final List<String> options = <String>[];
+    final Set<String> seen = <String>{};
+    for (final Object? option in raw) {
+      if (option is! String || option.trim().isEmpty) {
+        local.add(
+          ImportIssue(
+            code: ImportIssueCode.emptyOption,
+            severity: ImportIssueSeverity.error,
+            questionIndex: index,
+            questionId: id,
+          ),
+        );
+        continue;
+      }
+      final String trimmed = option.trim();
+      if (!seen.add(trimmed)) {
+        local.add(
+          ImportIssue(
+            code: ImportIssueCode.duplicateOption,
+            severity: ImportIssueSeverity.error,
+            questionIndex: index,
+            questionId: id,
+            detail: trimmed,
+          ),
+        );
+        continue;
+      }
+      options.add(trimmed);
+    }
+    return options;
+  }
+
+  /// Resolves `a`: the exact text of one option. Never guesses and never
+  /// accepts an index or a near match.
+  int? _kq2CorrectIndexOf(
+    Object? raw,
+    List<String> options,
+    int index,
+    String id,
+    List<ImportIssue> local,
+  ) {
+    if (raw is String) {
+      final String answer = raw.trim();
+      final int match = options.indexOf(answer);
+      if (match != -1) return match;
+    }
+    local.add(
+      ImportIssue(
+        code: ImportIssueCode.badCorrectAnswer,
+        severity: ImportIssueSeverity.error,
+        questionIndex: index,
+        questionId: id,
+        detail: raw is String ? raw : '',
+      ),
+    );
+    return null;
+  }
+
+  // -------------------------------------------------------------------------
+  // Legacy KHIARATI_MCQ_V1 — kept for backward compatibility
+  // -------------------------------------------------------------------------
+
+  ImportPreview _parseLegacy(Map<String, Object?> root) {
     final String format = _string(root['format']) ?? '';
     if (format != AppConstants.importProtocolId) {
       return ImportPreview.fatal(
@@ -100,10 +348,7 @@ class ImportParser {
         );
         continue;
       }
-      final Map<String, Object?> q = item.map(
-        (Object? key, Object? value) =>
-            MapEntry<String, Object?>('$key', value),
-      );
+      final Map<String, Object?> q = _stringKeyed(item);
 
       final String? id = _idOf(q['id']);
       if (id == null || id.trim().isEmpty) {
@@ -143,9 +388,11 @@ class ImportParser {
         );
       }
 
-      final List<String> options = _optionsOf(q['options'], index, id, local);
+      final List<String> options =
+          _legacyOptionsOf(q['options'], index, id, local);
 
-      final int? correctIndex = _correctIndexOf(q, options, index, id, local);
+      final int? correctIndex =
+          _legacyCorrectIndexOf(q, options, index, id, local);
 
       // Difficulty is metadata: an unknown label is reported as a warning and
       // the question is still imported, marked unspecified.
@@ -215,7 +462,7 @@ class ImportParser {
     return text;
   }
 
-  List<String> _optionsOf(
+  List<String> _legacyOptionsOf(
     Object? raw,
     int index,
     String id,
@@ -252,7 +499,7 @@ class ImportParser {
 
   /// Resolves the correct answer from `correctAnswerIndex`, or from a
   /// `correctAnswer` string matched exactly against an option. Never guesses.
-  int? _correctIndexOf(
+  int? _legacyCorrectIndexOf(
     Map<String, Object?> q,
     List<String> options,
     int index,
@@ -295,6 +542,7 @@ class ImportParser {
     final String value = (_string(raw) ?? '').trim().toLowerCase();
     if (value.startsWith('ar')) return 'ar';
     if (value.startsWith('en')) return 'en';
+    if (value.startsWith('mix')) return 'mixed';
     return value.isEmpty ? 'en' : value;
   }
 
@@ -305,4 +553,9 @@ class ImportParser {
     if (value is int) return '$value';
     return null;
   }
+
+  Map<String, Object?> _stringKeyed(Map<Object?, Object?> map) => map.map(
+        (Object? key, Object? value) =>
+            MapEntry<String, Object?>('$key', value),
+      );
 }

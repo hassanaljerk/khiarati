@@ -65,6 +65,49 @@ void main() {
       );
       expect(result.first.id, 2);
     });
+
+    test('orders mistakes, then new, then learning questions', () {
+      final Question never = question(10);
+      final Question wrongOnce = question(11);
+      final Question wrongTwice = question(12);
+      final Question learningOld = question(13);
+      final Question learningRecent = question(14);
+      final Question mastered = question(15);
+      final DateTime old = DateTime(2026, 1, 1);
+      final DateTime recent = DateTime(2026, 6, 1);
+
+      final List<Question> result = selector.select(
+        questions: <Question>[
+          learningRecent,
+          mastered,
+          wrongOnce,
+          never,
+          learningOld,
+          wrongTwice,
+        ],
+        statsByQuestionId: <int, QuestionStats>{
+          11: stats(11, total: 1, incorrect: 1),
+          12: stats(12, total: 3, incorrect: 2, correct: 1),
+          13: stats(13, total: 1, correct: 1, streak: 1)
+              .copyWith(lastAttemptedAt: old),
+          14: stats(14, total: 1, correct: 1, streak: 1)
+              .copyWith(lastAttemptedAt: recent),
+          15: stats(15, total: 2, correct: 2, streak: 2, mastered: true),
+        },
+        mode: StudyMode.smartRetry,
+      );
+
+      expect(ids(result), <int>[12, 11, 10, 13, 14]);
+    });
+
+    test('deterministic tie breaking keeps row id order', () {
+      final List<Question> result = selector.select(
+        questions: <Question>[question(3), question(1), question(2)],
+        statsByQuestionId: const <int, QuestionStats>{},
+        mode: StudyMode.smartRetry,
+      );
+      expect(ids(result), <int>[1, 2, 3]);
+    });
   });
 
   group('Full Review', () {

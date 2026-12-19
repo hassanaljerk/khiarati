@@ -27,6 +27,10 @@ class BankRepository {
            WHERE q.bank_id = b.id AND s.is_mastered = 1) AS mastered,
         (SELECT COUNT(*) FROM questions q
            JOIN question_stats s ON s.question_id = q.id
+           WHERE q.bank_id = b.id AND s.is_mastered = 0
+             AND s.correct_attempts > 0) AS initial_mastery,
+        (SELECT COUNT(*) FROM questions q
+           JOIN question_stats s ON s.question_id = q.id
            WHERE q.bank_id = b.id AND s.total_attempts > 0) AS attempted
       FROM banks b
       ORDER BY b.updated_at DESC, b.id DESC
@@ -39,6 +43,7 @@ class BankRepository {
         language: (row['language'] as String?) ?? 'en',
         totalQuestions: (row['total'] as int?) ?? 0,
         masteredQuestions: (row['mastered'] as int?) ?? 0,
+        initialMasteryQuestions: (row['initial_mastery'] as int?) ?? 0,
         attemptedQuestions: (row['attempted'] as int?) ?? 0,
         updatedAt: DateTime.fromMillisecondsSinceEpoch(
           (row['updated_at'] as int?) ?? 0,
@@ -64,6 +69,19 @@ class BankRepository {
     );
     if (rows.isEmpty) return null;
     return _fromRow(rows.first);
+  }
+
+  /// Finds an existing bank whose trimmed title matches [title]
+  /// case-insensitively. Used to warn before accidentally creating a duplicate
+  /// bank from an import.
+  Future<QuestionBank?> findByTitle(String title) async {
+    final String wanted = title.trim().toLowerCase();
+    if (wanted.isEmpty) return null;
+    final List<QuestionBank> all = await getAll();
+    for (final QuestionBank bank in all) {
+      if (bank.title.trim().toLowerCase() == wanted) return bank;
+    }
+    return null;
   }
 
   Future<int> create(

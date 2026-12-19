@@ -7,7 +7,9 @@ import '../../app/providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bidi_text.dart';
 import '../../core/widgets/dialogs.dart';
+import '../../core/widgets/explanation_card.dart';
 import '../../core/widgets/section_header.dart';
+import '../../domain/entities/bank_overview.dart';
 import '../../domain/entities/study_group.dart';
 import '../../domain/services/import_examples.dart';
 import '../../domain/services/import_models.dart';
@@ -20,6 +22,8 @@ import '../question_banks/group_editor_screen.dart';
 /// result is plain data, so a failure to send it across isolates falls back to
 /// the same parser on the main isolate.
 ImportPreview parseImportPayload(String raw) => const ImportParser().parse(raw);
+
+enum _DuplicateBankChoice { useExisting, createAnyway }
 
 /// The import experience: paste, validate, preview and commit.
 class ImportScreen extends ConsumerStatefulWidget {
@@ -34,6 +38,7 @@ class ImportScreen extends ConsumerStatefulWidget {
 
 class _ImportScreenState extends ConsumerState<ImportScreen> {
   final TextEditingController _json = TextEditingController();
+  final TextEditingController _bankName = TextEditingController();
   ImportPreview? _preview;
   ImportReport? _report;
   ImportResolution? _resolution;
@@ -41,12 +46,28 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   bool _intoGroup = false;
   bool _busy = false;
   String? _validationError;
+  String? _bankNameError;
   int _resolveSeq = 0;
 
   @override
   void dispose() {
     _json.dispose();
+    _bankName.dispose();
     super.dispose();
+  }
+
+  bool get _creatingNewBank => widget.existingBankId == null && !_intoGroup;
+
+  static BankOverview? _findDuplicateBank(
+    List<BankOverview> banks,
+    String name,
+  ) {
+    final String wanted = name.trim().toLowerCase();
+    if (wanted.isEmpty) return null;
+    for (final BankOverview bank in banks) {
+      if (bank.title.trim().toLowerCase() == wanted) return bank;
+    }
+    return null;
   }
 
   @override
@@ -55,6 +76,12 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     final AsyncValue<List<ImportGroupTarget>> targets = ref.watch(
       importGroupTargetsProvider(widget.existingBankId),
     );
+    final List<BankOverview> existingBanks =
+        ref.watch(banksControllerProvider).valueOrNull ??
+            const <BankOverview>[];
+    final BankOverview? duplicateBank = _creatingNewBank
+        ? _findDuplicateBank(existingBanks, _bankName.text)
+        : null;
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.importTitle),
@@ -180,32 +207,13 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
             ),
           ),
           const SizedBox(height: 4),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _busy ? null : _validate,
-                  icon: const Icon(Icons.fact_check_outlined),
-                  label: Text(l10n.importValidate),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: (_busy || !(_preview?.canImport ?? false))
-                      ? null
-                      : _commit,
-                  icon: _busy
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.save_alt),
-                  label: Text(_busy ? l10n.importImporting : l10n.importImport),
-                ),
-              ),
-            ],
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: _busy ? null : _validate,
+              icon: const Icon(Icons.fact_check_outlined),
+              label: Text(l10n.importValidate),
+            ),
           ),
           if (_validationError != null) ...<Widget>[
             const SizedBox(height: 12),
@@ -213,9 +221,33 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
           ],
           if (_preview != null) ...<Widget>[
             const SizedBox(height: AppTheme.sectionGap),
-            _PreviewCard(preview: _preview!, resolution: _resolution),
+            _PreviewCard(
+              preview: _preview!,
+              resolution: _resolution,
+              editableBankName: _creatingNewBank,
+              bankNameController: _bankName,
+              bankNameError: _bankNameError,
+              duplicateBank: duplicateBank,
+              onBankNameChanged: _onBankNameChanged,
+            ),
             const SizedBox(height: 12),
             _IssuesCard(preview: _preview!),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed:
+                    (_busy || !(_preview?.canImport ?? false)) ? null : _commit,
+                icon: _busy
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.save_alt),
+                label: Text(_busy ? l10n.importImporting : l10n.importImport),
+              ),
+            ),
           ],
           if (_report != null) ...<Widget>[
             const SizedBox(height: AppTheme.sectionGap),
@@ -252,11 +284,13 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
 
   void _clear() {
     _json.clear();
+    _bankName.clear();
     setState(() {
       _preview = null;
       _report = null;
       _resolution = null;
       _validationError = null;
+      _bankNameError = null;
     });
   }
 
@@ -267,6 +301,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       _report = null;
       _resolution = null;
       _validationError = null;
+      _bankNameError = null;
     });
   }
 
@@ -287,6 +322,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       _report = null;
       _resolution = null;
       _validationError = null;
+      _bankNameError = null;
     });
     final String raw = _json.text;
     ImportPreview preview;
@@ -307,13 +343,27 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     setState(() {
       _preview = preview;
       _busy = false;
+      // Show the name suggested by the payload in an editable field; it is
+      // only used when a brand-new bank is created.
+      _bankName.text = preview.hasFatal ? '' : preview.title;
+      _bankNameError = null;
     });
     await _resolve();
   }
 
   void _setIntoGroup(bool value) {
     if (_busy) return;
-    setState(() => _intoGroup = value);
+    setState(() {
+      _intoGroup = value;
+      if (!value && _bankName.text.trim().isEmpty) {
+        _bankName.text = _preview?.title ?? '';
+      }
+    });
+    _resolve();
+  }
+
+  void _onBankNameChanged(String value) {
+    setState(() => _bankNameError = null);
     _resolve();
   }
 
@@ -334,6 +384,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                 preview,
                 existingBankId: widget.existingBankId,
                 groupId: _intoGroup ? _target?.groupId : null,
+                newBankTitle: _creatingNewBank ? _bankName.text.trim() : null,
               );
       if (!mounted || seq != _resolveSeq) return;
       setState(() => _resolution = resolution);
@@ -387,6 +438,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   }
 
   Future<void> _commit() async {
+    if (_busy) return;
     final ImportPreview? preview = _preview;
     if (preview == null || !preview.canImport) return;
     final AppLocalizations l10n = AppLocalizations.of(context);
@@ -394,12 +446,77 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       showAppSnack(context, l10n.importGroupRequired);
       return;
     }
+
+    String? newBankTitle;
+    int? targetBankId = widget.existingBankId;
+    if (_creatingNewBank) {
+      newBankTitle = _bankName.text.trim();
+      if (newBankTitle.isEmpty) {
+        setState(() => _bankNameError = l10n.importBankNameRequired);
+        return;
+      }
+      // Guard against accidentally creating a second bank with the same name.
+      final List<BankOverview> banks =
+          ref.read(banksControllerProvider).valueOrNull ??
+              const <BankOverview>[];
+      final BankOverview? existing = _findDuplicateBank(banks, newBankTitle);
+      if (existing != null) {
+        final _DuplicateBankChoice? choice = await _askDuplicateBank(existing);
+        if (choice == null) return;
+        if (choice == _DuplicateBankChoice.useExisting) {
+          targetBankId = existing.bankId;
+        }
+      }
+    }
+    await _performCommit(
+      preview,
+      existingBankId: targetBankId,
+      newBankTitle: newBankTitle,
+    );
+  }
+
+  Future<_DuplicateBankChoice?> _askDuplicateBank(BankOverview existing) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    return showDialog<_DuplicateBankChoice>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: Text(l10n.importDuplicateBankTitle),
+        content: Text(l10n.importDuplicateBankBody(existing.title)),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.commonCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(
+              _DuplicateBankChoice.createAnyway,
+            ),
+            child: Text(l10n.importDuplicateBankCreateAnyway),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(
+              _DuplicateBankChoice.useExisting,
+            ),
+            child: Text(l10n.importDuplicateBankUseExisting),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _performCommit(
+    ImportPreview preview, {
+    int? existingBankId,
+    String? newBankTitle,
+  }) async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
     setState(() => _busy = true);
     try {
       final ImportReport report = await ref.read(importServiceProvider).commit(
             preview,
-            existingBankId: widget.existingBankId,
-            groupId: _intoGroup ? _target!.groupId : null,
+            existingBankId: existingBankId,
+            groupId: _intoGroup ? _target?.groupId : null,
+            newBankTitle: newBankTitle,
           );
       ref.invalidate(banksControllerProvider);
       ref.invalidate(statisticsProvider);
@@ -412,6 +529,8 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       if (!mounted) return;
       setState(() {
         _report = report;
+        _preview = null;
+        _resolution = null;
         _busy = false;
       });
       showAppSnack(context, l10n.importSuccessTitle);
@@ -594,7 +713,15 @@ class _ErrorBanner extends StatelessWidget {
 }
 
 class _PreviewCard extends StatelessWidget {
-  const _PreviewCard({required this.preview, this.resolution});
+  const _PreviewCard({
+    required this.preview,
+    this.resolution,
+    this.editableBankName = false,
+    this.bankNameController,
+    this.bankNameError,
+    this.duplicateBank,
+    this.onBankNameChanged,
+  });
 
   final ImportPreview preview;
 
@@ -602,10 +729,19 @@ class _PreviewCard extends StatelessWidget {
   /// validated (or while a group still has to be chosen).
   final ImportResolution? resolution;
 
+  /// True when the import creates a brand-new bank, so the suggested name is
+  /// shown in an editable field before creation.
+  final bool editableBankName;
+  final TextEditingController? bankNameController;
+  final String? bankNameError;
+  final BankOverview? duplicateBank;
+  final ValueChanged<String>? onBankNameChanged;
+
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
@@ -620,20 +756,52 @@ class _PreviewCard extends StatelessWidget {
             if (preview.title.isNotEmpty)
               Text(
                 preview.title,
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium
+                style: theme.textTheme.titleMedium
                     ?.copyWith(fontWeight: FontWeight.w700),
               ),
             if (preview.description.isNotEmpty) ...<Widget>[
               const SizedBox(height: 4),
               Text(
                 preview.description,
-                style: Theme.of(context)
-                    .textTheme
-                    .bodySmall
+                style: theme.textTheme.bodySmall
                     ?.copyWith(color: scheme.onSurfaceVariant),
               ),
+            ],
+            if (editableBankName) ...<Widget>[
+              const SizedBox(height: 12),
+              TextField(
+                key: const ValueKey<String>('import-bank-name'),
+                controller: bankNameController,
+                onChanged: onBankNameChanged,
+                textInputAction: TextInputAction.done,
+                decoration: InputDecoration(
+                  labelText: l10n.importBankNameLabel,
+                  errorText: bankNameError,
+                  prefixIcon: const Icon(Icons.drive_file_rename_outline),
+                  filled: true,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+              ),
+              if (duplicateBank != null) ...<Widget>[
+                const SizedBox(height: 8),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Icon(Icons.warning_amber_rounded,
+                        size: 18, color: scheme.error),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        l10n.importDuplicateBankWarning(duplicateBank!.title),
+                        style: theme.textTheme.bodySmall
+                            ?.copyWith(color: scheme.error),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ],
             const SizedBox(height: 12),
             if (resolution != null) ...<Widget>[
@@ -684,9 +852,8 @@ class _PreviewCard extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 l10n.importPreviewChooseGroup,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(color: scheme.onSurfaceVariant),
               ),
             ],
             _KeyValue(
@@ -697,21 +864,14 @@ class _PreviewCard extends StatelessWidget {
               label: l10n.importDuplicateQuestions,
               value: '${preview.duplicateCount}',
             ),
-            const SizedBox(height: 12),
-            Text(
-              l10n.importTopics,
-              style: Theme.of(context)
-                  .textTheme
-                  .labelLarge
-                  ?.copyWith(color: scheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: 8),
-            if (preview.topics.isEmpty)
+            if (preview.topics.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 12),
               Text(
-                l10n.importNoTopics,
-                style: Theme.of(context).textTheme.bodySmall,
-              )
-            else
+                l10n.importTopics,
+                style: theme.textTheme.labelLarge
+                    ?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+              const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -724,40 +884,19 @@ class _PreviewCard extends StatelessWidget {
                     )
                     .toList(),
               ),
+            ],
             if (preview.validQuestions.isNotEmpty) ...<Widget>[
               const SizedBox(height: 16),
               Text(
-                l10n.importExamples,
-                style: Theme.of(context)
-                    .textTheme
-                    .labelLarge
+                l10n.importQuestionsPreview,
+                style: theme.textTheme.labelLarge
                     ?.copyWith(color: scheme.onSurfaceVariant),
               ),
-              const SizedBox(height: 8),
-              for (final ParsedQuestion question in preview.validQuestions.take(
-                2,
-              ))
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      BidiText(
-                        question.text,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      const SizedBox(height: 2),
-                      BidiText(
-                        question.options[question.correctAnswerIndex],
-                        style: const TextStyle(
-                          color: AppTheme.success,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ],
-                  ),
+              const SizedBox(height: 10),
+              for (int i = 0; i < preview.validQuestions.length; i++)
+                _PreviewQuestionCard(
+                  number: i + 1,
+                  question: preview.validQuestions[i],
                 ),
             ],
             if (!preview.canImport) ...<Widget>[
@@ -769,6 +908,85 @@ class _PreviewCard extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// A read-only preview of one valid question: text, every option with the
+/// correct one marked, and its explanation in the shared explanation card.
+class _PreviewQuestionCard extends StatelessWidget {
+  const _PreviewQuestionCard({required this.number, required this.question});
+
+  final int number;
+  final ParsedQuestion question;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.5)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            l10n.browseQuestionNumber(number),
+            style: theme.textTheme.labelSmall
+                ?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 4),
+          BidiText(
+            question.text,
+            style: const TextStyle(fontWeight: FontWeight.w700, height: 1.4),
+          ),
+          const SizedBox(height: 10),
+          for (int i = 0; i < question.options.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Icon(
+                    i == question.correctAnswerIndex
+                        ? Icons.check_circle
+                        : Icons.radio_button_unchecked,
+                    size: 18,
+                    color: i == question.correctAnswerIndex
+                        ? AppTheme.success
+                        : scheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: BidiText(
+                      question.options[i],
+                      style: TextStyle(
+                        color: i == question.correctAnswerIndex
+                            ? AppTheme.success
+                            : scheme.onSurface,
+                        fontWeight: i == question.correctAnswerIndex
+                            ? FontWeight.w700
+                            : FontWeight.w400,
+                        height: 1.35,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (question.explanation.isNotEmpty)
+            ExplanationCard(
+              text: question.explanation,
+              margin: const EdgeInsets.only(top: 6),
+            ),
+        ],
       ),
     );
   }
@@ -871,8 +1089,14 @@ class _IssuesCard extends StatelessWidget {
         return l10n.importIssueTooFewOptions;
       case ImportIssueCode.emptyOption:
         return l10n.importIssueEmptyOption;
+      case ImportIssueCode.duplicateOption:
+        return l10n.importIssueDuplicateOption(issue.detail);
       case ImportIssueCode.badCorrectIndex:
         return l10n.importIssueBadCorrectIndex;
+      case ImportIssueCode.badCorrectAnswer:
+        return l10n.importIssueBadCorrectAnswer;
+      case ImportIssueCode.missingExplanation:
+        return l10n.importIssueMissingExplanation;
       case ImportIssueCode.badDifficulty:
         return l10n.importIssueBadDifficulty(issue.detail);
       case ImportIssueCode.duplicateId:

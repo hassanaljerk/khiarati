@@ -27,6 +27,8 @@ class StatisticsRepository {
         (SELECT COUNT(*) FROM banks) AS banks,
         (SELECT COUNT(*) FROM questions) AS total,
         (SELECT COUNT(*) FROM question_stats WHERE is_mastered = 1) AS mastered,
+        (SELECT COUNT(*) FROM question_stats
+           WHERE is_mastered = 0 AND correct_attempts > 0) AS initial_mastery,
         (SELECT COUNT(*) FROM question_stats WHERE total_attempts > 0) AS attempted,
         (SELECT COALESCE(SUM(total_attempts), 0) FROM question_stats) AS attempts,
         (SELECT COALESCE(SUM(correct_attempts), 0) FROM question_stats) AS correct,
@@ -37,12 +39,14 @@ class StatisticsRepository {
 
     final int total = (g['total'] as int?) ?? 0;
     final int mastered = (g['mastered'] as int?) ?? 0;
+    final int initialMastery = (g['initial_mastery'] as int?) ?? 0;
     final int attempted = (g['attempted'] as int?) ?? 0;
 
     final GlobalStatistics global = GlobalStatistics(
       totalBanks: (g['banks'] as int?) ?? 0,
       totalQuestions: total,
       masteredQuestions: mastered,
+      initialMasteryQuestions: initialMastery,
       unmasteredQuestions: (total - mastered).clamp(0, total),
       unansweredQuestions: (total - attempted).clamp(0, total),
       totalAttempts: (g['attempts'] as int?) ?? 0,

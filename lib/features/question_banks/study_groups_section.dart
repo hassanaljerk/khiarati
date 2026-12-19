@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/dialogs.dart';
-import '../../core/widgets/progress_bar.dart';
+import '../../core/widgets/segmented_progress_bar.dart';
 import '../../core/widgets/section_header.dart';
 import '../../domain/entities/group_summary.dart';
 import '../../domain/entities/study_mode.dart';
@@ -293,20 +293,14 @@ class _GroupCard extends StatelessWidget {
                           color: scheme.onSurfaceVariant,
                         ),
                   ),
-                  const Spacer(),
-                  Text(
-                    formatPercent(context, summary.masteryRate),
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          color: color,
-                          fontWeight: FontWeight.w700,
-                        ),
-                  ),
                 ],
               ),
-              const SizedBox(height: 10),
-              AppProgressBar(
-                  value: summary.masteryRate, height: 6, color: color),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
+              LearningProgressSummary(
+                breakdown: summary.progressBreakdown,
+                height: 7,
+              ),
+              const SizedBox(height: 12),
               Row(
                 children: <Widget>[
                   Expanded(
