@@ -100,7 +100,7 @@ class PromptScreen extends StatelessWidget {
               children: <Widget>[
                 SectionHeader(title: l10n.promptFullPromptTitle),
                 const SizedBox(height: 12),
-                _CodeBlock(text: QuestionPrompt.text),
+                const _CodeBlock(text: QuestionPrompt.text),
               ],
             ),
           ),
