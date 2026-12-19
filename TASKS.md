@@ -228,28 +228,29 @@ Last updated: 2026-12-20.
 
 ## Phase 18 — KQ2 format, complete prompt, review and progress upgrade
 
-- [ ] Introduce KQ2 as the default compact import format (`f`, `n`, `l`, `q`,
+- [x] Introduce KQ2 as the default compact import format (`f`, `n`, `l`, `q`,
   `i`, `t`, `o`, `a`, `e`) with strict validation: unique ids, exact answer
   match, at least two unique non-empty options, required explanation, clear
   errors naming the affected question. Keep legacy `KHIARATI_MCQ_V1` working.
-- [ ] Replace the old prompt variants with the single complete KQ2 prompt;
+- [x] Replace the old prompt variants with the single complete KQ2 prompt;
   show it verbatim with a full Copy prompt button, the field dictionary and a
   small valid example.
-- [ ] Import preview lists every valid question with options, correct answer
+- [x] Import preview lists every valid question with options, correct answer
   and explanation; editable required bank name (from `n`) before creation;
   duplicate-name warning offering the existing bank; rename keeps history.
-- [ ] Reusable `ExplanationCard` used in answering, review, browsing and
+- [x] Reusable `ExplanationCard` used in answering, review, browsing and
   import preview.
-- [ ] Smart Review prioritisation in `SmartReview`: incorrect, repeated
+- [x] Smart Review prioritisation in `SmartReview`: incorrect, repeated
   mistakes, new, correct-not-mastered (least recent first), mastered last.
-- [ ] One continuous segmented progress bar (dark completed mastery, light
+- [x] One continuous segmented progress bar (dark completed mastery, light
   initial mastery, unfilled remainder) with arithmetic-average overall percent,
   compact legend, animation, light/dark themes and empty-bank safety; applied
   to home, bank cards, bank header, statistics and groups.
-- [ ] Unit, integration and widget tests for KQ2, legacy compatibility, prompt
+- [x] Unit, integration and widget tests for KQ2, legacy compatibility, prompt
   copy, explanations, smart review, progress math, segmented bar, bank naming
   and duplicate guard, backup/restore and history preservation.
-- [ ] CI green for the upgrade (analyze, format, all tests, universal APK).
+- [x] CI green for the upgrade (run `50543694621`, commit `05446eb`: analyze, format,
+  131 tests passed, universal APK artifact `khiarati-v0.6.2`, no release/tag).
 
 
 ## Known limitations / decisions needing future attention

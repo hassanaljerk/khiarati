@@ -43,7 +43,7 @@ protocol id — is original to Khiarati.
   deprecates `package:flutter/material.dart` in favour of a `material_ui`
   package that is not yet declared here; `deprecated_member_use` is therefore
   ignored in `analysis_options.yaml` so the analyzer output stays signal-only.
-  A verified green run is `48926469574` (v0.6.2).
+  A verified green run is `50543694621` (KQ2 upgrade on top of v0.6.2, no release).
 - The `dart format` CI check is **enforced** (excluding the generated
   `lib/l10n/app_localizations.dart`). A Termux Dart SDK is available via
   `pkg install dart`; format with the project language version (the pubspec
