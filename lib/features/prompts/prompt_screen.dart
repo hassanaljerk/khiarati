@@ -216,6 +216,7 @@ class _CodeBlock extends StatelessWidget {
         textDirection: TextDirection.ltr,
         child: SelectableText(
           text,
+          textDirection: TextDirection.ltr,
           textAlign: TextAlign.left,
           style: theme.textTheme.bodySmall?.copyWith(
             fontFamily: 'monospace',
