@@ -72,7 +72,7 @@ class SettingsScreen extends ConsumerWidget {
           _SettingsCard(
             children: <Widget>[
               ListTile(
-                leading: Icon(LucideIcons.palette, size: 22),
+                leading: const Icon(LucideIcons.palette, size: 22),
                 title: Text(l10n.settingsTheme),
                 subtitle: Text(_themeLabel(l10n, settings.theme)),
                 trailing: DropdownButton<ThemePreference>(
