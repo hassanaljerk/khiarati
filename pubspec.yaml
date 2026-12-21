@@ -35,7 +35,7 @@ dependencies:
   # HTTP client for AI provider requests.
   http: ^1.2.2
   # Per-student AI API keys, kept out of plain shared preferences.
-  flutter_secure_storage: ^9.2.2
+  flutter_secure_storage: ^10.3.4
   # Picking PDF lecture material on device.
   file_picker: ^11.0.0
 
