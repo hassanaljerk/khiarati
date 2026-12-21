@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
 import '../../core/constants/app_constants.dart';
@@ -13,7 +14,6 @@ import '../../domain/entities/app_settings.dart';
 import '../../domain/entities/study_mode.dart';
 import '../../l10n/app_localizations.dart';
 import '../onboarding/onboarding_screen.dart';
-import '../prompts/prompt_screen.dart';
 import '../quiz/study_mode_text.dart';
 
 /// Language, theme, learning rules, backup/restore and about.
@@ -167,11 +167,7 @@ class SettingsScreen extends ConsumerWidget {
                 leading: const Icon(Icons.auto_awesome_outlined),
                 title: Text(l10n.promptTitle),
                 subtitle: Text(l10n.promptOpenDesc),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const PromptScreen(),
-                  ),
-                ),
+                onTap: () => context.push<void>('/prompt'),
               ),
             ],
           ),

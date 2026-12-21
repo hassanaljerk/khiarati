@@ -20,19 +20,31 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   intl: any
-  # State management. Riverpod 2 without code generation.
-  flutter_riverpod: ^2.5.1
+  # State management (Riverpod 3, same stack as Khatwa).
+  flutter_riverpod: ^3.0.0
+  # Declarative routing for the app shell and feature routes.
+  go_router: ^14.6.0
   # Local store of record: banks, questions, learning history, attempts.
   sqflite: ^2.3.3
   path: ^1.9.0
   lucide_icons_flutter: ^4.0.4
   # Small, non-critical preferences (language, theme, ordering).
   shared_preferences: ^2.3.2
+  # Immutable data models.
+  freezed_annotation: ^2.4.4
+  # HTTP client for AI provider requests.
+  http: ^1.2.2
+  # Per-student AI API keys, kept out of plain shared preferences.
+  flutter_secure_storage: ^9.2.2
+  # Picking PDF lecture material on device.
+  file_picker: ^8.1.2
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^4.0.0
+  freezed: ^2.5.7
+  build_runner: ^2.4.13
   # Runs the real sqflite API against a temp file inside `flutter test`.
   sqflite_common_ffi: ^2.3.3
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
 import '../../core/theme/app_theme.dart';
@@ -8,8 +9,6 @@ import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/segmented_progress_bar.dart';
 import '../../domain/entities/bank_overview.dart';
 import '../../l10n/app_localizations.dart';
-import '../import_questions/import_screen.dart';
-import 'bank_study_screen.dart';
 
 /// The library of question banks with search, sort, create, rename and delete.
 class BanksScreen extends ConsumerStatefulWidget {
@@ -221,21 +220,13 @@ class _BanksScreenState extends ConsumerState<BanksScreen> {
   }
 
   Future<void> _openImport() async {
-    await Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => const ImportScreen()));
+    await context.push<void>('/import');
     ref.invalidate(banksControllerProvider);
     ref.invalidate(statisticsProvider);
   }
 
   void _openBank(BankOverview bank) {
-    Navigator.of(context)
-        .push(
-      MaterialPageRoute<void>(
-        builder: (_) =>
-            BankStudyScreen(bankId: bank.bankId, bankTitle: bank.title),
-      ),
-    )
-        .then((_) {
+    context.push<void>('/bank/${bank.bankId}', extra: bank.title).then((_) {
       ref.invalidate(banksControllerProvider);
       ref.invalidate(statisticsProvider);
     });
@@ -254,13 +245,7 @@ class _BanksScreenState extends ConsumerState<BanksScreen> {
       if (!mounted) return;
       showAppSnack(context, AppLocalizations.of(context).banksCreated);
       if (!mounted) return;
-      Navigator.of(context)
-          .push(
-        MaterialPageRoute<void>(
-          builder: (_) => BankStudyScreen(bankId: id, bankTitle: draft.title),
-        ),
-      )
-          .then((_) {
+      context.push<void>('/bank/$id', extra: draft.title).then((_) {
         ref.invalidate(banksControllerProvider);
         ref.invalidate(statisticsProvider);
       });

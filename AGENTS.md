@@ -53,12 +53,16 @@ protocol id — is original to Khiarati.
 
 ## 3. Architecture
 
-Clean-Architecture-lite with Riverpod 2 (no code generation).
+Clean-Architecture-lite with the Khatwa library stack: **Riverpod 3**,
+**go_router**, **freezed_annotation** (with `freezed`/`build_runner` available in
+dev dependencies), **http**, `flutter_secure_storage`, and `file_picker`, plus
+the **IBM Plex Sans Arabic** font. Only those libraries (and the font) are
+shared with Khatwa — no Khatwa code, branding, identifiers or assets.
 
 ```
 lib/
   main.dart                 opens the DB, loads settings, starts the app
-  app/                      app.dart (MaterialApp), providers.dart (all DI)
+  app/                      app.dart (MaterialApp.router), router.dart, providers.dart
   core/                     constants, theme, utils, reusable widgets
   data/                     database, repositories, services
   domain/                   entities (pure data) + services (pure logic)
@@ -79,11 +83,12 @@ Rules:
 3. Repositories own all SQL. Widgets and controllers never write SQL.
 4. Dependencies are wired in `app/providers.dart`. `appDatabaseProvider` and
    `bootstrapSettingsProvider` are overridden in `main()` and in tests.
-5. The visual system is Material 3 **Expressive** (`core/theme/app_theme.dart`):
-   expressive dynamic colour variant, rounder shapes, stadium buttons, a tall
-   navigation bar and the fade-forwards page transition. Prefer theme defaults
-   over local styling; when a card must set its own radius use the expressive
-   scale (24–28).
+5. The visual system (`core/theme/app_theme.dart`) follows the approved
+   redesign mockups in `docs/design/*.dc.html`: **no Material 3**, RTL first,
+   borderless flat surfaces, light and dark palettes, IBM Plex Sans Arabic and
+   Lucide icons. Only the bottom navigation bar, answer options and subject
+   tool tiles float. The question box is dark with radius 8; options are
+   capsules. Every percentage is paired with a progress bar, in both themes.
 6. The welcome tour is `features/onboarding/onboarding_screen.dart`. `main()`
    loads `AppSettings.showOnboarding` from the inverse of the
    `khiarati.onboarding_done` preference, so a missing preference (fresh

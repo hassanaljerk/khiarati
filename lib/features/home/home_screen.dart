@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
 import '../../core/theme/app_theme.dart';
@@ -12,9 +13,6 @@ import '../../core/widgets/stat_tile.dart';
 import '../../domain/entities/bank_overview.dart';
 import '../../domain/entities/statistics.dart';
 import '../../l10n/app_localizations.dart';
-import '../import_questions/import_screen.dart';
-import '../question_banks/bank_study_screen.dart';
-import '../question_banks/banks_screen.dart';
 
 /// The dashboard: overall progress, library counters and quick entry points.
 class HomeScreen extends ConsumerWidget {
@@ -127,11 +125,7 @@ class HomeScreen extends ConsumerWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: OutlinedButton.icon(
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const BanksScreen(),
-                        ),
-                      ),
+                      onPressed: () => context.push<void>('/banks'),
                       icon: const Icon(Icons.play_arrow_rounded),
                       label: Text(l10n.homeQuickStudy),
                     ),
@@ -142,11 +136,7 @@ class HomeScreen extends ConsumerWidget {
               SectionHeader(
                 title: l10n.homeRecentBanks,
                 action: TextButton(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const BanksScreen(),
-                    ),
-                  ),
+                  onPressed: () => context.push<void>('/banks'),
                   child: Text(l10n.homeSeeAll),
                 ),
               ),
@@ -172,8 +162,7 @@ class HomeScreen extends ConsumerWidget {
   }
 
   Future<void> _openImport(BuildContext context, WidgetRef ref) async {
-    await Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => const ImportScreen()));
+    await context.push<void>('/import');
     ref.invalidate(banksControllerProvider);
     ref.invalidate(statisticsProvider);
   }
@@ -293,13 +282,9 @@ class _RecentBanks extends StatelessWidget {
                     ),
                   ],
                 ),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => BankStudyScreen(
-                      bankId: bank.bankId,
-                      bankTitle: bank.title,
-                    ),
-                  ),
+                onTap: () => context.push<void>(
+                  '/bank/${bank.bankId}',
+                  extra: bank.title,
                 ),
               ),
             ),
