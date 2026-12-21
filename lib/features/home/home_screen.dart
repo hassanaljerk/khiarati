@@ -54,55 +54,59 @@ class HomeScreen extends ConsumerWidget {
                 // The error branch of the provider renders the failure.
               }
             },
-            child: ListView(
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(
                 AppTheme.pagePadding,
                 20,
                 AppTheme.pagePadding,
                 28,
               ),
-              children: <Widget>[
-                _Header(
-                  readiness: snapshot.global.readiness.readiness,
-                  onImport: () => _openImport(context, ref),
-                ),
-                const SizedBox(height: 16),
-                _ReviewCard(
-                  review: review.value ?? const DailyReview.empty(),
-                  onStart: () => _startReview(context, ref, review.value),
-                ),
-                const SizedBox(height: 20),
-                SectionHeader(
-                  title: l10n.homeRecentBanks,
-                  action: TextButton(
-                    onPressed: () async {
-                      await context.push<void>('/banks');
-                      _refresh(ref);
-                    },
-                    child: Text(l10n.homeSeeAll),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  _Header(
+                    readiness: snapshot.global.readiness.readiness,
+                    onImport: () => _openImport(context, ref),
                   ),
-                ),
-                const SizedBox(height: 10),
-                if (snapshot.banks.isEmpty)
-                  EmptyState(
-                    icon: LucideIcons.libraryBig,
-                    title: l10n.homeEmptyTitle,
-                    body: l10n.homeEmptyBody,
-                    action: FilledButton.icon(
-                      onPressed: () => _openImport(context, ref),
-                      icon: const Icon(LucideIcons.download, size: 18),
-                      label: Text(l10n.homeImportQuestions),
+                  const SizedBox(height: 16),
+                  _ReviewCard(
+                    review: review.value ?? const DailyReview.empty(),
+                    onStart: () => _startReview(context, ref, review.value),
+                  ),
+                  const SizedBox(height: 20),
+                  SectionHeader(
+                    title: l10n.homeRecentBanks,
+                    action: TextButton(
+                      onPressed: () async {
+                        await context.push<void>('/banks');
+                        _refresh(ref);
+                      },
+                      child: Text(l10n.homeSeeAll),
                     ),
-                  )
-                else
-                  for (final BankOverview bank in snapshot.banks.take(6))
-                    _SubjectCard(
-                      bank: bank,
-                      onTap: () => _openBank(context, ref, bank),
-                    ),
-                const SizedBox(height: AppTheme.sectionGap),
-                _Metrics(global: snapshot.global),
-              ],
+                  ),
+                  const SizedBox(height: 10),
+                  if (snapshot.banks.isEmpty)
+                    EmptyState(
+                      icon: LucideIcons.libraryBig,
+                      title: l10n.homeEmptyTitle,
+                      body: l10n.homeEmptyBody,
+                      action: FilledButton.icon(
+                        onPressed: () => _openImport(context, ref),
+                        icon: const Icon(LucideIcons.download, size: 18),
+                        label: Text(l10n.homeImportQuestions),
+                      ),
+                    )
+                  else
+                    for (final BankOverview bank in snapshot.banks.take(6))
+                      _SubjectCard(
+                        bank: bank,
+                        onTap: () => _openBank(context, ref, bank),
+                      ),
+                  const SizedBox(height: AppTheme.sectionGap),
+                  _Metrics(global: snapshot.global),
+                ],
+              ),
             ),
           ),
         ),

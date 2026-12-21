@@ -136,7 +136,8 @@ class StatisticsRepository {
       JOIN banks b ON b.id = q.bank_id
       LEFT JOIN lectures l ON l.id = q.lecture_id
       LEFT JOIN question_stats s ON s.question_id = q.id
-      GROUP BY topic, b.id, b.title
+      GROUP BY COALESCE(NULLIF(TRIM(q.topic), ''), l.title, b.title),
+               b.id, b.title
       HAVING COALESCE(SUM(s.incorrect_attempts), 0) > 0
       ORDER BY incorrect DESC, attempts DESC, topic ASC
       LIMIT ?
