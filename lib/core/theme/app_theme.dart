@@ -45,7 +45,7 @@ class AppTheme {
       onSurface: text,
     );
     const StadiumBorder pill = StadiumBorder();
-    final ButtonStyle button = ButtonStyle(
+    const ButtonStyle button = ButtonStyle(
       minimumSize: const WidgetStatePropertyAll<Size>(Size(64, 52)),
       shape: const WidgetStatePropertyAll<OutlinedBorder>(pill),
       textStyle: const WidgetStatePropertyAll<TextStyle>(
