@@ -1,4 +1,4 @@
-import 'dart:convert';
+import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
@@ -370,7 +370,7 @@ class SettingsScreen extends ConsumerWidget {
           suggestedName: 'khiarati-backup.json',
         );
         if (location != null && location.path.isNotEmpty) {
-          await XFile(location.path).writeAsString(json);
+          await File(location.path).writeAsString(json);
           savedToFile = true;
         }
       } catch (_) {
