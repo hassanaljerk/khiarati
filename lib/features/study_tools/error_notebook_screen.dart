@@ -13,9 +13,9 @@ import '../../domain/entities/study_plan.dart';
 import '../../l10n/app_localizations.dart';
 import '../quiz/quiz_screen.dart';
 
-/// Every question the student has missed at least once, ordered by number of
-/// mistakes. "Review my mistakes" starts a normal wrong-only quiz so every
-/// answer is recorded through the same learning engine.
+/// Every question the student has missed at least once, ordered by mistakes.
+/// Works for one subject or All Subjects; practice opens the shared quiz and
+/// records answers through the learning engine.
 class ErrorNotebookScreen extends ConsumerWidget {
   const ErrorNotebookScreen({
     super.key,
@@ -23,13 +23,17 @@ class ErrorNotebookScreen extends ConsumerWidget {
     required this.bankTitle,
   });
 
-  final int bankId;
+  final int? bankId;
   final String bankTitle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final AsyncValue<StudyPlan> plan = ref.watch(studyPlanProvider(bankId));
+    final AsyncValue<StudyPlan> plan = bankId == null
+        ? ref.watch(allStudyPlanProvider)
+        : ref.watch(studyPlanProvider(bankId!));
+    final Map<int, String> titles =
+        ref.watch(bankTitlesProvider).value ?? const <int, String>{};
     final ColorScheme scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
@@ -41,7 +45,7 @@ class ErrorNotebookScreen extends ConsumerWidget {
           title: l10n.commonError,
           body: l10n.errorUnexpected,
           action: FilledButton(
-            onPressed: () => ref.invalidate(studyPlanProvider(bankId)),
+            onPressed: () => _invalidate(ref),
             child: Text(l10n.commonRetry),
           ),
         ),
@@ -72,11 +76,6 @@ class ErrorNotebookScreen extends ConsumerWidget {
             );
           }
 
-          final List<int> ids = <int>[
-            for (final entry in wrong)
-              if (entry.key.id != null) entry.key.id!,
-          ];
-
           return Column(
             children: <Widget>[
               Expanded(
@@ -88,6 +87,18 @@ class ErrorNotebookScreen extends ConsumerWidget {
                     16,
                   ),
                   children: <Widget>[
+                    if (bankId == null && bankTitle.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Text(
+                          bankTitle,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: scheme.primary,
+                          ),
+                        ),
+                      ),
                     Text(
                       l10n.errorsSubtitle(wrong.length),
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -104,20 +115,26 @@ class ErrorNotebookScreen extends ConsumerWidget {
                         ),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(20),
-                          onTap: entry.key.id == null
-                              ? null
-                              : () => _startQuiz(
-                                    context,
-                                    ref,
-                                    mode: StudyMode.wrongOnly,
-                                    ids: <int>[entry.key.id!],
-                                    title: l10n.errorsTitle,
-                                  ),
+                          onTap: () => _startQuiz(
+                            context,
+                            ref,
+                            questions: <Question>[entry.key],
+                            title: l10n.errorsTitle,
+                          ),
                           child: Padding(
                             padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
+                                if (bankId == null)
+                                  Text(
+                                    titles[entry.key.bankId] ?? '',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: scheme.primary,
+                                    ),
+                                  ),
                                 BidiText(
                                   entry.key.text,
                                   maxLines: 3,
@@ -163,8 +180,9 @@ class ErrorNotebookScreen extends ConsumerWidget {
                       onPressed: () => _startQuiz(
                         context,
                         ref,
-                        mode: StudyMode.wrongOnly,
-                        ids: ids,
+                        questions: <Question>[
+                          for (final entry in wrong) entry.key,
+                        ],
                         title: bankTitle,
                       ),
                       child: Text(l10n.errorsReviewAll),
@@ -179,29 +197,39 @@ class ErrorNotebookScreen extends ConsumerWidget {
     );
   }
 
+  void _invalidate(WidgetRef ref) {
+    final int? id = bankId;
+    if (id != null) {
+      ref.invalidate(studyPlanProvider(id));
+      ref.invalidate(curriculumProvider(id));
+    } else {
+      ref.invalidate(allStudyPlanProvider);
+    }
+    ref.invalidate(banksControllerProvider);
+    ref.invalidate(statisticsProvider);
+    ref.invalidate(statisticsForBankProvider);
+    ref.invalidate(dailyReviewProvider);
+  }
+
   Future<void> _startQuiz(
     BuildContext context,
     WidgetRef ref, {
-    required StudyMode mode,
-    required List<int> ids,
+    required List<Question> questions,
     required String title,
   }) async {
-    if (ids.isEmpty || !context.mounted) return;
+    if (questions.isEmpty || !context.mounted) return;
     final bool randomOrder = ref.read(settingsControllerProvider).randomOrder;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => QuizScreen(
-          bankId: bankId,
+          bankId: bankId ?? 0,
           bankTitle: title,
-          mode: mode,
+          mode: StudyMode.allQuestions,
           randomOrder: randomOrder,
-          restrictToQuestionIds: ids,
+          presetQuestions: questions,
         ),
       ),
     );
-    ref.invalidate(studyPlanProvider(bankId));
-    ref.invalidate(curriculumProvider(bankId));
-    ref.invalidate(banksControllerProvider);
-    ref.invalidate(statisticsProvider);
+    _invalidate(ref);
   }
 }

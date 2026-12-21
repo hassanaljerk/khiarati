@@ -42,7 +42,7 @@ class AppConstants {
   static const String databaseName = 'khiarati.db';
 
   /// Current schema version. Bump only together with an onUpgrade migration.
-  static const int databaseVersion = 5;
+  static const int databaseVersion = 6;
 
   /// Preferences keys (shared_preferences).
   static const String prefLanguage = 'khiarati.language';
@@ -57,4 +57,8 @@ class AppConstants {
 
   /// Backup format identifier for the data backup / restore feature.
   static const String backupFormatId = 'KHIARATI_BACKUP_V1';
+
+  /// Version of the backup document layout. Backups without this field are
+  /// treated as version 1 and remain restorable.
+  static const int backupSchemaVersion = 2;
 }

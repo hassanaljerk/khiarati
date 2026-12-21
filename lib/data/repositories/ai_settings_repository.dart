@@ -26,12 +26,12 @@ class AiSettingsRepository {
     final AiConfig defaults = AiConfig.defaultsFor(provider);
     final String model =
         (prefs.getString(AppConstants.prefAiModel) ?? '').trim();
-    final String baseUrl =
-        (prefs.getString(AppConstants.prefAiBaseUrl) ?? '').trim();
+    final String resolvedModel =
+        (model.isEmpty || model == 'gemini-2.5-flash') ? defaults.model : model;
     return AiConfig(
       provider: provider,
-      model: model.isEmpty ? defaults.model : model,
-      baseUrl: baseUrl.isEmpty ? defaults.baseUrl : baseUrl,
+      model: resolvedModel,
+      baseUrl: defaults.baseUrl,
     );
   }
 
@@ -39,7 +39,6 @@ class AiSettingsRepository {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setString(AppConstants.prefAiProvider, config.provider.name);
     await prefs.setString(AppConstants.prefAiModel, config.model.trim());
-    await prefs.setString(AppConstants.prefAiBaseUrl, config.baseUrl.trim());
   }
 
   Future<String?> readApiKey(AiProviderKind provider) async {

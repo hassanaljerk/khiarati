@@ -174,7 +174,15 @@ class ImportService {
           inserted++;
         } else {
           questionId = match.id!;
-          if (_sameContent(match, incoming)) {
+          if (match.isDeleted) {
+            // Re-importing a soft-deleted id revives it, keeping history.
+            await _questions.updateContent(
+              incoming.copyWith(id: match.id, isDeleted: false),
+              executor: txn,
+              now: stamp,
+            );
+            updated++;
+          } else if (_sameContent(match, incoming)) {
             skipped++;
           } else {
             final bool significant = _significantChange(match, incoming);
@@ -327,7 +335,8 @@ class ImportService {
   Future<Map<String, Question>> _existingByExternalId(int? bankId) async {
     final Map<String, Question> existing = <String, Question>{};
     if (bankId == null) return existing;
-    for (final Question question in await _questions.getByBank(bankId)) {
+    for (final Question question
+        in await _questions.getByBank(bankId, includeDeleted: true)) {
       existing[question.externalId] = question;
     }
     return existing;

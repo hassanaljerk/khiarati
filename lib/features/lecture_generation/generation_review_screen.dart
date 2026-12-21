@@ -267,6 +267,7 @@ class _GenerationReviewScreenState
       ref.invalidate(bankByIdProvider(widget.bankId));
       ref.invalidate(banksControllerProvider);
       ref.invalidate(statisticsProvider);
+      ref.invalidate(statisticsForBankProvider);
       ref.invalidate(dailyReviewProvider);
       if (!mounted) return;
       showAppSnack(context, l10n.reviewSaved(_questions.length));

@@ -126,6 +126,7 @@ class StudyGroupsSection extends ConsumerWidget {
     ref.invalidate(groupSummariesProvider(bankId));
     ref.invalidate(banksControllerProvider);
     ref.invalidate(statisticsProvider);
+    ref.invalidate(statisticsForBankProvider);
   }
 
   Future<void> _delete(

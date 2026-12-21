@@ -12,6 +12,10 @@ class BankRepository {
 
   Database get _db => _appDatabase.db;
 
+  /// The underlying database, used by services that coordinate multi-repo
+  /// transactions while repositories still own all SQL statements.
+  Database get database => _db;
+
   /// Banks with question/mastery counts, newest activity first. One query, so
   /// the list does not turn into an N+1.
   Future<List<BankOverview>> overviews() async {
@@ -21,17 +25,17 @@ class BankRepository {
         b.title AS title,
         b.language AS language,
         b.updated_at AS updated_at,
-        (SELECT COUNT(*) FROM questions q WHERE q.bank_id = b.id) AS total,
+        (SELECT COUNT(*) FROM questions q WHERE q.bank_id = b.id AND q.is_deleted = 0) AS total,
         (SELECT COUNT(*) FROM questions q
            JOIN question_stats s ON s.question_id = q.id
-           WHERE q.bank_id = b.id AND s.is_mastered = 1) AS mastered,
+           WHERE q.bank_id = b.id AND q.is_deleted = 0 AND s.is_mastered = 1) AS mastered,
         (SELECT COUNT(*) FROM questions q
            JOIN question_stats s ON s.question_id = q.id
-           WHERE q.bank_id = b.id AND s.is_mastered = 0
+           WHERE q.bank_id = b.id AND q.is_deleted = 0 AND s.is_mastered = 0
              AND s.correct_attempts > 0) AS initial_mastery,
         (SELECT COUNT(*) FROM questions q
            JOIN question_stats s ON s.question_id = q.id
-           WHERE q.bank_id = b.id AND s.total_attempts > 0) AS attempted,
+           WHERE q.bank_id = b.id AND q.is_deleted = 0 AND s.total_attempts > 0) AS attempted,
         (SELECT COUNT(*) FROM chapters c WHERE c.bank_id = b.id) AS chapters,
         (SELECT COUNT(*) FROM lectures l
            JOIN chapters c ON c.id = l.chapter_id

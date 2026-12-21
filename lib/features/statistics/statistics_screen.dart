@@ -17,17 +17,39 @@ import '../../domain/entities/statistics.dart';
 import '../../domain/entities/study_mode.dart';
 import '../../l10n/app_localizations.dart';
 import '../quiz/quiz_screen.dart';
+import '../subjects/subject_picker_screen.dart';
 
 /// Progress dashboard: readiness, mastery, 7-day activity, weak topics and the
 /// detailed statistics. Every number is measured from stored rows.
-class StatisticsScreen extends ConsumerWidget {
+class StatisticsScreen extends ConsumerStatefulWidget {
   const StatisticsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<StatisticsScreen> createState() => _StatisticsScreenState();
+}
+
+class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
+  int? _bankId;
+  String _bankTitle = '';
+
+  Future<void> _pickScope() async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final SubjectChoice? choice = await showSubjectPicker(
+      context,
+      featureTitle: l10n.progressTitle,
+    );
+    if (choice == null || !mounted) return;
+    setState(() {
+      _bankId = choice.bankId;
+      _bankTitle = choice.title;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final AsyncValue<StatisticsSnapshot> snapshot =
-        ref.watch(statisticsProvider);
+        ref.watch(statisticsForBankProvider(_bankId));
 
     return Scaffold(
       appBar: AppBar(
@@ -68,6 +90,7 @@ class StatisticsScreen extends ConsumerWidget {
           return RefreshIndicator(
             onRefresh: () async {
               ref.invalidate(statisticsProvider);
+              ref.invalidate(statisticsForBankProvider);
               ref.invalidate(dailyReviewProvider);
               try {
                 await ref.read(statisticsProvider.future);
@@ -83,6 +106,11 @@ class StatisticsScreen extends ConsumerWidget {
                 36,
               ),
               children: <Widget>[
+                _ScopeSelector(
+                  label: _bankId == null ? l10n.subjectPickerAll : _bankTitle,
+                  onTap: _pickScope,
+                ),
+                const SizedBox(height: 12),
                 _ActivityChart(days: data.recentActivity),
                 const SizedBox(height: 12),
                 _PercentCard(
@@ -144,6 +172,53 @@ class StatisticsScreen extends ConsumerWidget {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _ScopeSelector extends StatelessWidget {
+  const _ScopeSelector({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.surface,
+      borderRadius: BorderRadius.circular(20),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 12, 12, 12),
+          child: Row(
+            children: <Widget>[
+              Icon(LucideIcons.layers, size: 20, color: scheme.primary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              Icon(
+                Directionality.of(context) == TextDirection.rtl
+                    ? LucideIcons.chevronLeft
+                    : LucideIcons.chevronRight,
+                size: 20,
+                color: scheme.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -499,6 +574,7 @@ class _WeakTopicRow extends ConsumerWidget {
       ),
     );
     ref.invalidate(statisticsProvider);
+    ref.invalidate(statisticsForBankProvider);
     ref.invalidate(dailyReviewProvider);
     ref.invalidate(banksControllerProvider);
   }

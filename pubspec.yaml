@@ -37,7 +37,7 @@ dependencies:
   # Per-student AI API keys, kept out of plain shared preferences.
   flutter_secure_storage: ^9.2.2
   # Picking PDF lecture material on device.
-  file_picker: ^8.1.2
+  file_picker: ^11.0.0
 
 dev_dependencies:
   flutter_test:

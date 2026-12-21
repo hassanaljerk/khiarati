@@ -173,12 +173,15 @@ class StudyGroupRepository {
     DatabaseExecutor? executor,
   }) async {
     final DatabaseExecutor ex = executor ?? _db;
-    final List<Map<String, Object?>> rows = await ex.query(
-      'group_questions',
-      columns: <String>['question_id'],
-      where: 'group_id = ?',
-      whereArgs: <Object?>[groupId],
-      orderBy: 'position ASC, question_id ASC',
+    final List<Map<String, Object?>> rows = await ex.rawQuery(
+      '''
+      SELECT gq.question_id AS question_id
+      FROM group_questions gq
+      JOIN questions q ON q.id = gq.question_id AND q.is_deleted = 0
+      WHERE gq.group_id = ?
+      ORDER BY gq.position ASC, gq.question_id ASC
+    ''',
+      <Object?>[groupId],
     );
     return rows
         .map((Map<String, Object?> row) => row['question_id'] as int)
@@ -265,6 +268,7 @@ class StudyGroupRepository {
       SELECT gq.group_id AS group_id, gq.question_id AS question_id
       FROM group_questions gq
       JOIN study_groups g ON g.id = gq.group_id
+      JOIN questions q ON q.id = gq.question_id AND q.is_deleted = 0
       WHERE g.bank_id = ?
       ORDER BY gq.group_id ASC, gq.position ASC, gq.question_id ASC
     ''', <Object?>[bankId]);

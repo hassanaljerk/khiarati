@@ -560,7 +560,6 @@ class AppLocalizations {
   String get aiSection => _strings['aiSection']!;
   String get aiProvider => _strings['aiProvider']!;
   String get aiProviderGemini => _strings['aiProviderGemini']!;
-  String get aiProviderOpenAi => _strings['aiProviderOpenAi']!;
   String get aiProviderDesc => _strings['aiProviderDesc']!;
   String get aiApiKey => _strings['aiApiKey']!;
   String get aiApiKeyNotSet => _strings['aiApiKeyNotSet']!;
@@ -573,9 +572,7 @@ class AppLocalizations {
   String get aiRemoveKey => _strings['aiRemoveKey']!;
   String get aiProviderSettingsTitle => _strings['aiProviderSettingsTitle']!;
   String get aiModelLabel => _strings['aiModelLabel']!;
-  String get aiBaseUrlLabel => _strings['aiBaseUrlLabel']!;
   String get aiModelRequired => _strings['aiModelRequired']!;
-  String get aiBaseUrlRequired => _strings['aiBaseUrlRequired']!;
   String get aiProviderSaved => _strings['aiProviderSaved']!;
   String get aiTestConnection => _strings['aiTestConnection']!;
   String get aiTesting => _strings['aiTesting']!;
@@ -631,6 +628,95 @@ class AppLocalizations {
   String reviewSaved(Object count) => _strings['reviewSaved']!.replaceAll('{count}', count.toString());
   String get reviewSaveFailed => _strings['reviewSaveFailed']!;
   String get reviewCorrectTag => _strings['reviewCorrectTag']!;
+  String get tfManagerTitle => _strings['tfManagerTitle']!;
+  String get tfNew => _strings['tfNew']!;
+  String get tfEditTitle => _strings['tfEditTitle']!;
+  String get tfStatementLabel => _strings['tfStatementLabel']!;
+  String get tfStatementRequired => _strings['tfStatementRequired']!;
+  String get tfCorrectAnswerLabel => _strings['tfCorrectAnswerLabel']!;
+  String get tfSaved => _strings['tfSaved']!;
+  String get tfDeleted => _strings['tfDeleted']!;
+  String get tfDeleteTitle => _strings['tfDeleteTitle']!;
+  String get tfDeleteBody => _strings['tfDeleteBody']!;
+  String get tfEmptyTitle => _strings['tfEmptyTitle']!;
+  String get tfEmptyBody => _strings['tfEmptyBody']!;
+  String get tfStart => _strings['tfStart']!;
+  String get tfManage => _strings['tfManage']!;
+  String get tfAdd => _strings['tfAdd']!;
+  String get tfSourceSubject => _strings['tfSourceSubject']!;
+  String get toolsTitle => _strings['toolsTitle']!;
+  String get subjectPickerTitle => _strings['subjectPickerTitle']!;
+  String get subjectPickerAll => _strings['subjectPickerAll']!;
+  String get subjectPickerAllDesc => _strings['subjectPickerAllDesc']!;
+  String get homeToolsTitle => _strings['homeToolsTitle']!;
+  String get toolSmartReview => _strings['toolSmartReview']!;
+  String get flashcardsManage => _strings['flashcardsManage']!;
+  String get flashcardsCustomTitle => _strings['flashcardsCustomTitle']!;
+  String get flashcardsCustomEmpty => _strings['flashcardsCustomEmpty']!;
+  String get flashcardsCustomEmptyBody => _strings['flashcardsCustomEmptyBody']!;
+  String get flashcardAdd => _strings['flashcardAdd']!;
+  String get flashcardEditTitle => _strings['flashcardEditTitle']!;
+  String get flashcardFrontLabel => _strings['flashcardFrontLabel']!;
+  String get flashcardBackLabel => _strings['flashcardBackLabel']!;
+  String get flashcardExplanationLabel => _strings['flashcardExplanationLabel']!;
+  String get flashcardFrontRequired => _strings['flashcardFrontRequired']!;
+  String get flashcardBackRequired => _strings['flashcardBackRequired']!;
+  String get flashcardSaved => _strings['flashcardSaved']!;
+  String get flashcardDeleted => _strings['flashcardDeleted']!;
+  String get flashcardDeleteTitle => _strings['flashcardDeleteTitle']!;
+  String get flashcardDeleteBody => _strings['flashcardDeleteBody']!;
+  String get flashcardSourceSubject => _strings['flashcardSourceSubject']!;
+  String flashcardStatsLine(Object known, Object unknown) => _strings['flashcardStatsLine']!.replaceAll('{known}', known.toString()).replaceAll('{unknown}', unknown.toString());
+  String get flashcardAutoSection => _strings['flashcardAutoSection']!;
+  String get settingsJsonTools => _strings['settingsJsonTools']!;
+  String get settingsJsonToolsDesc => _strings['settingsJsonToolsDesc']!;
+  String get jsonToolsTitle => _strings['jsonToolsTitle']!;
+  String get jsonDeleteTitle => _strings['jsonDeleteTitle']!;
+  String get jsonDeleteDesc => _strings['jsonDeleteDesc']!;
+  String get jsonDeleteHint => _strings['jsonDeleteHint']!;
+  String get jsonDeleteValidate => _strings['jsonDeleteValidate']!;
+  String get jsonDeleteConfirm => _strings['jsonDeleteConfirm']!;
+  String get jsonDeletePreviewTitle => _strings['jsonDeletePreviewTitle']!;
+  String jsonDeleteFound(Object count) => _strings['jsonDeleteFound']!.replaceAll('{count}', count.toString());
+  String jsonDeleteUnknown(Object count) => _strings['jsonDeleteUnknown']!.replaceAll('{count}', count.toString());
+  String jsonDeleteInvalid(Object count) => _strings['jsonDeleteInvalid']!.replaceAll('{count}', count.toString());
+  String jsonDeleteWrong(Object count) => _strings['jsonDeleteWrong']!.replaceAll('{count}', count.toString());
+  String get jsonDeleteEmpty => _strings['jsonDeleteEmpty']!;
+  String jsonDeleteDone(Object count) => _strings['jsonDeleteDone']!.replaceAll('{count}', count.toString());
+  String jsonDeleteConfirmTitle(Object count) => _strings['jsonDeleteConfirmTitle']!.replaceAll('{count}', count.toString());
+  String get jsonDeleteConfirmBody => _strings['jsonDeleteConfirmBody']!;
+  String get jsonInvalidFormat => _strings['jsonInvalidFormat']!;
+  String get jsonDeleteFormatError => _strings['jsonDeleteFormatError']!;
+  String get jsonDeleteChooseBank => _strings['jsonDeleteChooseBank']!;
+  String get jsonExportTitle => _strings['jsonExportTitle']!;
+  String get jsonExportDesc => _strings['jsonExportDesc']!;
+  String get jsonExportAction => _strings['jsonExportAction']!;
+  String get jsonExportCopied => _strings['jsonExportCopied']!;
+  String get jsonImportTitle => _strings['jsonImportTitle']!;
+  String get jsonImportDesc => _strings['jsonImportDesc']!;
+  String get jsonImportValidate => _strings['jsonImportValidate']!;
+  String get jsonImportCommit => _strings['jsonImportCommit']!;
+  String get jsonImportPreviewTitle => _strings['jsonImportPreviewTitle']!;
+  String jsonImportNewQuestions(Object count) => _strings['jsonImportNewQuestions']!.replaceAll('{count}', count.toString());
+  String jsonImportExisting(Object count) => _strings['jsonImportExisting']!.replaceAll('{count}', count.toString());
+  String jsonImportConflicts(Object count) => _strings['jsonImportConflicts']!.replaceAll('{count}', count.toString());
+  String jsonImportInvalid(Object count) => _strings['jsonImportInvalid']!.replaceAll('{count}', count.toString());
+  String jsonImportDone(Object added, Object skipped, Object conflicts) => _strings['jsonImportDone']!.replaceAll('{added}', added.toString()).replaceAll('{skipped}', skipped.toString()).replaceAll('{conflicts}', conflicts.toString());
+  String get jsonImportNothing => _strings['jsonImportNothing']!;
+  String get settingsRestorePreviewTitle => _strings['settingsRestorePreviewTitle']!;
+  String get settingsRestoreMerge => _strings['settingsRestoreMerge']!;
+  String settingsRestoreNewRows(Object count) => _strings['settingsRestoreNewRows']!.replaceAll('{count}', count.toString());
+  String settingsRestoreExisting(Object count) => _strings['settingsRestoreExisting']!.replaceAll('{count}', count.toString());
+  String settingsRestoreConflicts(Object count) => _strings['settingsRestoreConflicts']!.replaceAll('{count}', count.toString());
+  String settingsRestoreReport(Object added, Object existing, Object conflicts) => _strings['settingsRestoreReport']!.replaceAll('{added}', added.toString()).replaceAll('{existing}', existing.toString()).replaceAll('{conflicts}', conflicts.toString());
+  String settingsRestoreInvalid(Object reason) => _strings['settingsRestoreInvalid']!.replaceAll('{reason}', reason.toString());
+  String get settingsRestorePickFile => _strings['settingsRestorePickFile']!;
+  String get settingsRestoreFileUnreadable => _strings['settingsRestoreFileUnreadable']!;
+  String get examRecentTitle => _strings['examRecentTitle']!;
+  String get examNoHistory => _strings['examNoHistory']!;
+  String get settingsBackupFileSaved => _strings['settingsBackupFileSaved']!;
+  String get aiExplain => _strings['aiExplain']!;
+  String get aiGeneratedNotice => _strings['aiGeneratedNotice']!;
 }
 
 class _AppLocalizationsDelegate
@@ -1181,7 +1267,6 @@ const Map<String, String> _en = <String, String>{
   'aiSection': 'AI assistant',
   'aiProvider': 'AI provider',
   'aiProviderGemini': 'Gemini',
-  'aiProviderOpenAi': 'OpenAI-compatible',
   'aiProviderDesc': 'Used to generate questions from PDF lectures.',
   'aiApiKey': 'API key',
   'aiApiKeyNotSet': 'Not set',
@@ -1194,9 +1279,7 @@ const Map<String, String> _en = <String, String>{
   'aiRemoveKey': 'Remove key',
   'aiProviderSettingsTitle': 'Provider settings',
   'aiModelLabel': 'Model',
-  'aiBaseUrlLabel': 'API base URL',
   'aiModelRequired': 'Enter a model name',
-  'aiBaseUrlRequired': 'Enter the API base URL',
   'aiProviderSaved': 'Provider updated',
   'aiTestConnection': 'Test connection',
   'aiTesting': 'Testing…',
@@ -1252,6 +1335,95 @@ const Map<String, String> _en = <String, String>{
   'reviewSaved': 'Lecture saved with {count} questions',
   'reviewSaveFailed': 'Could not save the lecture.',
   'reviewCorrectTag': 'Correct answer',
+  'tfManagerTitle': 'True / False questions',
+  'tfNew': 'New True / False question',
+  'tfEditTitle': 'Edit True / False question',
+  'tfStatementLabel': 'Statement',
+  'tfStatementRequired': 'Enter the statement',
+  'tfCorrectAnswerLabel': 'Correct answer',
+  'tfSaved': 'Question saved',
+  'tfDeleted': 'Question deleted',
+  'tfDeleteTitle': 'Delete question?',
+  'tfDeleteBody': 'The question will be hidden from practice; its history is kept.',
+  'tfEmptyTitle': 'No True / False questions yet',
+  'tfEmptyBody': 'Create a statement with a true or false answer and an explanation.',
+  'tfStart': 'Start practice',
+  'tfManage': 'Manage questions',
+  'tfAdd': 'Add question',
+  'tfSourceSubject': 'Choose subject',
+  'toolsTitle': 'Study tools',
+  'subjectPickerTitle': 'Choose a subject',
+  'subjectPickerAll': 'All subjects',
+  'subjectPickerAllDesc': 'Combine content from every subject; each item keeps its source subject.',
+  'homeToolsTitle': 'Study tools',
+  'toolSmartReview': 'Smart review',
+  'flashcardsManage': 'Manage cards',
+  'flashcardsCustomTitle': 'My flashcards',
+  'flashcardsCustomEmpty': 'No custom flashcards yet.',
+  'flashcardsCustomEmptyBody': 'Create your own front/back cards; they appear in practice with your progress.',
+  'flashcardAdd': 'New flashcard',
+  'flashcardEditTitle': 'Edit flashcard',
+  'flashcardFrontLabel': 'Front (question/prompt)',
+  'flashcardBackLabel': 'Back (answer)',
+  'flashcardExplanationLabel': 'Explanation (optional)',
+  'flashcardFrontRequired': 'Enter the front side',
+  'flashcardBackRequired': 'Enter the back side',
+  'flashcardSaved': 'Flashcard saved',
+  'flashcardDeleted': 'Flashcard deleted',
+  'flashcardDeleteTitle': 'Delete flashcard?',
+  'flashcardDeleteBody': 'The card and its review progress will be deleted.',
+  'flashcardSourceSubject': 'Choose subject',
+  'flashcardStatsLine': '{known} known · {unknown} to review',
+  'flashcardAutoSection': 'From your questions',
+  'settingsJsonTools': 'JSON & data management',
+  'settingsJsonToolsDesc': 'Delete questions by JSON, export/import a subject, and restore backups.',
+  'jsonToolsTitle': 'JSON management',
+  'jsonDeleteTitle': 'Delete questions by JSON',
+  'jsonDeleteDesc': 'Paste an exact identifier list for one subject. Questions are hidden without deleting their history.',
+  'jsonDeleteHint': '{"format":"KHIARATI_DELETE_V1","questionIds":["1","2"]}',
+  'jsonDeleteValidate': 'Preview deletion',
+  'jsonDeleteConfirm': 'Delete selected questions',
+  'jsonDeletePreviewTitle': 'Deletion preview',
+  'jsonDeleteFound': 'Matched questions: {count}',
+  'jsonDeleteUnknown': 'Unknown identifiers: {count}',
+  'jsonDeleteInvalid': 'Invalid entries: {count}',
+  'jsonDeleteWrong': 'Identifiers outside the selected subject: {count}',
+  'jsonDeleteEmpty': 'No valid questions to delete.',
+  'jsonDeleteDone': 'Deleted {count} questions (history preserved)',
+  'jsonDeleteConfirmTitle': 'Delete {count} questions?',
+  'jsonDeleteConfirmBody': 'The questions will be hidden from study and lists. Attempts, statistics and history are preserved.',
+  'jsonInvalidFormat': 'The JSON format is not valid.',
+  'jsonDeleteFormatError': 'Format must be KHIARATI_DELETE_V1 with a questionIds list.',
+  'jsonDeleteChooseBank': 'Choose a subject first.',
+  'jsonExportTitle': 'Export a subject as JSON',
+  'jsonExportDesc': 'Creates a portable KHIARATI_BANK_V1 document that can be re-imported.',
+  'jsonExportAction': 'Export subject',
+  'jsonExportCopied': 'Subject JSON copied to clipboard',
+  'jsonImportTitle': 'Import a subject JSON',
+  'jsonImportDesc': 'Paste a KHIARATI_BANK_V1 export to preview and merge it safely.',
+  'jsonImportValidate': 'Preview import',
+  'jsonImportCommit': 'Merge imported subject',
+  'jsonImportPreviewTitle': 'Import preview',
+  'jsonImportNewQuestions': 'New questions: {count}',
+  'jsonImportExisting': 'Identical existing questions: {count}',
+  'jsonImportConflicts': 'Conflicting identifiers (skipped): {count}',
+  'jsonImportInvalid': 'Invalid entries: {count}',
+  'jsonImportDone': 'Imported: {added} added, {skipped} skipped, {conflicts} conflicts',
+  'jsonImportNothing': 'Nothing new to import.',
+  'settingsRestorePreviewTitle': 'Restore preview',
+  'settingsRestoreMerge': 'Restore (merge safely)',
+  'settingsRestoreNewRows': 'New records: {count}',
+  'settingsRestoreExisting': 'Existing identical records: {count}',
+  'settingsRestoreConflicts': 'Conflicting records (skipped): {count}',
+  'settingsRestoreReport': 'Restored {added} new records; skipped {existing} identical and {conflicts} conflicts.',
+  'settingsRestoreInvalid': 'The backup is not valid: {reason}',
+  'settingsRestorePickFile': 'Choose backup file',
+  'settingsRestoreFileUnreadable': 'Could not read the selected file.',
+  'examRecentTitle': 'Recent exams',
+  'examNoHistory': 'No previous exams yet.',
+  'settingsBackupFileSaved': 'Backup file saved',
+  'aiExplain': 'Explain with AI',
+  'aiGeneratedNotice': 'Generated by AI — verify against your source material.',
 };
 
 const Map<String, String> _ar = <String, String>{
@@ -1785,7 +1957,6 @@ const Map<String, String> _ar = <String, String>{
   'aiSection': 'الذكاء الاصطناعي',
   'aiProvider': 'مزود الذكاء الاصطناعي',
   'aiProviderGemini': 'Gemini',
-  'aiProviderOpenAi': 'متوافق مع OpenAI',
   'aiProviderDesc': 'يُستخدم لتوليد الأسئلة من محاضرات PDF.',
   'aiApiKey': 'مفتاح API',
   'aiApiKeyNotSet': 'غير محدد',
@@ -1798,9 +1969,7 @@ const Map<String, String> _ar = <String, String>{
   'aiRemoveKey': 'إزالة المفتاح',
   'aiProviderSettingsTitle': 'إعدادات المزود',
   'aiModelLabel': 'النموذج',
-  'aiBaseUrlLabel': 'عنوان API الأساسي',
   'aiModelRequired': 'أدخل اسم النموذج',
-  'aiBaseUrlRequired': 'أدخل عنوان API الأساسي',
   'aiProviderSaved': 'تم تحديث المزود',
   'aiTestConnection': 'اختبر الاتصال',
   'aiTesting': 'جارٍ الاختبار…',
@@ -1856,4 +2025,93 @@ const Map<String, String> _ar = <String, String>{
   'reviewSaved': 'تم حفظ المحاضرة مع {count} سؤالًا',
   'reviewSaveFailed': 'تعذر حفظ المحاضرة.',
   'reviewCorrectTag': 'الإجابة الصحيحة',
+  'tfManagerTitle': 'أسئلة صح أو خطأ',
+  'tfNew': 'سؤال صح أو خطأ جديد',
+  'tfEditTitle': 'تعديل سؤال صح أو خطأ',
+  'tfStatementLabel': 'العبارة',
+  'tfStatementRequired': 'أدخل العبارة',
+  'tfCorrectAnswerLabel': 'الإجابة الصحيحة',
+  'tfSaved': 'تم حفظ السؤال',
+  'tfDeleted': 'تم حذف السؤال',
+  'tfDeleteTitle': 'حذف السؤال؟',
+  'tfDeleteBody': 'سيُخفى السؤال من التدريب مع الاحتفاظ بسجله.',
+  'tfEmptyTitle': 'لا توجد أسئلة صح أو خطأ بعد',
+  'tfEmptyBody': 'أنشئ عبارة بإجابة صح أو خطأ مع الشرح.',
+  'tfStart': 'ابدأ التدريب',
+  'tfManage': 'إدارة الأسئلة',
+  'tfAdd': 'إضافة سؤال',
+  'tfSourceSubject': 'اختر المادة',
+  'toolsTitle': 'أدوات الدراسة',
+  'subjectPickerTitle': 'اختر المادة',
+  'subjectPickerAll': 'كل المواد',
+  'subjectPickerAllDesc': 'اجمع المحتوى من كل المواد؛ يحتفظ كل عنصر بمادته الأصلية.',
+  'homeToolsTitle': 'أدوات الدراسة',
+  'toolSmartReview': 'المراجعة الذكية',
+  'flashcardsManage': 'إدارة البطاقات',
+  'flashcardsCustomTitle': 'بطاقاتي',
+  'flashcardsCustomEmpty': 'لا توجد بطاقات مخصصة بعد.',
+  'flashcardsCustomEmptyBody': 'أنشئ بطاقاتك الخاصة بالوجه والظهر؛ ستظهر في التدريب مع حفظ تقدمك.',
+  'flashcardAdd': 'بطاقة جديدة',
+  'flashcardEditTitle': 'تعديل البطاقة',
+  'flashcardFrontLabel': 'الوجه (سؤال/مقدمة)',
+  'flashcardBackLabel': 'الظهر (الإجابة)',
+  'flashcardExplanationLabel': 'الشرح (اختياري)',
+  'flashcardFrontRequired': 'أدخل وجه البطاقة',
+  'flashcardBackRequired': 'أدخل ظهر البطاقة',
+  'flashcardSaved': 'تم حفظ البطاقة',
+  'flashcardDeleted': 'تم حذف البطاقة',
+  'flashcardDeleteTitle': 'حذف البطاقة؟',
+  'flashcardDeleteBody': 'ستُحذف البطاقة وسجل مراجعتها.',
+  'flashcardSourceSubject': 'اختر المادة',
+  'flashcardStatsLine': '{known} محفوظة · {unknown} للمراجعة',
+  'flashcardAutoSection': 'من أسئلتك',
+  'settingsJsonTools': 'إدارة JSON والبيانات',
+  'settingsJsonToolsDesc': 'حذف أسئلة عبر JSON، وتصدير/استيراد مادة، واستعادة النسخ الاحتياطية.',
+  'jsonToolsTitle': 'إدارة JSON',
+  'jsonDeleteTitle': 'حذف أسئلة عبر JSON',
+  'jsonDeleteDesc': 'الصق قائمة معرّفات دقيقة لمادة واحدة. ستُخفى الأسئلة مع الحفاظ على سجلها.',
+  'jsonDeleteHint': '{"format":"KHIARATI_DELETE_V1","questionIds":["1","2"]}',
+  'jsonDeleteValidate': 'معاينة الحذف',
+  'jsonDeleteConfirm': 'حذف الأسئلة المحددة',
+  'jsonDeletePreviewTitle': 'معاينة الحذف',
+  'jsonDeleteFound': 'الأسئلة المطابقة: {count}',
+  'jsonDeleteUnknown': 'معرّفات غير معروفة: {count}',
+  'jsonDeleteInvalid': 'مدخلات غير صالحة: {count}',
+  'jsonDeleteWrong': 'معرّفات خارج المادة المحددة: {count}',
+  'jsonDeleteEmpty': 'لا توجد أسئلة صالحة للحذف.',
+  'jsonDeleteDone': 'تم حذف {count} سؤالًا (مع الحفاظ على السجل)',
+  'jsonDeleteConfirmTitle': 'حذف {count} سؤالًا؟',
+  'jsonDeleteConfirmBody': 'ستُخفى الأسئلة من الدراسة والقوائم. تُحفظ المحاولات والإحصاءات والسجل.',
+  'jsonInvalidFormat': 'صيغة JSON غير صالحة.',
+  'jsonDeleteFormatError': 'يجب أن تكون الصيغة KHIARATI_DELETE_V1 مع قائمة questionIds.',
+  'jsonDeleteChooseBank': 'اختر مادة أولًا.',
+  'jsonExportTitle': 'تصدير مادة كـ JSON',
+  'jsonExportDesc': 'ينشئ مستند KHIARATI_BANK_V1 قابلًا للنقل وإعادة الاستيراد.',
+  'jsonExportAction': 'تصدير المادة',
+  'jsonExportCopied': 'تم نسخ JSON المادة إلى الحافظة',
+  'jsonImportTitle': 'استيراد JSON مادة',
+  'jsonImportDesc': 'الصق تصدير KHIARATI_BANK_V1 لمعاينته ودمجه بأمان.',
+  'jsonImportValidate': 'معاينة الاستيراد',
+  'jsonImportCommit': 'دمج المادة المستوردة',
+  'jsonImportPreviewTitle': 'معاينة الاستيراد',
+  'jsonImportNewQuestions': 'أسئلة جديدة: {count}',
+  'jsonImportExisting': 'أسئلة موجودة مطابقة: {count}',
+  'jsonImportConflicts': 'معرّفات متعارضة (سيتم تجاوزها): {count}',
+  'jsonImportInvalid': 'مدخلات غير صالحة: {count}',
+  'jsonImportDone': 'تم الاستيراد: {added} مضاف، {skipped} متجاوز، {conflicts} متعارض',
+  'jsonImportNothing': 'لا يوجد جديد للاستيراد.',
+  'settingsRestorePreviewTitle': 'معاينة الاستعادة',
+  'settingsRestoreMerge': 'استعادة (دمج آمن)',
+  'settingsRestoreNewRows': 'سجلات جديدة: {count}',
+  'settingsRestoreExisting': 'سجلات موجودة مطابقة: {count}',
+  'settingsRestoreConflicts': 'سجلات متعارضة (سيتم تجاوزها): {count}',
+  'settingsRestoreReport': 'تمت استعادة {added} سجلًا جديدًا؛ تم تجاوز {existing} مطابق و{conflicts} متعارض.',
+  'settingsRestoreInvalid': 'النسخة الاحتياطية غير صالحة: {reason}',
+  'settingsRestorePickFile': 'اختر ملف النسخة الاحتياطية',
+  'settingsRestoreFileUnreadable': 'تعذرت قراءة الملف المحدد.',
+  'examRecentTitle': 'الامتحانات الأخيرة',
+  'examNoHistory': 'لا توجد امتحانات سابقة بعد.',
+  'settingsBackupFileSaved': 'تم حفظ ملف النسخة الاحتياطية',
+  'aiExplain': 'اشرح بالذكاء الاصطناعي',
+  'aiGeneratedNotice': 'تم التوليد بواسطة الذكاء الاصطناعي — تحقق من المادة المصدر.',
 };

@@ -28,7 +28,7 @@ class LearningRepository {
       SELECT s.*
       FROM question_stats s
       JOIN questions q ON q.id = s.question_id
-      WHERE q.bank_id = ?
+      WHERE q.bank_id = ? AND q.is_deleted = 0
     ''',
       <Object?>[bankId],
     );

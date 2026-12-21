@@ -12,8 +12,8 @@ import '../../domain/entities/study_plan.dart';
 import '../../l10n/app_localizations.dart';
 import '../quiz/quiz_screen.dart';
 
-/// Bookmarked questions of one subject. Bookmarking never changes history;
-/// studying the list records answers through the normal quiz flow.
+/// Bookmarked questions of one subject or All Subjects. Favorites reference the
+/// original questions; removing a bookmark never deletes the question/history.
 class BookmarksScreen extends ConsumerWidget {
   const BookmarksScreen({
     super.key,
@@ -21,15 +21,19 @@ class BookmarksScreen extends ConsumerWidget {
     required this.bankTitle,
   });
 
-  final int bankId;
+  final int? bankId;
   final String bankTitle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final AsyncValue<StudyPlan> plan = ref.watch(studyPlanProvider(bankId));
-    final AsyncValue<Set<int>> bookmarked =
-        ref.watch(bookmarkedIdsProvider(bankId));
+    final AsyncValue<StudyPlan> plan = bankId == null
+        ? ref.watch(allStudyPlanProvider)
+        : ref.watch(studyPlanProvider(bankId!));
+    final Set<int> bookmarked =
+        ref.watch(activeBookmarkedIdsProvider(bankId)).value ?? const <int>{};
+    final Map<int, String> titles =
+        ref.watch(bankTitlesProvider).value ?? const <int, String>{};
     final ColorScheme scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
@@ -41,16 +45,13 @@ class BookmarksScreen extends ConsumerWidget {
           title: l10n.commonError,
           body: l10n.errorUnexpected,
           action: FilledButton(
-            onPressed: () => ref.invalidate(studyPlanProvider(bankId)),
+            onPressed: () => _invalidate(ref),
             child: Text(l10n.commonRetry),
           ),
         ),
         data: (StudyPlan data) {
-          final Set<int> ids = bookmarked.value ?? const <int>{};
           final List<Question> questions = data.questions
-              .where(
-                (Question q) => q.id != null && ids.contains(q.id),
-              )
+              .where((Question q) => q.id != null && bookmarked.contains(q.id))
               .toList(growable: false);
           if (questions.isEmpty) {
             return EmptyState(
@@ -80,6 +81,9 @@ class BookmarksScreen extends ConsumerWidget {
                     for (final Question question in questions)
                       _BookmarkCard(
                         question: question,
+                        sourceTitle: bankId == null
+                            ? (titles[question.bankId] ?? '')
+                            : '',
                         onRemove: () => _remove(context, ref, question.id!),
                       ),
                   ],
@@ -110,13 +114,29 @@ class BookmarksScreen extends ConsumerWidget {
     );
   }
 
+  void _invalidate(WidgetRef ref) {
+    final int? id = bankId;
+    ref.invalidate(activeBookmarkedIdsProvider(id));
+    ref.invalidate(activeBookmarkedIdsProvider(null));
+    if (id != null) {
+      ref.invalidate(studyPlanProvider(id));
+      ref.invalidate(curriculumProvider(id));
+    } else {
+      ref.invalidate(allStudyPlanProvider);
+    }
+    ref.invalidate(banksControllerProvider);
+    ref.invalidate(statisticsProvider);
+    ref.invalidate(statisticsForBankProvider);
+    ref.invalidate(dailyReviewProvider);
+  }
+
   Future<void> _remove(
     BuildContext context,
     WidgetRef ref,
     int questionId,
   ) async {
     await ref.read(studyToolsRepositoryProvider).toggleBookmark(questionId);
-    ref.invalidate(bookmarkedIdsProvider(bankId));
+    _invalidate(ref);
     if (!context.mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -130,34 +150,32 @@ class BookmarksScreen extends ConsumerWidget {
     WidgetRef ref,
     List<Question> questions,
   ) async {
-    final List<int> ids = <int>[
-      for (final Question q in questions)
-        if (q.id != null) q.id!,
-    ];
-    if (ids.isEmpty) return;
+    if (questions.isEmpty) return;
     final bool randomOrder = ref.read(settingsControllerProvider).randomOrder;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => QuizScreen(
-          bankId: bankId,
+          bankId: bankId ?? 0,
           bankTitle: bankTitle,
           mode: StudyMode.allQuestions,
           randomOrder: randomOrder,
-          restrictToQuestionIds: ids,
+          presetQuestions: questions,
         ),
       ),
     );
-    ref.invalidate(studyPlanProvider(bankId));
-    ref.invalidate(curriculumProvider(bankId));
-    ref.invalidate(banksControllerProvider);
-    ref.invalidate(statisticsProvider);
+    _invalidate(ref);
   }
 }
 
 class _BookmarkCard extends StatelessWidget {
-  const _BookmarkCard({required this.question, required this.onRemove});
+  const _BookmarkCard({
+    required this.question,
+    required this.sourceTitle,
+    required this.onRemove,
+  });
 
   final Question question;
+  final String sourceTitle;
   final VoidCallback onRemove;
 
   @override
@@ -178,6 +196,15 @@ class _BookmarkCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
+                if (sourceTitle.isNotEmpty)
+                  Text(
+                    sourceTitle,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.primary,
+                    ),
+                  ),
                 BidiText(
                   question.text,
                   style: const TextStyle(

@@ -8,6 +8,7 @@ import '../../app/providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bidi_text.dart';
 import '../../core/widgets/dialogs.dart';
+import '../../domain/entities/exam_record.dart';
 import '../../domain/entities/question.dart';
 import '../../domain/services/exam_scorer.dart';
 import '../../domain/services/option_shuffler.dart';
@@ -26,7 +27,7 @@ class ExamScreen extends ConsumerStatefulWidget {
     required this.durationMinutes,
   });
 
-  final int bankId;
+  final int? bankId;
   final String bankTitle;
   final List<Question> questions;
   final int durationMinutes;
@@ -37,10 +38,10 @@ class ExamScreen extends ConsumerStatefulWidget {
 
 class _ExamScreenState extends ConsumerState<ExamScreen> {
   late final List<ShuffledQuestion> _shuffled;
-  late final Map<int, List<int>> _canonical;
   final Map<int, int> _answers = <int, int>{};
   Timer? _timer;
   late int _remainingSeconds;
+  late final DateTime _startedAt = DateTime.now();
   int _index = 0;
   bool _submitting = false;
 
@@ -288,41 +289,46 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
     _timer?.cancel();
     setState(() => _submitting = true);
     try {
-      final int threshold =
-          ref.read(settingsControllerProvider).masteryThreshold;
       final List<Question> displayQuestions = <Question>[
         for (final ShuffledQuestion item in _shuffled) item.question,
       ];
-      for (final ShuffledQuestion item in _shuffled) {
-        final Question question = item.question;
-        final int? id = question.id;
-        if (id == null) continue;
-        final int? displayIndex = _answers[id];
-        if (displayIndex == null) continue;
-        final bool correct = displayIndex == question.correctAnswerIndex;
-        final List<int>? mapping = _canonical[id];
-        final int storedIndex =
-            (mapping != null && displayIndex < mapping.length)
-                ? mapping[displayIndex]
-                : displayIndex;
-        await ref.read(learningRepositoryProvider).recordAnswer(
-              questionId: id,
-              selectedIndex: storedIndex,
-              correct: correct,
-              now: DateTime.now(),
-              masteryThreshold: threshold,
-            );
-      }
       final ExamResult result = const ExamScorer().score(
         questions: displayQuestions,
         answers: _answers,
         fallbackTopic: widget.bankTitle,
       );
+      // Exams are stored separately from ordinary practice attempts: they are
+      // identifiable in exam history and never change practice mastery stats.
+      await ref.read(examRepositoryProvider).saveExam(
+        exam: ExamRecord(
+          bankId: widget.bankId,
+          bankTitle: widget.bankTitle,
+          subjectScope: 'subject',
+          totalQuestions: result.totalQuestions,
+          correctCount: result.correctCount,
+          answeredCount: result.answeredCount,
+          durationSeconds: widget.durationMinutes * 60,
+          startedAt: _startedAt,
+          finishedAt: DateTime.now(),
+        ),
+        questions: <ExamQuestionRecord>[
+          for (int i = 0; i < result.results.length; i++)
+            ExamQuestionRecord(
+              questionId: result.results[i].question.id,
+              questionText: result.results[i].question.text,
+              topic: result.results[i].question.topic,
+              selectedIndex: result.results[i].selectedIndex,
+              correctIndex: result.results[i].question.correctAnswerIndex,
+              isCorrect: result.results[i].correct,
+              position: i,
+            ),
+        ],
+      );
       if (!mounted) return;
-      ref.invalidate(studyPlanProvider(widget.bankId));
-      ref.invalidate(curriculumProvider(widget.bankId));
-      ref.invalidate(banksControllerProvider);
-      ref.invalidate(statisticsProvider);
+      if (widget.bankId != null) {
+        ref.invalidate(recentExamsProvider(widget.bankId));
+      }
+      ref.invalidate(recentExamsProvider(null));
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(
           builder: (_) => ExamResultScreen(

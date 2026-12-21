@@ -1,3 +1,8 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +19,7 @@ import '../../domain/entities/app_preferences.dart';
 import '../../domain/entities/app_settings.dart';
 import '../../domain/entities/study_mode.dart';
 import '../../l10n/app_localizations.dart';
+import '../data_management/json_management_screen.dart';
 import '../onboarding/onboarding_screen.dart';
 import '../quiz/study_mode_text.dart';
 import 'ai_settings_section.dart';
@@ -205,6 +211,22 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 onTap: () => context.push<void>('/prompt'),
               ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(LucideIcons.fileJson, size: 22),
+                title: Text(l10n.settingsJsonTools),
+                subtitle: Text(l10n.settingsJsonToolsDesc),
+                trailing: Icon(
+                  _chevron(context),
+                  size: 20,
+                  color: scheme.onSurfaceVariant,
+                ),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const JsonManagementScreen(),
+                  ),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: AppTheme.sectionGap),
@@ -344,8 +366,25 @@ class SettingsScreen extends ConsumerWidget {
     try {
       final String json = await ref.read(backupServiceProvider).export();
       await Clipboard.setData(ClipboardData(text: json));
+      bool savedToFile = false;
+      try {
+        final String? path = await FilePicker.platform.saveFile(
+          dialogTitle: 'khiarati-backup.json',
+          fileName: 'khiarati-backup.json',
+          type: FileType.custom,
+          allowedExtensions: <String>['json'],
+          bytes: Uint8List.fromList(utf8.encode(json)),
+        );
+        savedToFile = path != null && path.isNotEmpty;
+      } catch (_) {
+        // Saving a file is optional on platforms without a document picker;
+        // the backup is still on the clipboard.
+      }
       if (!context.mounted) return;
-      showAppSnack(context, l10n.settingsBackupCopied);
+      showAppSnack(
+        context,
+        savedToFile ? l10n.settingsBackupFileSaved : l10n.settingsBackupCopied,
+      );
     } catch (_) {
       if (!context.mounted) return;
       showAppSnack(context, l10n.errorUnexpected);
@@ -359,13 +398,57 @@ class SettingsScreen extends ConsumerWidget {
       builder: (_) => const _RestoreDialog(),
     );
     if (raw == null || raw.trim().isEmpty) return;
+    final BackupService backup = ref.read(backupServiceProvider);
+    final BackupPreview preview;
     try {
-      await ref.read(backupServiceProvider).restore(raw);
+      preview = await backup.preview(raw);
+    } on BackupException catch (error) {
+      if (!context.mounted) return;
+      showAppSnack(context, l10n.settingsRestoreFailed(error.code));
+      return;
+    } catch (_) {
+      if (!context.mounted) return;
+      showAppSnack(context, l10n.settingsRestoreFailed('unknown'));
+      return;
+    }
+    if (!context.mounted) return;
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => _RestorePreviewDialog(preview: preview),
+    );
+    if (confirmed != true || !context.mounted) return;
+    try {
+      final BackupRestoreReport report = await backup.restore(raw);
+      if (report.settings != null) {
+        await ref
+            .read(settingsControllerProvider.notifier)
+            .adoptSettings(report.settings!);
+      }
       ref.invalidate(banksControllerProvider);
       ref.invalidate(statisticsProvider);
+      ref.invalidate(statisticsForBankProvider);
       ref.invalidate(dailyReviewProvider);
+      ref.invalidate(allStudyPlanProvider);
+      ref.invalidate(bankTitlesProvider);
+      ref.invalidate(allNotesProvider);
+      ref.invalidate(allTermsProvider);
+      ref.invalidate(studyPlanProvider);
+      ref.invalidate(curriculumProvider);
+      ref.invalidate(notesProvider);
+      ref.invalidate(termsProvider);
+      ref.invalidate(bookmarkedIdsProvider);
+      ref.invalidate(activeBookmarkedIdsProvider);
+      ref.invalidate(customFlashcardsProvider);
+      ref.invalidate(recentExamsProvider);
       if (!context.mounted) return;
-      showAppSnack(context, l10n.settingsRestoreSuccess);
+      showAppSnack(
+        context,
+        l10n.settingsRestoreReport(
+          report.added,
+          report.existing,
+          report.conflicts,
+        ),
+      );
     } on BackupException catch (error) {
       if (!context.mounted) return;
       showAppSnack(context, l10n.settingsRestoreFailed(error.code));
@@ -391,6 +474,7 @@ class SettingsScreen extends ConsumerWidget {
           .resetLearningPreferences();
       ref.invalidate(banksControllerProvider);
       ref.invalidate(statisticsProvider);
+      ref.invalidate(statisticsForBankProvider);
       ref.invalidate(dailyReviewProvider);
       if (!context.mounted) return;
       showAppSnack(context, l10n.settingsResetDone);
@@ -428,6 +512,32 @@ class _RestoreDialog extends StatefulWidget {
 class _RestoreDialogState extends State<_RestoreDialog> {
   final TextEditingController _controller = TextEditingController();
 
+  Future<void> _pickFile() async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    try {
+      final FilePickerResult? result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: <String>['json'],
+        withData: true,
+      );
+      if (result == null || result.files.isEmpty) return;
+      final PlatformFile file = result.files.single;
+      Uint8List? bytes = file.bytes;
+      if (bytes == null && file.path != null) {
+        bytes = await File(file.path!).readAsBytes();
+      }
+      if (!mounted) return;
+      if (bytes == null) {
+        showAppSnack(context, l10n.settingsRestoreFileUnreadable);
+        return;
+      }
+      _controller.text = utf8.decode(bytes);
+    } catch (_) {
+      if (!mounted) return;
+      showAppSnack(context, l10n.settingsRestoreFileUnreadable);
+    }
+  }
+
   @override
   void dispose() {
     _controller.dispose();
@@ -447,7 +557,16 @@ class _RestoreDialogState extends State<_RestoreDialog> {
             l10n.settingsRestoreWarn,
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed: _pickFile,
+              icon: const Icon(LucideIcons.fileUp, size: 18),
+              label: Text(l10n.settingsRestorePickFile),
+            ),
+          ),
+          const SizedBox(height: 8),
           TextField(
             controller: _controller,
             minLines: 5,
@@ -468,6 +587,56 @@ class _RestoreDialogState extends State<_RestoreDialog> {
         FilledButton(
           onPressed: () => Navigator.of(context).pop(_controller.text),
           child: Text(l10n.settingsRestoreApply),
+        ),
+      ],
+    );
+  }
+}
+
+class _RestorePreviewDialog extends StatelessWidget {
+  const _RestorePreviewDialog({required this.preview});
+
+  final BackupPreview preview;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return AlertDialog(
+      title: Text(l10n.settingsRestorePreviewTitle),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
+              'schemaVersion: ${preview.schemaVersion}',
+              style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
+            ),
+            const SizedBox(height: 10),
+            Text(l10n.settingsRestoreNewRows(preview.totalNew)),
+            Text(l10n.settingsRestoreExisting(preview.totalExisting)),
+            if (preview.totalConflicts > 0)
+              Text(
+                l10n.settingsRestoreConflicts(preview.totalConflicts),
+                style: TextStyle(color: scheme.error),
+              ),
+            const SizedBox(height: 10),
+            Text(
+              l10n.settingsRestoreWarn,
+              style: TextStyle(color: scheme.error, fontSize: 12),
+            ),
+          ],
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(l10n.commonCancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(l10n.settingsRestoreMerge),
         ),
       ],
     );

@@ -518,6 +518,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
           );
       ref.invalidate(banksControllerProvider);
       ref.invalidate(statisticsProvider);
+      ref.invalidate(statisticsForBankProvider);
       ref.invalidate(studyPlanProvider(report.bankId));
       ref.invalidate(groupSummariesProvider(report.bankId));
       ref.invalidate(importGroupTargetsProvider(widget.existingBankId));

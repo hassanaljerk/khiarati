@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/widgets/bidi_text.dart';
+import '../../core/widgets/explanation_card.dart';
 import '../../core/widgets/progress_bar.dart';
 import '../../core/widgets/segmented_progress_bar.dart';
 import '../../domain/entities/progress_breakdown.dart';
@@ -20,7 +22,7 @@ class ExamResultScreen extends StatelessWidget {
     required this.result,
   });
 
-  final int bankId;
+  final int? bankId;
   final String bankTitle;
   final ExamResult result;
 
@@ -135,15 +137,20 @@ class ExamResultScreen extends StatelessWidget {
                 FilledButton(
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => BrowseQuestionsScreen(
-                        bankId: bankId,
-                        bankTitle: bankTitle,
-                        restrictToQuestionIds: <int>[
-                          for (final Question q in wrong)
-                            if (q.id != null) q.id!,
-                        ],
-                        title: l10n.examReviewWrong,
-                      ),
+                      builder: (_) => bankId == null
+                          ? _ExamWrongReviewScreen(
+                              bankTitle: bankTitle,
+                              result: result,
+                            )
+                          : BrowseQuestionsScreen(
+                              bankId: bankId!,
+                              bankTitle: bankTitle,
+                              restrictToQuestionIds: <int>[
+                                for (final Question q in wrong)
+                                  if (q.id != null) q.id!,
+                              ],
+                              title: l10n.examReviewWrong,
+                            ),
                     ),
                   ),
                   child: Text(l10n.examReviewWrong),
@@ -237,6 +244,101 @@ class _TopicRow extends StatelessWidget {
                   color: scheme.onSurfaceVariant,
                 ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Read-only wrong-answer review for All Subjects exams (when there is no
+/// single bank to open in Browse).
+class _ExamWrongReviewScreen extends StatelessWidget {
+  const _ExamWrongReviewScreen({
+    required this.bankTitle,
+    required this.result,
+  });
+
+  final String bankTitle;
+  final ExamResult result;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final List<ExamQuestionResult> wrong = result.results
+        .where((ExamQuestionResult r) => !r.correct)
+        .toList(growable: false);
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.examReviewWrong)),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(
+          AppTheme.pagePadding,
+          12,
+          AppTheme.pagePadding,
+          28,
+        ),
+        children: <Widget>[
+          for (final ExamQuestionResult item in wrong)
+            Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: scheme.surface,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  BidiText(
+                    item.question.text,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  for (int i = 0; i < item.question.options.length; i++)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Icon(
+                            i == item.question.correctAnswerIndex
+                                ? Icons.check_circle
+                                : (i == item.selectedIndex
+                                    ? Icons.cancel
+                                    : Icons.circle_outlined),
+                            size: 18,
+                            color: i == item.question.correctAnswerIndex
+                                ? AppTheme.success
+                                : (i == item.selectedIndex
+                                    ? scheme.error
+                                    : scheme.onSurfaceVariant),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: BidiText(
+                              item.question.options[i].text,
+                              style: TextStyle(
+                                color: scheme.onSurface,
+                                fontWeight:
+                                    i == item.question.correctAnswerIndex
+                                        ? FontWeight.w700
+                                        : FontWeight.w400,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (item.question.explanation.isNotEmpty) ...<Widget>[
+                    const SizedBox(height: 8),
+                    ExplanationCard(text: item.question.explanation),
+                  ],
+                ],
+              ),
+            ),
         ],
       ),
     );

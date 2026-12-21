@@ -33,9 +33,9 @@ class AiRequestSpec {
   final Map<String, Object?> body;
 }
 
-/// HTTP client for the student's own AI provider key. Works with Gemini
-/// (PDF inline data) and OpenAI-compatible chat completions (PDF as a base64
-/// file part). Keys are sent only in request headers and never logged.
+/// HTTP client for the student's own Gemini API key. Gemini is the only
+/// implemented provider; PDF files are sent as inline data. Keys are sent only
+/// in request headers and never logged.
 class AiService {
   AiService({http.Client? client}) : _client = client;
 
@@ -49,119 +49,61 @@ class AiService {
     required String prompt,
     Uint8List? pdfBytes,
     String? pdfFilename,
+    bool jsonResponse = true,
   }) {
     final String base = config.baseUrl.trim().replaceAll(RegExp(r'/+$'), '');
-    switch (config.provider) {
-      case AiProviderKind.gemini:
-        final List<Map<String, Object?>> parts = <Map<String, Object?>>[
-          <String, Object?>{'text': prompt},
-          if (pdfBytes != null)
-            <String, Object?>{
-              'inline_data': <String, Object?>{
-                'mime_type': 'application/pdf',
-                'data': base64Encode(pdfBytes),
-              },
-            },
-        ];
-        return AiRequestSpec(
-          uri: Uri.parse(
-            '$base/models/${Uri.encodeComponent(config.model.trim())}:generateContent',
-          ),
-          headers: <String, String>{
-            'Content-Type': 'application/json',
-            'x-goog-api-key': apiKey,
+    final List<Map<String, Object?>> parts = <Map<String, Object?>>[
+      <String, Object?>{'text': prompt},
+      if (pdfBytes != null)
+        <String, Object?>{
+          'inline_data': <String, Object?>{
+            'mime_type': 'application/pdf',
+            'data': base64Encode(pdfBytes),
           },
-          body: <String, Object?>{
-            'contents': <Object?>[
-              <String, Object?>{
-                'role': 'user',
-                'parts': parts,
-              },
-            ],
-            'generationConfig': <String, Object?>{
-              'temperature': 0.2,
-              'responseMimeType': 'application/json',
-            },
+        },
+    ];
+    return AiRequestSpec(
+      uri: Uri.parse(
+        '$base/models/${Uri.encodeComponent(config.model.trim())}:generateContent',
+      ),
+      headers: <String, String>{
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey,
+      },
+      body: <String, Object?>{
+        'contents': <Object?>[
+          <String, Object?>{
+            'role': 'user',
+            'parts': parts,
           },
-        );
-      case AiProviderKind.openAiCompatible:
-        final String url = base.endsWith('/chat/completions')
-            ? base
-            : '$base/chat/completions';
-        final List<Map<String, Object?>> content = <Map<String, Object?>>[
-          <String, Object?>{'type': 'text', 'text': prompt},
-          if (pdfBytes != null)
-            <String, Object?>{
-              'type': 'file',
-              'file': <String, Object?>{
-                'filename': pdfFilename ?? 'lecture.pdf',
-                'file_data':
-                    'data:application/pdf;base64,${base64Encode(pdfBytes)}',
-              },
-            },
-        ];
-        return AiRequestSpec(
-          uri: Uri.parse(url),
-          headers: <String, String>{
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer $apiKey',
-          },
-          body: <String, Object?>{
-            'model': config.model.trim(),
-            'temperature': 0.2,
-            'messages': <Object?>[
-              <String, Object?>{
-                'role': 'user',
-                'content': content,
-              },
-            ],
-            'response_format': <String, Object?>{'type': 'json_object'},
-          },
-        );
-    }
+        ],
+        'generationConfig': <String, Object?>{
+          'temperature': 0.2,
+          if (jsonResponse) 'responseMimeType': 'application/json',
+        },
+      },
+    );
   }
 
-  /// Extracts the assistant text from a provider JSON response. Handles both
-  /// Gemini `candidates[].content.parts[].text` and OpenAI-compatible
-  /// `choices[].message.content` (string or content parts).
+  /// Extracts the assistant text from a Gemini generateContent response.
   static String extractText(AiProviderKind provider, Object? json) {
     if (json is! Map) return '';
-    if (provider == AiProviderKind.gemini) {
-      final Object? candidates = json['candidates'];
-      if (candidates is! List) return '';
-      final StringBuffer buffer = StringBuffer();
-      for (final Object? candidate in candidates) {
-        if (candidate is! Map) continue;
-        final Object? content = candidate['content'];
-        if (content is! Map) continue;
-        final Object? parts = content['parts'];
-        if (parts is! List) continue;
-        for (final Object? part in parts) {
-          if (part is Map && part['text'] is String) {
-            buffer.write(part['text'] as String);
-          }
-        }
-      }
-      return buffer.toString();
-    }
-    final Object? choices = json['choices'];
-    if (choices is! List || choices.isEmpty) return '';
-    final Object? first = choices.first;
-    if (first is! Map) return '';
-    final Object? message = first['message'];
-    if (message is! Map) return '';
-    final Object? content = message['content'];
-    if (content is String) return content;
-    if (content is List) {
-      final StringBuffer buffer = StringBuffer();
-      for (final Object? part in content) {
+    final Object? candidates = json['candidates'];
+    if (candidates is! List) return '';
+    final StringBuffer buffer = StringBuffer();
+    for (final Object? candidate in candidates) {
+      if (candidate is! Map) continue;
+      final Object? content = candidate['content'];
+      if (content is! Map) continue;
+      final Object? parts = content['parts'];
+      if (parts is! List) continue;
+      for (final Object? part in parts) {
         if (part is Map && part['text'] is String) {
           buffer.write(part['text'] as String);
         }
       }
-      return buffer.toString();
     }
-    return '';
+    return buffer.toString();
   }
 
   Future<String> generateQuestions({
@@ -177,6 +119,20 @@ class AiService {
       prompt: prompt,
       pdfBytes: pdfBytes,
       pdfFilename: pdfFilename,
+    );
+  }
+
+  /// Plain-text educational generation (for example an answer explanation).
+  Future<String> generateText({
+    required AiConfig config,
+    required String apiKey,
+    required String prompt,
+  }) async {
+    return _send(
+      config: config,
+      apiKey: apiKey,
+      prompt: prompt,
+      jsonResponse: false,
     );
   }
 
@@ -199,6 +155,7 @@ class AiService {
     required String prompt,
     Uint8List? pdfBytes,
     String? pdfFilename,
+    bool jsonResponse = true,
   }) async {
     final String key = apiKey.trim();
     if (key.isEmpty) {
@@ -210,6 +167,7 @@ class AiService {
       prompt: prompt,
       pdfBytes: pdfBytes,
       pdfFilename: pdfFilename,
+      jsonResponse: jsonResponse,
     );
     final http.Client client = _client ?? http.Client();
     try {

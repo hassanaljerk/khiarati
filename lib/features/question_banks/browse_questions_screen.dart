@@ -12,6 +12,7 @@ import '../../domain/entities/question_difficulty.dart';
 import '../../domain/entities/question_stats.dart';
 import '../../domain/entities/study_plan.dart';
 import '../../l10n/app_localizations.dart';
+import '../ai/ai_explain_button.dart';
 import '../quiz/study_mode_text.dart';
 
 /// A read-only list of every question in a bank, with the correct answer,
@@ -268,6 +269,10 @@ class _QuestionCard extends StatelessWidget {
                 text: question.explanation,
                 margin: const EdgeInsets.only(top: 10),
               ),
+            AiExplainButton(
+              question: question,
+              selectedIndex: stats?.lastSelectedIndex,
+            ),
           ],
         ),
       ),

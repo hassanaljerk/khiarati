@@ -43,3 +43,11 @@ class Term {
     );
   }
 }
+
+/// A term together with its subject title (used by All Subjects views).
+class TermView {
+  const TermView({required this.term, required this.bankTitle});
+
+  final Term term;
+  final String bankTitle;
+}

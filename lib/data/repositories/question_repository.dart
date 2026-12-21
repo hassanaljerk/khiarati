@@ -2,6 +2,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../../domain/entities/question.dart';
 import '../../domain/entities/question_difficulty.dart';
+import '../../domain/entities/question_type.dart';
 import '../database/app_database.dart';
 
 /// Reads and writes questions and their options.
@@ -15,11 +16,22 @@ class QuestionRepository {
 
   Database get _db => _appDatabase.db;
 
-  Future<List<Question>> getByBank(int bankId) async {
+  Future<List<Question>> getByBank(
+    int bankId, {
+    bool includeDeleted = false,
+    QuestionType? type,
+  }) async {
+    final List<String> clauses = <String>['bank_id = ?'];
+    final List<Object?> args = <Object?>[bankId];
+    if (!includeDeleted) clauses.add('is_deleted = 0');
+    if (type != null) {
+      clauses.add('question_type = ?');
+      args.add(type.name);
+    }
     final List<Map<String, Object?>> questionRows = await _db.query(
       'questions',
-      where: 'bank_id = ?',
-      whereArgs: <Object?>[bankId],
+      where: clauses.join(' AND '),
+      whereArgs: args,
       orderBy: 'id ASC',
     );
     if (questionRows.isEmpty) return const <Question>[];
@@ -29,7 +41,7 @@ class QuestionRepository {
       SELECT o.question_id, o.position, o.text
       FROM options o
       JOIN questions q ON q.id = o.question_id
-      WHERE q.bank_id = ?
+      WHERE q.bank_id = ? AND q.is_deleted = 0
       ORDER BY o.question_id ASC, o.position ASC
     ''',
       <Object?>[bankId],
@@ -58,10 +70,10 @@ class QuestionRepository {
         .toList(growable: false);
   }
 
-  Future<Question?> getById(int id) async {
+  Future<Question?> getById(int id, {bool includeDeleted = true}) async {
     final List<Map<String, Object?>> rows = await _db.query(
       'questions',
-      where: 'id = ?',
+      where: includeDeleted ? 'id = ?' : 'id = ? AND is_deleted = 0',
       whereArgs: <Object?>[id],
       limit: 1,
     );
@@ -102,9 +114,48 @@ class QuestionRepository {
     );
   }
 
+  /// External ids that exist as active questions in another subject (used by
+  /// the JSON deletion preview to explain identifiers outside the selection).
+  Future<Set<String>> externalIdsInOtherBanks(
+    Iterable<String> externalIds,
+    int bankId,
+  ) async {
+    final List<String> ids = externalIds.toList(growable: false);
+    if (ids.isEmpty) return const <String>{};
+    final String placeholders = List<String>.filled(ids.length, '?').join(', ');
+    final List<Map<String, Object?>> rows = await _db.rawQuery(
+      'SELECT DISTINCT external_id FROM questions '
+      'WHERE bank_id != ? AND is_deleted = 0 AND external_id IN ($placeholders)',
+      <Object?>[bankId, ...ids],
+    );
+    return <String>{
+      for (final Map<String, Object?> row in rows)
+        (row['external_id'] as String?) ?? '',
+    }..remove('');
+  }
+
+  /// Soft-deletes questions inside ONE bank. Rows, statistics, attempts,
+  /// favorites, study-group links and exam history are preserved; active
+  /// queries simply hide deleted questions. Returns the number newly deleted.
+  Future<int> softDeleteInBank(int bankId, List<int> questionIds) async {
+    if (questionIds.isEmpty) return 0;
+    final String placeholders =
+        List<String>.filled(questionIds.length, '?').join(', ');
+    return _db.update(
+      'questions',
+      <String, Object?>{
+        'is_deleted': 1,
+        'updated_at': DateTime.now().millisecondsSinceEpoch,
+      },
+      where: 'bank_id = ? AND is_deleted = 0 AND id IN ($placeholders)',
+      whereArgs: <Object?>[bankId, ...questionIds],
+    );
+  }
+
   Future<int> countByBank(int bankId) async {
     final List<Map<String, Object?>> rows = await _db.rawQuery(
-      'SELECT COUNT(*) AS c FROM questions WHERE bank_id = ?',
+      'SELECT COUNT(*) AS c FROM questions '
+      'WHERE bank_id = ? AND is_deleted = 0',
       <Object?>[bankId],
     );
     return (rows.first['c'] as int?) ?? 0;
@@ -128,6 +179,8 @@ class QuestionRepository {
       'topic': question.topic,
       'difficulty': question.difficulty.name,
       'lecture_id': question.lectureId,
+      'question_type': question.type.name,
+      'is_deleted': question.isDeleted ? 1 : 0,
       'created_at': stamp,
       'updated_at': stamp,
     });
@@ -157,6 +210,8 @@ class QuestionRepository {
         'topic': question.topic,
         'difficulty': question.difficulty.name,
         'lecture_id': question.lectureId,
+        'question_type': question.type.name,
+        'is_deleted': question.isDeleted ? 1 : 0,
         'updated_at': (now ?? DateTime.now()).millisecondsSinceEpoch,
       },
       where: 'id = ?',
@@ -198,6 +253,8 @@ class QuestionRepository {
       topic: (row['topic'] as String?) ?? '',
       difficulty: QuestionDifficulty.fromName(row['difficulty'] as String?),
       lectureId: row['lecture_id'] as int?,
+      type: QuestionType.fromName(row['question_type'] as String?),
+      isDeleted: ((row['is_deleted'] as int?) ?? 0) == 1,
       createdAt: _date(row['created_at']),
       updatedAt: _date(row['updated_at']),
     );

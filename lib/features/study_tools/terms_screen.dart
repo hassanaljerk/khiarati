@@ -7,6 +7,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bidi_text.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../domain/entities/question_bank.dart';
 import '../../domain/entities/term.dart';
 import '../../l10n/app_localizations.dart';
 import 'terms_practice_screen.dart';
@@ -20,13 +21,20 @@ class TermsScreen extends ConsumerWidget {
     required this.bankTitle,
   });
 
-  final int bankId;
+  final int? bankId;
   final String bankTitle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final AsyncValue<List<Term>> terms = ref.watch(termsProvider(bankId));
+    final AsyncValue<List<TermView>> termViews = bankId == null
+        ? ref.watch(allTermsProvider)
+        : ref.watch(termsProvider(bankId!)).whenData(
+              (List<Term> list) => <TermView>[
+                for (final Term term in list)
+                  TermView(term: term, bankTitle: bankTitle),
+              ],
+            );
     final ColorScheme scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
@@ -58,19 +66,22 @@ class TermsScreen extends ConsumerWidget {
           const SizedBox(width: 4),
         ],
       ),
-      body: terms.when(
+      body: termViews.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (Object error, StackTrace stack) => EmptyState(
           icon: LucideIcons.circleAlert,
           title: l10n.commonError,
           body: l10n.errorUnexpected,
           action: FilledButton(
-            onPressed: () => ref.invalidate(termsProvider(bankId)),
+            onPressed: () {
+              if (bankId != null) ref.invalidate(termsProvider(bankId!));
+              ref.invalidate(allTermsProvider);
+            },
             child: Text(l10n.commonRetry),
           ),
         ),
-        data: (List<Term> all) {
-          if (all.isEmpty) {
+        data: (List<TermView> views) {
+          if (views.isEmpty) {
             return EmptyState(
               icon: LucideIcons.languages,
               title: l10n.termsEmptyTitle,
@@ -91,23 +102,24 @@ class TermsScreen extends ConsumerWidget {
             ),
             children: <Widget>[
               Text(
-                l10n.termsCount(all.length),
+                l10n.termsCount(views.length),
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
               ),
               const SizedBox(height: 10),
-              for (final Term term in all)
+              for (final TermView view in views)
                 _TermCard(
-                  term: term,
-                  onEdit: () => _edit(context, ref, term),
-                  onDelete: () => _delete(context, ref, term),
+                  term: view.term,
+                  sourceTitle: bankId == null ? view.bankTitle : '',
+                  onEdit: () => _edit(context, ref, view.term),
+                  onDelete: () => _delete(context, ref, view.term),
                 ),
             ],
           );
         },
       ),
-      bottomNavigationBar: terms.value == null || terms.value!.isEmpty
+      bottomNavigationBar: termViews.value == null || termViews.value!.isEmpty
           ? null
           : SafeArea(
               top: false,
@@ -121,7 +133,12 @@ class TermsScreen extends ConsumerWidget {
                 child: SizedBox(
                   width: double.infinity,
                   child: FilledButton(
-                    onPressed: () => _practice(context, terms.value!),
+                    onPressed: () => _practice(
+                      context,
+                      <Term>[
+                        for (final TermView view in termViews.value!) view.term,
+                      ],
+                    ),
                     child: Text(l10n.termsPractice),
                   ),
                 ),
@@ -143,6 +160,30 @@ class TermsScreen extends ConsumerWidget {
 
   Future<void> _create(BuildContext context, WidgetRef ref) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    int? targetBankId = bankId;
+    if (targetBankId == null) {
+      final List<QuestionBank> banks =
+          await ref.read(bankRepositoryProvider).getAll();
+      if (!context.mounted) return;
+      final QuestionBank? chosen = await showDialog<QuestionBank>(
+        context: context,
+        builder: (BuildContext dialogContext) => SimpleDialog(
+          title: Text(l10n.flashcardSourceSubject),
+          children: <Widget>[
+            for (final QuestionBank bank in banks)
+              if (bank.id != null)
+                SimpleDialogOption(
+                  onPressed: () => Navigator.of(dialogContext).pop(bank),
+                  child: Text(bank.title),
+                ),
+          ],
+        ),
+      );
+      if (chosen == null) return;
+      targetBankId = chosen.id;
+    }
+    if (targetBankId == null || !context.mounted) return;
+    final int resolvedBankId = targetBankId;
     final _TermDraft? draft = await showDialog<_TermDraft>(
       context: context,
       builder: (_) => _TermEditorDialog(
@@ -153,14 +194,13 @@ class TermsScreen extends ConsumerWidget {
     if (draft == null) return;
     await ref.read(termRepositoryProvider).createTerm(
           Term(
-            bankId: bankId,
+            bankId: resolvedBankId,
             termAr: draft.termAr,
             termEn: draft.termEn,
             note: draft.note,
           ),
         );
-    ref.invalidate(termsProvider(bankId));
-    ref.invalidate(curriculumProvider(bankId));
+    _invalidate(ref, resolvedBankId);
     if (context.mounted) showAppSnack(context, l10n.termSaved);
   }
 
@@ -183,9 +223,17 @@ class TermsScreen extends ConsumerWidget {
           termEn: draft.termEn,
           note: draft.note,
         );
-    ref.invalidate(termsProvider(bankId));
-    ref.invalidate(curriculumProvider(bankId));
+    _invalidate(ref, term.bankId);
     if (context.mounted) showAppSnack(context, l10n.termSaved);
+  }
+
+  void _invalidate(WidgetRef ref, int targetBankId) {
+    ref.invalidate(termsProvider(targetBankId));
+    ref.invalidate(allTermsProvider);
+    ref.invalidate(curriculumProvider(targetBankId));
+    ref.invalidate(statisticsProvider);
+    ref.invalidate(statisticsForBankProvider);
+    ref.invalidate(dailyReviewProvider);
   }
 
   Future<void> _delete(BuildContext context, WidgetRef ref, Term term) async {
@@ -199,8 +247,7 @@ class TermsScreen extends ConsumerWidget {
     );
     if (!ok) return;
     await ref.read(termRepositoryProvider).deleteTerm(term.id!);
-    ref.invalidate(termsProvider(bankId));
-    ref.invalidate(curriculumProvider(bankId));
+    _invalidate(ref, term.bankId);
     if (context.mounted) showAppSnack(context, l10n.termDeleted);
   }
 }
@@ -208,11 +255,13 @@ class TermsScreen extends ConsumerWidget {
 class _TermCard extends StatelessWidget {
   const _TermCard({
     required this.term,
+    required this.sourceTitle,
     required this.onEdit,
     required this.onDelete,
   });
 
   final Term term;
+  final String sourceTitle;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
@@ -233,6 +282,15 @@ class _TermCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
+                if (sourceTitle.isNotEmpty)
+                  Text(
+                    sourceTitle,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.primary,
+                    ),
+                  ),
                 BidiText(
                   term.termAr,
                   style: const TextStyle(

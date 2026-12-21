@@ -204,6 +204,7 @@ class BankStudyScreen extends ConsumerWidget {
     ref.invalidate(groupSummariesProvider(bankId));
     ref.invalidate(banksControllerProvider);
     ref.invalidate(statisticsProvider);
+    ref.invalidate(statisticsForBankProvider);
     ref.invalidate(dailyReviewProvider);
   }
 
@@ -290,15 +291,17 @@ class _SubjectTools extends ConsumerWidget {
         BookmarksScreen(bankId: bankId, bankTitle: bankTitle),
       ),
     ];
+    final double extent = 90 *
+        MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.8).toDouble();
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: tools.length,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 3,
         crossAxisSpacing: 8,
         mainAxisSpacing: 8,
-        mainAxisExtent: 88,
+        mainAxisExtent: extent,
       ),
       itemBuilder: (BuildContext context, int index) {
         final (IconData icon, String label, Widget screen) = tools[index];
@@ -313,6 +316,7 @@ class _SubjectTools extends ConsumerWidget {
             ref.invalidate(curriculumProvider(bankId));
             ref.invalidate(banksControllerProvider);
             ref.invalidate(statisticsProvider);
+            ref.invalidate(statisticsForBankProvider);
             ref.invalidate(dailyReviewProvider);
           },
         );
@@ -658,6 +662,7 @@ class _ChapterBlock extends ConsumerWidget {
     ref.invalidate(studyPlanProvider(bankId));
     ref.invalidate(banksControllerProvider);
     ref.invalidate(statisticsProvider);
+    ref.invalidate(statisticsForBankProvider);
     if (context.mounted) _showSavedSnack(context, l10n.chapterDeleted);
   }
 }
@@ -810,6 +815,7 @@ class _LectureCard extends ConsumerWidget {
     ref.invalidate(studyPlanProvider(bankId));
     ref.invalidate(banksControllerProvider);
     ref.invalidate(statisticsProvider);
+    ref.invalidate(statisticsForBankProvider);
   }
 
   Future<void> _deleteLecture(
@@ -830,6 +836,7 @@ class _LectureCard extends ConsumerWidget {
     ref.invalidate(studyPlanProvider(bankId));
     ref.invalidate(banksControllerProvider);
     ref.invalidate(statisticsProvider);
+    ref.invalidate(statisticsForBankProvider);
     if (context.mounted) _showSavedSnack(context, l10n.lectureDeleted);
   }
 }

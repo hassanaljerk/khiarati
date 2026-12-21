@@ -6,6 +6,8 @@ class Note {
     this.id,
     required this.bankId,
     this.lectureId,
+    this.chapterId,
+    this.questionId,
     required this.title,
     this.body = '',
     this.createdAt,
@@ -15,6 +17,8 @@ class Note {
   final int? id;
   final int bankId;
   final int? lectureId;
+  final int? chapterId;
+  final int? questionId;
   final String title;
   final String body;
   final DateTime? createdAt;
@@ -25,6 +29,8 @@ class Note {
     int? bankId,
     int? lectureId,
     bool clearLecture = false,
+    int? chapterId,
+    int? questionId,
     String? title,
     String? body,
     DateTime? createdAt,
@@ -34,10 +40,20 @@ class Note {
       id: id ?? this.id,
       bankId: bankId ?? this.bankId,
       lectureId: clearLecture ? null : (lectureId ?? this.lectureId),
+      chapterId: chapterId ?? this.chapterId,
+      questionId: questionId ?? this.questionId,
       title: title ?? this.title,
       body: body ?? this.body,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
+}
+
+/// A note together with its subject's title (used by All Subjects views).
+class NoteView {
+  const NoteView({required this.note, required this.bankTitle});
+
+  final Note note;
+  final String bankTitle;
 }

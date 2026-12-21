@@ -28,6 +28,13 @@ release tags (`vMAJOR.MINOR.PATCH`).
   KQ2 parser and mandatory review/edit/delete before atomic saving.
 - **Library migration:** Riverpod 3, go_router, freezed/build_runner,
   flutter_secure_storage, file_picker and http.
+- **Unified specification pass:** Home study tools with subject/All Subjects
+  picker, distinct stored True/False type, custom flashcards with own review
+  stats, separate exam history, spaced-repetition ladder, Progress subject
+  scope, optional Explain-with-AI, JSON deletion (soft, history-preserving),
+  subject export/re-import with conflict preview, schema-versioned backup
+  preview/merge/rollback, and Gemini-only model selection documented from
+  official docs (`gemini-3.8-flash` default; OpenAI-compatible removed).
 
 ## [0.6.2] - 2026-12-12
 

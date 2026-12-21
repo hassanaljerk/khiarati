@@ -6,6 +6,8 @@ import 'package:khiarati/core/utils/api_key_mask.dart';
 import 'package:khiarati/data/repositories/ai_settings_repository.dart';
 import 'package:khiarati/data/services/ai_service.dart';
 import 'package:khiarati/domain/entities/ai_config.dart';
+import 'package:khiarati/domain/entities/question.dart';
+import 'package:khiarati/domain/services/ai_educational_prompts.dart';
 import 'package:khiarati/domain/services/lecture_generation_prompt.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -31,8 +33,10 @@ void main() {
       pdfBytes: pdf,
       pdfFilename: 'lecture.pdf',
     );
-    expect(spec.uri.toString(),
-        'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent');
+    expect(
+      spec.uri.toString(),
+      'https://generativelanguage.googleapis.com/v1beta/models/$kDefaultGeminiModel:generateContent',
+    );
     expect(spec.uri.toString(), isNot(contains(secret)));
     expect(spec.headers['x-goog-api-key'], secret);
     expect(jsonEncode(spec.body), isNot(contains(secret)));
@@ -50,36 +54,44 @@ void main() {
     expect(inline['data'], base64Encode(pdf));
   });
 
-  test('OpenAI-compatible request uses bearer auth and chat completions', () {
+  test('plain-text Gemini requests omit JSON response mode', () {
     final AiRequestSpec spec = AiService.buildRequest(
-      config: const AiConfig(
-        provider: AiProviderKind.openAiCompatible,
-        model: 'my-model',
-        baseUrl: 'https://example.com/v1/',
-      ),
+      config: const AiConfig.gemini(),
       apiKey: secret,
-      prompt: 'Generate questions',
-      pdfBytes: pdf,
-      pdfFilename: 'lecture.pdf',
+      prompt: 'Explain this',
+      jsonResponse: false,
     );
-    expect(spec.uri.toString(), 'https://example.com/v1/chat/completions');
-    expect(spec.headers['Authorization'], 'Bearer $secret');
-    expect(spec.headers.containsKey('x-goog-api-key'), isFalse);
-    expect(spec.body['model'], 'my-model');
-    expect(jsonEncode(spec.body), isNot(contains(secret)));
-    final List<Object?> messages = spec.body['messages']! as List<Object?>;
-    final Map<String, Object?> message =
-        messages.first! as Map<String, Object?>;
-    final List<Object?> content = message['content']! as List<Object?>;
-    expect(content.length, 2);
-    final Map<String, Object?> filePart = content[1]! as Map<String, Object?>;
-    expect(filePart['type'], 'file');
-    final Map<String, Object?> file = filePart['file']! as Map<String, Object?>;
-    expect(file['filename'], 'lecture.pdf');
-    expect(file['file_data'], startsWith('data:application/pdf;base64,'));
+    final Map<String, Object?> config =
+        spec.body['generationConfig']! as Map<String, Object?>;
+    expect(config.containsKey('responseMimeType'), isFalse);
   });
 
-  test('extracts assistant text from Gemini and OpenAI responses', () {
+  test('explanation prompt includes question, options and selection', () {
+    const Question question = Question(
+      id: 1,
+      bankId: 1,
+      externalId: 'q1',
+      text: 'Which charge does a proton carry?',
+      options: <QuestionOption>[
+        QuestionOption(position: 0, text: 'Positive'),
+        QuestionOption(position: 1, text: 'Negative'),
+      ],
+      correctAnswerIndex: 0,
+      explanation: 'Protons are positive.',
+    );
+    final String prompt = AiEducationalPrompts.explainQuestion(
+      question: question,
+      selectedIndex: 1,
+    );
+    expect(prompt, contains('Which charge does a proton carry?'));
+    expect(prompt, contains('Positive'));
+    expect(prompt, contains('(correct answer)'));
+    expect(prompt, contains('The student chose: Negative'));
+    expect(prompt, contains('Protons are positive.'));
+    expect(prompt, contains('same language as the question'));
+  });
+
+  test('extracts assistant text from Gemini responses', () {
     expect(
       AiService.extractText(AiProviderKind.gemini, <String, Object?>{
         'candidates': <Object?>[
@@ -94,37 +106,6 @@ void main() {
         ],
       }),
       '{"f":"KQ2","q":[]}',
-    );
-    expect(
-      AiService.extractText(
-        AiProviderKind.openAiCompatible,
-        <String, Object?>{
-          'choices': <Object?>[
-            <String, Object?>{
-              'message': <String, Object?>{'content': 'OK'},
-            },
-          ],
-        },
-      ),
-      'OK',
-    );
-    expect(
-      AiService.extractText(
-        AiProviderKind.openAiCompatible,
-        <String, Object?>{
-          'choices': <Object?>[
-            <String, Object?>{
-              'message': <String, Object?>{
-                'content': <Object?>[
-                  <String, Object?>{'type': 'text', 'text': 'A'},
-                  <String, Object?>{'type': 'text', 'text': 'B'},
-                ],
-              },
-            },
-          ],
-        },
-      ),
-      'AB',
     );
     expect(AiService.extractText(AiProviderKind.gemini, 'bad'), '');
   });
@@ -146,16 +127,12 @@ void main() {
     expect(defaults.provider, AiProviderKind.gemini);
     expect(defaults.model, isNotEmpty);
 
-    await repo.saveConfig(
-      const AiConfig(
-        provider: AiProviderKind.openAiCompatible,
-        model: 'my-model',
-        baseUrl: 'https://example.com/v1',
-      ),
-    );
+    expect(defaults.model, kDefaultGeminiModel);
+    await repo
+        .saveConfig(const AiConfig.gemini(model: 'gemini-3.5-flash-lite'));
     final AiConfig loaded = await repo.loadConfig();
-    expect(loaded.provider, AiProviderKind.openAiCompatible);
-    expect(loaded.model, 'my-model');
-    expect(loaded.baseUrl, 'https://example.com/v1');
+    expect(loaded.provider, AiProviderKind.gemini);
+    expect(loaded.model, 'gemini-3.5-flash-lite');
+    expect(loaded.baseUrl, 'https://generativelanguage.googleapis.com/v1beta');
   });
 }

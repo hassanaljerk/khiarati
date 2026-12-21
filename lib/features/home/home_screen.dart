@@ -17,7 +17,15 @@ import '../../domain/entities/daily_review.dart';
 import '../../domain/entities/statistics.dart';
 import '../../domain/entities/study_mode.dart';
 import '../../l10n/app_localizations.dart';
+import '../exam/exam_setup_screen.dart';
 import '../quiz/quiz_screen.dart';
+import '../study_tools/bookmarks_screen.dart';
+import '../study_tools/error_notebook_screen.dart';
+import '../study_tools/flashcards_screen.dart';
+import '../study_tools/notes_screen.dart';
+import '../study_tools/terms_screen.dart';
+import '../study_tools/true_false_screen.dart';
+import '../subjects/subject_picker_screen.dart';
 
 /// The dashboard: readiness, today's cross-subject Smart Review, subjects and
 /// library counters.
@@ -40,6 +48,7 @@ class HomeScreen extends ConsumerWidget {
             onRetry: () {
               ref.invalidate(banksControllerProvider);
               ref.invalidate(statisticsProvider);
+              ref.invalidate(statisticsForBankProvider);
               ref.invalidate(dailyReviewProvider);
             },
           ),
@@ -47,6 +56,7 @@ class HomeScreen extends ConsumerWidget {
             onRefresh: () async {
               ref.invalidate(banksControllerProvider);
               ref.invalidate(statisticsProvider);
+              ref.invalidate(statisticsForBankProvider);
               ref.invalidate(dailyReviewProvider);
               try {
                 await ref.read(statisticsProvider.future);
@@ -117,6 +127,7 @@ class HomeScreen extends ConsumerWidget {
   void _refresh(WidgetRef ref) {
     ref.invalidate(banksControllerProvider);
     ref.invalidate(statisticsProvider);
+    ref.invalidate(statisticsForBankProvider);
     ref.invalidate(dailyReviewProvider);
   }
 
@@ -156,6 +167,200 @@ class HomeScreen extends ConsumerWidget {
       ),
     );
     _refresh(ref);
+  }
+}
+
+class _HomeTools extends ConsumerWidget {
+  const _HomeTools({required this.onDone});
+
+  final VoidCallback onDone;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final List<(IconData, String, Future<void> Function(SubjectChoice))> tools =
+        <(IconData, String, Future<void> Function(SubjectChoice))>[
+      (
+        LucideIcons.layers,
+        l10n.toolFlashcards,
+        (SubjectChoice c) async => _push(
+              context,
+              FlashcardsScreen(bankId: c.bankId, bankTitle: c.title),
+            ),
+      ),
+      (
+        LucideIcons.notebookPen,
+        l10n.toolErrors,
+        (SubjectChoice c) async => _push(
+              context,
+              ErrorNotebookScreen(bankId: c.bankId, bankTitle: c.title),
+            ),
+      ),
+      (
+        LucideIcons.stickyNote,
+        l10n.toolNotes,
+        (SubjectChoice c) async => _push(
+              context,
+              NotesScreen(bankId: c.bankId, bankTitle: c.title),
+            ),
+      ),
+      (
+        LucideIcons.bookmark,
+        l10n.toolBookmarks,
+        (SubjectChoice c) async => _push(
+              context,
+              BookmarksScreen(bankId: c.bankId, bankTitle: c.title),
+            ),
+      ),
+      (
+        LucideIcons.circleCheck,
+        l10n.toolTrueFalse,
+        (SubjectChoice c) async => _push(
+              context,
+              TrueFalseScreen(bankId: c.bankId, bankTitle: c.title),
+            ),
+      ),
+      (
+        LucideIcons.languages,
+        l10n.toolTerms,
+        (SubjectChoice c) async => _push(
+              context,
+              TermsScreen(bankId: c.bankId, bankTitle: c.title),
+            ),
+      ),
+      (
+        LucideIcons.timer,
+        l10n.toolExam,
+        (SubjectChoice c) async => _push(
+              context,
+              ExamSetupScreen(bankId: c.bankId, bankTitle: c.title),
+            ),
+      ),
+      (
+        LucideIcons.brain,
+        l10n.toolSmartReview,
+        (SubjectChoice c) => _startSmartReview(context, ref, c),
+      ),
+    ];
+    final double extent = 90 *
+        MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.8).toDouble();
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: tools.length,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3,
+        crossAxisSpacing: 8,
+        mainAxisSpacing: 8,
+        mainAxisExtent: extent,
+      ),
+      itemBuilder: (BuildContext context, int index) {
+        final (
+          IconData icon,
+          String label,
+          Future<void> Function(SubjectChoice) onTap
+        ) = tools[index];
+        return Padding(
+          padding: const EdgeInsets.all(2),
+          child: DecoratedBox(
+            decoration: ShapeDecoration(
+              color: Theme.of(context).colorScheme.surface,
+              shape: const StadiumBorder(),
+              shadows: AppTheme.floatingShadow,
+            ),
+            child: Material(
+              color: Colors.transparent,
+              shape: const StadiumBorder(),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () async {
+                  final SubjectChoice? choice = await showSubjectPicker(
+                    context,
+                    featureTitle: label,
+                  );
+                  if (choice == null || !context.mounted) return;
+                  await onTap(choice);
+                  onDone();
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 8,
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: <Widget>[
+                      Icon(
+                        icon,
+                        size: 22,
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
+                      const SizedBox(height: 6),
+                      Flexible(
+                        child: Text(
+                          label,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _push(BuildContext context, Widget screen) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => screen),
+    );
+  }
+
+  Future<void> _startSmartReview(
+    BuildContext context,
+    WidgetRef ref,
+    SubjectChoice choice,
+  ) async {
+    if (choice.bankId != null) {
+      await _push(
+        context,
+        QuizScreen(
+          bankId: choice.bankId!,
+          bankTitle: choice.title,
+          mode: StudyMode.smartRetry,
+          randomOrder: false,
+        ),
+      );
+      return;
+    }
+    final DailyReview review = await ref.read(dailyReviewProvider.future);
+    if (review.isEmpty) {
+      if (context.mounted) {
+        showAppSnack(context, AppLocalizations.of(context).homeNoDueTitle);
+      }
+      return;
+    }
+    if (!context.mounted) return;
+    await _push(
+      context,
+      QuizScreen(
+        bankId: 0,
+        bankTitle: AppLocalizations.of(context).homeTodayReview,
+        mode: StudyMode.smartRetry,
+        randomOrder: false,
+        presetQuestions: review.questions,
+      ),
+    );
   }
 }
 

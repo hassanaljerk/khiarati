@@ -22,6 +22,23 @@ class TermRepository {
     return rows.map(_fromRow).toList(growable: false);
   }
 
+  Future<List<TermView>> allTerms() async {
+    final List<Map<String, Object?>> rows = await _db.rawQuery('''
+      SELECT t.*, b.title AS bank_title
+      FROM terms t
+      JOIN banks b ON b.id = t.bank_id
+      ORDER BY t.bank_id ASC, t.id ASC
+    ''');
+    return rows
+        .map(
+          (Map<String, Object?> row) => TermView(
+            term: _fromRow(row),
+            bankTitle: (row['bank_title'] as String?) ?? '',
+          ),
+        )
+        .toList(growable: false);
+  }
+
   Future<List<Term>> termsForLecture(int lectureId) async {
     final List<Map<String, Object?>> rows = await _db.query(
       'terms',
@@ -32,9 +49,14 @@ class TermRepository {
     return rows.map(_fromRow).toList(growable: false);
   }
 
-  Future<int> createTerm(Term term, {DateTime? now}) async {
+  Future<int> createTerm(
+    Term term, {
+    DateTime? now,
+    DatabaseExecutor? executor,
+  }) async {
+    final DatabaseExecutor ex = executor ?? _db;
     final DateTime stamp = now ?? DateTime.now();
-    return _db.insert('terms', <String, Object?>{
+    return ex.insert('terms', <String, Object?>{
       'bank_id': term.bankId,
       'lecture_id': term.lectureId,
       'term_ar': term.termAr.trim(),

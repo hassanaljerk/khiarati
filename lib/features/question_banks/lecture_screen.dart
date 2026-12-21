@@ -275,6 +275,7 @@ class LectureScreen extends ConsumerWidget {
     ref.invalidate(curriculumProvider(bankId));
     ref.invalidate(banksControllerProvider);
     ref.invalidate(statisticsProvider);
+    ref.invalidate(statisticsForBankProvider);
   }
 }
 

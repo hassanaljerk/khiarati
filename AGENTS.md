@@ -112,7 +112,7 @@ Rules:
 ## 4. Database rules
 
 - SQLite via `sqflite`. Schema lives in `data/database/app_database.dart`;
-  current schema is **version 5**.
+  current schema is **version 6** (there is no Supabase/backend/auth).
 - Foreign keys are ON; children cascade only from a deleted bank/question (or
   explicit deletion of an organizational row). A deleted chapter/lecture keeps
   its questions and their learning history (`questions.lecture_id` becomes
@@ -125,10 +125,18 @@ Rules:
   `bookmarks` (one flag per question, unique `question_id`).
 - **Terminology (v5, additive):** `terms` stores bilingual Arabic/English
   terms per subject (optional lecture).
-- `BackupService` exports/restores `banks, chapters, lectures, questions,
-  options, question_stats, attempts, study_groups, group_questions, notes,
-  bookmarks, terms` in parent-before-child order. Older backups missing new
-  tables restore as empty tables.
+- **v6 (additive):** `questions.question_type` (`mcq`/`trueFalse`) and
+  `questions.is_deleted` (soft delete); `notes.chapter_id`/`question_id`;
+  `flashcards` + `flashcard_reviews` (custom card progress); `exams` +
+  `exam_questions` (exam history kept separate from practice attempts).
+- **JSON deletion is soft delete only** (`is_deleted = 1`, exact `external_id`
+  inside one selected subject, explicit confirmation). Active queries filter
+  `is_deleted = 0`; history/attempts/links stay. Exams never call
+  `LearningRepository.recordAnswer`.
+- `BackupService` exports schemaVersion 2 with all 16 tables in parent-before-
+  child order plus non-secret preferences. Restore is merge-oriented: new rows
+  inserted, identical skipped, conflicts reported/skipped, one transaction with
+  rollback on failure; legacy V1 backups remain accepted. Never include AI keys.
 - **Study groups** are two tables: `study_groups` (per bank) and
   `group_questions` (many-to-many). They carry **no progress of their own**;
   group statistics are computed from `question_stats` by
@@ -214,8 +222,16 @@ the hand-written trees:
   from `question_stats` on the questions. Decks/tools (flashcards, true/false,
   error notebook, timed exams, terminology) never duplicate progress.
 - **Daily Smart Review** (`dailyReviewProvider`) combines all subjects'
-  non-mastered questions and orders them with `QuestionSelector`/`SmartReview`;
-  it never writes history on its own.
+  non-mastered questions, orders them with `QuestionSelector`/`SmartReview`,
+  and applies the documented `SpacedRepetition` interval ladder
+  (0/1/3/7/14/30 days from consecutive-correct streak; mistakes/new always due)
+  — not claimed to be scientifically validated. It never writes history.
+- **Home study tools** are accessible before choosing a subject; each opens
+  `SubjectPickerScreen` with one subject or **All Subjects** (a combined view,
+  never a database merge). Progress has the same subject/All Subjects scope.
+- **True/False** is a stored distinct question type with its own creation/edit
+  and practice, excluded from MCQ selection. **Exams** save separate exam
+  history (score/topic analysis) without altering practice stats.
 - **Readiness** (`ReadinessCalculator`): `0.5 * masteryRate + 0.25 * coverage
   + 0.25 * accuracy`, zero for an empty library. **Weak topics** group
   incorrect-attempt data by question topic, lecture title, or subject name.
@@ -260,6 +276,9 @@ the hand-written trees:
   so questions and links commit or roll back together. Existing questions keep
   their ids and history; already-grouped questions are reported, never
   duplicated.
+- **JSON management:** separate from KQ2 import: `KHIARATI_DELETE_V1` exact-id
+  soft deletion; `KHIARATI_BANK_V1` subject export/preview/merge import;
+  full backup preview/merge restore. See `docs/json-management.md`.
 - **PDF + AI lecture generation:** a student picks a PDF lecture and count/
   difficulty; `LectureGenerationPrompt` asks the configured provider for KQ2
   JSON; the response is validated by the same `ImportParser`; the student must
@@ -267,13 +286,16 @@ the hand-written trees:
   `ImportService.saveGeneratedLecture` atomically creates the chapter (when
   needed), the lecture and its new questions in one transaction. Existing
   questions and history are never touched.
-- **AI keys:** each device user stores their own provider key in
-  `flutter_secure_storage` via `AiSettingsRepository` (one key per provider),
-  never in shared preferences, SQLite, logs or source code. Settings offers
-  Gemini (default) and an OpenAI-compatible provider with editable model/base
-  URL plus a **Test connection** action. The release manifest's INTERNET
-  permission is added by `tool/configure_android.mjs`. Never hardcode or commit
-  any API key.
+- **AI (Gemini only):** each device user stores their own Gemini key in
+  `flutter_secure_storage` via `AiSettingsRepository`, never in shared
+  preferences, SQLite, logs, backups or source code. There is no OpenAI/Groq or
+  automatic provider switching; model default is `gemini-3.8-flash` chosen from
+  official docs (see `docs/ai-integration.md`) with documented alternatives in
+  Settings, plus **Test connection**. Secure storage is not absolute key
+  protection; the backend-proxy evaluation is documented and no backend was
+  created. The release manifest's INTERNET permission is added by
+  `tool/configure_android.mjs`. Optional "Explain with AI" shows a sheet and
+  never silently overwrites content.
 
 ## 9. Testing
 

@@ -17,6 +17,7 @@ import '../../domain/entities/study_mode.dart';
 import '../../domain/services/option_shuffler.dart';
 import '../../l10n/app_localizations.dart';
 import 'quiz_controller.dart';
+import '../ai/ai_explain_button.dart';
 import 'study_mode_text.dart';
 
 /// A distraction-free question-solving session.
@@ -655,6 +656,10 @@ class _FeedbackPanel extends StatelessWidget {
             text: question.explanation,
             margin: const EdgeInsets.only(top: 8, bottom: 8),
           ),
+        AiExplainButton(
+          question: question,
+          selectedIndex: controller.selectedIndex,
+        ),
       ],
     );
   }

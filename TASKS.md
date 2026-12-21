@@ -284,6 +284,34 @@ verification is via `.github/workflows/android-release.yml` on `redesign-ui`
 - [x] Final verification: GitHub Actions run on the final `redesign-ui` head
   commit green (format, analyze, tests, localizations sync, universal APK).
 
+## Phase 20 — Unified specification (PARTS 1–10)
+
+- [x] Audit documented in `docs/audit.md`; no Supabase exists or was modified.
+- [x] Gemini-only AI architecture (OpenAI-compatible removed), current model
+  selected from official docs (`gemini-3.8-flash`, alternatives documented in
+  `docs/ai-integration.md`), key security/proxy evaluation/cost/privacy/actual
+  verification status documented honestly (no live key available).
+- [x] Main feature navigation on Home + `SubjectPickerScreen` with All Subjects;
+  flashcards, error notebook, notes, bookmarks, True/False, terminology, timed
+  exams and Progress support subject or All Subjects scope with source labels.
+- [x] Distinct stored True/False question type (create/edit/soft-delete/practice)
+  excluded from MCQ selection; custom flashcards with creation, editing,
+  difficult-first ordering and separate review stats.
+- [x] Exam history stored separately (`exams`/`exam_questions`), never alters
+  ordinary practice mastery/attempts; recent exams shown on exam setup.
+- [x] Spaced-repetition ladder service used by daily Smart Review.
+- [x] Separate JSON workflows: exact-id deletion preview/confirm soft-delete,
+  subject export (`KHIARATI_BANK_V1`) with validated preview/merge/conflict
+  handling, and full schema-versioned backup preview/merge restore with
+  rollback, preferences and legacy V1 compatibility (`docs/json-management.md`).
+- [x] Optional "Explain with AI" educational explanation sheet using Gemini.
+- [x] Tests added for spaced repetition, JSON deletion, subject export/re-import,
+  backup merge/preview/conflicts/rollback/legacy, exam history separation,
+  flashcards progress, True/False type, Gemini request/prompt helpers.
+- [x] Final verification: CI run on the final `redesign-ui` head commit is green
+  (analyze, format, l10n sync, all tests, universal APK build); no tag, release
+  or merge was created.
+
 ## Known limitations / decisions needing future attention
 - **No local compile check.** Everything is validated by CI. If CI is
   unavailable, treat all Dart as unverified. CI currently runs Flutter 3.50.3.

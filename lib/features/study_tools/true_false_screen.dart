@@ -8,24 +8,26 @@ import '../../core/widgets/bidi_text.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/explanation_card.dart';
 import '../../core/widgets/progress_bar.dart';
+import '../../data/repositories/question_repository.dart';
 import '../../domain/entities/question.dart';
-import '../../domain/services/true_false_builder.dart';
+import '../../domain/entities/question_bank.dart';
+import '../../domain/entities/question_type.dart';
 import '../../l10n/app_localizations.dart';
+import 'true_false_manager_screen.dart';
 
-/// True/False practice: each question is paired with a proposed answer and the
-/// student judges it. Every tap records a real answer through the learning
-/// repository so mastery and weak topics stay accurate.
+/// Dedicated True/False practice over stored True/False question types (not a
+/// restyled multiple-choice question). Answers are recorded through the shared
+/// learning repository so mastery, wrong notebook and statistics stay linked.
 class TrueFalseScreen extends ConsumerStatefulWidget {
   const TrueFalseScreen({
     super.key,
     required this.bankId,
     required this.bankTitle,
-    this.restrictToQuestionIds,
   });
 
-  final int bankId;
+  /// Null means All Subjects: practice every stored True/False question.
+  final int? bankId;
   final String bankTitle;
-  final List<int>? restrictToQuestionIds;
 
   @override
   ConsumerState<TrueFalseScreen> createState() => _TrueFalseScreenState();
@@ -35,7 +37,7 @@ class _TrueFalseScreenState extends ConsumerState<TrueFalseScreen> {
   bool _loading = true;
   bool _saving = false;
   Object? _error;
-  List<TrueFalseItem> _items = const <TrueFalseItem>[];
+  List<Question> _items = const <Question>[];
   int _index = 0;
   bool? _selected;
   bool _finished = false;
@@ -57,15 +59,8 @@ class _TrueFalseScreenState extends ConsumerState<TrueFalseScreen> {
       _correct = 0;
     });
     try {
-      List<Question> all =
-          await ref.read(questionRepositoryProvider).getByBank(widget.bankId);
-      final List<int>? restrict = widget.restrictToQuestionIds;
-      if (restrict != null) {
-        all = all
-            .where((Question q) => q.id != null && restrict.contains(q.id))
-            .toList(growable: false);
-      }
-      final List<TrueFalseItem> items = const TrueFalseBuilder().buildAll(all);
+      final List<Question> items =
+          await loadTrueFalseQuestions(ref, widget.bankId);
       if (!mounted) return;
       setState(() {
         _items = items;
@@ -85,13 +80,13 @@ class _TrueFalseScreenState extends ConsumerState<TrueFalseScreen> {
     final AppLocalizations l10n = AppLocalizations.of(context);
     if (_loading) {
       return Scaffold(
-        appBar: AppBar(title: Text(l10n.tfTitle)),
+        appBar: _appBar(l10n),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_error != null) {
       return Scaffold(
-        appBar: AppBar(title: Text(l10n.tfTitle)),
+        appBar: _appBar(l10n),
         body: EmptyState(
           icon: LucideIcons.circleAlert,
           title: l10n.commonError,
@@ -105,11 +100,16 @@ class _TrueFalseScreenState extends ConsumerState<TrueFalseScreen> {
     }
     if (_items.isEmpty) {
       return Scaffold(
-        appBar: AppBar(title: Text(l10n.tfTitle)),
+        appBar: _appBar(l10n),
         body: EmptyState(
           icon: LucideIcons.circleCheck,
-          title: l10n.tfEmpty,
-          body: l10n.modeEmptyHint,
+          title: l10n.tfEmptyTitle,
+          body: l10n.tfEmptyBody,
+          action: FilledButton.icon(
+            onPressed: _openManager,
+            icon: const Icon(LucideIcons.plus, size: 18),
+            label: Text(l10n.tfAdd),
+          ),
         ),
       );
     }
@@ -117,16 +117,51 @@ class _TrueFalseScreenState extends ConsumerState<TrueFalseScreen> {
     return _buildQuestion(context, l10n);
   }
 
+  AppBar _appBar(AppLocalizations l10n) {
+    return AppBar(
+      title: Text(l10n.tfTitle),
+      actions: <Widget>[
+        IconButton(
+          tooltip: l10n.tfManage,
+          onPressed: _openManager,
+          icon: const Icon(LucideIcons.listChecks),
+        ),
+        const SizedBox(width: 4),
+      ],
+    );
+  }
+
+  Future<void> _openManager() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => TrueFalseManagerScreen(
+          bankId: widget.bankId,
+          bankTitle: widget.bankTitle,
+        ),
+      ),
+    );
+    _load();
+    final int? id = widget.bankId;
+    if (id != null) {
+      ref.invalidate(studyPlanProvider(id));
+      ref.invalidate(curriculumProvider(id));
+    }
+    ref.invalidate(banksControllerProvider);
+    ref.invalidate(statisticsProvider);
+    ref.invalidate(statisticsForBankProvider);
+    ref.invalidate(dailyReviewProvider);
+  }
+
   Widget _buildQuestion(BuildContext context, AppLocalizations l10n) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    final TrueFalseItem item = _items[_index];
+    final Question question = _items[_index];
+    final bool correctAnswerIsTrue = question.correctAnswerIndex == 0;
     final bool revealed = _selected != null;
-    final String proposed = item.proposedOptionText ?? '';
-    final bool judgedCorrect = revealed && _selected == item.isTrue;
+    final bool judgedCorrect = revealed && _selected == correctAnswerIsTrue;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.tfTitle)),
+      appBar: _appBar(l10n),
       body: Column(
         children: <Widget>[
           Padding(
@@ -171,33 +206,17 @@ class _TrueFalseScreenState extends ConsumerState<TrueFalseScreen> {
                       color: isDark ? const Color(0xFF22424F) : AppTheme.ink,
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: <Widget>[
-                        BidiText(
-                          item.question.text,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                            height: 1.45,
-                          ),
+                    child: Center(
+                      child: BidiText(
+                        question.text,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          height: 1.45,
                         ),
-                        if (proposed.isNotEmpty) ...<Widget>[
-                          const SizedBox(height: 14),
-                          Text(
-                            l10n.tfProposedAnswer(proposed),
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.86),
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ],
+                      ),
                     ),
                   ),
                   if (revealed) ...<Widget>[
@@ -235,9 +254,9 @@ class _TrueFalseScreenState extends ConsumerState<TrueFalseScreen> {
                         ],
                       ),
                     ),
-                    if (item.question.explanation.isNotEmpty)
+                    if (question.explanation.isNotEmpty)
                       ExplanationCard(
-                        text: item.question.explanation,
+                        text: question.explanation,
                         margin: const EdgeInsets.only(top: 10),
                       ),
                   ],
@@ -300,7 +319,7 @@ class _TrueFalseScreenState extends ConsumerState<TrueFalseScreen> {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     final double rate = _items.isEmpty ? 0 : _correct / _items.length;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.tfTitle)),
+      appBar: _appBar(l10n),
       body: Padding(
         padding: const EdgeInsets.all(AppTheme.pagePadding),
         child: Column(
@@ -360,26 +379,20 @@ class _TrueFalseScreenState extends ConsumerState<TrueFalseScreen> {
 
   Future<void> _answer(bool judgement) async {
     if (_saving || _selected != null) return;
-    final TrueFalseItem item = _items[_index];
-    final int? id = item.question.id;
+    final Question question = _items[_index];
+    final int? id = question.id;
     if (id == null) return;
-    final bool judgedCorrect = judgement == item.isTrue;
+    final bool isTrue = question.correctAnswerIndex == 0;
+    final bool judgedCorrect = judgement == isTrue;
     setState(() {
       _saving = true;
       _selected = judgement;
     });
     try {
-      int selectedIndex = item.question.correctAnswerIndex;
-      if (!judgedCorrect) {
-        if (item.proposedOptionIndex != item.question.correctAnswerIndex) {
-          selectedIndex = item.proposedOptionIndex;
-        } else if (item.question.options.length > 1) {
-          selectedIndex = item.question.correctAnswerIndex == 0 ? 1 : 0;
-        }
-      }
       await ref.read(learningRepositoryProvider).recordAnswer(
             questionId: id,
-            selectedIndex: selectedIndex,
+            selectedIndex:
+                judgedCorrect ? question.correctAnswerIndex : (isTrue ? 1 : 0),
             correct: judgedCorrect,
             now: DateTime.now(),
             masteryThreshold:
@@ -412,6 +425,27 @@ class _TrueFalseScreenState extends ConsumerState<TrueFalseScreen> {
       _selected = null;
     });
   }
+}
+
+/// Loads stored True/False questions for one subject or all subjects.
+Future<List<Question>> loadTrueFalseQuestions(
+  WidgetRef ref,
+  int? bankId,
+) async {
+  final QuestionRepository repository = ref.read(questionRepositoryProvider);
+  if (bankId != null) {
+    return repository.getByBank(bankId, type: QuestionType.trueFalse);
+  }
+  final List<QuestionBank> banks =
+      await ref.read(bankRepositoryProvider).getAll();
+  final List<Question> all = <Question>[];
+  for (final QuestionBank bank in banks) {
+    if (bank.id == null) continue;
+    all.addAll(
+      await repository.getByBank(bank.id!, type: QuestionType.trueFalse),
+    );
+  }
+  return all;
 }
 
 class _JudgeButton extends StatelessWidget {

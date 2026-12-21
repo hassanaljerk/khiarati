@@ -5,6 +5,8 @@ import '../data/database/app_database.dart';
 import '../data/repositories/ai_settings_repository.dart';
 import '../data/repositories/bank_repository.dart';
 import '../data/repositories/curriculum_repository.dart';
+import '../data/repositories/exam_repository.dart';
+import '../data/repositories/flashcard_repository.dart';
 import '../data/repositories/learning_repository.dart';
 import '../data/repositories/question_repository.dart';
 import '../data/repositories/settings_repository.dart';
@@ -14,15 +16,20 @@ import '../data/repositories/study_tools_repository.dart';
 import '../data/repositories/term_repository.dart';
 import '../data/services/ai_service.dart';
 import '../data/services/backup_service.dart';
+import '../data/services/bank_transfer_service.dart';
 import '../data/services/import_service.dart';
+import '../data/services/question_deletion_service.dart';
 import '../domain/entities/ai_config.dart';
 import '../domain/entities/app_preferences.dart';
 import '../domain/entities/app_settings.dart';
 import '../domain/entities/bank_overview.dart';
 import '../domain/entities/curriculum.dart';
 import '../domain/entities/daily_review.dart';
+import '../domain/entities/exam_record.dart';
+import '../domain/entities/flashcard.dart';
 import '../domain/entities/group_summary.dart';
 import '../domain/entities/note.dart';
+import '../domain/services/spaced_repetition.dart';
 import '../domain/entities/question.dart';
 import '../domain/entities/question_bank.dart';
 import '../domain/entities/question_stats.dart';
@@ -109,6 +116,16 @@ final Provider<StudyGroupRepository> studyGroupRepositoryProvider =
   ),
 );
 
+final Provider<FlashcardRepository> flashcardRepositoryProvider =
+    Provider<FlashcardRepository>(
+  (Ref ref) => FlashcardRepository(ref.watch(appDatabaseProvider)),
+);
+
+final Provider<ExamRepository> examRepositoryProvider =
+    Provider<ExamRepository>(
+  (Ref ref) => ExamRepository(ref.watch(appDatabaseProvider)),
+);
+
 final Provider<StudyToolsRepository> studyToolsRepositoryProvider =
     Provider<StudyToolsRepository>(
   (Ref ref) => StudyToolsRepository(ref.watch(appDatabaseProvider)),
@@ -138,7 +155,28 @@ final importGroupTargetsProvider =
 );
 
 final Provider<BackupService> backupServiceProvider = Provider<BackupService>(
-  (Ref ref) => BackupService(ref.watch(appDatabaseProvider)),
+  (Ref ref) => BackupService(
+    ref.watch(appDatabaseProvider),
+    settings: ref.watch(settingsRepositoryProvider),
+  ),
+);
+
+final Provider<QuestionDeletionService> questionDeletionServiceProvider =
+    Provider<QuestionDeletionService>(
+  (Ref ref) => QuestionDeletionService(
+    ref.watch(bankRepositoryProvider),
+    ref.watch(questionRepositoryProvider),
+  ),
+);
+
+final Provider<BankTransferService> bankTransferServiceProvider =
+    Provider<BankTransferService>(
+  (Ref ref) => BankTransferService(
+    banks: ref.watch(bankRepositoryProvider),
+    questions: ref.watch(questionRepositoryProvider),
+    curriculum: ref.watch(curriculumRepositoryProvider),
+    terms: ref.watch(termRepositoryProvider),
+  ),
 );
 
 final Provider<ImportParser> importParserProvider = Provider<ImportParser>(
@@ -147,6 +185,9 @@ final Provider<ImportParser> importParserProvider = Provider<ImportParser>(
 
 final Provider<QuestionSelector> questionSelectorProvider =
     Provider<QuestionSelector>((Ref ref) => const QuestionSelector());
+
+final Provider<SpacedRepetition> spacedRepetitionProvider =
+    Provider<SpacedRepetition>((Ref ref) => const SpacedRepetition());
 
 final Provider<OptionShuffler> optionShufflerProvider =
     Provider<OptionShuffler>((Ref ref) => const OptionShuffler());
@@ -176,6 +217,7 @@ class SettingsController extends Notifier<AppSettings> {
           .reevaluateMastery(next.masteryThreshold);
       ref.invalidate(banksControllerProvider);
       ref.invalidate(statisticsProvider);
+      ref.invalidate(statisticsForBankProvider);
     }
   }
 
@@ -198,6 +240,13 @@ class SettingsController extends Notifier<AppSettings> {
 
   Future<void> setRandomOrder(bool value) =>
       _commit(state.copyWith(randomOrder: value));
+
+  /// Applies non-secret preferences restored from a backup while keeping the
+  /// current onboarding flag.
+  Future<void> adoptSettings(AppSettings restored) => _commit(
+        restored.copyWith(showOnboarding: state.showOnboarding),
+        reevaluateMastery: true,
+      );
 
   /// Marks the welcome tour as seen so it does not reopen on the next launch.
   Future<void> completeOnboarding() =>
@@ -239,6 +288,7 @@ class BanksController extends AsyncNotifier<List<BankOverview>> {
         );
     ref.invalidateSelf();
     ref.invalidate(statisticsProvider);
+    ref.invalidate(statisticsForBankProvider);
     return id;
   }
 
@@ -251,6 +301,7 @@ class BanksController extends AsyncNotifier<List<BankOverview>> {
     await ref.read(bankRepositoryProvider).delete(id);
     ref.invalidateSelf();
     ref.invalidate(statisticsProvider);
+    ref.invalidate(statisticsForBankProvider);
   }
 
   /// Called after a study session so mastery counts on the home and bank lists
@@ -258,15 +309,21 @@ class BanksController extends AsyncNotifier<List<BankOverview>> {
   void refresh() {
     ref.invalidateSelf();
     ref.invalidate(statisticsProvider);
+    ref.invalidate(statisticsForBankProvider);
   }
 }
 
 // ---------------------------------------------------------------------------
 // Statistics / home summary
 // ---------------------------------------------------------------------------
+final statisticsForBankProvider =
+    FutureProvider.family<StatisticsSnapshot, int?>((Ref ref, int? bankId) {
+  return ref.watch(statisticsRepositoryProvider).snapshot(bankId: bankId);
+});
+
 final FutureProvider<StatisticsSnapshot> statisticsProvider =
     FutureProvider<StatisticsSnapshot>((Ref ref) {
-  return ref.watch(statisticsRepositoryProvider).snapshot();
+  return ref.watch(statisticsForBankProvider(null).future);
 });
 
 /// A single bank's questions, including options (used by the quiz loader).
@@ -293,14 +350,28 @@ final dailyReviewProvider = FutureProvider<DailyReview>((Ref ref) async {
     questions.addAll(await ref.watch(questionRepositoryProvider).getByBank(id));
     stats.addAll(await ref.watch(learningRepositoryProvider).statsForBank(id));
   }
-  final List<Question> due = ref.watch(questionSelectorProvider).select(
+  final List<Question> candidates = ref.watch(questionSelectorProvider).select(
         questions: questions,
         statsByQuestionId: stats,
         mode: StudyMode.smartRetry,
       );
+  final SpacedRepetition schedule = ref.watch(spacedRepetitionProvider);
+  final DateTime now = DateTime.now();
+  final List<Question> due = <Question>[];
   int wrong = 0;
-  for (final Question question in due) {
+  for (final Question question in candidates) {
     final QuestionStats? s = question.id == null ? null : stats[question.id];
+    final bool isDue = s == null ||
+        s.totalAttempts == 0 ||
+        schedule.isDue(
+          isMastered: s.isMastered,
+          consecutiveCorrect: s.consecutiveCorrect,
+          incorrectAttempts: s.incorrectAttempts,
+          lastAttemptedAt: s.lastAttemptedAt,
+          now: now,
+        );
+    if (!isDue) continue;
+    due.add(question);
     if (s != null && s.incorrectAttempts > 0) wrong++;
   }
   return DailyReview(questions: due, wrongCount: wrong);
@@ -330,6 +401,26 @@ final curriculumProvider =
       );
 });
 
+/// All notes across subjects with their source subject title.
+final allNotesProvider = FutureProvider<List<NoteView>>(
+  (Ref ref) => ref.watch(studyToolsRepositoryProvider).allNotes(),
+);
+
+/// Custom flashcards for one subject, or all subjects when bankId is null.
+final customFlashcardsProvider =
+    FutureProvider.family<List<FlashcardView>, int?>(
+  (Ref ref, int? bankId) {
+    final FlashcardRepository repo = ref.watch(flashcardRepositoryProvider);
+    return bankId == null ? repo.allCards() : repo.allForBank(bankId);
+  },
+);
+
+/// Recent saved exams, optionally scoped to one subject.
+final recentExamsProvider = FutureProvider.family<List<ExamRecord>, int?>(
+  (Ref ref, int? bankId) =>
+      ref.watch(examRepositoryProvider).recentExams(bankId: bankId),
+);
+
 /// Bilingual terminology entries of one subject.
 final termsProvider = FutureProvider.family<List<Term>, int>(
   (Ref ref, int bankId) =>
@@ -358,6 +449,56 @@ final studyPlanProvider = FutureProvider.family<StudyPlan, int>((
     counts: counts,
   );
 });
+
+/// Combined active questions + stats for every subject (All Subjects views).
+final allStudyPlanProvider = FutureProvider<StudyPlan>((Ref ref) async {
+  final List<QuestionBank> banks =
+      await ref.watch(bankRepositoryProvider).getAll();
+  final List<Question> questions = <Question>[];
+  final Map<int, QuestionStats> stats = <int, QuestionStats>{};
+  for (final QuestionBank bank in banks) {
+    final int? id = bank.id;
+    if (id == null) continue;
+    questions.addAll(await ref.watch(questionRepositoryProvider).getByBank(id));
+    stats.addAll(await ref.watch(learningRepositoryProvider).statsForBank(id));
+  }
+  final QuestionSelector selector = ref.watch(questionSelectorProvider);
+  final Map<StudyMode, int> counts = <StudyMode, int>{
+    for (final StudyMode mode in StudyMode.values)
+      mode: selector
+          .select(questions: questions, statsByQuestionId: stats, mode: mode)
+          .length,
+  };
+  return StudyPlan(
+    questions: questions,
+    statsByQuestionId: stats,
+    counts: counts,
+  );
+});
+
+/// Bank id -> title for showing source subjects in All Subjects lists.
+final bankTitlesProvider = FutureProvider<Map<int, String>>((Ref ref) async {
+  final List<QuestionBank> banks =
+      await ref.watch(bankRepositoryProvider).getAll();
+  return <int, String>{
+    for (final QuestionBank bank in banks)
+      if (bank.id != null) bank.id!: bank.title,
+  };
+});
+
+/// Bookmarked active question ids for one subject or all subjects (null).
+final activeBookmarkedIdsProvider =
+    FutureProvider.family<Set<int>, int?>((Ref ref, int? bankId) {
+  final StudyToolsRepository repo = ref.watch(studyToolsRepositoryProvider);
+  return bankId == null
+      ? repo.allBookmarkedIds()
+      : repo.bookmarkedIdsForBank(bankId);
+});
+
+/// All terminology across subjects with source subject titles.
+final allTermsProvider = FutureProvider<List<TermView>>(
+  (Ref ref) => ref.watch(termRepositoryProvider).allTerms(),
+);
 
 /// Study groups for a bank, with live per-group counts derived from the shared
 /// question history.

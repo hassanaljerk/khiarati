@@ -2,12 +2,18 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/formatters.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/progress_bar.dart';
+import '../../domain/entities/exam_record.dart';
 import '../../domain/entities/question.dart';
+import '../../domain/entities/question_bank.dart';
+import '../../domain/entities/question_type.dart';
 import '../../l10n/app_localizations.dart';
 import 'exam_screen.dart';
 
@@ -22,7 +28,7 @@ class ExamSetupScreen extends ConsumerStatefulWidget {
     this.restrictToQuestionIds,
   });
 
-  final int bankId;
+  final int? bankId;
   final String bankTitle;
   final List<int>? restrictToQuestionIds;
 
@@ -51,8 +57,27 @@ class _ExamSetupScreenState extends ConsumerState<ExamSetupScreen> {
       _error = null;
     });
     try {
-      List<Question> all =
-          await ref.read(questionRepositoryProvider).getByBank(widget.bankId);
+      List<Question> all = <Question>[];
+      final int? bankId = widget.bankId;
+      if (bankId != null) {
+        all = await ref
+            .read(questionRepositoryProvider)
+            .getByBank(bankId, type: QuestionType.mcq);
+      } else {
+        final List<QuestionBank> banks =
+            await ref.read(bankRepositoryProvider).getAll();
+        for (final QuestionBank bank in banks) {
+          if (bank.id == null) continue;
+          final List<Question> rows = await ref
+              .read(questionRepositoryProvider)
+              .getByBank(bank.id!, type: QuestionType.mcq);
+          for (final Question q in rows) {
+            all.add(
+              q.topic.trim().isEmpty ? q.copyWith(topic: bank.title) : q,
+            );
+          }
+        }
+      }
       final List<int>? restrict = widget.restrictToQuestionIds;
       if (restrict != null) {
         all = all
@@ -182,6 +207,16 @@ class _ExamSetupScreenState extends ConsumerState<ExamSetupScreen> {
                 ),
             ],
           ),
+          const SizedBox(height: 24),
+          Text(
+            l10n.examRecentTitle,
+            style: Theme.of(context)
+                .textTheme
+                .titleMedium
+                ?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 8),
+          _RecentExams(bankId: widget.bankId),
         ],
       ),
       bottomNavigationBar: SafeArea(
@@ -221,5 +256,95 @@ class _ExamSetupScreenState extends ConsumerState<ExamSetupScreen> {
       ),
     );
     if (done == true && mounted) Navigator.of(context).pop();
+  }
+}
+
+class _RecentExams extends ConsumerWidget {
+  const _RecentExams({required this.bankId});
+
+  final int? bankId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AsyncValue<List<ExamRecord>> exams =
+        ref.watch(recentExamsProvider(bankId));
+    return exams.when(
+      loading: () => const Padding(
+        padding: EdgeInsets.symmetric(vertical: 12),
+        child: Center(child: CircularProgressIndicator()),
+      ),
+      error: (Object error, StackTrace stack) => Text(
+        l10n.errorUnexpected,
+        style: TextStyle(color: scheme.error),
+      ),
+      data: (List<ExamRecord> records) {
+        if (records.isEmpty) {
+          return Text(
+            l10n.examNoHistory,
+            style: TextStyle(color: scheme.onSurfaceVariant),
+          );
+        }
+        final String locale = Localizations.localeOf(context).toLanguageTag();
+        return Column(
+          children: <Widget>[
+            for (final ExamRecord record in records.take(5))
+              Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+                decoration: BoxDecoration(
+                  color: scheme.surface,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            bankId == null
+                                ? record.bankTitle
+                                : DateFormat.yMMMd(locale)
+                                    .format(record.finishedAt),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          formatPercent(context, record.accuracy),
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: scheme.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      l10n.examResultsSubtitle(
+                        record.correctCount,
+                        record.totalQuestions,
+                      ),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    AppProgressBar(value: record.accuracy, height: 5),
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
+    );
   }
 }

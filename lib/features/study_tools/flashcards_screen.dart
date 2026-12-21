@@ -7,13 +7,39 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bidi_text.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/explanation_card.dart';
+import '../../domain/entities/flashcard.dart';
 import '../../domain/entities/question.dart';
+import '../../domain/entities/question_bank.dart';
+import '../../domain/entities/question_stats.dart';
+import '../../domain/entities/question_type.dart';
 import '../../domain/services/smart_review.dart';
 import '../../l10n/app_localizations.dart';
+import 'flashcard_manager_screen.dart';
 
-/// Flashcard practice over a subject's questions. Flipping reveals the answer
-/// and explanation; "I knew it" / "I didn't know" record a real answer through
-/// the learning repository, so mastery and weak-topic stats stay accurate.
+class _CardItem {
+  const _CardItem({
+    required this.front,
+    required this.back,
+    required this.explanation,
+    this.custom,
+    this.question,
+    this.bankTitle = '',
+  });
+
+  final String front;
+  final String back;
+  final String explanation;
+  final FlashcardView? custom;
+  final Question? question;
+  final String bankTitle;
+
+  bool get isCustom => custom?.flashcard.id != null;
+}
+
+/// Flashcard practice over a subject (or All Subjects): custom student-created
+/// cards first (difficult cards first) and then auto cards derived from the
+/// subject's multiple-choice questions. Every known/unknown marks real
+/// persisted progress on the original card/question.
 class FlashcardsScreen extends ConsumerStatefulWidget {
   const FlashcardsScreen({
     super.key,
@@ -21,7 +47,7 @@ class FlashcardsScreen extends ConsumerStatefulWidget {
     required this.bankTitle,
   });
 
-  final int bankId;
+  final int? bankId;
   final String bankTitle;
 
   @override
@@ -32,7 +58,7 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
   bool _loading = true;
   bool _saving = false;
   Object? _error;
-  List<Question> _questions = const <Question>[];
+  List<_CardItem> _items = const <_CardItem>[];
   int _index = 0;
   bool _flipped = false;
   int _known = 0;
@@ -56,17 +82,71 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
       _unknown = 0;
     });
     try {
-      final List<Question> all =
-          await ref.read(questionRepositoryProvider).getByBank(widget.bankId);
-      final List<Question> ordered = const SmartReview().order(
-        questions: all,
-        statsByQuestionId: await ref
-            .read(learningRepositoryProvider)
-            .statsForBank(widget.bankId),
+      final List<_CardItem> items = <_CardItem>[];
+      final List<FlashcardView> custom = widget.bankId == null
+          ? await ref.read(flashcardRepositoryProvider).allCards()
+          : await ref
+              .read(flashcardRepositoryProvider)
+              .allForBank(widget.bankId!);
+      // Difficult cards (unknown reviews) first, mastered last.
+      final List<FlashcardView> ordered = List<FlashcardView>.of(custom)
+        ..sort((FlashcardView a, FlashcardView b) {
+          final bool ma = a.stats?.isMastered ?? false;
+          final bool mb = b.stats?.isMastered ?? false;
+          if (ma != mb) return ma ? 1 : -1;
+          final int ua = a.stats?.unknownCount ?? 0;
+          final int ub = b.stats?.unknownCount ?? 0;
+          return ub.compareTo(ua);
+        });
+      for (final FlashcardView view in ordered) {
+        items.add(
+          _CardItem(
+            front: view.flashcard.front,
+            back: view.flashcard.back,
+            explanation: view.flashcard.explanation,
+            custom: view,
+            bankTitle: view.bankTitle,
+          ),
+        );
+      }
+
+      final List<QuestionBank> banks =
+          await ref.read(bankRepositoryProvider).getAll();
+      final Map<int, QuestionStats> stats = <int, QuestionStats>{};
+      final List<Question> questions = <Question>[];
+      final Map<int, String> bankTitles = <int, String>{};
+      for (final QuestionBank bank in banks) {
+        final int? id = bank.id;
+        if (id == null) continue;
+        bankTitles[id] = bank.title;
+        if (widget.bankId != null && widget.bankId != id) continue;
+        final List<Question> rows = await ref
+            .read(questionRepositoryProvider)
+            .getByBank(id, type: QuestionType.mcq);
+        questions.addAll(rows);
+        stats.addAll(
+            await ref.read(learningRepositoryProvider).statsForBank(id));
+      }
+      final List<Question> orderedQuestions = const SmartReview().order(
+        questions: questions,
+        statsByQuestionId: stats,
       );
+      for (final Question question in orderedQuestions) {
+        final String answer = question.correctAnswerText ?? '';
+        if (answer.isEmpty) continue;
+        items.add(
+          _CardItem(
+            front: question.text,
+            back: answer,
+            explanation: question.explanation,
+            question: question,
+            bankTitle: bankTitles[question.bankId] ?? '',
+          ),
+        );
+      }
       if (!mounted) return;
       setState(() {
-        _questions = ordered;
+        _items = items;
         _loading = false;
       });
     } catch (error) {
@@ -78,18 +158,30 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
     }
   }
 
+  Future<void> _openManager() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => FlashcardManagerScreen(
+          bankId: widget.bankId,
+          bankTitle: widget.bankTitle,
+        ),
+      ),
+    );
+    _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     if (_loading) {
       return Scaffold(
-        appBar: AppBar(title: Text(l10n.flashcardsTitle)),
+        appBar: _appBar(l10n),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_error != null) {
       return Scaffold(
-        appBar: AppBar(title: Text(l10n.flashcardsTitle)),
+        appBar: _appBar(l10n),
         body: EmptyState(
           icon: LucideIcons.circleAlert,
           title: l10n.commonError,
@@ -101,13 +193,18 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
         ),
       );
     }
-    if (_questions.isEmpty) {
+    if (_items.isEmpty) {
       return Scaffold(
-        appBar: AppBar(title: Text(l10n.flashcardsTitle)),
+        appBar: _appBar(l10n),
         body: EmptyState(
           icon: LucideIcons.layers,
           title: l10n.flashcardsEmpty,
-          body: l10n.modeEmptyHint,
+          body: l10n.flashcardsCustomEmptyBody,
+          action: FilledButton.icon(
+            onPressed: _openManager,
+            icon: const Icon(LucideIcons.plus, size: 18),
+            label: Text(l10n.flashcardAdd),
+          ),
         ),
       );
     }
@@ -115,10 +212,23 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
     return _buildCard(context, l10n);
   }
 
+  AppBar _appBar(AppLocalizations l10n) {
+    return AppBar(
+      title: Text(l10n.flashcardsTitle),
+      actions: <Widget>[
+        IconButton(
+          tooltip: l10n.flashcardsManage,
+          onPressed: _openManager,
+          icon: const Icon(LucideIcons.notebookPen),
+        ),
+        const SizedBox(width: 4),
+      ],
+    );
+  }
+
   Widget _buildCard(BuildContext context, AppLocalizations l10n) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    final Question question = _questions[_index];
-    final String answer = question.correctAnswerText ?? '';
+    final _CardItem item = _items[_index];
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       appBar: AppBar(
@@ -133,13 +243,21 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
                   ?.copyWith(fontWeight: FontWeight.w700),
             ),
             Text(
-              l10n.flashcardsOf(_index + 1, _questions.length),
+              l10n.flashcardsOf(_index + 1, _items.length),
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
             ),
           ],
         ),
+        actions: <Widget>[
+          IconButton(
+            tooltip: l10n.flashcardsManage,
+            onPressed: _openManager,
+            icon: const Icon(LucideIcons.notebookPen),
+          ),
+          const SizedBox(width: 4),
+        ],
       ),
       body: Padding(
         padding: const EdgeInsets.fromLTRB(
@@ -151,6 +269,18 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
+            if (widget.bankId == null && item.bankTitle.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(
+                  item.bankTitle,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.primary,
+                  ),
+                ),
+              ),
             Expanded(
               child: SingleChildScrollView(
                 child: Column(
@@ -168,7 +298,7 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
                           BidiText(
-                            question.text,
+                            item.front,
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                               color: Colors.white,
@@ -177,7 +307,7 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
                               height: 1.45,
                             ),
                           ),
-                          if (_flipped && answer.isNotEmpty) ...<Widget>[
+                          if (_flipped && item.back.isNotEmpty) ...<Widget>[
                             const SizedBox(height: 22),
                             Container(
                               height: 1,
@@ -193,7 +323,7 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
                             ),
                             const SizedBox(height: 6),
                             BidiText(
-                              answer,
+                              item.back,
                               textAlign: TextAlign.center,
                               style: const TextStyle(
                                 color: Colors.white,
@@ -205,9 +335,9 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
                         ],
                       ),
                     ),
-                    if (_flipped && question.explanation.isNotEmpty)
+                    if (_flipped && item.explanation.isNotEmpty)
                       ExplanationCard(
-                        text: question.explanation,
+                        text: item.explanation,
                         margin: const EdgeInsets.only(top: 12),
                       ),
                   ],
@@ -331,25 +461,48 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
 
   Future<void> _answer({required bool known}) async {
     if (_saving) return;
-    final Question question = _questions[_index];
-    final int? id = question.id;
-    if (id == null) return;
+    final _CardItem item = _items[_index];
     setState(() => _saving = true);
     try {
-      // A "didn't know" answer is stored as a real wrong answer using another
-      // option's canonical index, so the learning engine records the mistake.
-      int selected = question.correctAnswerIndex;
-      if (!known && question.options.length > 1) {
-        selected = question.correctAnswerIndex == 0 ? 1 : 0;
+      final int threshold =
+          ref.read(settingsControllerProvider).masteryThreshold;
+      if (item.isCustom) {
+        await ref.read(flashcardRepositoryProvider).recordReview(
+              item.custom!.flashcard.id!,
+              known: known,
+              masteryThreshold: threshold,
+            );
+        if (widget.bankId == null) {
+          ref.invalidate(customFlashcardsProvider(null));
+        } else {
+          ref.invalidate(customFlashcardsProvider(widget.bankId));
+        }
+      } else {
+        final Question question = item.question!;
+        final int? id = question.id;
+        if (id != null) {
+          int selected = question.correctAnswerIndex;
+          if (!known && question.options.length > 1) {
+            selected = question.correctAnswerIndex == 0 ? 1 : 0;
+          }
+          await ref.read(learningRepositoryProvider).recordAnswer(
+                questionId: id,
+                selectedIndex: selected,
+                correct: known,
+                now: DateTime.now(),
+                masteryThreshold: threshold,
+              );
+          final int? bankId = widget.bankId;
+          if (bankId != null) {
+            ref.invalidate(studyPlanProvider(bankId));
+            ref.invalidate(curriculumProvider(bankId));
+          }
+          ref.invalidate(banksControllerProvider);
+          ref.invalidate(statisticsProvider);
+          ref.invalidate(statisticsForBankProvider);
+          ref.invalidate(dailyReviewProvider);
+        }
       }
-      await ref.read(learningRepositoryProvider).recordAnswer(
-            questionId: id,
-            selectedIndex: selected,
-            correct: known,
-            now: DateTime.now(),
-            masteryThreshold:
-                ref.read(settingsControllerProvider).masteryThreshold,
-          );
       if (!mounted) return;
       setState(() {
         _saving = false;
@@ -358,7 +511,7 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
         } else {
           _unknown++;
         }
-        if (_index >= _questions.length - 1) {
+        if (_index >= _items.length - 1) {
           _finished = true;
         } else {
           _index++;

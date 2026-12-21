@@ -46,12 +46,29 @@ required after install.
   green/red boxes by position, the correct spelling and mistake hints.
 - **Smart revision & readiness** — a home dashboard with today's cross-subject
   Smart Review, exam readiness, mastery, weak topics and a 7-day chart.
-- **PDF lecture generation with your own AI key** — pick a PDF, choose question
-  count and difficulty; the app calls Gemini (or an OpenAI-compatible provider
-  you configure) using a key stored securely per device user in
-  `flutter_secure_storage`, with a **Test connection** button. Generated KQ2
-  questions must be reviewed, edited or deleted before saving into a lecture.
-  Keys are never hardcoded, logged or committed.
+- **PDF lecture generation with your own Gemini key** — pick a PDF, choose
+  question count and difficulty; the app calls Gemini (default model
+  `gemini-3.8-flash`, documented alternatives in Settings; see
+  `docs/ai-integration.md`) using a key stored per device user in
+  `flutter_secure_storage`, with a **Test connection** button and optional
+  **Explain with AI** answer explanations. Generated KQ2 questions must be
+  reviewed, edited or deleted before saving into a lecture. Keys are never
+  hardcoded, logged, backed up or committed. Client-side keys are not absolute
+  protection; the backend-proxy evaluation is documented.
+- **Home study tools + All Subjects** — flashcards, error notebook, notes,
+  bookmarks, True/False, terminology writing, timed exams, smart review and
+  Progress are reachable from Home; each asks for a subject or **All Subjects**
+  (combined view preserving each item's source subject).
+- **Custom flashcards & distinct True/False type** — create/edit your own
+  flashcards with persisted review stats, and create stored True/False
+  questions practiced in their dedicated screen and excluded from MCQ sessions.
+- **Timed exam history** — exams are stored separately from ordinary practice
+  attempts, with results by topic, wrong-answer review and recent-exam history.
+- **JSON management & safe backup** — separate exact-id JSON question deletion
+  (soft delete preserving history), subject export/re-import
+  (`KHIARATI_BANK_V1`) with validation/conflict preview, and schema-versioned
+  full backup preview/merge restore with rollback, preferences and legacy
+  compatibility. See `docs/json-management.md`.
 - **Redesigned UI** — no Material 3, RTL first, light and dark themes, IBM Plex
   Sans Arabic, Lucide icons, flat borderless surfaces and floating capsules only
   where the approved mockups in `docs/design/` place them.
@@ -241,10 +258,11 @@ from the Banks list never changes its questions or history.
 
 ## Database behaviour
 
-- Store of record: SQLite (`khiarati.db`), schema version 5, foreign keys on.
+- Store of record: SQLite (`khiarati.db`), schema version 6, foreign keys on.
 - Tables: `banks`, `questions`, `options`, `question_stats`, `attempts`,
   `study_groups`, `group_questions`, `chapters`, `lectures`, `notes`,
-  `bookmarks`, `terms`.
+  `bookmarks`, `terms`, `flashcards`, `flashcard_reviews`, `exams`,
+  `exam_questions`.
 - AI API keys live only in `flutter_secure_storage` per provider/device user;
   they are never part of the database, backups or source code.
 - Study groups are organizational: `group_questions` is a many-to-many join, and
@@ -252,9 +270,13 @@ from the Banks list never changes its questions or history.
 - Deleting a bank cascades to its questions, options, stats, attempts and study
   groups only.
 - Migrations are forward-only and additive (v3 curriculum, v4 notes/bookmarks,
-  v5 terms); they never drop learning history.
-- `Settings → Back up data` writes a `KHIARATI_BACKUP_V1` JSON document;
-  `Restore` validates it and replaces the library inside one transaction.
+  v5 terms, v6 question type/soft delete/note links/flashcards/exam history);
+  they never drop learning history.
+- `Settings → Back up data` writes a `KHIARATI_BACKUP_V1` JSON document
+  (schemaVersion 2, preferences and all tables, no secrets) and saves/copies
+  it. `Restore` validates and previews new/existing/conflicting records, then
+  merges safely in one transaction (rollback on failure) without overwriting
+  existing data; legacy V1 backups remain accepted.
 
 ## Testing
 

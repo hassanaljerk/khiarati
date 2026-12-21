@@ -249,12 +249,14 @@ class _BanksScreenState extends ConsumerState<BanksScreen> {
     await context.push<void>('/import');
     ref.invalidate(banksControllerProvider);
     ref.invalidate(statisticsProvider);
+    ref.invalidate(statisticsForBankProvider);
   }
 
   void _openBank(BankOverview bank) {
     context.push<void>('/bank/${bank.bankId}', extra: bank.title).then((_) {
       ref.invalidate(banksControllerProvider);
       ref.invalidate(statisticsProvider);
+      ref.invalidate(statisticsForBankProvider);
     });
   }
 
@@ -274,6 +276,7 @@ class _BanksScreenState extends ConsumerState<BanksScreen> {
       context.push<void>('/bank/$id', extra: draft.title).then((_) {
         ref.invalidate(banksControllerProvider);
         ref.invalidate(statisticsProvider);
+        ref.invalidate(statisticsForBankProvider);
       });
     } catch (_) {
       if (!mounted) return;

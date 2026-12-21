@@ -37,8 +37,6 @@ String aiProviderLabel(AppLocalizations l10n, AiProviderKind provider) {
   switch (provider) {
     case AiProviderKind.gemini:
       return l10n.aiProviderGemini;
-    case AiProviderKind.openAiCompatible:
-      return l10n.aiProviderOpenAi;
   }
 }
 
@@ -85,7 +83,9 @@ class _AiSettingsSectionState extends ConsumerState<AiSettingsSection> {
                   ListTile(
                     leading: const Icon(LucideIcons.bot),
                     title: Text(l10n.aiProvider),
-                    subtitle: Text(aiProviderLabel(l10n, config.provider)),
+                    subtitle: Text(
+                      '${aiProviderLabel(l10n, config.provider)} · ${config.model}',
+                    ),
                     trailing: Icon(
                       _chevron(context),
                       size: 20,
@@ -249,44 +249,25 @@ class _Surface extends StatelessWidget {
   }
 }
 
-class _ProviderDialog extends StatefulWidget {
-  const _ProviderDialog({required this.config});
+class _ModelDialog extends StatefulWidget {
+  const _ModelDialog({required this.config});
 
   final AiConfig config;
 
   @override
-  State<_ProviderDialog> createState() => _ProviderDialogState();
+  State<_ModelDialog> createState() => _ModelDialogState();
 }
 
-class _ProviderDialogState extends State<_ProviderDialog> {
-  late AiProviderKind _provider = widget.config.provider;
-  late final TextEditingController _model =
-      TextEditingController(text: widget.config.model);
-  late final TextEditingController _baseUrl =
-      TextEditingController(text: widget.config.baseUrl);
-  String? _error;
-
-  @override
-  void dispose() {
-    _model.dispose();
-    _baseUrl.dispose();
-    super.dispose();
-  }
-
-  void _select(AiProviderKind provider) {
-    if (provider == _provider) return;
-    final AiConfig defaults = AiConfig.defaultsFor(provider);
-    setState(() {
-      _provider = provider;
-      _model.text = defaults.model;
-      _baseUrl.text = defaults.baseUrl;
-      _error = null;
-    });
-  }
+class _ModelDialogState extends State<_ModelDialog> {
+  late String _model = widget.config.model;
 
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final List<String> models = <String>[
+      ...kSupportedGeminiModels,
+      if (!kSupportedGeminiModels.contains(_model)) _model,
+    ];
     return AlertDialog(
       title: Text(l10n.aiProviderSettingsTitle),
       content: SingleChildScrollView(
@@ -294,38 +275,32 @@ class _ProviderDialogState extends State<_ProviderDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
+            Text(
+              l10n.aiProviderDesc,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              l10n.aiModelLabel,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 6),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: <Widget>[
-                for (final AiProviderKind provider in AiProviderKind.values)
+                for (final String model in models)
                   ChoiceChip(
-                    label: Text(aiProviderLabel(l10n, provider)),
-                    selected: _provider == provider,
-                    onSelected: (_) => _select(provider),
+                    label: Text(model, textDirection: TextDirection.ltr),
+                    selected: _model == model,
+                    onSelected: (_) => setState(() => _model = model),
                   ),
               ],
             ),
-            const SizedBox(height: 14),
-            TextField(
-              controller: _model,
-              textDirection: TextDirection.ltr,
-              decoration: InputDecoration(labelText: l10n.aiModelLabel),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _baseUrl,
-              textDirection: TextDirection.ltr,
-              keyboardType: TextInputType.url,
-              decoration: InputDecoration(labelText: l10n.aiBaseUrlLabel),
-            ),
-            if (_error != null) ...<Widget>[
-              const SizedBox(height: 10),
-              Text(
-                _error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            ],
           ],
         ),
       ),
@@ -335,21 +310,9 @@ class _ProviderDialogState extends State<_ProviderDialog> {
           child: Text(l10n.commonCancel),
         ),
         FilledButton(
-          onPressed: () {
-            final String model = _model.text.trim();
-            final String baseUrl = _baseUrl.text.trim();
-            if (model.isEmpty) {
-              setState(() => _error = l10n.aiModelRequired);
-              return;
-            }
-            if (baseUrl.isEmpty) {
-              setState(() => _error = l10n.aiBaseUrlRequired);
-              return;
-            }
-            Navigator.of(context).pop(
-              AiConfig(provider: _provider, model: model, baseUrl: baseUrl),
-            );
-          },
+          onPressed: () => Navigator.of(context).pop(
+            AiConfig.gemini(model: _model),
+          ),
           child: Text(l10n.commonSave),
         ),
       ],

@@ -1,4 +1,5 @@
 import 'question_difficulty.dart';
+import 'question_type.dart';
 
 /// A single answer choice belonging to a [Question].
 class QuestionOption {
@@ -45,6 +46,8 @@ class Question {
     this.topic = '',
     this.difficulty = QuestionDifficulty.unspecified,
     this.lectureId,
+    this.type = QuestionType.mcq,
+    this.isDeleted = false,
     this.createdAt,
     this.updatedAt,
   });
@@ -63,6 +66,13 @@ class Question {
   /// a lecture yet. Lecture assignment is organizational: the question stays
   /// owned by the bank and keeps its learning history.
   final int? lectureId;
+
+  /// Multiple-choice (default) or the distinct True/False type.
+  final QuestionType type;
+
+  /// Soft-deleted questions are hidden from active lists but retain their ids,
+  /// statistics, attempts and references for history preservation.
+  final bool isDeleted;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -87,6 +97,8 @@ class Question {
     QuestionDifficulty? difficulty,
     int? lectureId,
     bool clearLecture = false,
+    QuestionType? type,
+    bool? isDeleted,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -101,6 +113,8 @@ class Question {
       topic: topic ?? this.topic,
       difficulty: difficulty ?? this.difficulty,
       lectureId: clearLecture ? null : (lectureId ?? this.lectureId),
+      type: type ?? this.type,
+      isDeleted: isDeleted ?? this.isDeleted,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

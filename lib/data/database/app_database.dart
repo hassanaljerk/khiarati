@@ -49,8 +49,9 @@ class AppDatabase {
     await _createCoreTables(db);
     await _createStudyGroupTables(db);
     await _createCurriculumTables(db);
-    await _createStudyToolTables(db);
+    await _createStudyToolTables(db, includeV6Columns: true);
     await _createTermTables(db);
+    await _createV6Tables(db);
   }
 
   static Future<void> _createCoreTables(DatabaseExecutor db) async {
@@ -76,6 +77,8 @@ class AppDatabase {
         topic TEXT NOT NULL DEFAULT '',
         difficulty TEXT NOT NULL DEFAULT 'unspecified',
         lecture_id INTEGER REFERENCES lectures(id) ON DELETE SET NULL,
+        question_type TEXT NOT NULL DEFAULT 'mcq',
+        is_deleted INTEGER NOT NULL DEFAULT 0,
         created_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL,
         UNIQUE(bank_id, external_id)
@@ -207,13 +210,20 @@ class AppDatabase {
   /// flag per question and cascade only when the question is deleted; notes
   /// belong to a subject (and optionally a lecture) and cascade with the
   /// subject only.
-  static Future<void> _createStudyToolTables(DatabaseExecutor db) async {
+  static Future<void> _createStudyToolTables(
+    DatabaseExecutor db, {
+    bool includeV6Columns = false,
+  }) async {
+    final String v6Columns = includeV6Columns
+        ? '        chapter_id INTEGER REFERENCES chapters(id) ON DELETE SET NULL,\n'
+            '        question_id INTEGER REFERENCES questions(id) ON DELETE SET NULL,\n'
+        : '';
     await db.execute('''
       CREATE TABLE notes (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         bank_id INTEGER NOT NULL REFERENCES banks(id) ON DELETE CASCADE,
         lecture_id INTEGER REFERENCES lectures(id) ON DELETE SET NULL,
-        title TEXT NOT NULL,
+$v6Columns        title TEXT NOT NULL,
         body TEXT NOT NULL DEFAULT '',
         created_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL
@@ -254,6 +264,70 @@ class AppDatabase {
     await db.execute('CREATE INDEX idx_terms_lecture ON terms(lecture_id)');
   }
 
+  /// Custom flashcards, review history, and separate exam history (v6).
+  static Future<void> _createV6Tables(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE flashcards (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        bank_id INTEGER NOT NULL REFERENCES banks(id) ON DELETE CASCADE,
+        lecture_id INTEGER REFERENCES lectures(id) ON DELETE SET NULL,
+        front TEXT NOT NULL,
+        back TEXT NOT NULL,
+        explanation TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE flashcard_reviews (
+        flashcard_id INTEGER PRIMARY KEY REFERENCES flashcards(id) ON DELETE CASCADE,
+        known_count INTEGER NOT NULL DEFAULT 0,
+        unknown_count INTEGER NOT NULL DEFAULT 0,
+        consecutive_known INTEGER NOT NULL DEFAULT 0,
+        is_mastered INTEGER NOT NULL DEFAULT 0,
+        last_reviewed_at INTEGER
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE exams (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        bank_id INTEGER,
+        bank_title TEXT NOT NULL,
+        subject_scope TEXT NOT NULL DEFAULT '',
+        total_questions INTEGER NOT NULL,
+        correct_count INTEGER NOT NULL,
+        answered_count INTEGER NOT NULL,
+        duration_seconds INTEGER NOT NULL,
+        started_at INTEGER NOT NULL,
+        finished_at INTEGER NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE exam_questions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        exam_id INTEGER NOT NULL REFERENCES exams(id) ON DELETE CASCADE,
+        question_id INTEGER,
+        question_text TEXT NOT NULL,
+        topic TEXT NOT NULL DEFAULT '',
+        selected_index INTEGER,
+        correct_index INTEGER NOT NULL,
+        is_correct INTEGER NOT NULL DEFAULT 0,
+        position INTEGER NOT NULL DEFAULT 0
+      )
+    ''');
+    await db.execute('CREATE INDEX idx_flashcards_bank ON flashcards(bank_id)');
+    await db.execute(
+      'CREATE INDEX idx_flashcard_reviews_flashcard ON flashcard_reviews(flashcard_id)',
+    );
+    await db.execute('CREATE INDEX idx_exams_bank ON exams(bank_id)');
+    await db.execute(
+      'CREATE INDEX idx_exam_questions_exam ON exam_questions(exam_id)',
+    );
+    await db.execute(
+      'CREATE INDEX idx_questions_type_deleted ON questions(question_type, is_deleted)',
+    );
+  }
+
   /// Forward-only migrations. Every schema change appends an
   /// `if (oldVersion < N)` block here and bumps [AppConstants.databaseVersion].
   /// Migrations must be additive or must copy data forward; they may never drop
@@ -288,6 +362,27 @@ class AppDatabase {
     if (oldVersion < 5) {
       // v5 adds bilingual terminology. Purely additive.
       await _createTermTables(db);
+    }
+    if (oldVersion < 6) {
+      // v6 adds the distinct True/False question type and soft-delete flag,
+      // note relationships to chapters/questions, custom flashcards with their
+      // own review stats, and exam history kept separate from practice
+      // attempts. Purely additive: existing rows keep all history.
+      await db.execute(
+        "ALTER TABLE questions ADD COLUMN question_type TEXT NOT NULL DEFAULT 'mcq'",
+      );
+      await db.execute(
+        'ALTER TABLE questions ADD COLUMN is_deleted INTEGER NOT NULL DEFAULT 0',
+      );
+      await db.execute(
+        'ALTER TABLE notes ADD COLUMN chapter_id INTEGER '
+        'REFERENCES chapters(id) ON DELETE SET NULL',
+      );
+      await db.execute(
+        'ALTER TABLE notes ADD COLUMN question_id INTEGER '
+        'REFERENCES questions(id) ON DELETE SET NULL',
+      );
+      await _createV6Tables(db);
     }
   }
 }

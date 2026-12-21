@@ -8,10 +8,19 @@ import '../../core/widgets/bidi_text.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../domain/entities/note.dart';
+import '../../domain/entities/question_bank.dart';
 import '../../l10n/app_localizations.dart';
 
-/// The student's notes for one subject. Notes are stored in SQLite, survive
-/// restarts and are included in backups.
+class _NoteEntry {
+  const _NoteEntry(this.note, this.bankTitle);
+
+  final Note note;
+  final String bankTitle;
+}
+
+/// The student's notes for one subject or All Subjects. Notes are stored in
+/// SQLite (with optional chapter/lecture/question relationships in the model),
+/// survive restarts and are included in backups.
 class NotesScreen extends ConsumerWidget {
   const NotesScreen({
     super.key,
@@ -19,13 +28,20 @@ class NotesScreen extends ConsumerWidget {
     required this.bankTitle,
   });
 
-  final int bankId;
+  final int? bankId;
   final String bankTitle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final AsyncValue<List<Note>> notes = ref.watch(notesProvider(bankId));
+    final AsyncValue<List<NoteView>> all = bankId == null
+        ? ref.watch(allNotesProvider)
+        : ref.watch(notesProvider(bankId!)).whenData(
+              (List<Note> notes) => <NoteView>[
+                for (final Note note in notes)
+                  NoteView(note: note, bankTitle: bankTitle),
+              ],
+            );
     final ColorScheme scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
@@ -49,19 +65,26 @@ class NotesScreen extends ConsumerWidget {
           ],
         ),
       ),
-      body: notes.when(
+      body: all.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (Object error, StackTrace stack) => EmptyState(
           icon: LucideIcons.circleAlert,
           title: l10n.commonError,
           body: l10n.errorUnexpected,
           action: FilledButton(
-            onPressed: () => ref.invalidate(notesProvider(bankId)),
+            onPressed: () => _invalidateAll(ref),
             child: Text(l10n.commonRetry),
           ),
         ),
-        data: (List<Note> all) {
-          if (all.isEmpty) {
+        data: (List<NoteView> views) {
+          final List<_NoteEntry> entries = <_NoteEntry>[
+            for (final NoteView view in views)
+              _NoteEntry(
+                view.note,
+                bankId == null ? view.bankTitle : '',
+              ),
+          ];
+          if (entries.isEmpty) {
             return EmptyState(
               icon: LucideIcons.notebookPen,
               title: l10n.notesEmptyTitle,
@@ -76,11 +99,12 @@ class NotesScreen extends ConsumerWidget {
               24,
             ),
             children: <Widget>[
-              for (final Note note in all)
+              for (final _NoteEntry entry in entries)
                 _NoteCard(
-                  note: note,
-                  onTap: () => _edit(context, ref, note),
-                  onDelete: () => _delete(context, ref, note),
+                  note: entry.note,
+                  sourceTitle: entry.bankTitle,
+                  onTap: () => _edit(context, ref, entry.note),
+                  onDelete: () => _delete(context, ref, entry.note),
                 ),
             ],
           );
@@ -107,8 +131,38 @@ class NotesScreen extends ConsumerWidget {
     );
   }
 
+  void _invalidateAll(WidgetRef ref) {
+    final int? id = bankId;
+    if (id != null) ref.invalidate(notesProvider(id));
+    ref.invalidate(allNotesProvider);
+  }
+
   Future<void> _create(BuildContext context, WidgetRef ref) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    int? targetBankId = bankId;
+    if (targetBankId == null) {
+      final List<QuestionBank> banks =
+          await ref.read(bankRepositoryProvider).getAll();
+      if (!context.mounted) return;
+      final QuestionBank? chosen = await showDialog<QuestionBank>(
+        context: context,
+        builder: (BuildContext dialogContext) => SimpleDialog(
+          title: Text(l10n.flashcardSourceSubject),
+          children: <Widget>[
+            for (final QuestionBank bank in banks)
+              if (bank.id != null)
+                SimpleDialogOption(
+                  onPressed: () => Navigator.of(dialogContext).pop(bank),
+                  child: Text(bank.title),
+                ),
+          ],
+        ),
+      );
+      if (chosen == null) return;
+      targetBankId = chosen.id;
+    }
+    if (targetBankId == null || !context.mounted) return;
+    final int resolvedBankId = targetBankId;
     final _NoteDraft? draft = await showDialog<_NoteDraft>(
       context: context,
       builder: (_) => _NoteEditorDialog(
@@ -118,9 +172,13 @@ class NotesScreen extends ConsumerWidget {
     );
     if (draft == null) return;
     await ref.read(studyToolsRepositoryProvider).createNote(
-          Note(bankId: bankId, title: draft.title, body: draft.body),
+          Note(
+            bankId: resolvedBankId,
+            title: draft.title,
+            body: draft.body,
+          ),
         );
-    ref.invalidate(notesProvider(bankId));
+    _invalidateAll(ref);
     if (context.mounted) showAppSnack(context, l10n.notesSaved);
   }
 
@@ -141,7 +199,7 @@ class NotesScreen extends ConsumerWidget {
           title: draft.title,
           body: draft.body,
         );
-    ref.invalidate(notesProvider(bankId));
+    _invalidateAll(ref);
     if (context.mounted) showAppSnack(context, l10n.notesSaved);
   }
 
@@ -156,7 +214,7 @@ class NotesScreen extends ConsumerWidget {
     );
     if (!ok) return;
     await ref.read(studyToolsRepositoryProvider).deleteNote(note.id!);
-    ref.invalidate(notesProvider(bankId));
+    _invalidateAll(ref);
     if (context.mounted) showAppSnack(context, l10n.notesDeleted);
   }
 }
@@ -164,11 +222,13 @@ class NotesScreen extends ConsumerWidget {
 class _NoteCard extends StatelessWidget {
   const _NoteCard({
     required this.note,
+    required this.sourceTitle,
     required this.onTap,
     required this.onDelete,
   });
 
   final Note note;
+  final String sourceTitle;
   final VoidCallback onTap;
   final VoidCallback onDelete;
 
@@ -194,6 +254,15 @@ class _NoteCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
+                    if (sourceTitle.isNotEmpty)
+                      Text(
+                        sourceTitle,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: scheme.primary,
+                        ),
+                      ),
                     BidiText(
                       note.title,
                       style: const TextStyle(
