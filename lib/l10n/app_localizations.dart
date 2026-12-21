@@ -424,6 +424,51 @@ class AppLocalizations {
   String lectureUnassignedCount(Object count) => _strings['lectureUnassignedCount']!.replaceAll('{count}', count.toString());
   String get lectureAddFromPdf => _strings['lectureAddFromPdf']!;
   String get lectureStudyEmpty => _strings['lectureStudyEmpty']!;
+  String get toolFlashcards => _strings['toolFlashcards']!;
+  String get toolErrors => _strings['toolErrors']!;
+  String get toolNotes => _strings['toolNotes']!;
+  String get toolTrueFalse => _strings['toolTrueFalse']!;
+  String get toolTerms => _strings['toolTerms']!;
+  String get toolExam => _strings['toolExam']!;
+  String get toolBookmarks => _strings['toolBookmarks']!;
+  String get flashcardsTitle => _strings['flashcardsTitle']!;
+  String flashcardsOf(Object current, Object total) => _strings['flashcardsOf']!.replaceAll('{current}', current.toString()).replaceAll('{total}', total.toString());
+  String get flashcardsFlip => _strings['flashcardsFlip']!;
+  String get flashcardsAnswer => _strings['flashcardsAnswer']!;
+  String get flashcardsRemembered => _strings['flashcardsRemembered']!;
+  String get flashcardsForgot => _strings['flashcardsForgot']!;
+  String get flashcardsDoneTitle => _strings['flashcardsDoneTitle']!;
+  String flashcardsDoneBody(Object known, Object unknown) => _strings['flashcardsDoneBody']!.replaceAll('{known}', known.toString()).replaceAll('{unknown}', unknown.toString());
+  String get flashcardsRestart => _strings['flashcardsRestart']!;
+  String get flashcardsEmpty => _strings['flashcardsEmpty']!;
+  String get errorsTitle => _strings['errorsTitle']!;
+  String errorsSubtitle(Object count) => _strings['errorsSubtitle']!.replaceAll('{count}', count.toString());
+  String errorsMissedTimes(Object count) => _strings['errorsMissedTimes']!.replaceAll('{count}', count.toString());
+  String get errorsReviewAll => _strings['errorsReviewAll']!;
+  String get errorsEmptyTitle => _strings['errorsEmptyTitle']!;
+  String get errorsEmptyBody => _strings['errorsEmptyBody']!;
+  String get notesTitle => _strings['notesTitle']!;
+  String get notesNew => _strings['notesNew']!;
+  String get notesNewTitle => _strings['notesNewTitle']!;
+  String get notesEditTitle => _strings['notesEditTitle']!;
+  String get notesTitleLabel => _strings['notesTitleLabel']!;
+  String get notesBodyLabel => _strings['notesBodyLabel']!;
+  String get notesTitleRequired => _strings['notesTitleRequired']!;
+  String get notesSaved => _strings['notesSaved']!;
+  String get notesDeleted => _strings['notesDeleted']!;
+  String get notesDeleteTitle => _strings['notesDeleteTitle']!;
+  String notesDeleteBody(Object name) => _strings['notesDeleteBody']!.replaceAll('{name}', name.toString());
+  String get notesEmptyTitle => _strings['notesEmptyTitle']!;
+  String get notesEmptyBody => _strings['notesEmptyBody']!;
+  String get bookmarksTitle => _strings['bookmarksTitle']!;
+  String bookmarksSubtitle(Object count) => _strings['bookmarksSubtitle']!.replaceAll('{count}', count.toString());
+  String get bookmarksEmptyTitle => _strings['bookmarksEmptyTitle']!;
+  String get bookmarksEmptyBody => _strings['bookmarksEmptyBody']!;
+  String get bookmarksStudy => _strings['bookmarksStudy']!;
+  String get bookmarkAdd => _strings['bookmarkAdd']!;
+  String get bookmarkRemove => _strings['bookmarkRemove']!;
+  String get bookmarkSaved => _strings['bookmarkSaved']!;
+  String get bookmarkRemoved => _strings['bookmarkRemoved']!;
 }
 
 class _AppLocalizationsDelegate
@@ -838,6 +883,51 @@ const Map<String, String> _en = <String, String>{
   'lectureUnassignedCount': '{count} questions not in a lecture',
   'lectureAddFromPdf': 'Add lecture from PDF',
   'lectureStudyEmpty': 'This lecture has no questions yet.',
+  'toolFlashcards': 'Flashcards',
+  'toolErrors': 'Error notebook',
+  'toolNotes': 'My notes',
+  'toolTrueFalse': 'True / False',
+  'toolTerms': 'Terminology',
+  'toolExam': 'Timed exam',
+  'toolBookmarks': 'Bookmarks',
+  'flashcardsTitle': 'Flashcards',
+  'flashcardsOf': 'Card {current} of {total}',
+  'flashcardsFlip': 'Flip card',
+  'flashcardsAnswer': 'Answer',
+  'flashcardsRemembered': 'I knew it',
+  'flashcardsForgot': 'I didn\'t know',
+  'flashcardsDoneTitle': 'Cards complete',
+  'flashcardsDoneBody': '{known} known, {unknown} to review',
+  'flashcardsRestart': 'Practice again',
+  'flashcardsEmpty': 'No questions to practice.',
+  'errorsTitle': 'Error notebook',
+  'errorsSubtitle': '{count} questions need review',
+  'errorsMissedTimes': 'Missed {count} times',
+  'errorsReviewAll': 'Review my mistakes',
+  'errorsEmptyTitle': 'No mistakes yet',
+  'errorsEmptyBody': 'Questions you answer incorrectly will appear here.',
+  'notesTitle': 'My notes',
+  'notesNew': 'New note',
+  'notesNewTitle': 'New note',
+  'notesEditTitle': 'Edit note',
+  'notesTitleLabel': 'Title',
+  'notesBodyLabel': 'Note',
+  'notesTitleRequired': 'Enter a note title',
+  'notesSaved': 'Note saved',
+  'notesDeleted': 'Note deleted',
+  'notesDeleteTitle': 'Delete note?',
+  'notesDeleteBody': '“{name}” will be deleted.',
+  'notesEmptyTitle': 'No notes yet',
+  'notesEmptyBody': 'Write a note to remember important rules and ideas.',
+  'bookmarksTitle': 'Bookmarks',
+  'bookmarksSubtitle': '{count} saved questions',
+  'bookmarksEmptyTitle': 'No bookmarks yet',
+  'bookmarksEmptyBody': 'Tap the bookmark on any question to keep it here.',
+  'bookmarksStudy': 'Study bookmarks',
+  'bookmarkAdd': 'Bookmark question',
+  'bookmarkRemove': 'Remove bookmark',
+  'bookmarkSaved': 'Bookmark added',
+  'bookmarkRemoved': 'Bookmark removed',
 };
 
 const Map<String, String> _ar = <String, String>{
@@ -1235,4 +1325,49 @@ const Map<String, String> _ar = <String, String>{
   'lectureUnassignedCount': '{count} سؤالًا خارج المحاضرات',
   'lectureAddFromPdf': 'أضف محاضرة من ملف PDF',
   'lectureStudyEmpty': 'لا توجد أسئلة في هذه المحاضرة بعد.',
+  'toolFlashcards': 'البطاقات',
+  'toolErrors': 'دفتر الأخطاء',
+  'toolNotes': 'ملاحظاتي',
+  'toolTrueFalse': 'صح أو خطأ',
+  'toolTerms': 'المصطلحات',
+  'toolExam': 'امتحان مؤقت',
+  'toolBookmarks': 'المحفوظات',
+  'flashcardsTitle': 'البطاقات',
+  'flashcardsOf': 'البطاقة {current} من {total}',
+  'flashcardsFlip': 'اقلب البطاقة',
+  'flashcardsAnswer': 'الإجابة',
+  'flashcardsRemembered': 'حفظتها',
+  'flashcardsForgot': 'لم أحفظها',
+  'flashcardsDoneTitle': 'اكتملت البطاقات',
+  'flashcardsDoneBody': '{known} محفوظة، {unknown} تحتاج مراجعة',
+  'flashcardsRestart': 'تدرّب مرة أخرى',
+  'flashcardsEmpty': 'لا توجد أسئلة للتدرّب.',
+  'errorsTitle': 'دفتر الأخطاء',
+  'errorsSubtitle': '{count} أسئلة تحتاج مراجعة',
+  'errorsMissedTimes': 'أخطأت {count} مرات',
+  'errorsReviewAll': 'راجع أخطائي',
+  'errorsEmptyTitle': 'لا توجد أخطاء بعد',
+  'errorsEmptyBody': 'الأسئلة التي تخطئ فيها ستظهر هنا.',
+  'notesTitle': 'ملاحظاتي',
+  'notesNew': 'ملاحظة جديدة',
+  'notesNewTitle': 'ملاحظة جديدة',
+  'notesEditTitle': 'تعديل الملاحظة',
+  'notesTitleLabel': 'العنوان',
+  'notesBodyLabel': 'الملاحظة',
+  'notesTitleRequired': 'أدخل عنوان الملاحظة',
+  'notesSaved': 'تم حفظ الملاحظة',
+  'notesDeleted': 'تم حذف الملاحظة',
+  'notesDeleteTitle': 'حذف الملاحظة؟',
+  'notesDeleteBody': 'ستُحذف «{name}».',
+  'notesEmptyTitle': 'لا توجد ملاحظات بعد',
+  'notesEmptyBody': 'اكتب ملاحظة لتتذكر القواعد والأفكار المهمة.',
+  'bookmarksTitle': 'المحفوظات',
+  'bookmarksSubtitle': '{count} سؤالًا محفوظًا',
+  'bookmarksEmptyTitle': 'لا توجد محفوظات بعد',
+  'bookmarksEmptyBody': 'اضغط على علامة الحفظ في أي سؤال ليظهر هنا.',
+  'bookmarksStudy': 'ذاكر المحفوظات',
+  'bookmarkAdd': 'حفظ السؤال',
+  'bookmarkRemove': 'إزالة الحفظ',
+  'bookmarkSaved': 'تم حفظ السؤال',
+  'bookmarkRemoved': 'تمت إزالة الحفظ',
 };

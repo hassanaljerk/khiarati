@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
 import '../../core/theme/app_theme.dart';
@@ -55,6 +56,8 @@ class _BrowseQuestionsScreenState extends ConsumerState<BrowseQuestionsScreen> {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final AsyncValue<StudyPlan> plan =
         ref.watch(studyPlanProvider(widget.bankId));
+    final Set<int> bookmarked =
+        ref.watch(bookmarkedIdsProvider(widget.bankId)).value ?? const <int>{};
 
     return Scaffold(
       appBar: AppBar(title: Text(widget.title ?? l10n.browseTitle)),
@@ -126,6 +129,11 @@ class _BrowseQuestionsScreenState extends ConsumerState<BrowseQuestionsScreen> {
                             stats: question.id == null
                                 ? null
                                 : data.statsByQuestionId[question.id],
+                            bookmarked: question.id != null &&
+                                bookmarked.contains(question.id),
+                            onToggleBookmark: question.id == null
+                                ? null
+                                : () => _toggleBookmark(question.id!),
                           );
                         },
                       ),
@@ -135,6 +143,11 @@ class _BrowseQuestionsScreenState extends ConsumerState<BrowseQuestionsScreen> {
         },
       ),
     );
+  }
+
+  Future<void> _toggleBookmark(int questionId) async {
+    await ref.read(studyToolsRepositoryProvider).toggleBookmark(questionId);
+    ref.invalidate(bookmarkedIdsProvider(widget.bankId));
   }
 
   List<Question> _filter(List<Question> questions) {
@@ -153,11 +166,15 @@ class _QuestionCard extends StatelessWidget {
     required this.number,
     required this.question,
     required this.stats,
+    this.bookmarked = false,
+    this.onToggleBookmark,
   });
 
   final int number;
   final Question question;
   final QuestionStats? stats;
+  final bool bookmarked;
+  final VoidCallback? onToggleBookmark;
 
   @override
   Widget build(BuildContext context) {
@@ -185,6 +202,22 @@ class _QuestionCard extends StatelessWidget {
                         ),
                   ),
                 ),
+                if (onToggleBookmark != null)
+                  IconButton(
+                    tooltip:
+                        bookmarked ? l10n.bookmarkRemove : l10n.bookmarkAdd,
+                    visualDensity: VisualDensity.compact,
+                    onPressed: onToggleBookmark,
+                    icon: Icon(
+                      bookmarked
+                          ? LucideIcons.bookmarkCheck
+                          : LucideIcons.bookmark,
+                      size: 20,
+                      color: bookmarked
+                          ? AppTheme.accent
+                          : scheme.onSurfaceVariant,
+                    ),
+                  ),
                 _StatusChip(stats: stats),
               ],
             ),

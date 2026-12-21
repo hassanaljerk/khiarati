@@ -26,6 +26,8 @@ class BackupService {
     'attempts',
     'study_groups',
     'group_questions',
+    'notes',
+    'bookmarks',
   ];
 
   Future<String> export() async {

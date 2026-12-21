@@ -9,6 +9,7 @@ import '../data/repositories/question_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../data/repositories/statistics_repository.dart';
 import '../data/repositories/study_group_repository.dart';
+import '../data/repositories/study_tools_repository.dart';
 import '../data/services/backup_service.dart';
 import '../data/services/import_service.dart';
 import '../domain/entities/app_preferences.dart';
@@ -16,6 +17,7 @@ import '../domain/entities/app_settings.dart';
 import '../domain/entities/bank_overview.dart';
 import '../domain/entities/curriculum.dart';
 import '../domain/entities/group_summary.dart';
+import '../domain/entities/note.dart';
 import '../domain/entities/question.dart';
 import '../domain/entities/question_bank.dart';
 import '../domain/entities/statistics.dart';
@@ -80,6 +82,11 @@ final Provider<StudyGroupRepository> studyGroupRepositoryProvider =
     ref.watch(appDatabaseProvider),
     ref.watch(learningRepositoryProvider),
   ),
+);
+
+final Provider<StudyToolsRepository> studyToolsRepositoryProvider =
+    Provider<StudyToolsRepository>(
+  (Ref ref) => StudyToolsRepository(ref.watch(appDatabaseProvider)),
 );
 
 final Provider<ImportService> importServiceProvider = Provider<ImportService>(
@@ -240,6 +247,18 @@ final bankQuestionsProvider = FutureProvider.family<List<Question>, int>(
 /// The full bank row for headers and app bars.
 final bankByIdProvider = FutureProvider.family<QuestionBank?, int>(
   (Ref ref, int bankId) => ref.watch(bankRepositoryProvider).getById(bankId),
+);
+
+/// Notes written inside one subject, newest first.
+final notesProvider = FutureProvider.family<List<Note>, int>(
+  (Ref ref, int bankId) =>
+      ref.watch(studyToolsRepositoryProvider).notesForBank(bankId),
+);
+
+/// The set of bookmarked question ids inside one subject.
+final bookmarkedIdsProvider = FutureProvider.family<Set<int>, int>(
+  (Ref ref, int bankId) =>
+      ref.watch(studyToolsRepositoryProvider).bookmarkedIdsForBank(bankId),
 );
 
 /// The chapter > lecture tree of a subject with live progress.

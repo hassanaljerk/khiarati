@@ -49,6 +49,7 @@ class AppDatabase {
     await _createCoreTables(db);
     await _createStudyGroupTables(db);
     await _createCurriculumTables(db);
+    await _createStudyToolTables(db);
   }
 
   static Future<void> _createCoreTables(DatabaseExecutor db) async {
@@ -201,6 +202,37 @@ class AppDatabase {
     );
   }
 
+  /// Notes and bookmarks belong to the study tools. Bookmarks are a single
+  /// flag per question and cascade only when the question is deleted; notes
+  /// belong to a subject (and optionally a lecture) and cascade with the
+  /// subject only.
+  static Future<void> _createStudyToolTables(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE notes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        bank_id INTEGER NOT NULL REFERENCES banks(id) ON DELETE CASCADE,
+        lecture_id INTEGER REFERENCES lectures(id) ON DELETE SET NULL,
+        title TEXT NOT NULL,
+        body TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE bookmarks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        question_id INTEGER NOT NULL UNIQUE REFERENCES questions(id) ON DELETE CASCADE,
+        created_at INTEGER NOT NULL
+      )
+    ''');
+
+    await db.execute('CREATE INDEX idx_notes_bank ON notes(bank_id)');
+    await db.execute(
+      'CREATE INDEX idx_bookmarks_question ON bookmarks(question_id)',
+    );
+  }
+
   /// Forward-only migrations. Every schema change appends an
   /// `if (oldVersion < N)` block here and bumps [AppConstants.databaseVersion].
   /// Migrations must be additive or must copy data forward; they may never drop
@@ -227,6 +259,10 @@ class AppDatabase {
       await db.execute(
         'CREATE INDEX idx_questions_lecture ON questions(lecture_id)',
       );
+    }
+    if (oldVersion < 4) {
+      // v4 adds notes and bookmarks. Purely additive; no existing row moves.
+      await _createStudyToolTables(db);
     }
   }
 }

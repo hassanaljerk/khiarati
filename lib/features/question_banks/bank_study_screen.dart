@@ -15,6 +15,10 @@ import '../../l10n/app_localizations.dart';
 import '../import_questions/import_screen.dart';
 import '../quiz/quiz_screen.dart';
 import '../quiz/study_mode_text.dart';
+import '../study_tools/bookmarks_screen.dart';
+import '../study_tools/error_notebook_screen.dart';
+import '../study_tools/flashcards_screen.dart';
+import '../study_tools/notes_screen.dart';
 import 'browse_questions_screen.dart';
 import 'lecture_screen.dart';
 import 'study_groups_section.dart';
@@ -117,6 +121,8 @@ class BankStudyScreen extends ConsumerWidget {
                     label: Text(l10n.browseEntry),
                   ),
                 ),
+                const SizedBox(height: 14),
+                _SubjectTools(bankId: bankId, bankTitle: title),
                 const SizedBox(height: AppTheme.sectionGap),
                 _CurriculumSection(
                   bankId: bankId,
@@ -208,6 +214,117 @@ class BankStudyScreen extends ConsumerWidget {
       ),
     );
     _refreshAll(ref);
+  }
+}
+
+class _SubjectTools extends StatelessWidget {
+  const _SubjectTools({required this.bankId, required this.bankTitle});
+
+  final int bankId;
+  final String bankTitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final List<(IconData, String, Widget)> tools = <(IconData, String, Widget)>[
+      (
+        LucideIcons.layers,
+        l10n.toolFlashcards,
+        FlashcardsScreen(bankId: bankId, bankTitle: bankTitle),
+      ),
+      (
+        LucideIcons.notebookPen,
+        l10n.toolErrors,
+        ErrorNotebookScreen(bankId: bankId, bankTitle: bankTitle),
+      ),
+      (
+        LucideIcons.stickyNote,
+        l10n.toolNotes,
+        NotesScreen(bankId: bankId, bankTitle: bankTitle),
+      ),
+      (
+        LucideIcons.bookmark,
+        l10n.toolBookmarks,
+        BookmarksScreen(bankId: bankId, bankTitle: bankTitle),
+      ),
+    ];
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: tools.length,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3,
+        crossAxisSpacing: 8,
+        mainAxisSpacing: 8,
+        mainAxisExtent: 88,
+      ),
+      itemBuilder: (BuildContext context, int index) {
+        final (IconData icon, String label, Widget screen) = tools[index];
+        return _ToolTile(
+          icon: icon,
+          label: label,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => screen),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _ToolTile extends StatelessWidget {
+  const _ToolTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.all(2),
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          color: scheme.surface,
+          shape: const StadiumBorder(),
+          shadows: AppTheme.floatingShadow,
+        ),
+        child: Material(
+          color: Colors.transparent,
+          shape: const StadiumBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  Icon(icon, size: 22, color: scheme.onSurface),
+                  const SizedBox(height: 6),
+                  Text(
+                    label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -763,7 +880,6 @@ class _HintCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
     final ColorScheme scheme = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
