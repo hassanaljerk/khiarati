@@ -46,11 +46,11 @@ class AiEducationalPrompts {
         'are less suitable.',
       );
     }
-    if (existingExplanation != null && existingExplanation.trim().isNotEmpty) {
+    final String existing =
+        (existingExplanation ?? question.explanation).trim();
+    if (existing.isNotEmpty) {
       buffer.writeln();
-      buffer.writeln(
-        'Existing explanation to build on: ${existingExplanation.trim()}',
-      );
+      buffer.writeln('Existing explanation to build on: $existing');
     }
     buffer.writeln();
     buffer.writeln('Return only the explanation as plain text (no Markdown).');

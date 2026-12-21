@@ -213,8 +213,14 @@ void main() {
     final Question restoredQ1 =
         restored.firstWhere((Question q) => q.externalId == 'q1');
     expect(restoredQ1.lectureId, isNotNull);
-    final SubjectCurriculum tree =
-        await curriculum.curriculumForBank(report.bankId);
+    final ({int total, Map<int, int> byLecture}) termCounts =
+        await terms.termCountsForBank(report.bankId);
+    expect(termCounts.total, 1);
+    final SubjectCurriculum tree = await curriculum.curriculumForBank(
+      report.bankId,
+      termCountsByLecture: termCounts.byLecture,
+      termCount: termCounts.total,
+    );
     expect(tree.chapterCount, 1);
     expect(tree.lectureCount, 1);
     expect(tree.chapters.single.lectures.single.termCount, 1);
