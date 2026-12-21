@@ -46,9 +46,9 @@ class AppTheme {
     );
     const StadiumBorder pill = StadiumBorder();
     const ButtonStyle button = ButtonStyle(
-      minimumSize: const WidgetStatePropertyAll<Size>(Size(64, 52)),
-      shape: const WidgetStatePropertyAll<OutlinedBorder>(pill),
-      textStyle: const WidgetStatePropertyAll<TextStyle>(
+      minimumSize: WidgetStatePropertyAll<Size>(Size(64, 52)),
+      shape: WidgetStatePropertyAll<OutlinedBorder>(pill),
+      textStyle: WidgetStatePropertyAll<TextStyle>(
         TextStyle(fontFamily: fontFamily, fontWeight: FontWeight.w700),
       ),
     );
@@ -80,9 +80,9 @@ class AppTheme {
         shape: cardShape,
         clipBehavior: Clip.antiAlias,
       ),
-      filledButtonTheme: FilledButtonThemeData(style: button),
-      outlinedButtonTheme: OutlinedButtonThemeData(style: button),
-      textButtonTheme: TextButtonThemeData(style: button),
+      filledButtonTheme: const FilledButtonThemeData(style: button),
+      outlinedButtonTheme: const OutlinedButtonThemeData(style: button),
+      textButtonTheme: const TextButtonThemeData(style: button),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: card,
