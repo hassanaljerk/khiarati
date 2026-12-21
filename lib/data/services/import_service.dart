@@ -6,6 +6,7 @@ import '../../domain/entities/study_group.dart';
 import '../../domain/services/import_models.dart';
 import '../database/app_database.dart';
 import '../repositories/bank_repository.dart';
+import '../repositories/curriculum_repository.dart';
 import '../repositories/question_repository.dart';
 import '../repositories/study_group_repository.dart';
 
@@ -27,12 +28,19 @@ import '../repositories/study_group_repository.dart';
 /// questions are still written once into the bank and the same transaction adds
 /// the `group_questions` membership rows. No question or progress is copied.
 class ImportService {
-  ImportService(this._appDatabase, this._banks, this._questions, this._groups);
+  ImportService(
+    this._appDatabase,
+    this._banks,
+    this._questions,
+    this._groups, {
+    CurriculumRepository? curriculum,
+  }) : _curriculum = curriculum;
 
   final AppDatabase _appDatabase;
   final BankRepository _banks;
   final QuestionRepository _questions;
   final StudyGroupRepository _groups;
+  final CurriculumRepository? _curriculum;
 
   /// Projects what [commit] would do for the chosen destination without
   /// writing anything. Used by the preview to show real counts.
@@ -217,6 +225,71 @@ class ImportService {
         invalid: preview.invalidCount,
         totalProcessed: preview.totalQuestions,
       );
+    });
+  }
+
+  /// Saves a reviewed, AI-generated lecture: creates the lecture under
+  /// [chapterId] (or a new chapter named [defaultChapterTitle]), inserts every
+  /// approved question into the subject linked to that lecture, and touches
+  /// the subject all in one transaction. Generated questions are new rows;
+  /// existing questions and all learning history are untouched.
+  Future<int> saveGeneratedLecture({
+    required int bankId,
+    required int? chapterId,
+    required String defaultChapterTitle,
+    required String lectureTitle,
+    required List<ParsedQuestion> questions,
+    DateTime? now,
+  }) async {
+    final CurriculumRepository? curriculum = _curriculum;
+    if (curriculum == null) {
+      throw StateError('ImportService requires a CurriculumRepository');
+    }
+    if (questions.isEmpty) {
+      throw ArgumentError('Cannot save an empty lecture');
+    }
+    final String title = lectureTitle.trim();
+    if (title.isEmpty) {
+      throw ArgumentError('A lecture title is required');
+    }
+    final DateTime stamp = now ?? DateTime.now();
+    return _appDatabase.db.transaction<int>((Transaction txn) async {
+      final int resolvedChapterId = chapterId ??
+          await curriculum.createChapter(
+            bankId,
+            defaultChapterTitle.trim().isEmpty
+                ? title
+                : defaultChapterTitle.trim(),
+            now: stamp,
+            executor: txn,
+          );
+      final int lectureId = await curriculum.createLecture(
+        resolvedChapterId,
+        title,
+        now: stamp,
+        executor: txn,
+      );
+      int index = 0;
+      for (final ParsedQuestion parsed in questions) {
+        index++;
+        final Question incoming = Question(
+          bankId: bankId,
+          externalId: 'gen-${stamp.millisecondsSinceEpoch}-$index',
+          text: parsed.text,
+          options: <QuestionOption>[
+            for (int i = 0; i < parsed.options.length; i++)
+              QuestionOption(position: i, text: parsed.options[i]),
+          ],
+          correctAnswerIndex: parsed.correctAnswerIndex,
+          explanation: parsed.explanation,
+          topic: parsed.topic,
+          difficulty: parsed.difficulty,
+          lectureId: lectureId,
+        );
+        await _questions.insert(incoming, executor: txn, now: stamp);
+      }
+      await _banks.touch(bankId, now: stamp, executor: txn);
+      return lectureId;
     });
   }
 

@@ -52,14 +52,16 @@ class CurriculumRepository {
     String title, {
     String description = '',
     DateTime? now,
+    DatabaseExecutor? executor,
   }) async {
+    final DatabaseExecutor ex = executor ?? _db;
     final DateTime stamp = now ?? DateTime.now();
-    final List<Map<String, Object?>> maxRows = await _db.rawQuery(
+    final List<Map<String, Object?>> maxRows = await ex.rawQuery(
       'SELECT COALESCE(MAX(position), -1) AS p FROM chapters WHERE bank_id = ?',
       <Object?>[bankId],
     );
     final int position = ((maxRows.first['p'] as int?) ?? -1) + 1;
-    return _db.insert('chapters', <String, Object?>{
+    return ex.insert('chapters', <String, Object?>{
       'bank_id': bankId,
       'title': title.trim(),
       'description': description.trim(),
@@ -132,15 +134,17 @@ class CurriculumRepository {
     String title, {
     String description = '',
     DateTime? now,
+    DatabaseExecutor? executor,
   }) async {
+    final DatabaseExecutor ex = executor ?? _db;
     final DateTime stamp = now ?? DateTime.now();
-    final List<Map<String, Object?>> maxRows = await _db.rawQuery(
+    final List<Map<String, Object?>> maxRows = await ex.rawQuery(
       'SELECT COALESCE(MAX(position), -1) AS p FROM lectures '
       'WHERE chapter_id = ?',
       <Object?>[chapterId],
     );
     final int position = ((maxRows.first['p'] as int?) ?? -1) + 1;
-    return _db.insert('lectures', <String, Object?>{
+    return ex.insert('lectures', <String, Object?>{
       'chapter_id': chapterId,
       'title': title.trim(),
       'description': description.trim(),

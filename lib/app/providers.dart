@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/constants/app_constants.dart';
 import '../data/database/app_database.dart';
+import '../data/repositories/ai_settings_repository.dart';
 import '../data/repositories/bank_repository.dart';
 import '../data/repositories/curriculum_repository.dart';
 import '../data/repositories/learning_repository.dart';
@@ -11,8 +12,10 @@ import '../data/repositories/statistics_repository.dart';
 import '../data/repositories/study_group_repository.dart';
 import '../data/repositories/study_tools_repository.dart';
 import '../data/repositories/term_repository.dart';
+import '../data/services/ai_service.dart';
 import '../data/services/backup_service.dart';
 import '../data/services/import_service.dart';
+import '../domain/entities/ai_config.dart';
 import '../domain/entities/app_preferences.dart';
 import '../domain/entities/app_settings.dart';
 import '../domain/entities/bank_overview.dart';
@@ -44,6 +47,24 @@ final Provider<AppDatabase> appDatabaseProvider = Provider<AppDatabase>(
 final Provider<AppSettings> bootstrapSettingsProvider = Provider<AppSettings>(
   (Ref ref) => const AppSettings(),
 );
+
+final Provider<AiSettingsRepository> aiSettingsRepositoryProvider =
+    Provider<AiSettingsRepository>((Ref ref) => AiSettingsRepository());
+
+/// Non-secret AI provider/model settings.
+final aiConfigProvider = FutureProvider<AiConfig>(
+  (Ref ref) => ref.watch(aiSettingsRepositoryProvider).loadConfig(),
+);
+
+/// The API key for one provider, stored in flutter_secure_storage per device
+/// user. Never written to shared preferences, the database or source code.
+final aiApiKeyProvider = FutureProvider.family<String?, AiProviderKind>(
+  (Ref ref, AiProviderKind provider) =>
+      ref.watch(aiSettingsRepositoryProvider).readApiKey(provider),
+);
+
+final Provider<AiService> aiServiceProvider =
+    Provider<AiService>((Ref ref) => AiService());
 
 final Provider<SettingsRepository> settingsRepositoryProvider =
     Provider<SettingsRepository>((Ref ref) => const SettingsRepository());
@@ -104,6 +125,7 @@ final Provider<ImportService> importServiceProvider = Provider<ImportService>(
     ref.watch(bankRepositoryProvider),
     ref.watch(questionRepositoryProvider),
     ref.watch(studyGroupRepositoryProvider),
+    curriculum: ref.watch(curriculumRepositoryProvider),
   ),
 );
 

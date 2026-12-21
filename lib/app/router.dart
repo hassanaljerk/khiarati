@@ -5,6 +5,7 @@ import '../features/import_questions/import_screen.dart';
 import '../features/prompts/prompt_screen.dart';
 import '../features/question_banks/bank_study_screen.dart';
 import '../features/question_banks/banks_screen.dart';
+import '../features/settings/settings_screen.dart';
 import '../features/shell/shell_screen.dart';
 
 /// Application routes. The shell (Home, Subjects, Progress, Settings) lives at
@@ -32,6 +33,11 @@ final GoRouter appRouter = GoRouter(
       path: '/banks',
       builder: (BuildContext context, GoRouterState state) =>
           const BanksScreen(),
+    ),
+    GoRoute(
+      path: '/settings',
+      builder: (BuildContext context, GoRouterState state) =>
+          const SettingsScreen(),
     ),
     GoRoute(
       path: '/bank/:bankId',

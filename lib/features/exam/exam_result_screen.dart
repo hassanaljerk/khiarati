@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
@@ -87,11 +86,11 @@ class ExamResultScreen extends StatelessWidget {
                   runSpacing: 6,
                   children: <Widget>[
                     Text(
-                      l10n.statsCorrect + ': ${result.correctCount}',
-                      style: TextStyle(color: AppTheme.success),
+                      '${l10n.statsCorrect}: ${result.correctCount}',
+                      style: const TextStyle(color: AppTheme.success),
                     ),
                     Text(
-                      l10n.statsIncorrect + ': ${result.wrongCount}',
+                      '${l10n.statsIncorrect}: ${result.wrongCount}',
                       style: TextStyle(color: scheme.error),
                     ),
                     if (result.unansweredCount > 0)

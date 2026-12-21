@@ -557,6 +557,80 @@ class AppLocalizations {
   String progressWeakTopicMeta(Object wrong) => _strings['progressWeakTopicMeta']!.replaceAll('{wrong}', wrong.toString());
   String get progressMoreStats => _strings['progressMoreStats']!;
   String get progressReviewTopic => _strings['progressReviewTopic']!;
+  String get aiSection => _strings['aiSection']!;
+  String get aiProvider => _strings['aiProvider']!;
+  String get aiProviderGemini => _strings['aiProviderGemini']!;
+  String get aiProviderOpenAi => _strings['aiProviderOpenAi']!;
+  String get aiProviderDesc => _strings['aiProviderDesc']!;
+  String get aiApiKey => _strings['aiApiKey']!;
+  String get aiApiKeyNotSet => _strings['aiApiKeyNotSet']!;
+  String get aiApiKeyDesc => _strings['aiApiKeyDesc']!;
+  String get aiApiKeyHint => _strings['aiApiKeyHint']!;
+  String get aiApiKeyRequired => _strings['aiApiKeyRequired']!;
+  String get aiApiKeySaved => _strings['aiApiKeySaved']!;
+  String get aiApiKeyRemoved => _strings['aiApiKeyRemoved']!;
+  String get aiChangeKey => _strings['aiChangeKey']!;
+  String get aiRemoveKey => _strings['aiRemoveKey']!;
+  String get aiProviderSettingsTitle => _strings['aiProviderSettingsTitle']!;
+  String get aiModelLabel => _strings['aiModelLabel']!;
+  String get aiBaseUrlLabel => _strings['aiBaseUrlLabel']!;
+  String get aiModelRequired => _strings['aiModelRequired']!;
+  String get aiBaseUrlRequired => _strings['aiBaseUrlRequired']!;
+  String get aiProviderSaved => _strings['aiProviderSaved']!;
+  String get aiTestConnection => _strings['aiTestConnection']!;
+  String get aiTesting => _strings['aiTesting']!;
+  String get aiTestSuccess => _strings['aiTestSuccess']!;
+  String aiTestFailed(Object reason) => _strings['aiTestFailed']!.replaceAll('{reason}', reason.toString());
+  String get aiErrorMissingKey => _strings['aiErrorMissingKey']!;
+  String get aiErrorInvalidKey => _strings['aiErrorInvalidKey']!;
+  String get aiErrorQuota => _strings['aiErrorQuota']!;
+  String get aiErrorNetwork => _strings['aiErrorNetwork']!;
+  String get aiErrorServer => _strings['aiErrorServer']!;
+  String get aiErrorEmpty => _strings['aiErrorEmpty']!;
+  String get aiErrorRequest => _strings['aiErrorRequest']!;
+  String get aiErrorInvalidJson => _strings['aiErrorInvalidJson']!;
+  String get uploadTitle => _strings['uploadTitle']!;
+  String get uploadSubtitle => _strings['uploadSubtitle']!;
+  String get uploadPickPdf => _strings['uploadPickPdf']!;
+  String get uploadChangePdf => _strings['uploadChangePdf']!;
+  String get uploadNoPdf => _strings['uploadNoPdf']!;
+  String get uploadQuestionCount => _strings['uploadQuestionCount']!;
+  String get uploadDifficulty => _strings['uploadDifficulty']!;
+  String get uploadLectureTitle => _strings['uploadLectureTitle']!;
+  String get uploadLectureTitleRequired => _strings['uploadLectureTitleRequired']!;
+  String get uploadChapter => _strings['uploadChapter']!;
+  String get uploadChapterDefault => _strings['uploadChapterDefault']!;
+  String get uploadGenerate => _strings['uploadGenerate']!;
+  String get uploadGenerating => _strings['uploadGenerating']!;
+  String get uploadReadingPdf => _strings['uploadReadingPdf']!;
+  String get uploadNeedsKeyTitle => _strings['uploadNeedsKeyTitle']!;
+  String get uploadNeedsKeyBody => _strings['uploadNeedsKeyBody']!;
+  String get uploadOpenSettings => _strings['uploadOpenSettings']!;
+  String get uploadPdfMissing => _strings['uploadPdfMissing']!;
+  String get uploadPickFailed => _strings['uploadPickFailed']!;
+  String get uploadPdfTooLarge => _strings['uploadPdfTooLarge']!;
+  String uploadGenerationFailed(Object reason) => _strings['uploadGenerationFailed']!.replaceAll('{reason}', reason.toString());
+  String get reviewTitle => _strings['reviewTitle']!;
+  String reviewLectureSubtitle(Object name) => _strings['reviewLectureSubtitle']!.replaceAll('{name}', name.toString());
+  String reviewProviderLine(Object provider, Object count, Object difficulty) => _strings['reviewProviderLine']!.replaceAll('{provider}', provider.toString()).replaceAll('{count}', count.toString()).replaceAll('{difficulty}', difficulty.toString());
+  String reviewQuestionOf(Object current, Object total) => _strings['reviewQuestionOf']!.replaceAll('{current}', current.toString()).replaceAll('{total}', total.toString());
+  String get reviewAccept => _strings['reviewAccept']!;
+  String get reviewSave => _strings['reviewSave']!;
+  String get reviewEdit => _strings['reviewEdit']!;
+  String get reviewDelete => _strings['reviewDelete']!;
+  String get reviewEditTitle => _strings['reviewEditTitle']!;
+  String get reviewQuestionTextLabel => _strings['reviewQuestionTextLabel']!;
+  String reviewOptionLabel(Object index) => _strings['reviewOptionLabel']!.replaceAll('{index}', index.toString());
+  String get reviewCorrectLabel => _strings['reviewCorrectLabel']!;
+  String get reviewExplanationLabel => _strings['reviewExplanationLabel']!;
+  String get reviewTextRequired => _strings['reviewTextRequired']!;
+  String get reviewOptionsRequired => _strings['reviewOptionsRequired']!;
+  String get reviewExplanationRequired => _strings['reviewExplanationRequired']!;
+  String get reviewNoQuestionsTitle => _strings['reviewNoQuestionsTitle']!;
+  String get reviewNoQuestionsBody => _strings['reviewNoQuestionsBody']!;
+  String reviewSaved(Object count) => _strings['reviewSaved']!.replaceAll('{count}', count.toString());
+  String get reviewSaveFailed => _strings['reviewSaveFailed']!;
+  String get reviewCorrectTag => _strings['reviewCorrectTag']!;
 }
 
 class _AppLocalizationsDelegate
@@ -1104,6 +1178,80 @@ const Map<String, String> _en = <String, String>{
   'progressWeakTopicMeta': '{wrong} wrong attempts',
   'progressMoreStats': 'More statistics',
   'progressReviewTopic': 'Practice this topic',
+  'aiSection': 'AI assistant',
+  'aiProvider': 'AI provider',
+  'aiProviderGemini': 'Gemini',
+  'aiProviderOpenAi': 'OpenAI-compatible',
+  'aiProviderDesc': 'Used to generate questions from PDF lectures.',
+  'aiApiKey': 'API key',
+  'aiApiKeyNotSet': 'Not set',
+  'aiApiKeyDesc': 'Stored securely on this device only.',
+  'aiApiKeyHint': 'Paste your API key',
+  'aiApiKeyRequired': 'Enter an API key',
+  'aiApiKeySaved': 'API key saved securely',
+  'aiApiKeyRemoved': 'API key removed',
+  'aiChangeKey': 'Change key',
+  'aiRemoveKey': 'Remove key',
+  'aiProviderSettingsTitle': 'Provider settings',
+  'aiModelLabel': 'Model',
+  'aiBaseUrlLabel': 'API base URL',
+  'aiModelRequired': 'Enter a model name',
+  'aiBaseUrlRequired': 'Enter the API base URL',
+  'aiProviderSaved': 'Provider updated',
+  'aiTestConnection': 'Test connection',
+  'aiTesting': 'Testing…',
+  'aiTestSuccess': 'Connection succeeded',
+  'aiTestFailed': 'Connection failed: {reason}',
+  'aiErrorMissingKey': 'Add an API key first.',
+  'aiErrorInvalidKey': 'The API key was rejected.',
+  'aiErrorQuota': 'The provider quota or rate limit was reached.',
+  'aiErrorNetwork': 'Could not reach the provider. Check your connection.',
+  'aiErrorServer': 'The provider returned a server error.',
+  'aiErrorEmpty': 'The provider returned an empty response.',
+  'aiErrorRequest': 'The provider rejected the request.',
+  'aiErrorInvalidJson': 'The response was not a valid KQ2 question bank.',
+  'uploadTitle': 'New lecture',
+  'uploadSubtitle': 'Generate questions from a PDF file',
+  'uploadPickPdf': 'Choose the lecture PDF',
+  'uploadChangePdf': 'Change PDF',
+  'uploadNoPdf': 'No file selected',
+  'uploadQuestionCount': 'Number of questions',
+  'uploadDifficulty': 'Difficulty',
+  'uploadLectureTitle': 'Lecture title',
+  'uploadLectureTitleRequired': 'Enter a lecture title',
+  'uploadChapter': 'Chapter',
+  'uploadChapterDefault': 'General',
+  'uploadGenerate': 'Generate questions',
+  'uploadGenerating': 'Generating questions…',
+  'uploadReadingPdf': 'Reading PDF…',
+  'uploadNeedsKeyTitle': 'AI key required',
+  'uploadNeedsKeyBody': 'Add your AI provider API key in Settings first.',
+  'uploadOpenSettings': 'Open settings',
+  'uploadPdfMissing': 'Choose a PDF file first.',
+  'uploadPickFailed': 'Could not read the selected file.',
+  'uploadPdfTooLarge': 'The PDF is too large (maximum 20 MB).',
+  'uploadGenerationFailed': 'Question generation failed: {reason}',
+  'reviewTitle': 'Review before saving',
+  'reviewLectureSubtitle': 'From lecture: {name}',
+  'reviewProviderLine': '{provider} · {count} questions, {difficulty} difficulty',
+  'reviewQuestionOf': 'Question {current} of {total}',
+  'reviewAccept': 'Accept question',
+  'reviewSave': 'Save questions',
+  'reviewEdit': 'Edit',
+  'reviewDelete': 'Delete',
+  'reviewEditTitle': 'Edit question',
+  'reviewQuestionTextLabel': 'Question text',
+  'reviewOptionLabel': 'Option {index}',
+  'reviewCorrectLabel': 'Correct answer',
+  'reviewExplanationLabel': 'Explanation',
+  'reviewTextRequired': 'Enter the question text',
+  'reviewOptionsRequired': 'All options must be filled',
+  'reviewExplanationRequired': 'Enter an explanation',
+  'reviewNoQuestionsTitle': 'No questions left',
+  'reviewNoQuestionsBody': 'Go back and generate questions again.',
+  'reviewSaved': 'Lecture saved with {count} questions',
+  'reviewSaveFailed': 'Could not save the lecture.',
+  'reviewCorrectTag': 'Correct answer',
 };
 
 const Map<String, String> _ar = <String, String>{
@@ -1634,4 +1782,78 @@ const Map<String, String> _ar = <String, String>{
   'progressWeakTopicMeta': '{wrong} محاولات خاطئة',
   'progressMoreStats': 'مزيد من الإحصاءات',
   'progressReviewTopic': 'تدرّب على هذا الموضوع',
+  'aiSection': 'الذكاء الاصطناعي',
+  'aiProvider': 'مزود الذكاء الاصطناعي',
+  'aiProviderGemini': 'Gemini',
+  'aiProviderOpenAi': 'متوافق مع OpenAI',
+  'aiProviderDesc': 'يُستخدم لتوليد الأسئلة من محاضرات PDF.',
+  'aiApiKey': 'مفتاح API',
+  'aiApiKeyNotSet': 'غير محدد',
+  'aiApiKeyDesc': 'يُحفظ بأمان على هذا الجهاز فقط.',
+  'aiApiKeyHint': 'الصق مفتاح API',
+  'aiApiKeyRequired': 'أدخل مفتاح API',
+  'aiApiKeySaved': 'تم حفظ مفتاح API بأمان',
+  'aiApiKeyRemoved': 'تم حذف مفتاح API',
+  'aiChangeKey': 'تغيير المفتاح',
+  'aiRemoveKey': 'إزالة المفتاح',
+  'aiProviderSettingsTitle': 'إعدادات المزود',
+  'aiModelLabel': 'النموذج',
+  'aiBaseUrlLabel': 'عنوان API الأساسي',
+  'aiModelRequired': 'أدخل اسم النموذج',
+  'aiBaseUrlRequired': 'أدخل عنوان API الأساسي',
+  'aiProviderSaved': 'تم تحديث المزود',
+  'aiTestConnection': 'اختبر الاتصال',
+  'aiTesting': 'جارٍ الاختبار…',
+  'aiTestSuccess': 'نجح الاتصال',
+  'aiTestFailed': 'فشل الاتصال: {reason}',
+  'aiErrorMissingKey': 'أضف مفتاح API أولًا.',
+  'aiErrorInvalidKey': 'تم رفض مفتاح API.',
+  'aiErrorQuota': 'تم بلوغ حد الاستخدام لدى المزود.',
+  'aiErrorNetwork': 'تعذر الوصول إلى المزود. تحقق من الاتصال.',
+  'aiErrorServer': 'حدث خطأ في خادم المزود.',
+  'aiErrorEmpty': 'أعاد المزود استجابة فارغة.',
+  'aiErrorRequest': 'رفض المزود الطلب.',
+  'aiErrorInvalidJson': 'الاستجابة ليست بنك أسئلة KQ2 صالحًا.',
+  'uploadTitle': 'محاضرة جديدة',
+  'uploadSubtitle': 'ولّد أسئلة من ملف PDF',
+  'uploadPickPdf': 'اختر ملف المحاضرة',
+  'uploadChangePdf': 'تغيير الملف',
+  'uploadNoPdf': 'لم يُختر ملف',
+  'uploadQuestionCount': 'عدد الأسئلة',
+  'uploadDifficulty': 'الصعوبة',
+  'uploadLectureTitle': 'عنوان المحاضرة',
+  'uploadLectureTitleRequired': 'أدخل عنوان المحاضرة',
+  'uploadChapter': 'الفصل',
+  'uploadChapterDefault': 'عام',
+  'uploadGenerate': 'ولّد الأسئلة',
+  'uploadGenerating': 'جارٍ توليد الأسئلة…',
+  'uploadReadingPdf': 'جارٍ قراءة ملف PDF…',
+  'uploadNeedsKeyTitle': 'مطلوب مفتاح الذكاء الاصطناعي',
+  'uploadNeedsKeyBody': 'أضف مفتاح API لمزود الذكاء الاصطناعي في الإعدادات أولًا.',
+  'uploadOpenSettings': 'فتح الإعدادات',
+  'uploadPdfMissing': 'اختر ملف PDF أولًا.',
+  'uploadPickFailed': 'تعذرت قراءة الملف المحدد.',
+  'uploadPdfTooLarge': 'ملف PDF كبير جدًا (الحد الأقصى 20 ميجابايت).',
+  'uploadGenerationFailed': 'فشل توليد الأسئلة: {reason}',
+  'reviewTitle': 'راجع قبل الحفظ',
+  'reviewLectureSubtitle': 'من محاضرة: {name}',
+  'reviewProviderLine': '{provider} · {count} سؤالًا، صعوبة {difficulty}',
+  'reviewQuestionOf': 'السؤال {current} من {total}',
+  'reviewAccept': 'اعتمد السؤال',
+  'reviewSave': 'احفظ الأسئلة',
+  'reviewEdit': 'تعديل',
+  'reviewDelete': 'حذف',
+  'reviewEditTitle': 'تعديل السؤال',
+  'reviewQuestionTextLabel': 'نص السؤال',
+  'reviewOptionLabel': 'الخيار {index}',
+  'reviewCorrectLabel': 'الإجابة الصحيحة',
+  'reviewExplanationLabel': 'الشرح',
+  'reviewTextRequired': 'أدخل نص السؤال',
+  'reviewOptionsRequired': 'يجب ملء جميع الخيارات',
+  'reviewExplanationRequired': 'أدخل الشرح',
+  'reviewNoQuestionsTitle': 'لم تبق أسئلة',
+  'reviewNoQuestionsBody': 'ارجع وولّد الأسئلة مرة أخرى.',
+  'reviewSaved': 'تم حفظ المحاضرة مع {count} سؤالًا',
+  'reviewSaveFailed': 'تعذر حفظ المحاضرة.',
+  'reviewCorrectTag': 'الإجابة الصحيحة',
 };

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
 import '../../core/constants/app_constants.dart';
@@ -15,8 +16,9 @@ import '../../domain/entities/study_mode.dart';
 import '../../l10n/app_localizations.dart';
 import '../onboarding/onboarding_screen.dart';
 import '../quiz/study_mode_text.dart';
+import 'ai_settings_section.dart';
 
-/// Language, theme, learning rules, backup/restore and about.
+/// AI provider/key, language, theme, learning rules, backup/restore and about.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -27,50 +29,52 @@ class SettingsScreen extends ConsumerWidget {
     final SettingsController controller = ref.read(
       settingsControllerProvider.notifier,
     );
+    final ColorScheme scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.settingsTitle)),
+      appBar: AppBar(
+        toolbarHeight: 74,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            Text(
+              l10n.settingsTitle,
+              style: Theme.of(context)
+                  .textTheme
+                  .headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              l10n.appTagline,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+            ),
+          ],
+        ),
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
           AppTheme.pagePadding,
-          12,
+          8,
           AppTheme.pagePadding,
           40,
         ),
         children: <Widget>[
+          SectionHeader(title: l10n.aiSection),
+          const SizedBox(height: 8),
+          const AiSettingsSection(),
+          const SizedBox(height: AppTheme.sectionGap),
           SectionHeader(title: l10n.settingsAppearance),
           const SizedBox(height: 8),
           _SettingsCard(
             children: <Widget>[
               ListTile(
-                leading: const Icon(Icons.translate),
-                title: Text(l10n.settingsLanguage),
-                trailing: DropdownButton<AppLanguage>(
-                  value: settings.language,
-                  underline: const SizedBox.shrink(),
-                  onChanged: (AppLanguage? value) {
-                    if (value != null) controller.setLanguage(value);
-                  },
-                  items: <DropdownMenuItem<AppLanguage>>[
-                    DropdownMenuItem<AppLanguage>(
-                      value: AppLanguage.system,
-                      child: Text(l10n.settingsLanguageSystem),
-                    ),
-                    DropdownMenuItem<AppLanguage>(
-                      value: AppLanguage.arabic,
-                      child: Text(l10n.settingsLanguageArabic),
-                    ),
-                    DropdownMenuItem<AppLanguage>(
-                      value: AppLanguage.english,
-                      child: Text(l10n.settingsLanguageEnglish),
-                    ),
-                  ],
-                ),
-              ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(Icons.brightness_6_outlined),
+                leading: Icon(LucideIcons.palette, size: 22),
                 title: Text(l10n.settingsTheme),
+                subtitle: Text(_themeLabel(l10n, settings.theme)),
                 trailing: DropdownButton<ThemePreference>(
                   value: settings.theme,
                   underline: const SizedBox.shrink(),
@@ -93,6 +97,33 @@ class SettingsScreen extends ConsumerWidget {
                   ],
                 ),
               ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(LucideIcons.languages, size: 22),
+                title: Text(l10n.settingsLanguage),
+                subtitle: Text(_languageLabel(l10n, settings.language)),
+                trailing: DropdownButton<AppLanguage>(
+                  value: settings.language,
+                  underline: const SizedBox.shrink(),
+                  onChanged: (AppLanguage? value) {
+                    if (value != null) controller.setLanguage(value);
+                  },
+                  items: <DropdownMenuItem<AppLanguage>>[
+                    DropdownMenuItem<AppLanguage>(
+                      value: AppLanguage.system,
+                      child: Text(l10n.settingsLanguageSystem),
+                    ),
+                    DropdownMenuItem<AppLanguage>(
+                      value: AppLanguage.arabic,
+                      child: Text(l10n.settingsLanguageArabic),
+                    ),
+                    DropdownMenuItem<AppLanguage>(
+                      value: AppLanguage.english,
+                      child: Text(l10n.settingsLanguageEnglish),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
           const SizedBox(height: AppTheme.sectionGap),
@@ -101,7 +132,7 @@ class SettingsScreen extends ConsumerWidget {
           _SettingsCard(
             children: <Widget>[
               ListTile(
-                leading: const Icon(Icons.flag_outlined),
+                leading: const Icon(LucideIcons.flag, size: 22),
                 title: Text(l10n.settingsMasteryThreshold),
                 subtitle: Text(l10n.settingsMasteryThresholdDesc),
                 trailing: DropdownButton<int>(
@@ -126,7 +157,7 @@ class SettingsScreen extends ConsumerWidget {
               ),
               const Divider(height: 1),
               ListTile(
-                leading: const Icon(Icons.auto_awesome_outlined),
+                leading: const Icon(LucideIcons.sparkles, size: 22),
                 title: Text(l10n.settingsDefaultMode),
                 trailing: DropdownButton<StudyMode>(
                   value: settings.defaultStudyMode,
@@ -146,7 +177,7 @@ class SettingsScreen extends ConsumerWidget {
               ),
               const Divider(height: 1),
               SwitchListTile(
-                secondary: const Icon(Icons.shuffle),
+                secondary: const Icon(LucideIcons.shuffle, size: 22),
                 title: Text(l10n.settingsOrder),
                 subtitle: Text(
                   settings.randomOrder
@@ -164,9 +195,14 @@ class SettingsScreen extends ConsumerWidget {
           _SettingsCard(
             children: <Widget>[
               ListTile(
-                leading: const Icon(Icons.auto_awesome_outlined),
+                leading: const Icon(LucideIcons.sparkles, size: 22),
                 title: Text(l10n.promptTitle),
                 subtitle: Text(l10n.promptOpenDesc),
+                trailing: Icon(
+                  _chevron(context),
+                  size: 20,
+                  color: scheme.onSurfaceVariant,
+                ),
                 onTap: () => context.push<void>('/prompt'),
               ),
             ],
@@ -177,14 +213,14 @@ class SettingsScreen extends ConsumerWidget {
           _SettingsCard(
             children: <Widget>[
               ListTile(
-                leading: const Icon(Icons.backup_outlined),
+                leading: const Icon(LucideIcons.archive, size: 22),
                 title: Text(l10n.settingsBackup),
                 subtitle: Text(l10n.settingsBackupDesc),
                 onTap: () => _backup(context, ref),
               ),
               const Divider(height: 1),
               ListTile(
-                leading: const Icon(Icons.restore_outlined),
+                leading: const Icon(LucideIcons.hardDriveUpload, size: 22),
                 title: Text(l10n.settingsRestore),
                 subtitle: Text(l10n.settingsRestoreDesc),
                 onTap: () => _restore(context, ref),
@@ -198,12 +234,13 @@ class SettingsScreen extends ConsumerWidget {
             children: <Widget>[
               ListTile(
                 leading: Icon(
-                  Icons.delete_forever_outlined,
-                  color: Theme.of(context).colorScheme.error,
+                  LucideIcons.trash2,
+                  size: 22,
+                  color: scheme.error,
                 ),
                 title: Text(
                   l10n.settingsReset,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                  style: TextStyle(color: scheme.error),
                 ),
                 subtitle: Text(l10n.settingsResetBody),
                 onTap: () => _reset(context, ref),
@@ -216,7 +253,7 @@ class SettingsScreen extends ConsumerWidget {
           _SettingsCard(
             children: <Widget>[
               ListTile(
-                leading: const Icon(Icons.person_outline),
+                leading: const Icon(LucideIcons.user, size: 22),
                 title: Text(l10n.settingsDeveloper),
                 subtitle: Text(
                   AppConstants.developerName(
@@ -226,9 +263,14 @@ class SettingsScreen extends ConsumerWidget {
               ),
               const Divider(height: 1),
               ListTile(
-                leading: const Icon(Icons.slideshow_outlined),
+                leading: const Icon(LucideIcons.play, size: 22),
                 title: Text(l10n.settingsIntro),
                 subtitle: Text(l10n.settingsIntroDesc),
+                trailing: Icon(
+                  _chevron(context),
+                  size: 20,
+                  color: scheme.onSurfaceVariant,
+                ),
                 onTap: () {
                   final NavigatorState navigator = Navigator.of(context);
                   navigator.push(
@@ -243,13 +285,13 @@ class SettingsScreen extends ConsumerWidget {
               ),
               const Divider(height: 1),
               ListTile(
-                leading: const Icon(Icons.info_outline),
+                leading: const Icon(LucideIcons.info, size: 22),
                 title: Text(l10n.settingsVersion),
                 trailing: const Text(AppConstants.appVersion),
               ),
               const Divider(height: 1),
               ListTile(
-                leading: const Icon(Icons.verified_outlined),
+                leading: const Icon(LucideIcons.shieldCheck, size: 22),
                 title: Text(l10n.settingsProtocol),
                 subtitle: Text(l10n.settingsProtocolDesc),
                 trailing: const Text(AppConstants.importProtocolIdKq2),
@@ -261,13 +303,40 @@ class SettingsScreen extends ConsumerWidget {
             child: Text(
               '${l10n.appName} · ${AppConstants.appVersion}',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    color: scheme.onSurfaceVariant,
                   ),
             ),
           ),
         ],
       ),
     );
+  }
+
+  IconData _chevron(BuildContext context) =>
+      Directionality.of(context) == TextDirection.rtl
+          ? LucideIcons.chevronLeft
+          : LucideIcons.chevronRight;
+
+  String _themeLabel(AppLocalizations l10n, ThemePreference theme) {
+    switch (theme) {
+      case ThemePreference.system:
+        return l10n.settingsThemeSystem;
+      case ThemePreference.light:
+        return l10n.settingsThemeLight;
+      case ThemePreference.dark:
+        return l10n.settingsThemeDark;
+    }
+  }
+
+  String _languageLabel(AppLocalizations l10n, AppLanguage language) {
+    switch (language) {
+      case AppLanguage.system:
+        return l10n.settingsLanguageSystem;
+      case AppLanguage.arabic:
+        return l10n.settingsLanguageArabic;
+      case AppLanguage.english:
+        return l10n.settingsLanguageEnglish;
+    }
   }
 
   Future<void> _backup(BuildContext context, WidgetRef ref) async {
@@ -294,6 +363,7 @@ class SettingsScreen extends ConsumerWidget {
       await ref.read(backupServiceProvider).restore(raw);
       ref.invalidate(banksControllerProvider);
       ref.invalidate(statisticsProvider);
+      ref.invalidate(dailyReviewProvider);
       if (!context.mounted) return;
       showAppSnack(context, l10n.settingsRestoreSuccess);
     } on BackupException catch (error) {
@@ -321,6 +391,7 @@ class SettingsScreen extends ConsumerWidget {
           .resetLearningPreferences();
       ref.invalidate(banksControllerProvider);
       ref.invalidate(statisticsProvider);
+      ref.invalidate(dailyReviewProvider);
       if (!context.mounted) return;
       showAppSnack(context, l10n.settingsResetDone);
     } catch (_) {
@@ -337,13 +408,11 @@ class _SettingsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      color: Theme.of(context)
-          .colorScheme
-          .surfaceContainerHighest
-          .withValues(alpha: 0.3),
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.surface,
+      borderRadius: BorderRadius.circular(20),
+      clipBehavior: Clip.antiAlias,
       child: Column(children: children),
     );
   }

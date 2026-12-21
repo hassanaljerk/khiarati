@@ -93,7 +93,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
       canPop: false,
       onPopInvokedWithResult: (bool didPop, Object? result) async {
         if (didPop) return;
-        final bool? leave = await showConfirmDialog(
+        final bool leave = await showConfirmDialog(
           context,
           title: l10n.examFinishTitle,
           message: l10n.examFinishBody(
@@ -104,7 +104,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
           cancelLabel: l10n.quizContinue,
           destructive: false,
         );
-        if (leave == true && mounted) {
+        if (leave && context.mounted) {
           _timer?.cancel();
           Navigator.of(context).pop();
         }
@@ -274,7 +274,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
     if (_submitting) return;
     final AppLocalizations l10n = AppLocalizations.of(context);
     if (!auto) {
-      final bool? confirmed = await showConfirmDialog(
+      final bool confirmed = await showConfirmDialog(
         context,
         title: l10n.examFinishTitle,
         message: l10n.examFinishBody(_answers.length, _shuffled.length),
@@ -282,7 +282,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
         cancelLabel: l10n.quizContinue,
         destructive: false,
       );
-      if (confirmed != true) return;
+      if (!confirmed) return;
     }
     if (!mounted) return;
     _timer?.cancel();

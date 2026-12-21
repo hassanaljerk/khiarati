@@ -193,11 +193,10 @@ class _TermsPracticeScreenState extends State<TermsPracticeScreen> {
                   textInputAction: TextInputAction.done,
                   textDirection:
                       _writeEnglish ? TextDirection.ltr : TextDirection.rtl,
-                  textAlign:
-                      _writeEnglish ? TextAlign.center : TextAlign.center,
+                  textAlign: TextAlign.center,
                   onChanged: (_) => setState(() {}),
                   onSubmitted: (_) => _check(),
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w600,
                     fontFamily: AppTheme.fontFamily,

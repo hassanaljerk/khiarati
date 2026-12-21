@@ -49,7 +49,7 @@ void main() {
   });
 
   test('buildAll skips questions without options', () {
-    final Question empty = const Question(
+    const Question empty = Question(
       id: 2,
       bankId: 1,
       externalId: 'q2',

@@ -51,6 +51,9 @@ class AppConstants {
   static const String prefDefaultMode = 'khiarati.default_mode';
   static const String prefRandomOrder = 'khiarati.random_order';
   static const String prefOnboardingDone = 'khiarati.onboarding_done';
+  static const String prefAiProvider = 'khiarati.ai.provider';
+  static const String prefAiModel = 'khiarati.ai.model';
+  static const String prefAiBaseUrl = 'khiarati.ai.base_url';
 
   /// Backup format identifier for the data backup / restore feature.
   static const String backupFormatId = 'KHIARATI_BACKUP_V1';

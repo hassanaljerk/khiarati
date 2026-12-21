@@ -22,6 +22,7 @@ import '../study_tools/notes_screen.dart';
 import '../study_tools/true_false_screen.dart';
 import '../study_tools/terms_screen.dart';
 import '../exam/exam_setup_screen.dart';
+import '../lecture_generation/upload_screen.dart';
 import 'browse_questions_screen.dart';
 import 'lecture_screen.dart';
 import 'study_groups_section.dart';
@@ -135,6 +136,15 @@ class BankStudyScreen extends ConsumerWidget {
                   error: curriculum.hasError,
                   onRetry: () => ref.invalidate(curriculumProvider(bankId)),
                 ),
+                const SizedBox(height: 4),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () => _addLectureFromPdf(context, ref, title),
+                    icon: const Icon(LucideIcons.fileUp, size: 18),
+                    label: Text(l10n.lectureAddFromPdf),
+                  ),
+                ),
                 const SizedBox(height: AppTheme.sectionGap),
                 SectionHeader(title: l10n.modeTitle),
                 const SizedBox(height: 12),
@@ -208,6 +218,19 @@ class BankStudyScreen extends ConsumerWidget {
     );
     ref.invalidate(studyPlanProvider(bankId));
     ref.invalidate(curriculumProvider(bankId));
+  }
+
+  Future<void> _addLectureFromPdf(
+    BuildContext context,
+    WidgetRef ref,
+    String title,
+  ) async {
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => UploadScreen(bankId: bankId, bankTitle: title),
+      ),
+    );
+    _refreshAll(ref);
   }
 
   Future<void> _importIntoBank(BuildContext context, WidgetRef ref) async {
