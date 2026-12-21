@@ -790,7 +790,7 @@ class BankTransferService {
 }
 
 class _ParseResult {
-  const _ParseResult({required this.document});
+  const _ParseResult({required this.document}) : errorCode = null;
 
   const _ParseResult.error(this.errorCode) : document = null;
 

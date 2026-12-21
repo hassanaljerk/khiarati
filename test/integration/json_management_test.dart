@@ -155,7 +155,7 @@ void main() {
       'q1',
       lectureId: lectureId,
     );
-    final int q2 = await addQuestion(
+    await addQuestion(
       bankId,
       'tf1',
       text: 'Cells have a nucleus.',

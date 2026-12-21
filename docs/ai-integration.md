@@ -90,7 +90,10 @@ visible in Settings so a future deprecation can be changed without a release.
   PDF inline data, plain-text vs JSON mode), response extraction, validation,
   key masking, prompt generation and configuration persistence are unit-tested.
 - **Live API verification was not performed** in this environment: no Gemini
-  credentials or authorised runtime region were available. No claim is made
-  that live authentication, Arabic generation, quotas or connectivity were
-  tested. The Settings "Test connection" button lets a student verify their own
-  key/model with a minimal request.
+  credentials or authorised runtime region were available. An unauthenticated
+  HTTPS probe of `https://generativelanguage.googleapis.com/v1beta/models` from
+  the authoring Termux environment returned HTTP 403 `PERMISSION_DENIED`
+  (`ACCESS_DENIED` on the service), so even basic service permission could not
+  be confirmed from there. No claim is made that live authentication, Arabic
+  generation, quotas or connectivity work; the Settings "Test connection"
+  button lets a student verify their own key/model with a minimal request.
