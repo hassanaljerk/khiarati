@@ -13,12 +13,17 @@ class StatTile extends StatelessWidget {
     required this.value,
     required this.icon,
     this.accent,
+    this.progress,
   });
 
   final String label;
   final String value;
   final IconData icon;
   final Color? accent;
+
+  /// When set, a slim progress bar is shown below the value so every
+  /// percentage tile pairs the number with a bar.
+  final double? progress;
 
   @override
   Widget build(BuildContext context) {
@@ -85,6 +90,18 @@ class StatTile extends StatelessWidget {
                     ),
               ),
             ),
+            if (progress != null) ...<Widget>[
+              const SizedBox(height: 10),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(3),
+                child: LinearProgressIndicator(
+                  value: progress!.clamp(0, 1),
+                  minHeight: 5,
+                  color: color,
+                  backgroundColor: color.withValues(alpha: 0.16),
+                ),
+              ),
+            ],
           ],
         ),
       ),

@@ -727,6 +727,7 @@ class _ResultsView extends StatelessWidget {
                 icon: Icons.percent_rounded,
                 label: l10n.quizAccuracy,
                 value: formatPercent(context, accuracy),
+                progress: accuracy,
               ),
             ),
             const SizedBox(width: 12),

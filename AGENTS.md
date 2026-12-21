@@ -5,7 +5,7 @@ this repository; `TASKS.md` is the ordered work tracker and `README.md` is the
 user-facing manual. If they disagree, trust this file for facts and `TASKS.md`
 for what to do next.
 
-Last updated: 2026-12-20.
+Last updated: 2026-12-22.
 
 ---
 
@@ -43,7 +43,8 @@ protocol id — is original to Khiarati.
   deprecates `package:flutter/material.dart` in favour of a `material_ui`
   package that is not yet declared here; `deprecated_member_use` is therefore
   ignored in `analysis_options.yaml` so the analyzer output stays signal-only.
-  A verified green run is `50543694621` (KQ2 upgrade on top of v0.6.2, no release).
+  A verified green run of the KQ2 upgrade is `50543694621`; the redesign branch is
+  verified by GitHub Actions runs recorded in `TASKS.md`.
 - The `dart format` CI check is **enforced** (excluding the generated
   `lib/l10n/app_localizations.dart`). A Termux Dart SDK is available via
   `pkg install dart`; format with the project language version (the pubspec
@@ -110,8 +111,24 @@ Rules:
 
 ## 4. Database rules
 
-- SQLite via `sqflite`. Schema lives in `data/database/app_database.dart`.
-- Foreign keys are ON; children cascade from a deleted bank/question only.
+- SQLite via `sqflite`. Schema lives in `data/database/app_database.dart`;
+  current schema is **version 5**.
+- Foreign keys are ON; children cascade only from a deleted bank/question (or
+  explicit deletion of an organizational row). A deleted chapter/lecture keeps
+  its questions and their learning history (`questions.lecture_id` becomes
+  NULL via `ON DELETE SET NULL`).
+- **Curriculum (v3, additive):** subjects are the existing `banks` table;
+  `chapters` belongs to a bank, `lectures` belongs to a chapter, and
+  `questions.lecture_id` optionally links a question to one lecture. Existing
+  banks/questions survive untouched with `lecture_id = NULL`.
+- **Study tools (v4, additive):** `notes` (per subject, optional lecture) and
+  `bookmarks` (one flag per question, unique `question_id`).
+- **Terminology (v5, additive):** `terms` stores bilingual Arabic/English
+  terms per subject (optional lecture).
+- `BackupService` exports/restores `banks, chapters, lectures, questions,
+  options, question_stats, attempts, study_groups, group_questions, notes,
+  bookmarks, terms` in parent-before-child order. Older backups missing new
+  tables restore as empty tables.
 - **Study groups** are two tables: `study_groups` (per bank) and
   `group_questions` (many-to-many). They carry **no progress of their own**;
   group statistics are computed from `question_stats` by
@@ -193,6 +210,22 @@ the hand-written trees:
   `QuizScreen` scoped with `restrictToQuestionIds`, and full-bank study is
   unchanged. Group counts (total / attempted / mastered) come from the shared
   question history, never from a parallel store.
+- **Chapters & lectures** are organizational like groups: progress is derived
+  from `question_stats` on the questions. Decks/tools (flashcards, true/false,
+  error notebook, timed exams, terminology) never duplicate progress.
+- **Daily Smart Review** (`dailyReviewProvider`) combines all subjects'
+  non-mastered questions and orders them with `QuestionSelector`/`SmartReview`;
+  it never writes history on its own.
+- **Readiness** (`ReadinessCalculator`): `0.5 * masteryRate + 0.25 * coverage
+  + 0.25 * accuracy`, zero for an empty library. **Weak topics** group
+  incorrect-attempt data by question topic, lecture title, or subject name.
+- **Flashcards, True/False and timed exams** record every answered item through
+  `LearningRepository.recordAnswer` in canonical option order (shuffled display
+  maps back); unanswered exam questions are not recorded. **Terminology
+  practice** compares letter-by-letter by position (Arabic ignores diacritics
+  and common alef/ya/ta-marbuta variants) and does not change question stats.
+- **Notes, bookmarks and terms** are user content stored in SQLite; they never
+  modify question history.
 
 ## 8. Import protocol
 
@@ -227,11 +260,28 @@ the hand-written trees:
   so questions and links commit or roll back together. Existing questions keep
   their ids and history; already-grouped questions are reported, never
   duplicated.
+- **PDF + AI lecture generation:** a student picks a PDF lecture and count/
+  difficulty; `LectureGenerationPrompt` asks the configured provider for KQ2
+  JSON; the response is validated by the same `ImportParser`; the student must
+  review, edit, delete or accept every question before
+  `ImportService.saveGeneratedLecture` atomically creates the chapter (when
+  needed), the lecture and its new questions in one transaction. Existing
+  questions and history are never touched.
+- **AI keys:** each device user stores their own provider key in
+  `flutter_secure_storage` via `AiSettingsRepository` (one key per provider),
+  never in shared preferences, SQLite, logs or source code. Settings offers
+  Gemini (default) and an OpenAI-compatible provider with editable model/base
+  URL plus a **Test connection** action. The release manifest's INTERNET
+  permission is added by `tool/configure_android.mjs`. Never hardcode or commit
+  any API key.
 
 ## 9. Testing
 
 Tests live in `test/{unit,integration,widget,fixtures}`. They are mandatory and
-run in CI. Prefer pure unit tests for domain logic; use `sqflite_common_ffi`
+run in CI. New coverage includes schema migration (v2→v5), curriculum, study
+tools, terms, weak topics/readiness, terminology spelling, True/False items,
+exam scoring, AI request builders/response parsing, key masking and atomic
+generated-lecture saving. Prefer pure unit tests for domain logic; use `sqflite_common_ffi`
 (temporary file DB) for repository/migration tests; widget tests must not call
 `pumpAndSettle` while an indeterminate progress indicator is on screen (use the
 `pumpUntil` helper). Never mark a task done without a passing CI run.

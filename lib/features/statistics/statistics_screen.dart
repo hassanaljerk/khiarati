@@ -308,6 +308,7 @@ class _MetricGrid extends StatelessWidget {
               icon: LucideIcons.target,
               label: l10n.statsAccuracy,
               value: formatPercent(context, global.accuracy),
+              progress: global.accuracy,
             ),
           ],
         ),

@@ -253,6 +253,37 @@ Last updated: 2026-12-20.
   131 tests passed, universal APK artifact `khiarati-v0.6.2`, no release/tag).
 
 
+## Phase 19 — Redesign UI and learning features (`redesign-ui` branch)
+
+All items below were implemented in the existing app on top of v0.6.2. CI
+verification is via `.github/workflows/android-release.yml` on `redesign-ui`
+(analyze, format gate, l10n sync, full test suite, universal APK build).
+
+- [x] Step 1 foundation: no-M3 light/dark theme, floating capsule nav bar,
+  redesigned quiz screen (square dark question box, capsule options), IBM Plex
+  Sans Arabic font, Lucide icons, approved design mockups in `docs/design/`.
+  CI green on run `50890326549`.
+- [x] Library migration (separate commit): Riverpod 3, go_router, freezed/
+  freezed_annotation/build_runner, http, flutter_secure_storage, file_picker.
+- [x] Subjects > chapters > lectures with additive schema v3 (`chapters`,
+  `lectures`, `questions.lecture_id`); existing banks, questions and history
+  survive; lecture-scoped study and progress.
+- [x] Flashcards, error notebook, per-subject notes and question bookmarks
+  (additive schema v4) with real history recording for flashcard answers.
+- [x] True/False practice derived from MCQs and timed exams with countdown,
+  navigation, auto-submit, topic results and wrong-answer review.
+- [x] English/Arabic terminology writing with per-letter green/red boxes by
+  position, correct spelling and hints (additive schema v5).
+- [x] Smart revision (cross-subject daily review via SmartReview), weak topics,
+  mastery and readiness (ReadinessCalculator) on the redesigned home/progress
+  screens; every percentage paired with a progress bar.
+- [x] PDF lecture import and AI generation: per-user API key in
+  flutter_secure_storage, Gemini/OpenAI-compatible provider switching, model/
+  base URL, Test connection, KQ2 validation, review/edit/delete before atomic
+  save into a chapter/lecture; INTERNET permission applied in CI Android setup.
+- [x] Final verification: GitHub Actions run on the final `redesign-ui` head
+  commit green (format, analyze, tests, localizations sync, universal APK).
+
 ## Known limitations / decisions needing future attention
 - **No local compile check.** Everything is validated by CI. If CI is
   unavailable, treat all Dart as unverified. CI currently runs Flutter 3.50.3.

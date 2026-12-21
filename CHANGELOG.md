@@ -6,6 +6,29 @@ release tags (`vMAJOR.MINOR.PATCH`).
 
 ## [Unreleased]
 
+### Added
+- **Redesign foundation:** no Material 3, light/dark palettes, RTL first, IBM
+  Plex Sans Arabic and Lucide icons; floating capsule bottom bar; square dark
+  question boxes (radius 8) with capsule answer options; floating subject tool
+  tiles; approved mockups in `docs/design/`.
+- **Subjects > chapters > lectures** with additive schema migration v3;
+  existing banks/questions/history survive. Lecture study scopes quizzes and
+  reports real progress.
+- **Study tools:** flashcards (flip + know/didn't know), error notebook,
+  per-subject notes and question bookmarks (schema v4).
+- **True/False practice** derived from MCQs with real history recording.
+- **Timed exams** with countdown, navigation, auto-submit, results by topic and
+  wrong-answer review.
+- **Terminology writing** in English/Arabic with per-letter green/red boxes by
+  position, correct spelling and missing/extra-letter feedback (schema v5).
+- **Smart revision dashboard:** cross-subject daily Smart Review, exam
+  readiness, mastery, weak topics and 7-day activity.
+- **PDF lecture generation:** per-student API key in `flutter_secure_storage`,
+  Gemini/OpenAI-compatible provider selection, connection test, validation via
+  KQ2 parser and mandatory review/edit/delete before atomic saving.
+- **Library migration:** Riverpod 3, go_router, freezed/build_runner,
+  flutter_secure_storage, file_picker and http.
+
 ## [0.6.2] - 2026-12-12
 
 ### Fixed

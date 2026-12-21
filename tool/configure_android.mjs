@@ -51,8 +51,17 @@ function patchManifest() {
   }
   let xml = readFileSync(manifestPath, 'utf8');
   xml = xml.replace(/android:label="[^"]*"/, 'android:label="@string/app_name"');
+  // AI generation calls the student's chosen provider over HTTPS, so the
+  // release manifest needs INTERNET permission (the Flutter template only
+  // declares it for debug/profile builds).
+  if (!xml.includes('android.permission.INTERNET')) {
+    xml = xml.replace(
+      /<application\b/,
+      '    <uses-permission android:name="android.permission.INTERNET" />\n\n    <application',
+    );
+  }
   writeFileSync(manifestPath, xml);
-  info('manifest: label -> @string/app_name');
+  info('manifest: label -> @string/app_name, INTERNET permission ensured');
 }
 
 function writeStrings() {
