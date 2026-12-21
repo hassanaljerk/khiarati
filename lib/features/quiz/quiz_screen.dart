@@ -324,12 +324,25 @@ class _QuizBody extends StatelessWidget {
                       ],
                     ),
                   ),
-                BidiText(
-                  question.text,
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleLarge
-                      ?.copyWith(fontWeight: FontWeight.w700, height: 1.4),
+                // The question box is square-cornered and dark, unlike options.
+                Container(
+                  constraints: const BoxConstraints(minHeight: 150),
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? const Color(0xFF22424F)
+                        : AppTheme.ink,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: BidiText(
+                    question.text,
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          height: 1.4,
+                        ),
+                  ),
                 ),
                 const SizedBox(height: 20),
                 for (int i = 0; i < question.options.length; i++)
@@ -450,30 +463,35 @@ class _OptionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    Color background = scheme.surfaceContainerHighest.withValues(alpha: 0.35);
-    Color border = Colors.transparent;
+    Color background = scheme.surface;
     Color foreground = scheme.onSurface;
     IconData? trailingIcon;
     Color? trailingColor;
 
     if (revealed) {
       if (correct) {
-        background = AppTheme.success.withValues(alpha: 0.16);
-        border = AppTheme.success;
+        background = Color.alphaBlend(
+          AppTheme.success.withValues(alpha: 0.16),
+          scheme.surface,
+        );
         trailingIcon = Icons.check_circle;
         trailingColor = AppTheme.success;
       } else if (selected) {
-        background = scheme.errorContainer.withValues(alpha: 0.55);
-        border = scheme.error;
+        background = Color.alphaBlend(
+          scheme.errorContainer.withValues(alpha: 0.55),
+          scheme.surface,
+        );
         trailingIcon = Icons.cancel;
         trailingColor = scheme.error;
       } else {
-        background = scheme.surfaceContainerHighest.withValues(alpha: 0.18);
+        background = scheme.surface;
         foreground = scheme.onSurface.withValues(alpha: 0.7);
       }
     } else if (selected) {
-      background = scheme.primaryContainer.withValues(alpha: 0.7);
-      border = scheme.primary;
+      background = Color.alphaBlend(
+        scheme.primaryContainer.withValues(alpha: 0.7),
+        scheme.surface,
+      );
     }
 
     return Padding(
@@ -484,15 +502,15 @@ class _OptionTile extends StatelessWidget {
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(40),
             onTap: onTap,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 180),
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: background,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: border, width: 1.6),
+                borderRadius: BorderRadius.circular(40),
+                boxShadow: AppTheme.floatingShadow,
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,

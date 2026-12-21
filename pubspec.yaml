@@ -25,6 +25,7 @@ dependencies:
   # Local store of record: banks, questions, learning history, attempts.
   sqflite: ^2.3.3
   path: ^1.9.0
+  lucide_icons_flutter: ^4.0.4
   # Small, non-critical preferences (language, theme, ordering).
   shared_preferences: ^2.3.2
 
@@ -46,9 +47,13 @@ flutter:
   # interface keeps one voice in either language. OFL-licensed; see
   # assets/fonts/OFL.txt.
   fonts:
-    - family: Almarai
+    - family: IBMPlexSansArabic
       fonts:
-        - asset: assets/fonts/Almarai-Regular.ttf
+        - asset: assets/fonts/IBMPlexSansArabic-Regular.ttf
           weight: 400
-        - asset: assets/fonts/Almarai-Bold.ttf
+        - asset: assets/fonts/IBMPlexSansArabic-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/IBMPlexSansArabic-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/IBMPlexSansArabic-Bold.ttf
           weight: 700

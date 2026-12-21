@@ -9,6 +9,7 @@ import 'package:khiarati/app/app.dart';
 import 'package:khiarati/app/providers.dart';
 import 'package:khiarati/core/constants/app_constants.dart';
 import 'package:khiarati/core/widgets/explanation_card.dart';
+import 'package:khiarati/core/widgets/floating_nav_bar.dart';
 import 'package:khiarati/core/widgets/segmented_progress_bar.dart';
 import 'package:khiarati/core/widgets/stat_tile.dart';
 import 'package:khiarati/data/database/app_database.dart';
@@ -29,6 +30,7 @@ import 'package:khiarati/features/prompts/prompt_screen.dart';
 import 'package:khiarati/features/quiz/quiz_screen.dart';
 import 'package:khiarati/features/question_banks/question_picker_screen.dart';
 import 'package:khiarati/l10n/app_localizations.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -108,7 +110,7 @@ void main() {
     expect(find.text('Questions'), findsWidgets);
     expect(find.text('Home'), findsOneWidget);
     final TextDirection direction = Directionality.of(
-      tester.element(find.byType(NavigationBar)),
+      tester.element(find.byType(FloatingNavBar)),
     );
     expect(direction, TextDirection.ltr);
   });
@@ -121,7 +123,7 @@ void main() {
 
     expect(find.text('الرئيسية'), findsOneWidget);
     final TextDirection direction = Directionality.of(
-      tester.element(find.byType(NavigationBar)),
+      tester.element(find.byType(FloatingNavBar)),
     );
     expect(direction, TextDirection.rtl);
   });
@@ -259,7 +261,7 @@ void main() {
     await pumpApp(tester, const AppSettings(language: AppLanguage.english));
     await pumpUntil(tester, find.text('Home'));
 
-    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.tap(find.byIcon(LucideIcons.settings));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('Hassan Aljerk'),
@@ -278,7 +280,7 @@ void main() {
     await pumpApp(tester, const AppSettings(language: AppLanguage.arabic));
     await pumpUntil(tester, find.text('الرئيسية'));
 
-    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.tap(find.byIcon(LucideIcons.settings));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('حسن الجرك'),

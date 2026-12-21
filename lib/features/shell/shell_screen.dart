@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../core/widgets/floating_nav_bar.dart';
 import '../../l10n/app_localizations.dart';
 import '../home/home_screen.dart';
 import '../question_banks/banks_screen.dart';
@@ -30,30 +32,14 @@ class _ShellScreenState extends State<ShellScreen> {
     final AppLocalizations l10n = AppLocalizations.of(context);
     return Scaffold(
       body: IndexedStack(index: _index, children: _pages),
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: FloatingNavBar(
         selectedIndex: _index,
-        onDestinationSelected: (int index) => setState(() => _index = index),
-        destinations: <NavigationDestination>[
-          NavigationDestination(
-            icon: const Icon(Icons.home_outlined),
-            selectedIcon: const Icon(Icons.home_rounded),
-            label: l10n.navHome,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.library_books_outlined),
-            selectedIcon: const Icon(Icons.library_books_rounded),
-            label: l10n.navBanks,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.insights_outlined),
-            selectedIcon: const Icon(Icons.insights_rounded),
-            label: l10n.navStatistics,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.settings_outlined),
-            selectedIcon: const Icon(Icons.settings_rounded),
-            label: l10n.navSettings,
-          ),
+        onSelected: (int index) => setState(() => _index = index),
+        items: <(IconData, String)>[
+          (LucideIcons.house, l10n.navHome),
+          (LucideIcons.library, l10n.navBanks),
+          (LucideIcons.chartLine, l10n.navStatistics),
+          (LucideIcons.settings, l10n.navSettings),
         ],
       ),
     );

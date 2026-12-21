@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 
-/// Khiarati's visual identity.
+/// Khiarati's visual identity, without Material 3.
 ///
-/// The palette is seeded from the brand teal and follows the Material 3
-/// **Expressive** design language: the expressive dynamic colour variant,
-/// large rounded shapes, stadium buttons, a tall navigation bar and the
-/// fade-forwards page transition. Amber stays the "chosen answer" accent.
+/// Surfaces are flat and borderless. Only the bottom bar and answer options
+/// float (see [floatingShadow]).
 class AppTheme {
   const AppTheme._();
 
@@ -13,149 +11,102 @@ class AppTheme {
   static const Color accent = Color(0xFFF59E0B);
   static const Color success = Color(0xFF15803D);
   static const Color danger = Color(0xFFB91C1C);
+  static const Color ink = Color(0xFF102A35);
 
-  static const String fontFamily = 'Almarai';
+  static const String fontFamily = 'IBMPlexSansArabic';
+  static const double _radius = 20;
+  static const double pagePadding = 20;
+  static const double sectionGap = 24;
 
-  /// Expressive shape scale: cards and surfaces are noticeably rounder.
-  static const double _cardRadius = 26;
-  static const double _smallRadius = 18;
+  static const List<BoxShadow> floatingShadow = <BoxShadow>[
+    BoxShadow(color: Color(0x24102A35), blurRadius: 24, offset: Offset(0, 10)),
+  ];
+
+  static RoundedRectangleBorder get cardShape =>
+      RoundedRectangleBorder(borderRadius: BorderRadius.circular(_radius));
 
   static ThemeData light() => _build(Brightness.light);
 
   static ThemeData dark() => _build(Brightness.dark);
 
   static ThemeData _build(Brightness brightness) {
+    final bool isDark = brightness == Brightness.dark;
+    final Color ground = Color(isDark ? 0xFF0C1C23 : 0xFFEEF3F4);
+    final Color card = Color(isDark ? 0xFF16303B : 0xFFFFFFFF);
+    final Color text = isDark ? const Color(0xFFE8F1F2) : ink;
     final ColorScheme scheme = ColorScheme.fromSeed(
       seedColor: seed,
       brightness: brightness,
-      dynamicSchemeVariant: DynamicSchemeVariant.expressive,
     ).copyWith(
-      primary: seed,
-      onPrimary: Colors.white,
+      primary: isDark ? const Color(0xFF5ECABB) : seed,
+      onPrimary: isDark ? ink : Colors.white,
       tertiary: accent,
-      onTertiary: Colors.white,
+      surface: card,
+      onSurface: text,
     );
-
-    final RoundedRectangleBorder cardShape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(_cardRadius),
+    const StadiumBorder pill = StadiumBorder();
+    final ButtonStyle button = ButtonStyle(
+      minimumSize: const WidgetStatePropertyAll<Size>(Size(64, 52)),
+      shape: const WidgetStatePropertyAll<OutlinedBorder>(pill),
+      textStyle: const WidgetStatePropertyAll<TextStyle>(
+        TextStyle(fontFamily: fontFamily, fontWeight: FontWeight.w700),
+      ),
     );
 
     return ThemeData(
-      useMaterial3: true,
+      useMaterial3: false,
       brightness: brightness,
       colorScheme: scheme,
+      primaryColor: scheme.primary,
       fontFamily: fontFamily,
-      scaffoldBackgroundColor: scheme.surface,
-      visualDensity: VisualDensity.adaptivePlatformDensity,
-      pageTransitionsTheme: const PageTransitionsTheme(
-        builders: <TargetPlatform, PageTransitionsBuilder>{
-          TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
-          TargetPlatform.fuchsia: FadeForwardsPageTransitionsBuilder(),
-          TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
-          TargetPlatform.macOS: FadeForwardsPageTransitionsBuilder(),
-          TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
-          TargetPlatform.iOS: FadeForwardsPageTransitionsBuilder(),
-        },
-      ),
+      scaffoldBackgroundColor: ground,
+      cardColor: card,
       appBarTheme: AppBarTheme(
-        centerTitle: false,
         elevation: 0,
-        scrolledUnderElevation: 3,
-        backgroundColor: scheme.surface,
-        surfaceTintColor: scheme.primary,
+        centerTitle: false,
+        backgroundColor: ground,
+        foregroundColor: text,
         titleTextStyle: TextStyle(
           fontFamily: fontFamily,
           fontSize: 22,
           fontWeight: FontWeight.w700,
-          color: scheme.onSurface,
+          color: text,
         ),
       ),
       cardTheme: CardThemeData(
         elevation: 0,
+        color: card,
         margin: EdgeInsets.zero,
         shape: cardShape,
         clipBehavior: Clip.antiAlias,
       ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          shape: const StadiumBorder(),
-          textStyle: const TextStyle(
-            fontFamily: fontFamily,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.2,
-          ),
+      filledButtonTheme: FilledButtonThemeData(style: button),
+      outlinedButtonTheme: OutlinedButtonThemeData(style: button),
+      textButtonTheme: TextButtonThemeData(style: button),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: card,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(_radius),
+          borderSide: BorderSide.none,
         ),
       ),
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          shape: const StadiumBorder(),
-          side: BorderSide(color: scheme.outlineVariant),
-          textStyle: const TextStyle(
-            fontFamily: fontFamily,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.2,
-          ),
-        ),
+      chipTheme: ChipThemeData.fromDefaults(
+        secondaryColor: scheme.primary,
+        brightness: brightness,
+        labelStyle: TextStyle(fontFamily: fontFamily, color: text),
       ),
-      textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          shape: const StadiumBorder(),
-          textStyle: const TextStyle(
-            fontFamily: fontFamily,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ),
-      navigationBarTheme: NavigationBarThemeData(
-        height: 78,
-        elevation: 3,
-        backgroundColor: scheme.surface,
-        indicatorShape: const StadiumBorder(),
-        indicatorColor: scheme.secondaryContainer,
-        labelTextStyle: WidgetStatePropertyAll<TextStyle>(
-          TextStyle(
-            fontFamily: fontFamily,
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: scheme.onSurface,
-          ),
-        ),
-      ),
-      chipTheme: const ChipThemeData(
-        shape: StadiumBorder(),
-        side: BorderSide.none,
-        labelStyle: TextStyle(
-          fontFamily: fontFamily,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-      dialogTheme: DialogThemeData(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(_cardRadius + 2),
-        ),
-      ),
+      dialogTheme: DialogThemeData(backgroundColor: card, shape: cardShape),
       bottomSheetTheme: const BottomSheetThemeData(
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
         clipBehavior: Clip.antiAlias,
       ),
-      snackBarTheme: SnackBarThemeData(
+      snackBarTheme: const SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(_smallRadius),
-        ),
+        shape: pill,
       ),
     );
   }
-
-  /// Standard card shape for hand-built surfaces that do not rely on
-  /// [ThemeData.cardTheme].
-  static RoundedRectangleBorder get cardShape =>
-      RoundedRectangleBorder(borderRadius: BorderRadius.circular(_cardRadius));
-
-  static const double pagePadding = 20;
-  static const double sectionGap = 24;
 }
