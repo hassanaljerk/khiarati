@@ -85,7 +85,7 @@ void main() {
     final int bankA = await banks.create(const QuestionBank(title: 'A'));
     final int bankB = await banks.create(const QuestionBank(title: 'B'));
     final int q1 = await addQuestion(bankA, 'a1');
-    final int q2 = await addQuestion(bankA, 'a2');
+    await addQuestion(bankA, 'a2');
     await addQuestion(bankB, 'b1');
     for (int i = 0; i < 2; i++) {
       await learning.recordAnswer(
@@ -126,7 +126,6 @@ void main() {
     // The other subject is untouched.
     final List<Question> bankBQuestions = await questions.getByBank(bankB);
     expect(bankBQuestions.single.externalId, 'b1');
-    expect(q2, isPositive);
 
     // Malformed / wrong format / missing subject are rejected safely.
     expect((await deletion.preview(bankId: bankA, raw: 'not json')).errorCode,

@@ -453,8 +453,7 @@ class BankTransferService {
         for (final ExportedLecture l in doc.lectures) {
           final int? chapterId = chapterIds[l.chapterKey];
           if (chapterId == null) continue;
-          final String titleKey =
-              '${chapterId}|${l.title.trim().toLowerCase()}';
+          final String titleKey = '$chapterId|${l.title.trim().toLowerCase()}';
           int? id = lectureIdByTitleAndChapter[titleKey];
           if (id == null) {
             id = await _curriculum.createLecture(
@@ -781,8 +780,7 @@ class BankTransferService {
     );
   }
 
-  String _str(Object? value) =>
-      value is String ? value.trim() : (value == null ? '' : '');
+  String _str(Object? value) => value is String ? value.trim() : '';
 
   int? _int(Object? value) {
     if (value is int) return value;
@@ -792,7 +790,7 @@ class BankTransferService {
 }
 
 class _ParseResult {
-  const _ParseResult({this.document, this.errorCode});
+  const _ParseResult({required this.document});
 
   const _ParseResult.error(this.errorCode) : document = null;
 

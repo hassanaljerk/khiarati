@@ -193,7 +193,7 @@ void main() {
     final stats = await learning.statsForQuestion(restored.single.id!);
     expect(stats!.totalAttempts, 1);
     expect((await tools.allNotes()).single.note.questionId, restored.single.id);
-    expect(await tools.allBookmarkedIds(), <int>{restored.single.id});
+    expect(await tools.allBookmarkedIds(), <int>{restored.single.id!});
     expect((await flashcards.allCards()).single.flashcard.front, 'F');
     expect((await exams.recentExams()).single.correctCount, 1);
 

@@ -85,6 +85,10 @@ class HomeScreen extends ConsumerWidget {
                     onStart: () => _startReview(context, ref, review.value),
                   ),
                   const SizedBox(height: 20),
+                  SectionHeader(title: l10n.homeToolsTitle),
+                  const SizedBox(height: 10),
+                  _HomeTools(onDone: () => _refresh(ref)),
+                  const SizedBox(height: 20),
                   SectionHeader(
                     title: l10n.homeRecentBanks,
                     action: TextButton(

@@ -94,7 +94,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
       _needsKey = false;
     });
     try {
-      final FilePickerResult? result = await FilePicker.platform.pickFiles(
+      final FilePickerResult? result = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: <String>['pdf'],
         withData: true,

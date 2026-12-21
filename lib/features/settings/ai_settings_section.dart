@@ -162,7 +162,7 @@ class _AiSettingsSectionState extends ConsumerState<AiSettingsSection> {
     if (!mounted) return;
     final AiConfig? updated = await showDialog<AiConfig>(
       context: context,
-      builder: (_) => _ProviderDialog(config: config),
+      builder: (_) => _ModelDialog(config: config),
     );
     if (updated == null) return;
     await ref.read(aiSettingsRepositoryProvider).saveConfig(updated);

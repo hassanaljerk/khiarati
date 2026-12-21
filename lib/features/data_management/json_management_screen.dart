@@ -365,14 +365,14 @@ class _JsonManagementScreenState extends ConsumerState<JsonManagementScreen> {
       ref.invalidate(statisticsForBankProvider);
       ref.invalidate(allStudyPlanProvider);
       ref.invalidate(dailyReviewProvider);
-      if (!mounted) return;
+      if (!context.mounted) return;
       setState(() {
         _deleting = false;
         _deletion = null;
       });
       showAppSnack(context, l10n.jsonDeleteDone(deleted));
     } catch (_) {
-      if (!mounted) return;
+      if (!context.mounted) return;
       setState(() => _deleting = false);
       showAppSnack(context, l10n.errorUnexpected);
     }

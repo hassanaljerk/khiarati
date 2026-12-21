@@ -34,9 +34,8 @@ class AiConfig {
     required this.baseUrl,
   });
 
-  const AiConfig.gemini({String model = kDefaultGeminiModel})
+  const AiConfig.gemini({this.model = kDefaultGeminiModel})
       : provider = AiProviderKind.gemini,
-        model = model,
         baseUrl = 'https://generativelanguage.googleapis.com/v1beta';
 
   factory AiConfig.defaultsFor(AiProviderKind provider) {

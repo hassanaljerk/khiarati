@@ -49,10 +49,6 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
   void initState() {
     super.initState();
     _shuffled = ref.read(optionShufflerProvider).shuffleAll(widget.questions);
-    _canonical = <int, List<int>>{
-      for (final ShuffledQuestion item in _shuffled)
-        if (item.question.id != null) item.question.id!: item.canonicalIndexes,
-    };
     _remainingSeconds = widget.durationMinutes * 60;
     _timer = Timer.periodic(const Duration(seconds: 1), (Timer timer) {
       if (!mounted || _submitting) return;

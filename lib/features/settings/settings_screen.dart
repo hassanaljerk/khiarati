@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -368,7 +367,7 @@ class SettingsScreen extends ConsumerWidget {
       await Clipboard.setData(ClipboardData(text: json));
       bool savedToFile = false;
       try {
-        final String? path = await FilePicker.platform.saveFile(
+        final String? path = await FilePicker.saveFile(
           dialogTitle: 'khiarati-backup.json',
           fileName: 'khiarati-backup.json',
           type: FileType.custom,
@@ -515,7 +514,7 @@ class _RestoreDialogState extends State<_RestoreDialog> {
   Future<void> _pickFile() async {
     final AppLocalizations l10n = AppLocalizations.of(context);
     try {
-      final FilePickerResult? result = await FilePicker.platform.pickFiles(
+      final FilePickerResult? result = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: <String>['json'],
         withData: true,
