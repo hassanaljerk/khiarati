@@ -91,7 +91,7 @@ void main() {
   Future<void> pumpApp(WidgetTester tester, AppSettings settings) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: <Override>[
+        overrides: [
           appDatabaseProvider.overrideWithValue(database),
           bootstrapSettingsProvider.overrideWithValue(settings),
         ],
@@ -477,7 +477,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: <Override>[appDatabaseProvider.overrideWithValue(database)],
+        overrides: [appDatabaseProvider.overrideWithValue(database)],
         child: MaterialApp(
           locale: const Locale('en'),
           supportedLocales: AppLocalizations.supportedLocales,
@@ -536,7 +536,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: <Override>[appDatabaseProvider.overrideWithValue(database)],
+        overrides: [appDatabaseProvider.overrideWithValue(database)],
         child: MaterialApp(
           locale: const Locale('en'),
           supportedLocales: AppLocalizations.supportedLocales,
@@ -573,7 +573,7 @@ void main() {
     List<int>? result;
     await tester.pumpWidget(
       ProviderScope(
-        overrides: <Override>[appDatabaseProvider.overrideWithValue(database)],
+        overrides: [appDatabaseProvider.overrideWithValue(database)],
         child: MaterialApp(
           locale: const Locale('en'),
           supportedLocales: AppLocalizations.supportedLocales,
@@ -664,7 +664,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: <Override>[appDatabaseProvider.overrideWithValue(database)],
+        overrides: [appDatabaseProvider.overrideWithValue(database)],
         child: MaterialApp(
           locale: const Locale('en'),
           supportedLocales: AppLocalizations.supportedLocales,
@@ -741,7 +741,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: <Override>[appDatabaseProvider.overrideWithValue(database)],
+        overrides: [appDatabaseProvider.overrideWithValue(database)],
         child: _localizedApp(
           QuizScreen(
             bankId: bankId,
@@ -777,7 +777,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: <Override>[appDatabaseProvider.overrideWithValue(database)],
+        overrides: [appDatabaseProvider.overrideWithValue(database)],
         child: _localizedApp(const ImportScreen()),
       ),
     );
@@ -840,7 +840,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: <Override>[appDatabaseProvider.overrideWithValue(database)],
+        overrides: [appDatabaseProvider.overrideWithValue(database)],
         child: _localizedApp(const ImportScreen()),
       ),
     );

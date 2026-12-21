@@ -14,7 +14,7 @@ Future<void> main() async {
     final settings = await const SettingsRepository().load();
     runApp(
       ProviderScope(
-        overrides: <Override>[
+        overrides: [
           appDatabaseProvider.overrideWithValue(database),
           bootstrapSettingsProvider.overrideWithValue(settings),
         ],

@@ -18,10 +18,14 @@ class BackupService {
 
   static const List<String> _tables = <String>[
     'banks',
+    'chapters',
+    'lectures',
     'questions',
     'options',
     'question_stats',
     'attempts',
+    'study_groups',
+    'group_questions',
   ];
 
   Future<String> export() async {

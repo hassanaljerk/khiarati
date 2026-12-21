@@ -384,6 +384,46 @@ class AppLocalizations {
   String get importIssueBadCorrectAnswer => _strings['importIssueBadCorrectAnswer']!;
   String get importIssueMissingExplanation => _strings['importIssueMissingExplanation']!;
   String importIssueDuplicateOption(Object detail) => _strings['importIssueDuplicateOption']!.replaceAll('{detail}', detail.toString());
+  String subjectsCount(Object count) => _strings['subjectsCount']!.replaceAll('{count}', count.toString());
+  String subjectChaptersLectures(Object chapters, Object lectures) => _strings['subjectChaptersLectures']!.replaceAll('{chapters}', chapters.toString()).replaceAll('{lectures}', lectures.toString());
+  String subjectChaptersCount(Object count) => _strings['subjectChaptersCount']!.replaceAll('{count}', count.toString());
+  String get chaptersTitle => _strings['chaptersTitle']!;
+  String get chapterAdd => _strings['chapterAdd']!;
+  String get chapterNewTitle => _strings['chapterNewTitle']!;
+  String get chapterEditTitle => _strings['chapterEditTitle']!;
+  String get chapterTitleLabel => _strings['chapterTitleLabel']!;
+  String get chapterTitleRequired => _strings['chapterTitleRequired']!;
+  String get chapterEdit => _strings['chapterEdit']!;
+  String get chapterDelete => _strings['chapterDelete']!;
+  String get chapterDeleteTitle => _strings['chapterDeleteTitle']!;
+  String chapterDeleteBody(Object name) => _strings['chapterDeleteBody']!.replaceAll('{name}', name.toString());
+  String get chapterDeleted => _strings['chapterDeleted']!;
+  String get chapterSaved => _strings['chapterSaved']!;
+  String get chapterDefault => _strings['chapterDefault']!;
+  String get chapterNoChapters => _strings['chapterNoChapters']!;
+  String get lectureAdd => _strings['lectureAdd']!;
+  String get lectureNewTitle => _strings['lectureNewTitle']!;
+  String get lectureEditTitle => _strings['lectureEditTitle']!;
+  String get lectureTitleLabel => _strings['lectureTitleLabel']!;
+  String get lectureTitleRequired => _strings['lectureTitleRequired']!;
+  String get lectureEdit => _strings['lectureEdit']!;
+  String get lectureDelete => _strings['lectureDelete']!;
+  String get lectureDeleteTitle => _strings['lectureDeleteTitle']!;
+  String lectureDeleteBody(Object name) => _strings['lectureDeleteBody']!.replaceAll('{name}', name.toString());
+  String get lectureDeleted => _strings['lectureDeleted']!;
+  String get lectureSaved => _strings['lectureSaved']!;
+  String lectureMeta(Object questions, Object terms) => _strings['lectureMeta']!.replaceAll('{questions}', questions.toString()).replaceAll('{terms}', terms.toString());
+  String lectureMetaQuestions(Object questions) => _strings['lectureMetaQuestions']!.replaceAll('{questions}', questions.toString());
+  String get lectureNoLectures => _strings['lectureNoLectures']!;
+  String get lectureManageQuestions => _strings['lectureManageQuestions']!;
+  String get lectureQuestionsTitle => _strings['lectureQuestionsTitle']!;
+  String get lectureQuestionsEmpty => _strings['lectureQuestionsEmpty']!;
+  String get lectureAddQuestions => _strings['lectureAddQuestions']!;
+  String get lectureQuestionsAssigned => _strings['lectureQuestionsAssigned']!;
+  String get lectureQuestionsRemoved => _strings['lectureQuestionsRemoved']!;
+  String lectureUnassignedCount(Object count) => _strings['lectureUnassignedCount']!.replaceAll('{count}', count.toString());
+  String get lectureAddFromPdf => _strings['lectureAddFromPdf']!;
+  String get lectureStudyEmpty => _strings['lectureStudyEmpty']!;
 }
 
 class _AppLocalizationsDelegate
@@ -431,17 +471,17 @@ const Map<String, String> _en = <String, String>{
   'commonPercent': '{value}%',
   'commonAvailable': 'Available: {count}',
   'navHome': 'Home',
-  'navBanks': 'Banks',
+  'navBanks': 'Subjects',
   'navStatistics': 'Statistics',
   'navSettings': 'Settings',
   'homeWelcomeBack': 'Welcome back',
   'homeGreeting': 'Keep your learning streak going.',
   'homeTotalQuestions': 'Questions',
-  'homeTotalBanks': 'Banks',
+  'homeTotalBanks': 'Subjects',
   'homeMastered': 'Mastered',
   'homeRemaining': 'Remaining',
   'homeOverallProgress': 'Overall progress',
-  'homeRecentBanks': 'Recent banks',
+  'homeRecentBanks': 'Your subjects',
   'homeQuickStudy': 'Start studying',
   'homeImportQuestions': 'Import questions',
   'homeViewStatistics': 'View statistics',
@@ -465,30 +505,30 @@ const Map<String, String> _en = <String, String>{
   'modeNeedsPracticeDesc': 'Missed or never attempted; questions you always answer correctly are hidden',
   'modeEmpty': 'No questions match this mode yet',
   'modeEmptyHint': 'Try another mode or import more questions.',
-  'banksTitle': 'Question banks',
-  'banksSearchHint': 'Search banks',
+  'banksTitle': 'Subjects',
+  'banksSearchHint': 'Search subjects',
   'banksSort': 'Sort',
   'banksSortRecent': 'Recent',
   'banksSortName': 'Name',
   'banksSortProgress': 'Progress',
-  'banksCreate': 'New bank',
-  'banksCreateTitle': 'Create a bank',
-  'banksNameLabel': 'Bank name',
+  'banksCreate': 'New subject',
+  'banksCreateTitle': 'New subject',
+  'banksNameLabel': 'Subject name',
   'banksDescriptionLabel': 'Description (optional)',
-  'banksNameRequired': 'Enter a bank name',
-  'banksDeleteTitle': 'Delete bank?',
-  'banksDeleteBody': '“{name}” and its learning history will be permanently deleted. Other banks are not affected.',
-  'banksDeleted': 'Bank deleted',
-  'banksRenameTitle': 'Rename bank',
-  'banksRenamed': 'Bank renamed',
-  'banksEmptyTitle': 'No banks yet',
-  'banksEmptyBody': 'Import questions or create an empty bank to get started.',
+  'banksNameRequired': 'Enter a subject name',
+  'banksDeleteTitle': 'Delete subject?',
+  'banksDeleteBody': '“{name}” and all of its chapters, lectures, questions and learning history will be permanently deleted. Other subjects are not affected.',
+  'banksDeleted': 'Subject deleted',
+  'banksRenameTitle': 'Rename subject',
+  'banksRenamed': 'Subject renamed',
+  'banksEmptyTitle': 'No subjects yet',
+  'banksEmptyBody': 'Import questions or create an empty subject to get started.',
   'banksStatsLine': '{mastered} of {total} mastered',
   'banksQuestionCount': '{count} questions',
   'banksRename': 'Rename',
   'banksDelete': 'Delete',
-  'banksNoResults': 'No banks match your search',
-  'banksCreated': 'Bank created',
+  'banksNoResults': 'No subjects match your search',
+  'banksCreated': 'Subject created',
   'quizQuestionOf': 'Question {current} of {total}',
   'quizSubmit': 'Check answer',
   'quizNext': 'Next question',
@@ -599,7 +639,7 @@ const Map<String, String> _en = <String, String>{
   'statsIncorrect': 'Incorrect',
   'statsAccuracy': 'Accuracy',
   'statsMasteryRate': 'Mastery',
-  'statsPerBank': 'Progress by bank',
+  'statsPerBank': 'Progress by subject',
   'statsRecentActivity': 'Last 7 days',
   'statsMostWrong': 'Need more practice',
   'statsWeakLine': '{incorrect} wrong · {total} attempts',
@@ -758,6 +798,46 @@ const Map<String, String> _en = <String, String>{
   'importIssueBadCorrectAnswer': 'The correct answer must exactly match one of the answer choices.',
   'importIssueMissingExplanation': 'Every question must include an explanation.',
   'importIssueDuplicateOption': 'Duplicate answer choice “{detail}”.',
+  'subjectsCount': '{count} subjects',
+  'subjectChaptersLectures': '{chapters} chapters, {lectures} lectures',
+  'subjectChaptersCount': '{count} chapters',
+  'chaptersTitle': 'Chapters',
+  'chapterAdd': 'Add chapter',
+  'chapterNewTitle': 'New chapter',
+  'chapterEditTitle': 'Edit chapter',
+  'chapterTitleLabel': 'Chapter title',
+  'chapterTitleRequired': 'Enter a chapter title',
+  'chapterEdit': 'Rename chapter',
+  'chapterDelete': 'Delete chapter',
+  'chapterDeleteTitle': 'Delete chapter?',
+  'chapterDeleteBody': '“{name}” and its lectures will be deleted. Questions stay in the subject and keep their progress.',
+  'chapterDeleted': 'Chapter deleted',
+  'chapterSaved': 'Chapter saved',
+  'chapterDefault': 'General',
+  'chapterNoChapters': 'No chapters yet. Add a chapter to organize this subject into lectures.',
+  'lectureAdd': 'Add lecture',
+  'lectureNewTitle': 'New lecture',
+  'lectureEditTitle': 'Edit lecture',
+  'lectureTitleLabel': 'Lecture title',
+  'lectureTitleRequired': 'Enter a lecture title',
+  'lectureEdit': 'Rename lecture',
+  'lectureDelete': 'Delete lecture',
+  'lectureDeleteTitle': 'Delete lecture?',
+  'lectureDeleteBody': '“{name}” will be deleted. Its questions stay in the subject and keep their progress.',
+  'lectureDeleted': 'Lecture deleted',
+  'lectureSaved': 'Lecture saved',
+  'lectureMeta': '{questions} questions, {terms} terms',
+  'lectureMetaQuestions': '{questions} questions',
+  'lectureNoLectures': 'No lectures in this chapter yet.',
+  'lectureManageQuestions': 'Manage questions',
+  'lectureQuestionsTitle': 'Questions in this lecture',
+  'lectureQuestionsEmpty': 'No questions assigned to this lecture yet.',
+  'lectureAddQuestions': 'Add questions',
+  'lectureQuestionsAssigned': 'Questions assigned',
+  'lectureQuestionsRemoved': 'Question removed from lecture',
+  'lectureUnassignedCount': '{count} questions not in a lecture',
+  'lectureAddFromPdf': 'Add lecture from PDF',
+  'lectureStudyEmpty': 'This lecture has no questions yet.',
 };
 
 const Map<String, String> _ar = <String, String>{
@@ -788,17 +868,17 @@ const Map<String, String> _ar = <String, String>{
   'commonPercent': '{value}%',
   'commonAvailable': 'المتاح: {count}',
   'navHome': 'الرئيسية',
-  'navBanks': 'البنوك',
+  'navBanks': 'المواد',
   'navStatistics': 'الإحصاءات',
   'navSettings': 'الإعدادات',
   'homeWelcomeBack': 'أهلًا بعودتك',
   'homeGreeting': 'واصل تقدّمك في التعلّم.',
   'homeTotalQuestions': 'الأسئلة',
-  'homeTotalBanks': 'البنوك',
+  'homeTotalBanks': 'المواد',
   'homeMastered': 'المتقنة',
   'homeRemaining': 'المتبقية',
   'homeOverallProgress': 'التقدّم الإجمالي',
-  'homeRecentBanks': 'أحدث البنوك',
+  'homeRecentBanks': 'موادك',
   'homeQuickStudy': 'ابدأ الدراسة',
   'homeImportQuestions': 'استيراد أسئلة',
   'homeViewStatistics': 'عرض الإحصاءات',
@@ -822,30 +902,30 @@ const Map<String, String> _ar = <String, String>{
   'modeNeedsPracticeDesc': 'الأسئلة التي أخطأت فيها أو التي لم تُجرَّب؛ تُخفى الأسئلة التي تجيب عنها إجابة صحيحة دائمًا',
   'modeEmpty': 'لا توجد أسئلة مطابقة لهذا النمط بعد',
   'modeEmptyHint': 'جرّب نمطًا آخر أو استورد أسئلة إضافية.',
-  'banksTitle': 'بنوك الأسئلة',
-  'banksSearchHint': 'ابحث في البنوك',
+  'banksTitle': 'المواد',
+  'banksSearchHint': 'ابحث في المواد',
   'banksSort': 'ترتيب',
   'banksSortRecent': 'الأحدث',
   'banksSortName': 'الاسم',
   'banksSortProgress': 'التقدّم',
-  'banksCreate': 'بنك جديد',
-  'banksCreateTitle': 'إنشاء بنك',
-  'banksNameLabel': 'اسم البنك',
+  'banksCreate': 'مادة جديدة',
+  'banksCreateTitle': 'مادة جديدة',
+  'banksNameLabel': 'اسم المادة',
   'banksDescriptionLabel': 'الوصف (اختياري)',
-  'banksNameRequired': 'أدخل اسمًا للبنك',
-  'banksDeleteTitle': 'حذف البنك؟',
-  'banksDeleteBody': 'سيُحذف «{name}» وسجلّه التعليمي نهائيًا. لن تتأثر البنوك الأخرى.',
-  'banksDeleted': 'تم حذف البنك',
-  'banksRenameTitle': 'إعادة تسمية البنك',
-  'banksRenamed': 'تمت إعادة تسمية البنك',
-  'banksEmptyTitle': 'لا توجد بنوك بعد',
-  'banksEmptyBody': 'استورد أسئلة أو أنشئ بنكًا فارغًا للبدء.',
+  'banksNameRequired': 'أدخل اسم المادة',
+  'banksDeleteTitle': 'حذف المادة؟',
+  'banksDeleteBody': 'ستُحذف «{name}» وجميع فصولها ومحاضراتها وأسئلتها وسجلّها التعليمي نهائيًا. لن تتأثر المواد الأخرى.',
+  'banksDeleted': 'تم حذف المادة',
+  'banksRenameTitle': 'إعادة تسمية المادة',
+  'banksRenamed': 'تمت إعادة تسمية المادة',
+  'banksEmptyTitle': 'لا توجد مواد بعد',
+  'banksEmptyBody': 'استورد أسئلة أو أنشئ مادة فارغة للبدء.',
   'banksStatsLine': 'أُتقن {mastered} من {total}',
   'banksQuestionCount': '{count} سؤالًا',
   'banksRename': 'إعادة تسمية',
   'banksDelete': 'حذف',
-  'banksNoResults': 'لا توجد بنوك مطابقة لبحثك',
-  'banksCreated': 'تم إنشاء البنك',
+  'banksNoResults': 'لا توجد مواد مطابقة لبحثك',
+  'banksCreated': 'تم إنشاء المادة',
   'quizQuestionOf': 'السؤال {current} من {total}',
   'quizSubmit': 'تحقّق من الإجابة',
   'quizNext': 'السؤال التالي',
@@ -956,7 +1036,7 @@ const Map<String, String> _ar = <String, String>{
   'statsIncorrect': 'خاطئة',
   'statsAccuracy': 'الدقة',
   'statsMasteryRate': 'الإتقان',
-  'statsPerBank': 'التقدّم حسب البنك',
+  'statsPerBank': 'التقدم حسب المادة',
   'statsRecentActivity': 'آخر ٧ أيام',
   'statsMostWrong': 'تحتاج مزيدًا من التدريب',
   'statsWeakLine': '{incorrect} خاطئة · {total} محاولة',
@@ -1115,4 +1195,44 @@ const Map<String, String> _ar = <String, String>{
   'importIssueBadCorrectAnswer': 'يجب أن تطابق الإجابة الصحيحة أحد الخيارات نصًّا تمامًا.',
   'importIssueMissingExplanation': 'يجب أن يتضمّن كل سؤال شرحًا.',
   'importIssueDuplicateOption': 'خيار إجابة مكرر «{detail}».',
+  'subjectsCount': '{count} مواد',
+  'subjectChaptersLectures': '{chapters} فصول، {lectures} محاضرات',
+  'subjectChaptersCount': '{count} فصول',
+  'chaptersTitle': 'الفصول',
+  'chapterAdd': 'إضافة فصل',
+  'chapterNewTitle': 'فصل جديد',
+  'chapterEditTitle': 'تعديل الفصل',
+  'chapterTitleLabel': 'عنوان الفصل',
+  'chapterTitleRequired': 'أدخل عنوان الفصل',
+  'chapterEdit': 'إعادة تسمية الفصل',
+  'chapterDelete': 'حذف الفصل',
+  'chapterDeleteTitle': 'حذف الفصل؟',
+  'chapterDeleteBody': 'سيُحذف «{name}» ومحاضراته. ستبقى الأسئلة في المادة مع الحفاظ على تقدمك.',
+  'chapterDeleted': 'تم حذف الفصل',
+  'chapterSaved': 'تم حفظ الفصل',
+  'chapterDefault': 'عام',
+  'chapterNoChapters': 'لا توجد فصول بعد. أضف فصلًا لتنظيم هذه المادة إلى محاضرات.',
+  'lectureAdd': 'إضافة محاضرة',
+  'lectureNewTitle': 'محاضرة جديدة',
+  'lectureEditTitle': 'تعديل المحاضرة',
+  'lectureTitleLabel': 'عنوان المحاضرة',
+  'lectureTitleRequired': 'أدخل عنوان المحاضرة',
+  'lectureEdit': 'إعادة تسمية المحاضرة',
+  'lectureDelete': 'حذف المحاضرة',
+  'lectureDeleteTitle': 'حذف المحاضرة؟',
+  'lectureDeleteBody': 'ستُحذف «{name}». ستبقى أسئلتها في المادة مع الحفاظ على تقدمك.',
+  'lectureDeleted': 'تم حذف المحاضرة',
+  'lectureSaved': 'تم حفظ المحاضرة',
+  'lectureMeta': '{questions} سؤالًا، {terms} مصطلحًا',
+  'lectureMetaQuestions': '{questions} سؤالًا',
+  'lectureNoLectures': 'لا توجد محاضرات في هذا الفصل بعد.',
+  'lectureManageQuestions': 'إدارة الأسئلة',
+  'lectureQuestionsTitle': 'أسئلة هذه المحاضرة',
+  'lectureQuestionsEmpty': 'لا توجد أسئلة مضافة إلى هذه المحاضرة بعد.',
+  'lectureAddQuestions': 'إضافة أسئلة',
+  'lectureQuestionsAssigned': 'تمت إضافة الأسئلة',
+  'lectureQuestionsRemoved': 'تمت إزالة السؤال من المحاضرة',
+  'lectureUnassignedCount': '{count} سؤالًا خارج المحاضرات',
+  'lectureAddFromPdf': 'أضف محاضرة من ملف PDF',
+  'lectureStudyEmpty': 'لا توجد أسئلة في هذه المحاضرة بعد.',
 };

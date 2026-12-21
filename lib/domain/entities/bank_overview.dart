@@ -12,6 +12,8 @@ class BankOverview {
     required this.initialMasteryQuestions,
     required this.attemptedQuestions,
     required this.updatedAt,
+    this.chapterCount = 0,
+    this.lectureCount = 0,
   });
 
   final int bankId;
@@ -27,6 +29,8 @@ class BankOverview {
 
   final int attemptedQuestions;
   final DateTime updatedAt;
+  final int chapterCount;
+  final int lectureCount;
 
   int get remainingQuestions =>
       (totalQuestions - masteredQuestions).clamp(0, totalQuestions);

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/constants/app_constants.dart';
 import '../data/database/app_database.dart';
 import '../data/repositories/bank_repository.dart';
+import '../data/repositories/curriculum_repository.dart';
 import '../data/repositories/learning_repository.dart';
 import '../data/repositories/question_repository.dart';
 import '../data/repositories/settings_repository.dart';
@@ -13,6 +14,7 @@ import '../data/services/import_service.dart';
 import '../domain/entities/app_preferences.dart';
 import '../domain/entities/app_settings.dart';
 import '../domain/entities/bank_overview.dart';
+import '../domain/entities/curriculum.dart';
 import '../domain/entities/group_summary.dart';
 import '../domain/entities/question.dart';
 import '../domain/entities/question_bank.dart';
@@ -53,6 +55,15 @@ final Provider<QuestionRepository> questionRepositoryProvider =
 final Provider<LearningRepository> learningRepositoryProvider =
     Provider<LearningRepository>(
   (Ref ref) => LearningRepository(ref.watch(appDatabaseProvider)),
+);
+
+final Provider<CurriculumRepository> curriculumRepositoryProvider =
+    Provider<CurriculumRepository>(
+  (Ref ref) => CurriculumRepository(
+    ref.watch(appDatabaseProvider),
+    ref.watch(questionRepositoryProvider),
+    ref.watch(learningRepositoryProvider),
+  ),
 );
 
 final Provider<StatisticsRepository> statisticsRepositoryProvider =
@@ -230,6 +241,12 @@ final bankQuestionsProvider = FutureProvider.family<List<Question>, int>(
 final bankByIdProvider = FutureProvider.family<QuestionBank?, int>(
   (Ref ref, int bankId) => ref.watch(bankRepositoryProvider).getById(bankId),
 );
+
+/// The chapter > lecture tree of a subject with live progress.
+final curriculumProvider =
+    FutureProvider.family<SubjectCurriculum, int>((Ref ref, int bankId) {
+  return ref.watch(curriculumRepositoryProvider).curriculumForBank(bankId);
+});
 
 /// A bank's questions, histories and per-mode counts, loaded together.
 final studyPlanProvider = FutureProvider.family<StudyPlan, int>((

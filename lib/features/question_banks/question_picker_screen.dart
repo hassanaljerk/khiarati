@@ -63,7 +63,7 @@ class _QuestionPickerScreenState extends ConsumerState<QuestionPickerScreen> {
           TextButton(
             onPressed: () => setState(() {
               if (_selected.isEmpty) {
-                _selectAll(plan.valueOrNull, already);
+                _selectAll(plan.value, already);
               } else {
                 _selected.clear();
               }

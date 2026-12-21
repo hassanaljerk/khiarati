@@ -31,7 +31,11 @@ class BankRepository {
              AND s.correct_attempts > 0) AS initial_mastery,
         (SELECT COUNT(*) FROM questions q
            JOIN question_stats s ON s.question_id = q.id
-           WHERE q.bank_id = b.id AND s.total_attempts > 0) AS attempted
+           WHERE q.bank_id = b.id AND s.total_attempts > 0) AS attempted,
+        (SELECT COUNT(*) FROM chapters c WHERE c.bank_id = b.id) AS chapters,
+        (SELECT COUNT(*) FROM lectures l
+           JOIN chapters c ON c.id = l.chapter_id
+           WHERE c.bank_id = b.id) AS lectures
       FROM banks b
       ORDER BY b.updated_at DESC, b.id DESC
     ''');
@@ -45,6 +49,8 @@ class BankRepository {
         masteredQuestions: (row['mastered'] as int?) ?? 0,
         initialMasteryQuestions: (row['initial_mastery'] as int?) ?? 0,
         attemptedQuestions: (row['attempted'] as int?) ?? 0,
+        chapterCount: (row['chapters'] as int?) ?? 0,
+        lectureCount: (row['lectures'] as int?) ?? 0,
         updatedAt: DateTime.fromMillisecondsSinceEpoch(
           (row['updated_at'] as int?) ?? 0,
         ),

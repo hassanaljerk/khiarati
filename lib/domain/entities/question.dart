@@ -44,6 +44,7 @@ class Question {
     this.explanation = '',
     this.topic = '',
     this.difficulty = QuestionDifficulty.unspecified,
+    this.lectureId,
     this.createdAt,
     this.updatedAt,
   });
@@ -57,6 +58,11 @@ class Question {
   final String explanation;
   final String topic;
   final QuestionDifficulty difficulty;
+
+  /// The lecture this question belongs to, or null when it is not assigned to
+  /// a lecture yet. Lecture assignment is organizational: the question stays
+  /// owned by the bank and keeps its learning history.
+  final int? lectureId;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -79,6 +85,8 @@ class Question {
     String? explanation,
     String? topic,
     QuestionDifficulty? difficulty,
+    int? lectureId,
+    bool clearLecture = false,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -92,6 +100,7 @@ class Question {
       explanation: explanation ?? this.explanation,
       topic: topic ?? this.topic,
       difficulty: difficulty ?? this.difficulty,
+      lectureId: clearLecture ? null : (lectureId ?? this.lectureId),
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

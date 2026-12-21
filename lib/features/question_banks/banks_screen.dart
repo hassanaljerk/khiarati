@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
 import '../../core/theme/app_theme.dart';
@@ -10,7 +11,8 @@ import '../../core/widgets/segmented_progress_bar.dart';
 import '../../domain/entities/bank_overview.dart';
 import '../../l10n/app_localizations.dart';
 
-/// The library of question banks with search, sort, create, rename and delete.
+/// The library of subjects (question banks) with search, sort, create, rename
+/// and delete. Each subject opens the chapter > lecture screen.
 class BanksScreen extends ConsumerStatefulWidget {
   const BanksScreen({super.key});
 
@@ -37,28 +39,39 @@ class _BanksScreenState extends ConsumerState<BanksScreen> {
     final AsyncValue<List<BankOverview>> banks = ref.watch(
       banksControllerProvider,
     );
+    final int count = banks.value?.length ?? 0;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.banksTitle),
+        toolbarHeight: 74,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            Text(
+              l10n.banksTitle,
+              style: Theme.of(context)
+                  .textTheme
+                  .headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              l10n.subjectsCount(count),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+            ),
+          ],
+        ),
         actions: <Widget>[
           IconButton(
             tooltip: l10n.homeImportQuestions,
             onPressed: _openImport,
-            icon: const Icon(Icons.download_outlined),
-          ),
-          IconButton(
-            tooltip: l10n.banksCreate,
-            onPressed: _createBank,
-            icon: const Icon(Icons.add),
+            icon: const Icon(LucideIcons.download),
           ),
           const SizedBox(width: 4),
         ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _createBank,
-        icon: const Icon(Icons.add),
-        label: Text(l10n.banksCreate),
       ),
       body: Column(
         children: <Widget>[
@@ -74,13 +87,8 @@ class _BanksScreenState extends ConsumerState<BanksScreen> {
               onChanged: (String value) =>
                   setState(() => _query = value.trim().toLowerCase()),
               decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search),
+                prefixIcon: const Icon(LucideIcons.search, size: 20),
                 hintText: l10n.banksSearchHint,
-                filled: true,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide.none,
-                ),
               ),
             ),
           ),
@@ -128,7 +136,7 @@ class _BanksScreenState extends ConsumerState<BanksScreen> {
             child: banks.when(
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (Object error, StackTrace stack) => EmptyState(
-                icon: Icons.error_outline,
+                icon: LucideIcons.circleAlert,
                 title: l10n.commonError,
                 body: l10n.errorUnexpected,
                 action: FilledButton(
@@ -148,19 +156,19 @@ class _BanksScreenState extends ConsumerState<BanksScreen> {
                 );
                 if (all.isEmpty) {
                   return EmptyState(
-                    icon: Icons.library_add_outlined,
+                    icon: LucideIcons.library,
                     title: l10n.banksEmptyTitle,
                     body: l10n.banksEmptyBody,
                     action: FilledButton.icon(
                       onPressed: _openImport,
-                      icon: const Icon(Icons.download_outlined),
+                      icon: const Icon(LucideIcons.download, size: 18),
                       label: Text(l10n.homeImportQuestions),
                     ),
                   );
                 }
                 if (visible.isEmpty) {
                   return EmptyState(
-                    icon: Icons.search_off,
+                    icon: LucideIcons.searchX,
                     title: l10n.banksNoResults,
                     body: l10n.banksSearchHint,
                   );
@@ -179,7 +187,7 @@ class _BanksScreenState extends ConsumerState<BanksScreen> {
                       AppTheme.pagePadding,
                       8,
                       AppTheme.pagePadding,
-                      100,
+                      16,
                     ),
                     itemCount: visible.length,
                     itemBuilder: (BuildContext context, int index) => _BankCard(
@@ -194,6 +202,24 @@ class _BanksScreenState extends ConsumerState<BanksScreen> {
             ),
           ),
         ],
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppTheme.pagePadding,
+            8,
+            AppTheme.pagePadding,
+            12,
+          ),
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: _createBank,
+              child: Text(l10n.banksCreate),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -357,86 +383,79 @@ class _BankCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Card(
-      elevation: 0,
-      margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      color: scheme.surfaceContainerHighest.withValues(alpha: 0.35),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(24),
-        onTap: onOpen,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Text(
-                      bank.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w700),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(20),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onOpen,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 10, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        bank.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w700),
+                      ),
                     ),
-                  ),
-                  PopupMenuButton<String>(
-                    onSelected: (String value) {
-                      if (value == 'rename') onRename();
-                      if (value == 'delete') onDelete();
-                    },
-                    itemBuilder: (BuildContext context) =>
-                        <PopupMenuEntry<String>>[
-                      PopupMenuItem<String>(
-                        value: 'rename',
-                        child: Text(l10n.banksRename),
+                    Text(
+                      formatPercentText(bank.progress),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.primary,
                       ),
-                      PopupMenuItem<String>(
-                        value: 'delete',
-                        child: Text(l10n.banksDelete),
+                    ),
+                    PopupMenuButton<String>(
+                      icon: Icon(
+                        LucideIcons.ellipsisVertical,
+                        size: 20,
+                        color: scheme.onSurfaceVariant,
                       ),
-                    ],
-                  ),
-                ],
-              ),
-              Row(
-                children: <Widget>[
-                  Icon(
-                    Icons.help_outline,
-                    size: 16,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    l10n.banksQuestionCount(bank.totalQuestions),
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodySmall
-                        ?.copyWith(color: scheme.onSurfaceVariant),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              LearningProgressSummary(
-                breakdown: bank.progressBreakdown,
-                title: l10n.homeOverallProgress,
-                height: 8,
-              ),
-              const SizedBox(height: 10),
-              Text(
-                l10n.banksStatsLine(
-                  bank.masteredQuestions,
-                  bank.totalQuestions,
+                      onSelected: (String value) {
+                        if (value == 'rename') onRename();
+                        if (value == 'delete') onDelete();
+                      },
+                      itemBuilder: (BuildContext context) =>
+                          <PopupMenuEntry<String>>[
+                        PopupMenuItem<String>(
+                          value: 'rename',
+                          child: Text(l10n.banksRename),
+                        ),
+                        PopupMenuItem<String>(
+                          value: 'delete',
+                          child: Text(l10n.banksDelete),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-                style: Theme.of(context)
-                    .textTheme
-                    .bodySmall
-                    ?.copyWith(color: scheme.onSurfaceVariant),
-              ),
-            ],
+                Text(
+                  '${l10n.subjectChaptersLectures(bank.chapterCount, bank.lectureCount)} · ${l10n.banksQuestionCount(bank.totalQuestions)}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                ),
+                const SizedBox(height: 10),
+                SegmentedProgressBar(
+                  breakdown: bank.progressBreakdown,
+                  height: 6,
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -513,4 +532,11 @@ class _BankEditorDialogState extends State<_BankEditorDialog> {
       ],
     );
   }
+}
+
+/// A locale-independent integer percentage for compact labels; the value is
+/// always rendered in the LTR numeral form used across the mockups.
+String formatPercentText(double fraction) {
+  final int percent = (fraction.clamp(0, 1) * 100).round();
+  return '$percent%';
 }

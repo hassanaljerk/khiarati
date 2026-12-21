@@ -252,8 +252,7 @@ class _GroupQuestions extends ConsumerWidget {
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: TextButton.icon(
-            onPressed: () =>
-                _browse(context, ref, ids.valueOrNull ?? const <int>[]),
+            onPressed: () => _browse(context, ref, ids.value ?? const <int>[]),
             icon: const Icon(Icons.menu_book_outlined),
             label: Text(l10n.groupBrowseGroup),
           ),
@@ -311,8 +310,7 @@ class _GroupQuestions extends ConsumerWidget {
   Future<void> _addQuestions(BuildContext context, WidgetRef ref) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final List<int> current =
-        ref.read(groupQuestionIdsProvider(groupId)).valueOrNull ??
-            const <int>[];
+        ref.read(groupQuestionIdsProvider(groupId)).value ?? const <int>[];
     final List<int>? added = await Navigator.of(context).push<List<int>>(
       MaterialPageRoute<List<int>>(
         builder: (_) => QuestionPickerScreen(

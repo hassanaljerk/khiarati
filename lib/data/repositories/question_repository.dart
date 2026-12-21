@@ -85,6 +85,23 @@ class QuestionRepository {
     return _fromRow(rows.first, options);
   }
 
+  /// Assigns questions to a lecture (or clears the assignment with null).
+  /// Purely organizational: ids, content and learning history are untouched.
+  Future<void> assignLecture(Iterable<int> questionIds, int? lectureId) async {
+    final List<int> ids = questionIds.toList(growable: false);
+    if (ids.isEmpty) return;
+    final String placeholders = List<String>.filled(ids.length, '?').join(',');
+    await _db.update(
+      'questions',
+      <String, Object?>{
+        'lecture_id': lectureId,
+        'updated_at': DateTime.now().millisecondsSinceEpoch,
+      },
+      where: 'id IN ($placeholders)',
+      whereArgs: <Object?>[...ids],
+    );
+  }
+
   Future<int> countByBank(int bankId) async {
     final List<Map<String, Object?>> rows = await _db.rawQuery(
       'SELECT COUNT(*) AS c FROM questions WHERE bank_id = ?',
@@ -110,6 +127,7 @@ class QuestionRepository {
       'explanation': question.explanation,
       'topic': question.topic,
       'difficulty': question.difficulty.name,
+      'lecture_id': question.lectureId,
       'created_at': stamp,
       'updated_at': stamp,
     });
@@ -138,6 +156,7 @@ class QuestionRepository {
         'explanation': question.explanation,
         'topic': question.topic,
         'difficulty': question.difficulty.name,
+        'lecture_id': question.lectureId,
         'updated_at': (now ?? DateTime.now()).millisecondsSinceEpoch,
       },
       where: 'id = ?',
@@ -178,6 +197,7 @@ class QuestionRepository {
       explanation: (row['explanation'] as String?) ?? '',
       topic: (row['topic'] as String?) ?? '',
       difficulty: QuestionDifficulty.fromName(row['difficulty'] as String?),
+      lectureId: row['lecture_id'] as int?,
       createdAt: _date(row['created_at']),
       updatedAt: _date(row['updated_at']),
     );

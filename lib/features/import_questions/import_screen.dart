@@ -77,8 +77,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       importGroupTargetsProvider(widget.existingBankId),
     );
     final List<BankOverview> existingBanks =
-        ref.watch(banksControllerProvider).valueOrNull ??
-            const <BankOverview>[];
+        ref.watch(banksControllerProvider).value ?? const <BankOverview>[];
     final BankOverview? duplicateBank = _creatingNewBank
         ? _findDuplicateBank(existingBanks, _bankName.text)
         : null;
@@ -149,7 +148,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
             busy: _busy,
             onModeChanged: _setIntoGroup,
             onChooseGroup: () =>
-                _pickTarget(targets.valueOrNull ?? const <ImportGroupTarget>[]),
+                _pickTarget(targets.value ?? const <ImportGroupTarget>[]),
           ),
           const SizedBox(height: 16),
           TextField(
@@ -457,8 +456,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       }
       // Guard against accidentally creating a second bank with the same name.
       final List<BankOverview> banks =
-          ref.read(banksControllerProvider).valueOrNull ??
-              const <BankOverview>[];
+          ref.read(banksControllerProvider).value ?? const <BankOverview>[];
       final BankOverview? existing = _findDuplicateBank(banks, newBankTitle);
       if (existing != null) {
         final _DuplicateBankChoice? choice = await _askDuplicateBank(existing);

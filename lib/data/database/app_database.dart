@@ -48,6 +48,7 @@ class AppDatabase {
   static Future<void> _onCreate(Database db, int version) async {
     await _createCoreTables(db);
     await _createStudyGroupTables(db);
+    await _createCurriculumTables(db);
   }
 
   static Future<void> _createCoreTables(DatabaseExecutor db) async {
@@ -72,6 +73,7 @@ class AppDatabase {
         explanation TEXT NOT NULL DEFAULT '',
         topic TEXT NOT NULL DEFAULT '',
         difficulty TEXT NOT NULL DEFAULT 'unspecified',
+        lecture_id INTEGER REFERENCES lectures(id) ON DELETE SET NULL,
         created_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL,
         UNIQUE(bank_id, external_id)
@@ -114,6 +116,8 @@ class AppDatabase {
     ''');
 
     await db.execute('CREATE INDEX idx_questions_bank ON questions(bank_id)');
+    await db
+        .execute('CREATE INDEX idx_questions_lecture ON questions(lecture_id)');
     await db.execute(
       'CREATE INDEX idx_options_question ON options(question_id)',
     );
@@ -161,6 +165,42 @@ class AppDatabase {
     );
   }
 
+  /// Subjects (banks) are organized as chapters, and each chapter holds
+  /// lectures. A question may belong to one lecture; deleting a lecture keeps
+  /// the question and its history (lecture_id becomes NULL).
+  static Future<void> _createCurriculumTables(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE chapters (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        bank_id INTEGER NOT NULL REFERENCES banks(id) ON DELETE CASCADE,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        position INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE lectures (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        chapter_id INTEGER NOT NULL REFERENCES chapters(id) ON DELETE CASCADE,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        position INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+
+    await db.execute(
+      'CREATE INDEX idx_chapters_bank ON chapters(bank_id)',
+    );
+    await db.execute(
+      'CREATE INDEX idx_lectures_chapter ON lectures(chapter_id)',
+    );
+  }
+
   /// Forward-only migrations. Every schema change appends an
   /// `if (oldVersion < N)` block here and bumps [AppConstants.databaseVersion].
   /// Migrations must be additive or must copy data forward; they may never drop
@@ -174,6 +214,19 @@ class AppDatabase {
       // v2 adds study groups. Purely additive: existing banks, questions and
       // learning history are untouched.
       await _createStudyGroupTables(db);
+    }
+    if (oldVersion < 3) {
+      // v3 adds subjects > chapters > lectures. Existing banks become the
+      // subjects; existing questions stay in their bank with no lecture and
+      // keep all learning history.
+      await _createCurriculumTables(db);
+      await db.execute(
+        'ALTER TABLE questions ADD COLUMN '
+        'lecture_id INTEGER REFERENCES lectures(id) ON DELETE SET NULL',
+      );
+      await db.execute(
+        'CREATE INDEX idx_questions_lecture ON questions(lecture_id)',
+      );
     }
   }
 }
