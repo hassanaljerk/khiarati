@@ -59,12 +59,14 @@ class StatisticsRepository {
       recentDays,
     );
     final List<WeakQuestion> weak = await _weakQuestions(weakLimit);
+    final List<WeakTopic> weakTopics = await _weakTopics(weakLimit);
 
     return StatisticsSnapshot(
       global: global,
       banks: banks,
       recentActivity: activity,
       weakQuestions: weak,
+      weakTopics: weakTopics,
     );
   }
 
@@ -113,6 +115,54 @@ class StatisticsRepository {
       );
     }
     return days;
+  }
+
+  Future<List<WeakTopic>> _weakTopics(int limit) async {
+    final List<Map<String, Object?>> rows = await _appDatabase.db.rawQuery(
+      '''
+      SELECT
+        COALESCE(NULLIF(TRIM(q.topic), ''), l.title, b.title) AS topic,
+        b.id AS bank_id,
+        b.title AS bank_title,
+        GROUP_CONCAT(q.id) AS ids,
+        COUNT(*) AS total,
+        SUM(CASE WHEN s.is_mastered = 1 THEN 1 ELSE 0 END) AS mastered,
+        SUM(CASE WHEN s.is_mastered = 0 AND s.correct_attempts > 0
+                 THEN 1 ELSE 0 END) AS initial_mastery,
+        COALESCE(SUM(s.incorrect_attempts), 0) AS incorrect,
+        COALESCE(SUM(s.total_attempts), 0) AS attempts,
+        COALESCE(SUM(s.correct_attempts), 0) AS correct
+      FROM questions q
+      JOIN banks b ON b.id = q.bank_id
+      LEFT JOIN lectures l ON l.id = q.lecture_id
+      LEFT JOIN question_stats s ON s.question_id = q.id
+      GROUP BY topic, b.id, b.title
+      HAVING COALESCE(SUM(s.incorrect_attempts), 0) > 0
+      ORDER BY incorrect DESC, attempts DESC, topic ASC
+      LIMIT ?
+    ''',
+      <Object?>[limit],
+    );
+
+    return rows.map((Map<String, Object?> row) {
+      final String rawIds = (row['ids'] as String?) ?? '';
+      final List<int> ids = <int>[
+        for (final String part in rawIds.split(','))
+          if (int.tryParse(part.trim()) != null) int.parse(part.trim()),
+      ];
+      return WeakTopic(
+        topic: (row['topic'] as String?) ?? '',
+        bankId: (row['bank_id'] as int?) ?? 0,
+        bankTitle: (row['bank_title'] as String?) ?? '',
+        questionIds: ids,
+        totalQuestions: (row['total'] as int?) ?? 0,
+        masteredQuestions: (row['mastered'] as int?) ?? 0,
+        initialMasteryQuestions: (row['initial_mastery'] as int?) ?? 0,
+        incorrectAttempts: (row['incorrect'] as int?) ?? 0,
+        totalAttempts: (row['attempts'] as int?) ?? 0,
+        correctAttempts: (row['correct'] as int?) ?? 0,
+      );
+    }).toList(growable: false);
   }
 
   Future<List<WeakQuestion>> _weakQuestions(int limit) async {

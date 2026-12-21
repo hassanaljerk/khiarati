@@ -19,6 +19,9 @@ import '../study_tools/bookmarks_screen.dart';
 import '../study_tools/error_notebook_screen.dart';
 import '../study_tools/flashcards_screen.dart';
 import '../study_tools/notes_screen.dart';
+import '../study_tools/true_false_screen.dart';
+import '../study_tools/terms_screen.dart';
+import '../exam/exam_setup_screen.dart';
 import 'browse_questions_screen.dart';
 import 'lecture_screen.dart';
 import 'study_groups_section.dart';
@@ -191,6 +194,7 @@ class BankStudyScreen extends ConsumerWidget {
     ref.invalidate(groupSummariesProvider(bankId));
     ref.invalidate(banksControllerProvider);
     ref.invalidate(statisticsProvider);
+    ref.invalidate(dailyReviewProvider);
   }
 
   Future<void> _browse(BuildContext context, WidgetRef ref) async {
@@ -217,14 +221,14 @@ class BankStudyScreen extends ConsumerWidget {
   }
 }
 
-class _SubjectTools extends StatelessWidget {
+class _SubjectTools extends ConsumerWidget {
   const _SubjectTools({required this.bankId, required this.bankTitle});
 
   final int bankId;
   final String bankTitle;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final List<(IconData, String, Widget)> tools = <(IconData, String, Widget)>[
       (
@@ -241,6 +245,21 @@ class _SubjectTools extends StatelessWidget {
         LucideIcons.stickyNote,
         l10n.toolNotes,
         NotesScreen(bankId: bankId, bankTitle: bankTitle),
+      ),
+      (
+        LucideIcons.circleCheck,
+        l10n.toolTrueFalse,
+        TrueFalseScreen(bankId: bankId, bankTitle: bankTitle),
+      ),
+      (
+        LucideIcons.languages,
+        l10n.toolTerms,
+        TermsScreen(bankId: bankId, bankTitle: bankTitle),
+      ),
+      (
+        LucideIcons.timer,
+        l10n.toolExam,
+        ExamSetupScreen(bankId: bankId, bankTitle: bankTitle),
       ),
       (
         LucideIcons.bookmark,
@@ -263,9 +282,16 @@ class _SubjectTools extends StatelessWidget {
         return _ToolTile(
           icon: icon,
           label: label,
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => screen),
-          ),
+          onTap: () async {
+            await Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => screen),
+            );
+            ref.invalidate(studyPlanProvider(bankId));
+            ref.invalidate(curriculumProvider(bankId));
+            ref.invalidate(banksControllerProvider);
+            ref.invalidate(statisticsProvider);
+            ref.invalidate(dailyReviewProvider);
+          },
         );
       },
     );

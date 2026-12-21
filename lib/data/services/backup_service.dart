@@ -28,7 +28,10 @@ class BackupService {
     'group_questions',
     'notes',
     'bookmarks',
+    'terms',
   ];
+  // terms follows banks/lectures and only references them, so it can be
+  // restored at the end without breaking foreign keys.
 
   Future<String> export() async {
     final Map<String, Object?> payload = <String, Object?>{

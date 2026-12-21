@@ -50,6 +50,7 @@ class AppDatabase {
     await _createStudyGroupTables(db);
     await _createCurriculumTables(db);
     await _createStudyToolTables(db);
+    await _createTermTables(db);
   }
 
   static Future<void> _createCoreTables(DatabaseExecutor db) async {
@@ -233,6 +234,26 @@ class AppDatabase {
     );
   }
 
+  /// Terminology written in both Arabic and English, owned by a subject
+  /// (optionally linked to a lecture). Deleting a lecture or subject never
+  /// touches learning history.
+  static Future<void> _createTermTables(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE terms (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        bank_id INTEGER NOT NULL REFERENCES banks(id) ON DELETE CASCADE,
+        lecture_id INTEGER REFERENCES lectures(id) ON DELETE SET NULL,
+        term_ar TEXT NOT NULL,
+        term_en TEXT NOT NULL,
+        note TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+    await db.execute('CREATE INDEX idx_terms_bank ON terms(bank_id)');
+    await db.execute('CREATE INDEX idx_terms_lecture ON terms(lecture_id)');
+  }
+
   /// Forward-only migrations. Every schema change appends an
   /// `if (oldVersion < N)` block here and bumps [AppConstants.databaseVersion].
   /// Migrations must be additive or must copy data forward; they may never drop
@@ -263,6 +284,10 @@ class AppDatabase {
     if (oldVersion < 4) {
       // v4 adds notes and bookmarks. Purely additive; no existing row moves.
       await _createStudyToolTables(db);
+    }
+    if (oldVersion < 5) {
+      // v5 adds bilingual terminology. Purely additive.
+      await _createTermTables(db);
     }
   }
 }

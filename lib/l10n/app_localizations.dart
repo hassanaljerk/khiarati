@@ -469,6 +469,94 @@ class AppLocalizations {
   String get bookmarkRemove => _strings['bookmarkRemove']!;
   String get bookmarkSaved => _strings['bookmarkSaved']!;
   String get bookmarkRemoved => _strings['bookmarkRemoved']!;
+  String get tfTitle => _strings['tfTitle']!;
+  String tfOf(Object current, Object total) => _strings['tfOf']!.replaceAll('{current}', current.toString()).replaceAll('{total}', total.toString());
+  String get tfTrue => _strings['tfTrue']!;
+  String get tfFalse => _strings['tfFalse']!;
+  String tfProposedAnswer(Object answer) => _strings['tfProposedAnswer']!.replaceAll('{answer}', answer.toString());
+  String get tfCorrectFeedback => _strings['tfCorrectFeedback']!;
+  String get tfIncorrectFeedback => _strings['tfIncorrectFeedback']!;
+  String get tfNext => _strings['tfNext']!;
+  String get tfFinish => _strings['tfFinish']!;
+  String get tfDoneTitle => _strings['tfDoneTitle']!;
+  String tfScore(Object correct, Object total) => _strings['tfScore']!.replaceAll('{correct}', correct.toString()).replaceAll('{total}', total.toString());
+  String get tfEmpty => _strings['tfEmpty']!;
+  String get tfRestart => _strings['tfRestart']!;
+  String get examTitle => _strings['examTitle']!;
+  String examQuestionOf(Object current, Object total) => _strings['examQuestionOf']!.replaceAll('{current}', current.toString()).replaceAll('{total}', total.toString());
+  String get examTimeRemaining => _strings['examTimeRemaining']!;
+  String get examNext => _strings['examNext']!;
+  String get examPrevious => _strings['examPrevious']!;
+  String get examFinish => _strings['examFinish']!;
+  String get examFinishTitle => _strings['examFinishTitle']!;
+  String examFinishBody(Object answered, Object total) => _strings['examFinishBody']!.replaceAll('{answered}', answered.toString()).replaceAll('{total}', total.toString());
+  String get examFinishConfirm => _strings['examFinishConfirm']!;
+  String get examSetupTitle => _strings['examSetupTitle']!;
+  String get examSetupQuestions => _strings['examSetupQuestions']!;
+  String get examSetupDuration => _strings['examSetupDuration']!;
+  String get examSetupAll => _strings['examSetupAll']!;
+  String examMinutes(Object count) => _strings['examMinutes']!.replaceAll('{count}', count.toString());
+  String get examStart => _strings['examStart']!;
+  String get examNoQuestions => _strings['examNoQuestions']!;
+  String get examResultsTitle => _strings['examResultsTitle']!;
+  String examResultsSubtitle(Object correct, Object total) => _strings['examResultsSubtitle']!.replaceAll('{correct}', correct.toString()).replaceAll('{total}', total.toString());
+  String get examByTopic => _strings['examByTopic']!;
+  String get examReviewWrong => _strings['examReviewWrong']!;
+  String get examStrong => _strings['examStrong']!;
+  String get examGood => _strings['examGood']!;
+  String get examNeedsReview => _strings['examNeedsReview']!;
+  String get examDone => _strings['examDone']!;
+  String examUnanswered(Object count) => _strings['examUnanswered']!.replaceAll('{count}', count.toString());
+  String get termsTitle => _strings['termsTitle']!;
+  String get termsPractice => _strings['termsPractice']!;
+  String get termNew => _strings['termNew']!;
+  String get termNewTitle => _strings['termNewTitle']!;
+  String get termEditTitle => _strings['termEditTitle']!;
+  String get termArLabel => _strings['termArLabel']!;
+  String get termEnLabel => _strings['termEnLabel']!;
+  String get termNoteLabel => _strings['termNoteLabel']!;
+  String get termRequired => _strings['termRequired']!;
+  String get termSaved => _strings['termSaved']!;
+  String get termDeleted => _strings['termDeleted']!;
+  String get termDeleteTitle => _strings['termDeleteTitle']!;
+  String termDeleteBody(Object name) => _strings['termDeleteBody']!.replaceAll('{name}', name.toString());
+  String get termsEmptyTitle => _strings['termsEmptyTitle']!;
+  String get termsEmptyBody => _strings['termsEmptyBody']!;
+  String termsCount(Object count) => _strings['termsCount']!.replaceAll('{count}', count.toString());
+  String get termsPracticeTitle => _strings['termsPracticeTitle']!;
+  String termsPracticeSubtitle(Object language, Object current, Object total) => _strings['termsPracticeSubtitle']!.replaceAll('{language}', language.toString()).replaceAll('{current}', current.toString()).replaceAll('{total}', total.toString());
+  String get termsLanguageEnglish => _strings['termsLanguageEnglish']!;
+  String get termsLanguageArabic => _strings['termsLanguageArabic']!;
+  String get termsYourAnswer => _strings['termsYourAnswer']!;
+  String get termsCheck => _strings['termsCheck']!;
+  String get termsCorrectSpelling => _strings['termsCorrectSpelling']!;
+  String termsWrongPositions(Object letters) => _strings['termsWrongPositions']!.replaceAll('{letters}', letters.toString());
+  String get termsCorrect => _strings['termsCorrect']!;
+  String get termsNextTerm => _strings['termsNextTerm']!;
+  String get termsFinish => _strings['termsFinish']!;
+  String get termsCompleteTitle => _strings['termsCompleteTitle']!;
+  String termsScore(Object correct, Object total) => _strings['termsScore']!.replaceAll('{correct}', correct.toString()).replaceAll('{total}', total.toString());
+  String get termsRestart => _strings['termsRestart']!;
+  String get termsEmptyPractice => _strings['termsEmptyPractice']!;
+  String get termsSwitchDirection => _strings['termsSwitchDirection']!;
+  String homeReadinessLabel(Object percent) => _strings['homeReadinessLabel']!.replaceAll('{percent}', percent.toString());
+  String get homeTodayReview => _strings['homeTodayReview']!;
+  String homeDueQuestions(Object count) => _strings['homeDueQuestions']!.replaceAll('{count}', count.toString());
+  String homeDueWrong(Object count) => _strings['homeDueWrong']!.replaceAll('{count}', count.toString());
+  String get homeStartReview => _strings['homeStartReview']!;
+  String get homeNoDueTitle => _strings['homeNoDueTitle']!;
+  String get homeNoDueBody => _strings['homeNoDueBody']!;
+  String get homeReadinessTitle => _strings['homeReadinessTitle']!;
+  String get homeAllSubjects => _strings['homeAllSubjects']!;
+  String get homeWeakTopics => _strings['homeWeakTopics']!;
+  String get progressTitle => _strings['progressTitle']!;
+  String get progressLast7 => _strings['progressLast7']!;
+  String get progressMasteryTitle => _strings['progressMasteryTitle']!;
+  String get progressMasterySubtitle => _strings['progressMasterySubtitle']!;
+  String get progressWeakTopicsEmpty => _strings['progressWeakTopicsEmpty']!;
+  String progressWeakTopicMeta(Object wrong) => _strings['progressWeakTopicMeta']!.replaceAll('{wrong}', wrong.toString());
+  String get progressMoreStats => _strings['progressMoreStats']!;
+  String get progressReviewTopic => _strings['progressReviewTopic']!;
 }
 
 class _AppLocalizationsDelegate
@@ -517,7 +605,7 @@ const Map<String, String> _en = <String, String>{
   'commonAvailable': 'Available: {count}',
   'navHome': 'Home',
   'navBanks': 'Subjects',
-  'navStatistics': 'Statistics',
+  'navStatistics': 'Progress',
   'navSettings': 'Settings',
   'homeWelcomeBack': 'Welcome back',
   'homeGreeting': 'Keep your learning streak going.',
@@ -928,6 +1016,94 @@ const Map<String, String> _en = <String, String>{
   'bookmarkRemove': 'Remove bookmark',
   'bookmarkSaved': 'Bookmark added',
   'bookmarkRemoved': 'Bookmark removed',
+  'tfTitle': 'True / False',
+  'tfOf': 'Question {current} of {total}',
+  'tfTrue': 'True',
+  'tfFalse': 'False',
+  'tfProposedAnswer': 'Proposed answer: {answer}',
+  'tfCorrectFeedback': 'Correct judgment',
+  'tfIncorrectFeedback': 'Wrong judgment',
+  'tfNext': 'Next',
+  'tfFinish': 'Finish',
+  'tfDoneTitle': 'True / False complete',
+  'tfScore': '{correct} of {total} correct judgments',
+  'tfEmpty': 'No questions to practice.',
+  'tfRestart': 'Practice again',
+  'examTitle': 'Timed exam',
+  'examQuestionOf': 'Question {current} of {total}',
+  'examTimeRemaining': 'Time remaining',
+  'examNext': 'Next',
+  'examPrevious': 'Previous',
+  'examFinish': 'Finish exam',
+  'examFinishTitle': 'Finish exam?',
+  'examFinishBody': 'You answered {answered} of {total} questions. Unanswered questions count as wrong.',
+  'examFinishConfirm': 'Finish',
+  'examSetupTitle': 'Timed exam',
+  'examSetupQuestions': 'Number of questions',
+  'examSetupDuration': 'Duration',
+  'examSetupAll': 'All',
+  'examMinutes': '{count} min',
+  'examStart': 'Start exam',
+  'examNoQuestions': 'No questions available for an exam.',
+  'examResultsTitle': 'Your result',
+  'examResultsSubtitle': '{correct} of {total} correct answers',
+  'examByTopic': 'By topic',
+  'examReviewWrong': 'Review wrong answers',
+  'examStrong': 'Strong',
+  'examGood': 'Good',
+  'examNeedsReview': 'Needs review',
+  'examDone': 'Done',
+  'examUnanswered': '{count} unanswered',
+  'termsTitle': 'Terminology',
+  'termsPractice': 'Practice terminology',
+  'termNew': 'New term',
+  'termNewTitle': 'New term',
+  'termEditTitle': 'Edit term',
+  'termArLabel': 'Arabic term',
+  'termEnLabel': 'English term',
+  'termNoteLabel': 'Note (optional)',
+  'termRequired': 'Enter the term in both languages',
+  'termSaved': 'Term saved',
+  'termDeleted': 'Term deleted',
+  'termDeleteTitle': 'Delete term?',
+  'termDeleteBody': '“{name}” will be deleted.',
+  'termsEmptyTitle': 'No terminology yet',
+  'termsEmptyBody': 'Add English/Arabic terms to practise writing them.',
+  'termsCount': '{count} terms',
+  'termsPracticeTitle': 'Terminology writing',
+  'termsPracticeSubtitle': 'Write in {language} — {current} of {total}',
+  'termsLanguageEnglish': 'English',
+  'termsLanguageArabic': 'Arabic',
+  'termsYourAnswer': 'Your answer',
+  'termsCheck': 'Check spelling',
+  'termsCorrectSpelling': 'Correct spelling',
+  'termsWrongPositions': 'Check the letters: {letters}',
+  'termsCorrect': 'Correct spelling!',
+  'termsNextTerm': 'Next term',
+  'termsFinish': 'Finish',
+  'termsCompleteTitle': 'Terminology practice complete',
+  'termsScore': '{correct} of {total} correct',
+  'termsRestart': 'Practice again',
+  'termsEmptyPractice': 'No terms to practise.',
+  'termsSwitchDirection': 'Switch writing language',
+  'homeReadinessLabel': 'Exam readiness {percent}',
+  'homeTodayReview': 'Today\'s review',
+  'homeDueQuestions': '{count} questions waiting for you',
+  'homeDueWrong': '{count} of them you missed before',
+  'homeStartReview': 'Start review',
+  'homeNoDueTitle': 'Nothing due right now',
+  'homeNoDueBody': 'All caught up! Review any subject or add new questions.',
+  'homeReadinessTitle': 'Exam readiness',
+  'homeAllSubjects': 'All subjects',
+  'homeWeakTopics': 'Weak topics',
+  'progressTitle': 'Your progress',
+  'progressLast7': 'Last 7 days',
+  'progressMasteryTitle': 'Mastery',
+  'progressMasterySubtitle': 'Mastered questions',
+  'progressWeakTopicsEmpty': 'No weak topics yet — keep going.',
+  'progressWeakTopicMeta': '{wrong} wrong attempts',
+  'progressMoreStats': 'More statistics',
+  'progressReviewTopic': 'Practice this topic',
 };
 
 const Map<String, String> _ar = <String, String>{
@@ -959,7 +1135,7 @@ const Map<String, String> _ar = <String, String>{
   'commonAvailable': 'المتاح: {count}',
   'navHome': 'الرئيسية',
   'navBanks': 'المواد',
-  'navStatistics': 'الإحصاءات',
+  'navStatistics': 'التقدم',
   'navSettings': 'الإعدادات',
   'homeWelcomeBack': 'أهلًا بعودتك',
   'homeGreeting': 'واصل تقدّمك في التعلّم.',
@@ -1370,4 +1546,92 @@ const Map<String, String> _ar = <String, String>{
   'bookmarkRemove': 'إزالة الحفظ',
   'bookmarkSaved': 'تم حفظ السؤال',
   'bookmarkRemoved': 'تمت إزالة الحفظ',
+  'tfTitle': 'صح أو خطأ',
+  'tfOf': 'السؤال {current} من {total}',
+  'tfTrue': 'صح',
+  'tfFalse': 'خطأ',
+  'tfProposedAnswer': 'الإجابة المقترحة: {answer}',
+  'tfCorrectFeedback': 'حكم صحيح',
+  'tfIncorrectFeedback': 'حكم خاطئ',
+  'tfNext': 'التالي',
+  'tfFinish': 'إنهاء',
+  'tfDoneTitle': 'اكتمل تدريب صح أو خطأ',
+  'tfScore': '{correct} من {total} أحكام صحيحة',
+  'tfEmpty': 'لا توجد أسئلة للتدرّب.',
+  'tfRestart': 'تدرّب مرة أخرى',
+  'examTitle': 'امتحان مؤقت',
+  'examQuestionOf': 'السؤال {current} من {total}',
+  'examTimeRemaining': 'الوقت المتبقي',
+  'examNext': 'التالي',
+  'examPrevious': 'السابق',
+  'examFinish': 'إنهاء الامتحان',
+  'examFinishTitle': 'إنهاء الامتحان؟',
+  'examFinishBody': 'أجبت عن {answered} من {total} سؤالًا. ستُحسب الأسئلة غير المجابة خاطئة.',
+  'examFinishConfirm': 'إنهاء',
+  'examSetupTitle': 'امتحان مؤقت',
+  'examSetupQuestions': 'عدد الأسئلة',
+  'examSetupDuration': 'المدة',
+  'examSetupAll': 'الكل',
+  'examMinutes': '{count} دقيقة',
+  'examStart': 'ابدأ الامتحان',
+  'examNoQuestions': 'لا توجد أسئلة متاحة للامتحان.',
+  'examResultsTitle': 'نتيجتك',
+  'examResultsSubtitle': '{correct} من {total} إجابة صحيحة',
+  'examByTopic': 'حسب الموضوع',
+  'examReviewWrong': 'راجع الإجابات الخاطئة',
+  'examStrong': 'قوي',
+  'examGood': 'جيد',
+  'examNeedsReview': 'يحتاج مراجعة',
+  'examDone': 'تم',
+  'examUnanswered': '{count} بدون إجابة',
+  'termsTitle': 'المصطلحات',
+  'termsPractice': 'تدرّب على المصطلحات',
+  'termNew': 'مصطلح جديد',
+  'termNewTitle': 'مصطلح جديد',
+  'termEditTitle': 'تعديل المصطلح',
+  'termArLabel': 'المصطلح بالعربية',
+  'termEnLabel': 'المصطلح بالإنجليزية',
+  'termNoteLabel': 'ملاحظة (اختياري)',
+  'termRequired': 'أدخل المصطلح باللغتين',
+  'termSaved': 'تم حفظ المصطلح',
+  'termDeleted': 'تم حذف المصطلح',
+  'termDeleteTitle': 'حذف المصطلح؟',
+  'termDeleteBody': 'سيُحذف «{name}».',
+  'termsEmptyTitle': 'لا توجد مصطلحات بعد',
+  'termsEmptyBody': 'أضف مصطلحات إنجليزية/عربية لتتدرّب على كتابتها.',
+  'termsCount': '{count} مصطلحًا',
+  'termsPracticeTitle': 'كتابة المصطلحات',
+  'termsPracticeSubtitle': 'اكتب بـ{language} — {current} من {total}',
+  'termsLanguageEnglish': 'الإنجليزية',
+  'termsLanguageArabic': 'العربية',
+  'termsYourAnswer': 'إجابتك',
+  'termsCheck': 'تحقّق من التهجئة',
+  'termsCorrectSpelling': 'التهجئة الصحيحة',
+  'termsWrongPositions': 'راجع الحروف: {letters}',
+  'termsCorrect': 'تهجئة صحيحة!',
+  'termsNextTerm': 'المصطلح التالي',
+  'termsFinish': 'إنهاء',
+  'termsCompleteTitle': 'اكتمل تدريب المصطلحات',
+  'termsScore': '{correct} من {total} صحيحة',
+  'termsRestart': 'تدرّب مرة أخرى',
+  'termsEmptyPractice': 'لا توجد مصطلحات للتدرّب.',
+  'termsSwitchDirection': 'تبديل لغة الكتابة',
+  'homeReadinessLabel': 'جاهزيتك للامتحان {percent}',
+  'homeTodayReview': 'مراجعة اليوم',
+  'homeDueQuestions': '{count} سؤالًا تنتظرك',
+  'homeDueWrong': '{count} منها أخطأت فيها سابقًا',
+  'homeStartReview': 'ابدأ المراجعة',
+  'homeNoDueTitle': 'لا شيء للمراجعة الآن',
+  'homeNoDueBody': 'أنجزت كل شيء! راجع أي مادة أو أضف أسئلة جديدة.',
+  'homeReadinessTitle': 'الجاهزية للامتحان',
+  'homeAllSubjects': 'كل المواد',
+  'homeWeakTopics': 'الموضوعات الضعيفة',
+  'progressTitle': 'تقدمك',
+  'progressLast7': 'آخر 7 أيام',
+  'progressMasteryTitle': 'الإتقان',
+  'progressMasterySubtitle': 'الأسئلة المتقنة',
+  'progressWeakTopicsEmpty': 'لا توجد موضوعات ضعيفة بعد — واصل التقدم.',
+  'progressWeakTopicMeta': '{wrong} محاولات خاطئة',
+  'progressMoreStats': 'مزيد من الإحصاءات',
+  'progressReviewTopic': 'تدرّب على هذا الموضوع',
 };

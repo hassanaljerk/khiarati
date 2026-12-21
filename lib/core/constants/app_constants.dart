@@ -42,7 +42,7 @@ class AppConstants {
   static const String databaseName = 'khiarati.db';
 
   /// Current schema version. Bump only together with an onUpgrade migration.
-  static const int databaseVersion = 4;
+  static const int databaseVersion = 5;
 
   /// Preferences keys (shared_preferences).
   static const String prefLanguage = 'khiarati.language';

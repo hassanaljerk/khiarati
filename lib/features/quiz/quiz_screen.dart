@@ -28,6 +28,7 @@ class QuizScreen extends ConsumerStatefulWidget {
     required this.mode,
     required this.randomOrder,
     this.restrictToQuestionIds,
+    this.presetQuestions,
   });
 
   final int bankId;
@@ -38,6 +39,10 @@ class QuizScreen extends ConsumerStatefulWidget {
   /// When set, only these question ids are studied (used to study a single
   /// study group). Null means the whole bank.
   final List<int>? restrictToQuestionIds;
+
+  /// When set, the session uses these questions exactly as provided (already
+  /// selected and ordered, e.g. the cross-subject daily Smart Review).
+  final List<Question>? presetQuestions;
 
   @override
   ConsumerState<QuizScreen> createState() => _QuizScreenState();
@@ -66,6 +71,29 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
 
   Future<void> _load() async {
     try {
+      final List<Question>? preset = widget.presetQuestions;
+      if (preset != null) {
+        final List<ShuffledQuestion> shuffled =
+            ref.read(optionShufflerProvider).shuffleAll(preset);
+        final Map<int, List<int>> canonical = <int, List<int>>{
+          for (final ShuffledQuestion item in shuffled)
+            if (item.question.id != null)
+              item.question.id!: item.canonicalIndexes,
+        };
+        if (!mounted) return;
+        setState(() {
+          _canonicalOptions = canonical;
+          _controller = _makeController(
+            <Question>[
+              for (final ShuffledQuestion item in shuffled) item.question
+            ],
+            canonical,
+          );
+          _loading = false;
+          _error = null;
+        });
+        return;
+      }
       final List<Question> all =
           await ref.read(questionRepositoryProvider).getByBank(widget.bankId);
       final List<int>? restrict = widget.restrictToQuestionIds;

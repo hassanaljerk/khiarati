@@ -66,7 +66,7 @@ void main() {
         bankId: bankId,
         externalId: 'q1',
         text: 'One',
-        options: <QuestionOption>[
+        options: const <QuestionOption>[
           QuestionOption(position: 0, text: 'A'),
           QuestionOption(position: 1, text: 'B'),
         ],
@@ -78,7 +78,7 @@ void main() {
         bankId: bankId,
         externalId: 'q2',
         text: 'Two',
-        options: <QuestionOption>[
+        options: const <QuestionOption>[
           QuestionOption(position: 0, text: 'A'),
           QuestionOption(position: 1, text: 'B'),
         ],

@@ -20,11 +20,17 @@ class SegmentedProgressBar extends StatelessWidget {
     required this.breakdown,
     this.height = 10,
     this.animate = true,
+    this.completedColorOverride,
+    this.initialColorOverride,
+    this.trackColorOverride,
   });
 
   final ProgressBreakdown breakdown;
   final double height;
   final bool animate;
+  final Color? completedColorOverride;
+  final Color? initialColorOverride;
+  final Color? trackColorOverride;
 
   static const Key trackKey = ValueKey<String>('segmented-progress-track');
   static const Key completedKey =
@@ -45,9 +51,9 @@ class SegmentedProgressBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    final Color completed = completedColor(scheme);
-    final Color initial = initialColor(scheme);
-    final Color track = trackColor(scheme);
+    final Color completed = completedColorOverride ?? completedColor(scheme);
+    final Color initial = initialColorOverride ?? initialColor(scheme);
+    final Color track = trackColorOverride ?? trackColor(scheme);
 
     Widget bar(double factor) {
       return LayoutBuilder(

@@ -10,19 +10,23 @@ import '../data/repositories/settings_repository.dart';
 import '../data/repositories/statistics_repository.dart';
 import '../data/repositories/study_group_repository.dart';
 import '../data/repositories/study_tools_repository.dart';
+import '../data/repositories/term_repository.dart';
 import '../data/services/backup_service.dart';
 import '../data/services/import_service.dart';
 import '../domain/entities/app_preferences.dart';
 import '../domain/entities/app_settings.dart';
 import '../domain/entities/bank_overview.dart';
 import '../domain/entities/curriculum.dart';
+import '../domain/entities/daily_review.dart';
 import '../domain/entities/group_summary.dart';
 import '../domain/entities/note.dart';
 import '../domain/entities/question.dart';
 import '../domain/entities/question_bank.dart';
+import '../domain/entities/question_stats.dart';
 import '../domain/entities/statistics.dart';
 import '../domain/entities/study_mode.dart';
 import '../domain/entities/study_plan.dart';
+import '../domain/entities/term.dart';
 import '../domain/services/import_models.dart';
 import '../domain/services/import_parser.dart';
 import '../domain/services/option_shuffler.dart';
@@ -87,6 +91,11 @@ final Provider<StudyGroupRepository> studyGroupRepositoryProvider =
 final Provider<StudyToolsRepository> studyToolsRepositoryProvider =
     Provider<StudyToolsRepository>(
   (Ref ref) => StudyToolsRepository(ref.watch(appDatabaseProvider)),
+);
+
+final Provider<TermRepository> termRepositoryProvider =
+    Provider<TermRepository>(
+  (Ref ref) => TermRepository(ref.watch(appDatabaseProvider)),
 );
 
 final Provider<ImportService> importServiceProvider = Provider<ImportService>(
@@ -249,6 +258,32 @@ final bankByIdProvider = FutureProvider.family<QuestionBank?, int>(
   (Ref ref, int bankId) => ref.watch(bankRepositoryProvider).getById(bankId),
 );
 
+/// Today's cross-subject Smart Review: every non-mastered question in the
+/// library, ordered by SmartReview (mistakes first, then new, then learning).
+final dailyReviewProvider = FutureProvider<DailyReview>((Ref ref) async {
+  final List<QuestionBank> banks =
+      await ref.watch(bankRepositoryProvider).getAll();
+  final List<Question> questions = <Question>[];
+  final Map<int, QuestionStats> stats = <int, QuestionStats>{};
+  for (final QuestionBank bank in banks) {
+    final int? id = bank.id;
+    if (id == null) continue;
+    questions.addAll(await ref.watch(questionRepositoryProvider).getByBank(id));
+    stats.addAll(await ref.watch(learningRepositoryProvider).statsForBank(id));
+  }
+  final List<Question> due = ref.watch(questionSelectorProvider).select(
+        questions: questions,
+        statsByQuestionId: stats,
+        mode: StudyMode.smartRetry,
+      );
+  int wrong = 0;
+  for (final Question question in due) {
+    final QuestionStats? s = question.id == null ? null : stats[question.id];
+    if (s != null && s.incorrectAttempts > 0) wrong++;
+  }
+  return DailyReview(questions: due, wrongCount: wrong);
+});
+
 /// Notes written inside one subject, newest first.
 final notesProvider = FutureProvider.family<List<Note>, int>(
   (Ref ref, int bankId) =>
@@ -263,9 +298,21 @@ final bookmarkedIdsProvider = FutureProvider.family<Set<int>, int>(
 
 /// The chapter > lecture tree of a subject with live progress.
 final curriculumProvider =
-    FutureProvider.family<SubjectCurriculum, int>((Ref ref, int bankId) {
-  return ref.watch(curriculumRepositoryProvider).curriculumForBank(bankId);
+    FutureProvider.family<SubjectCurriculum, int>((Ref ref, int bankId) async {
+  final counts =
+      await ref.watch(termRepositoryProvider).termCountsForBank(bankId);
+  return ref.watch(curriculumRepositoryProvider).curriculumForBank(
+        bankId,
+        termCountsByLecture: counts.byLecture,
+        termCount: counts.total,
+      );
 });
+
+/// Bilingual terminology entries of one subject.
+final termsProvider = FutureProvider.family<List<Term>, int>(
+  (Ref ref, int bankId) =>
+      ref.watch(termRepositoryProvider).termsForBank(bankId),
+);
 
 /// A bank's questions, histories and per-mode counts, loaded together.
 final studyPlanProvider = FutureProvider.family<StudyPlan, int>((
