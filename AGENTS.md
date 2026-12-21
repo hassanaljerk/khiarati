@@ -56,7 +56,7 @@ protocol id — is original to Khiarati.
 
 Clean-Architecture-lite with the Khatwa library stack: **Riverpod 3**,
 **go_router**, **freezed_annotation** (with `freezed`/`build_runner` available in
-dev dependencies), **http**, `flutter_secure_storage`, and `file_picker`, plus
+dev dependencies), **http**, `flutter_secure_storage`, and `file_selector`, plus
 the **IBM Plex Sans Arabic** font. Only those libraries (and the font) are
 shared with Khatwa — no Khatwa code, branding, identifiers or assets.
 

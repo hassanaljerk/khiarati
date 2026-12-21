@@ -1,7 +1,6 @@
-import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:file_picker/file_picker.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -94,22 +93,21 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
       _needsKey = false;
     });
     try {
-      final FilePickerResult? result = await FilePicker.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: <String>['pdf'],
-        withData: true,
+      const XTypeGroup pdfGroup = XTypeGroup(
+        label: 'PDF',
+        extensions: <String>['pdf'],
+        mimeTypes: <String>['application/pdf'],
       );
-      if (result == null || result.files.isEmpty) {
+      final XFile? file = await openFile(
+        acceptedTypeGroups: const <XTypeGroup>[pdfGroup],
+      );
+      if (file == null) {
         if (mounted) setState(() => _reading = false);
         return;
       }
-      final PlatformFile file = result.files.single;
-      Uint8List? bytes = file.bytes;
-      if (bytes == null && file.path != null) {
-        bytes = await File(file.path!).readAsBytes();
-      }
+      final Uint8List bytes = await file.readAsBytes();
       if (!mounted) return;
-      if (bytes == null || bytes.isEmpty) {
+      if (bytes.isEmpty) {
         setState(() {
           _reading = false;
           _error = l10n.uploadPickFailed;

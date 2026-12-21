@@ -1,7 +1,6 @@
 import 'dart:convert';
-import 'dart:io';
 
-import 'package:file_picker/file_picker.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -367,14 +366,13 @@ class SettingsScreen extends ConsumerWidget {
       await Clipboard.setData(ClipboardData(text: json));
       bool savedToFile = false;
       try {
-        final String? path = await FilePicker.saveFile(
-          dialogTitle: 'khiarati-backup.json',
-          fileName: 'khiarati-backup.json',
-          type: FileType.custom,
-          allowedExtensions: <String>['json'],
-          bytes: Uint8List.fromList(utf8.encode(json)),
+        final FileSaveLocation? location = await getSaveLocation(
+          suggestedName: 'khiarati-backup.json',
         );
-        savedToFile = path != null && path.isNotEmpty;
+        if (location != null && location.path.isNotEmpty) {
+          await XFile(location.path).writeAsString(json);
+          savedToFile = true;
+        }
       } catch (_) {
         // Saving a file is optional on platforms without a document picker;
         // the backup is still on the clipboard.
@@ -514,23 +512,18 @@ class _RestoreDialogState extends State<_RestoreDialog> {
   Future<void> _pickFile() async {
     final AppLocalizations l10n = AppLocalizations.of(context);
     try {
-      final FilePickerResult? result = await FilePicker.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: <String>['json'],
-        withData: true,
+      const XTypeGroup jsonGroup = XTypeGroup(
+        label: 'JSON',
+        extensions: <String>['json'],
+        mimeTypes: <String>['application/json'],
       );
-      if (result == null || result.files.isEmpty) return;
-      final PlatformFile file = result.files.single;
-      Uint8List? bytes = file.bytes;
-      if (bytes == null && file.path != null) {
-        bytes = await File(file.path!).readAsBytes();
-      }
+      final XFile? file = await openFile(
+        acceptedTypeGroups: const <XTypeGroup>[jsonGroup],
+      );
+      if (file == null) return;
+      final String text = await file.readAsString();
       if (!mounted) return;
-      if (bytes == null) {
-        showAppSnack(context, l10n.settingsRestoreFileUnreadable);
-        return;
-      }
-      _controller.text = utf8.decode(bytes);
+      _controller.text = text;
     } catch (_) {
       if (!mounted) return;
       showAppSnack(context, l10n.settingsRestoreFileUnreadable);
