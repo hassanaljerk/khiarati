@@ -90,7 +90,7 @@ class WorkspaceScreen extends ConsumerWidget {
               ),
             );
           }
-          final StudyStudyMaterial material = overview.material;
+          final StudyMaterial material = overview.material;
           final List<BankOverview> allBanks =
               banks.value ?? const <BankOverview>[];
           final List<BankOverview> questionBanks = allBanks
@@ -531,7 +531,7 @@ class _SourceCard extends StatelessWidget {
     required this.onPickPdf,
   });
 
-  final StudyStudyMaterial material;
+  final StudyMaterial material;
   final VoidCallback onPickText;
   final VoidCallback onPickPdf;
 
