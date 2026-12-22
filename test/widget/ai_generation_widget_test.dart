@@ -160,7 +160,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: <Override>[appDatabaseProvider.overrideWithValue(database)],
+        overrides: [appDatabaseProvider.overrideWithValue(database)],
         child: localized(
           const GenerationProgressScreen(
             operationId: 'op-widget-1',
