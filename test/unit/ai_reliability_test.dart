@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:khiarati/data/services/ai_service.dart';
 import 'package:khiarati/domain/entities/ai_config.dart';
+import 'package:khiarati/domain/entities/ai_generated_question.dart';
 import 'package:khiarati/domain/entities/ai_generation_request.dart';
 import 'package:khiarati/domain/entities/ai_question_type.dart';
 import 'package:khiarati/domain/entities/question_difficulty.dart';

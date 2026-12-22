@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
@@ -20,7 +19,6 @@ import '../../domain/entities/flashcard.dart';
 import '../../domain/entities/material.dart';
 import '../../domain/entities/question.dart';
 import '../../domain/entities/question_bank.dart';
-import '../../domain/entities/question_type.dart';
 import '../../l10n/app_localizations.dart';
 import '../ai_generation/ai_generation_screen.dart';
 import '../materials/material_banks_screen.dart';
@@ -92,7 +90,7 @@ class WorkspaceScreen extends ConsumerWidget {
               ),
             );
           }
-          final Material material = overview.material;
+          final StudyStudyMaterial material = overview.material;
           final List<BankOverview> allBanks =
               banks.value ?? const <BankOverview>[];
           final List<BankOverview> questionBanks = allBanks
@@ -217,7 +215,7 @@ class WorkspaceScreen extends ConsumerWidget {
 
   Future<void> _openGeneration(
     BuildContext context,
-    Material material, {
+    StudyMaterial material, {
     AiQuestionType? type,
     bool flashcards = false,
   }) async {
@@ -240,7 +238,7 @@ class WorkspaceScreen extends ConsumerWidget {
   Future<void> _setTextSource(
     BuildContext context,
     WidgetRef ref,
-    Material material,
+    StudyMaterial material,
   ) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final TextEditingController controller =
@@ -286,7 +284,7 @@ class WorkspaceScreen extends ConsumerWidget {
   Future<void> _pickPdfSource(
     BuildContext context,
     WidgetRef ref,
-    Material material,
+    StudyMaterial material,
   ) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
     try {
@@ -353,7 +351,7 @@ class WorkspaceScreen extends ConsumerWidget {
   Future<void> _createFlashcardCollection(
     BuildContext context,
     WidgetRef ref,
-    Material material,
+    StudyMaterial material,
   ) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final TextEditingController controller = TextEditingController();
@@ -533,7 +531,7 @@ class _SourceCard extends StatelessWidget {
     required this.onPickPdf,
   });
 
-  final Material material;
+  final StudyStudyMaterial material;
   final VoidCallback onPickText;
   final VoidCallback onPickPdf;
 
@@ -613,7 +611,7 @@ class _SourceCard extends StatelessWidget {
 class _AssistantCard extends StatelessWidget {
   const _AssistantCard({required this.material, required this.onGenerate});
 
-  final Material material;
+  final StudyMaterial material;
   final void Function(AiQuestionType? type, {bool flashcards}) onGenerate;
 
   @override

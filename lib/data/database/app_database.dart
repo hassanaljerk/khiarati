@@ -537,23 +537,23 @@ $v6Columns        title TEXT NOT NULL,
         "ALTER TABLE materials ADD COLUMN source_text TEXT NOT NULL DEFAULT ''",
       );
       await db.execute(
-        "ALTER TABLE materials ADD COLUMN source_file_name TEXT NOT NULL "
+        'ALTER TABLE materials ADD COLUMN source_file_name TEXT NOT NULL '
         "DEFAULT ''",
       );
       await db.execute(
-        "ALTER TABLE materials ADD COLUMN source_file_path TEXT NOT NULL "
+        'ALTER TABLE materials ADD COLUMN source_file_path TEXT NOT NULL '
         "DEFAULT ''",
       );
       await db.execute(
-        "ALTER TABLE banks ADD COLUMN resource_kind TEXT NOT NULL "
+        'ALTER TABLE banks ADD COLUMN resource_kind TEXT NOT NULL '
         "DEFAULT 'questions'",
       );
       await db.execute(
-        "ALTER TABLE ai_generation_operations ADD COLUMN source_remote_uri "
+        'ALTER TABLE ai_generation_operations ADD COLUMN source_remote_uri '
         "TEXT NOT NULL DEFAULT ''",
       );
       await db.execute(
-        "ALTER TABLE ai_generation_operations ADD COLUMN resource_kind "
+        'ALTER TABLE ai_generation_operations ADD COLUMN resource_kind '
         "TEXT NOT NULL DEFAULT 'questions'",
       );
     }

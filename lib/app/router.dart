@@ -6,7 +6,6 @@ import '../features/prompts/prompt_screen.dart';
 import '../features/question_banks/bank_study_screen.dart';
 import '../features/ai_generation/ai_generation_screen.dart';
 import '../features/ai_generation/generation_progress_screen.dart';
-import '../features/materials/material_banks_screen.dart';
 import '../features/materials/materials_screen.dart';
 import '../features/study_tools/flashcards_screen.dart';
 import '../features/workspace/workspace_screen.dart';

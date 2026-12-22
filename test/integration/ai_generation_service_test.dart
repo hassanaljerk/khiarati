@@ -565,7 +565,7 @@ void main() {
         return _gemini(jsonEncode(<String, Object?>{'cards': cards}));
       }),
     );
-    final AiGenerationRequest flashRequest = AiGenerationRequest(
+    const AiGenerationRequest flashRequest = AiGenerationRequest(
       materialId: null,
       materialTitle: 'Biology',
       questionType: AiQuestionType.multipleChoice,
