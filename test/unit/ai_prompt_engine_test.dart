@@ -74,7 +74,9 @@ void main() {
     expect(prompt, contains('Define the cell'));
     expect(prompt, contains('correct_answer'));
     expect(prompt, contains('learning_objective'));
-    expect(prompt, isNot(contains('word count')));
+    expect(prompt, isNot(contains('Question word count')));
+    expect(prompt, isNot(contains('Answer word count')));
+    expect(prompt, isNot(contains('Explanation word count')));
   });
 
   test('schemas describe the type-specific fields', () {

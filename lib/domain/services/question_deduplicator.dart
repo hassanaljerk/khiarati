@@ -53,7 +53,7 @@ class QuestionDeduplicator {
     r'[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]',
   );
   static final RegExp _punctuation = RegExp(
-    r'[^a-z0-9\u0600-\u06FF\s]+',
+    r'[^a-z0-9\u0621-\u064A\s]+',
   );
   static final RegExp _spaces = RegExp(r'\s+');
 

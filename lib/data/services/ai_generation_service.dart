@@ -366,6 +366,7 @@ class AiGenerationService {
             accepted.take(toSave).toList(growable: false);
         await _saveBatch(
           operationId: current.id,
+          batchNumber: batches + 1,
           bankId: bankId,
           materialId: current.materialId,
           questions: saving,
@@ -460,6 +461,7 @@ class AiGenerationService {
 
   Future<void> _saveBatch({
     required String operationId,
+    required int batchNumber,
     required int bankId,
     required int materialId,
     required List<AiGeneratedQuestion> questions,
@@ -476,7 +478,7 @@ class AiGenerationService {
         );
         final Question row = Question(
           bankId: bankId,
-          externalId: '$operationId-$index',
+          externalId: '$operationId-b$batchNumber-$index',
           text: question.question,
           options: <QuestionOption>[
             for (int i = 0; i < question.options.length; i++)
@@ -498,7 +500,11 @@ class AiGenerationService {
         } on DatabaseException catch (error) {
           // A concurrent/previous insertion with the same fingerprint is a
           // duplicate safeguard, not a failed operation.
-          if (!error.toString().contains('UNIQUE')) rethrow;
+          final String text = error.toString();
+          if (!text.contains('dedupe_key') &&
+              !text.contains('idx_questions_dedupe')) {
+            rethrow;
+          }
         }
       }
       await _banks.touch(bankId, now: stamp, executor: txn);
