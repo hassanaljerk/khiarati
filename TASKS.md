@@ -340,6 +340,45 @@ verification is via `.github/workflows/android-release.yml` on `redesign-ui`
 - [x] Verified in GitHub Actions on the final head (analyze, format, l10n sync,
   all tests, universal APK build).
 
+## Phase 22 — Dedicated AI question generation (direct Gemini)
+
+- [x] Verified no Gemini proxy/backend/Supabase/auth exists; direct Flutter →
+  Gemini remains the only architecture; no proxy code/config/deps to remove.
+- [x] Schema v7 additive migration: `materials` (highest level),
+  `banks.material_id` + `question_type`, generated-answer question columns,
+  `dedupe_key` partial unique index, `ai_generation_operations`; existing banks
+  become materials and all history survives; backup includes materials.
+- [x] Materials → single-type bank browsing UI; manual creation follows the
+  hierarchy; one question type per bank; import/manual creation auto-creates a
+  material when none is given.
+- [x] Central `AiPromptEngine`: exact common system prompt, seven dedicated
+  type prompts, dynamic batch/difficulty/language parameters, type-specific
+  JSON contracts and response schemas, tested-objective context.
+- [x] Dedicated AI generation screen with material selector/create, all seven
+  types, custom count (quick 10/20/30/50/100, 1–500), 3 difficulties, output
+  and translation languages, PDF/text source, lecture title, settings summary,
+  unfinished-operation resume list; no word-count settings.
+- [x] Full-screen progress screen with persisted real stages
+  (completed/active/pending/failed), elapsed time, requested/generated counts,
+  completed batches, rejected duplicates and actual model name; no fake timers.
+- [x] Batched generation (20 per request), incremental transactional saving,
+  120s per-request timeout, transient retry, failure terminal states, operation
+  IDs, duplicate-request refusal, resume/restart restoration and source
+  retention.
+- [x] Application-level validation and duplicate prevention: strict parser for
+  all seven types (four balanced MCQ options, exact answer match, True/False,
+  accepted answers), text normalization + semantic/objective/answer similarity,
+  within-batch/cross-batch/cross-session/cross-bank-under-material dedupe,
+  replacement batches, rejected duplicates never counted, per-bank DB unique
+  fingerprint.
+- [x] Unit, integration (real SQLite + mocked direct Gemini HTTP) and widget
+  tests covering all seven types, custom counts, 3 difficulties, batching,
+  auto bank creation, hierarchy, duplicates across sessions/banks, failure
+  recovery/resume, timeout, legacy features preserved.
+- [x] CI green run `51081408667` on commit `c8c6489` (format, l10n sync,
+  analyze, 220 tests passed, universal APK artifact `khiarati-v0.6.2`);
+  no tag, release or merge created.
+
 ## Known limitations / decisions needing future attention
 - **No local compile check.** Everything is validated by CI. If CI is
   unavailable, treat all Dart as unverified. CI currently runs Flutter 3.50.3.

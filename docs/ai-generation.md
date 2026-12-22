@@ -1,0 +1,164 @@
+# AI question generation (dedicated flow)
+
+This document describes the dedicated AI question generation feature added on
+the existing Khiarati Flutter app (`redesign-ui`). The legacy PDF-to-lecture
+review flow remains available, and nothing from the existing library/study
+functionality was removed.
+
+## 1. Architecture: direct Flutter → Gemini (no proxy)
+
+- There is **no intermediate Gemini server/proxy/backend** in this repository or
+  in the request path. The app calls `generativelanguage.googleapis.com`
+  directly from `AiService` (`lib/data/services/ai_service.dart`) with the
+  student's own key stored only in `flutter_secure_storage` and sent in the
+  `x-goog-api-key` header. No proxy endpoints, forwarding services, proxy
+  configuration or proxy-only dependencies exist to remove; the direct flow is
+  the only flow and is preserved.
+- No Supabase or authentication code exists in this repository; none was
+  modified.
+- Security disclosure: a key held by a distributed client app cannot be
+  guaranteed secret. The key is per-device, never embedded in the APK/Git,
+  never stored in SQLite/preferences/backups, never put in URLs and is redacted
+  from error details. Students should restrict their key in Google Cloud/AI
+  Studio where possible.
+
+## 2. Material → bank → questions hierarchy (schema v7)
+
+- New `materials` table is the highest organizational level. Each bank has
+  `material_id` and `question_type`; each bank holds one question type only.
+- Migration v6 → v7 is additive: every existing bank becomes its own material
+  with its existing title (legacy flat behavior preserved), and every existing
+  question, option, stat, attempt, note, bookmark, term, flashcard, exam and
+  lecture remains untouched.
+- New question columns store generated answer-based content:
+  `answer_text`, `accepted_answers`, `learning_objective`, `source_language`,
+  `target_language` and `dedupe_key` (unique per bank where non-empty).
+- Manual creation now flows through Materials → single-type banks. Imported
+  and legacy-created banks automatically receive a material with the same title.
+- UI: Materials screen (shell tab) → material banks screen (create/rename/delete
+  single-type banks) → existing bank study screen (chapters, lectures, groups,
+  tools, progress).
+
+## 3. Dedicated AI generation screen
+
+Route `/ai-generate`, also reachable from the Home **AI question generation**
+button. The student chooses:
+
+- material (existing or new);
+- one of seven question types (Multiple Choice, True or False, Fill in the
+  Blanks, Question and Answer, English Information Writing, Definitions and
+  Terminology, Understanding and Analysis);
+- a custom numeric question count (`1..500`, with quick shortcuts 10/20/30/50/
+  100 — the numeric field is primary);
+- difficulty (Easy / Medium / Hard);
+- output language (`ar` / `en`), plus source/target language for English
+  information writing;
+- study content: PDF (max 10 MB raw) or pasted text, and a lecture/exercise
+  title;
+- a settings summary before starting.
+
+There are no word-count/answer-length/explanation-length controls.
+
+Starting validates the source/key, prepares a durable operation and creates or
+reuses the appropriate single-type bank under the material automatically
+(then opens the progress screen). The old review-before-save PDF lecture flow
+is untouched.
+
+## 4. Central prompt engine
+
+`lib/domain/services/ai_prompt_engine.dart` is the only prompt source:
+
+- exact common system prompt from the specification;
+- seven dedicated type prompts (A–G);
+- dynamic parameters (type, batch size/number, difficulty, output language,
+  source/target language, lecture title);
+- type-specific structured JSON output contract and Gemini
+  `responseJsonSchema`;
+- study content or attached PDF;
+- previously tested objectives/questions for additional generations.
+
+All internal prompts are English; questions/answers follow the selected output
+language.
+
+## 5. Full-screen progress (real events only)
+
+Route `/ai-progress/:operationId`. Shows the seven real stages (receiving
+content, extracting/preparing text, analyzing content, identifying important
+information, generating questions, validating questions and answers, saving the
+bank), each as completed/active/pending/failed, plus actual elapsed time,
+requested count, generated count, completed batches, rejected duplicates and
+the configured Gemini model name.
+
+- No fake timers advance stages. A one-second timer only refreshes elapsed time.
+- Operation state/counts/stages are persisted to `ai_generation_operations`
+  after real events. Long operations use a 120-second per-request timeout in
+  `AiService`, batch generation (20 per request by default), incremental
+  transactional saving after every accepted batch, single retry of transient
+  network/5xx failures, and a failed terminal state with a meaningful code.
+- Duplicate request prevention: an active running operation for the same
+  material + type refuses a second start; the unfinished-operations card on the
+  generation screen offers **Resume**.
+- Failure recovery/restoration: unfinished/failed operations are listed from
+  SQLite; the source text (or copied PDF file path) and settings are retained;
+  **Retry / resume** continues from the already-saved question count without
+  deleting saved work. Stale running operations are marked interrupted.
+
+## 6. Validation and duplicate prevention
+
+- `lib/domain/services/ai_generated_questions_parser.dart` validates each batch
+  independently of the model prompt: question text and answer presence, MCQ
+  exactly four unique options, correct answer exact option match, True/False
+  classification, accepted answers, and strict MCQ option length consistency
+  (character and word spread limits) so answers cannot be guessed by length.
+- `lib/domain/services/question_deduplicator.dart` normalizes text (case,
+  punctuation, Arabic diacritics/tatweel, alef/ya/ta-marbuta variants) and
+  rejects duplicates by exact normalized question/answer, near wording with the
+  same answer, equivalent learning objective with related wording, or very high
+  token similarity.
+- Candidates are compared within the batch, across accepted batches, across all
+  banks of the same material, and across previous sessions (all existing
+  questions under the material are loaded). Rejected duplicates never count
+  toward the requested total; extra batches are requested for replacements, and
+  the prompt lists tested objectives so new material is prioritized.
+- If the source cannot support the requested number of unique questions, the
+  operation completes with the real generated count and the UI reports the
+  limitation; the requested count is never silently lowered.
+- Server-side/application-side enforcement is backed by a per-bank unique
+  `dedupe_key` partial index and transactional batch inserts. Existing questions
+  and student progress are never modified or deleted.
+
+## 7. Test coverage
+
+Unit tests: prompt engine (common prompt, all seven type prompts, all three
+difficulty levels, both languages, schemas), type parser/validator (all seven
+types, four-option/length/answer rules, invalid JSON), deduplicator
+(normalization, semantic/objective detection, cross-record filtering).
+
+Integration tests with real SQLite and mocked direct Gemini HTTP: auto-created
+material/bank, same-type reuse vs different-type bank, active-operation refusal,
+batching (25 questions → 20 + 5), incremental saving, duplicates within/across
+sessions and across banks under the same material, all seven types stored,
+failed batch preservation and resume without duplicates, network timeout
+terminal failure.
+
+Widget tests: generation screen controls/summary/no word-count fields; progress
+screen real persisted counts, model, stages and elapsed time.
+
+## 8. Known limitations
+
+- The answer-based question types (fill in the blanks, Q&A, English information
+  writing, definitions, understanding/analysis) are generated, validated and
+  stored under their single-type banks and shown in Browse questions, but the
+  existing multiple-choice quiz/true-false practice screens do not yet have a
+  dedicated graded practice UI for them. They are excluded from the MCQ selector
+  by `question_type`, so they cannot corrupt MCQ practice.
+- Existing legacy banks that contained mixed question types before v7 are kept
+  intact for history preservation; the one-type rule is enforced for new banks
+  and AI generation.
+- Semantic duplicate detection is deterministic lexical/objective similarity
+  (no external embedding service, consistent with the offline-first direct
+  client architecture); borderline paraphrases may require the model's next
+  replacement batch.
+- Live Gemini calls were not verified here (no valid key in the authoring
+  environment); verification uses mocked direct-HTTP tests plus the existing
+  user-facing key/model checks in Settings.

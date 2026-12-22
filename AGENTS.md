@@ -112,7 +112,7 @@ Rules:
 ## 4. Database rules
 
 - SQLite via `sqflite`. Schema lives in `data/database/app_database.dart`;
-  current schema is **version 6** (there is no Supabase/backend/auth).
+  current schema is **version 7** (there is no Supabase/backend/auth).
 - Foreign keys are ON; children cascade only from a deleted bank/question (or
   explicit deletion of an organizational row). A deleted chapter/lecture keeps
   its questions and their learning history (`questions.lecture_id` becomes
@@ -129,12 +129,19 @@ Rules:
   `questions.is_deleted` (soft delete); `notes.chapter_id`/`question_id`;
   `flashcards` + `flashcard_reviews` (custom card progress); `exams` +
   `exam_questions` (exam history kept separate from practice attempts).
+- **v7 (additive):** `materials` is the highest level above `banks`;
+  `banks.material_id` and `banks.question_type` (one type per bank);
+  generated-answer columns on `questions` (`answer_text`, `accepted_answers`,
+  `learning_objective`, `source_language`, `target_language`, `dedupe_key`
+  with a per-bank partial unique index) and `ai_generation_operations`.
+  Migration gives every existing bank its own material with the same title;
+  questions, options, stats, attempts and all other rows are untouched.
 - **JSON deletion is soft delete only** (`is_deleted = 1`, exact `external_id`
   inside one selected subject, explicit confirmation). Active queries filter
   `is_deleted = 0`; history/attempts/links stay. Exams never call
   `LearningRepository.recordAnswer`.
-- `BackupService` exports schemaVersion 2 with all 16 tables in parent-before-
-  child order plus non-secret preferences. Restore is merge-oriented: new rows
+- `BackupService` exports schemaVersion 2 with all 17 tables in parent-before-
+  child order (materials first) plus non-secret preferences. Restore is merge-oriented: new rows
   inserted, identical skipped, conflicts reported/skipped, one transaction with
   rollback on failure; legacy V1 backups remain accepted. Never include AI keys.
 - **Study groups** are two tables: `study_groups` (per bank) and
@@ -290,6 +297,21 @@ the hand-written trees:
   `ImportService.saveGeneratedLecture` atomically creates the chapter (when
   needed), the lecture and its new questions in one transaction. Existing
   questions and history are never touched.
+- **Dedicated AI generation:** `features/ai_generation/` (settings screen +
+  full-screen progress) is independent of the legacy PDF lecture flow. It
+  selects material/source, one of seven question types, custom count (1–500,
+  auto-batched), difficulty and output language/translation direction, builds
+  the request from the single `AiPromptEngine` (exact common system prompt +
+  seven type prompts + schemas), validates with
+  `AiGeneratedQuestionsParser` (including strict MCQ option-length balance),
+  deduplicates with `QuestionDeduplicator` against the batch, all banks under
+  the material and previous sessions, saves incrementally per batch inside a
+  transaction, and records real stages/counts/model in
+  `ai_generation_operations` (resume/retry, no fake timers, duplicate-request
+  guard). Auto-creates/reuses the single-type bank under the material. Answer-
+  based types are stored (with `answer_text`) and excluded from MCQ practice.
+  Materials are browsed first (Materials screen → material banks → bank).
+  See `docs/ai-generation.md`.
 - **AI (direct Gemini only):** the app
   talks **directly** from the device to `generativelanguage.googleapis.com`;
   there is no intermediate server/proxy and none should be added. Each device
