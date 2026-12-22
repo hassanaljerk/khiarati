@@ -115,8 +115,7 @@ final FutureProvider<List<MaterialOverview>> materialsProvider =
   (Ref ref) => ref.watch(bankRepositoryProvider).materials(),
 );
 
-final FutureProvider.family<List<BankOverview>, int> materialBanksProvider =
-    FutureProvider.family<List<BankOverview>, int>(
+final materialBanksProvider = FutureProvider.family<List<BankOverview>, int>(
   (Ref ref, int materialId) =>
       ref.watch(bankRepositoryProvider).overviews(materialId: materialId),
 );

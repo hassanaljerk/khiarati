@@ -4,8 +4,8 @@ import 'progress_breakdown.dart';
 /// The highest organizational level: a study material (for example Biology or
 /// Physics). A material owns one or more question banks, and each bank holds
 /// exactly one question type.
-class Material {
-  const Material({
+class StudyMaterial {
+  const StudyMaterial({
     this.id,
     required this.title,
     this.description = '',
@@ -19,14 +19,14 @@ class Material {
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
-  Material copyWith({
+  StudyMaterial copyWith({
     int? id,
     String? title,
     String? description,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
-    return Material(
+    return StudyMaterial(
       id: id ?? this.id,
       title: title ?? this.title,
       description: description ?? this.description,
@@ -48,7 +48,7 @@ class MaterialOverview {
     required this.updatedAt,
   });
 
-  final Material material;
+  final StudyMaterial material;
   final int bankCount;
   final int totalQuestions;
   final int masteredQuestions;

@@ -203,7 +203,7 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Icon(LucideIcons.arrowLeft, size: 18),
+                  const Icon(LucideIcons.arrowLeft, size: 18),
                   const SizedBox(width: 10),
                   Expanded(
                     child: _LanguageChoice(
@@ -432,7 +432,7 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
           ),
           const SizedBox(height: 8),
           _SummaryCard(
-            materialTitle: _selectedMaterialTitle(materials.valueOrNull),
+            materialTitle: _selectedMaterialTitle(materials.value),
             typeLabel: _typeLabel(l10n, _type),
             count: int.tryParse(_count.text.trim()) ?? 0,
             difficulty: difficultyLabel(l10n, _difficulty),
@@ -531,7 +531,7 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
     try {
       final int id = await ref
           .read(bankRepositoryProvider)
-          .createMaterial(Material(title: title));
+          .createMaterial(StudyMaterial(title: title));
       ref.invalidate(materialsProvider);
       if (!mounted) return;
       setState(() => _materialId = id);
@@ -626,7 +626,7 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
                 AiGenerationRequest(
                   materialId: _materialId,
                   materialTitle: _selectedMaterialTitle(
-                        ref.read(materialsProvider).valueOrNull,
+                        ref.read(materialsProvider).value,
                       ) ??
                       '',
                   questionType: _type,
@@ -832,7 +832,7 @@ class _ChoiceButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Material(
+    return StudyMaterial(
       color: selected ? AppTheme.ink : scheme.surface,
       borderRadius: BorderRadius.circular(18),
       clipBehavior: Clip.antiAlias,
@@ -871,7 +871,7 @@ class _QuickPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Material(
+    return StudyMaterial(
       color: selected ? scheme.primary : scheme.surface,
       shape: const StadiumBorder(),
       clipBehavior: Clip.antiAlias,

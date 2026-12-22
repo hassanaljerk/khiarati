@@ -28,7 +28,7 @@ void main() {
     for (final AiQuestionType type in AiQuestionType.values) {
       final String prompt = AiPromptEngine.typePrompts[type]!;
       expect(prompt.trim(), isNotEmpty);
-      expect(engine.buildSystemPrompt(type), contains(prompt.trim()));
+      expect(AiPromptEngine.buildSystemPrompt(type), contains(prompt.trim()));
     }
     expect(
       AiPromptEngine.typePrompts[AiQuestionType.multipleChoice],

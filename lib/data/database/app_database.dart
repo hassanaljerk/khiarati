@@ -471,7 +471,7 @@ $v6Columns        title TEXT NOT NULL,
         'REFERENCES materials(id) ON DELETE CASCADE',
       );
       await db.execute(
-        "ALTER TABLE banks ADD COLUMN question_type TEXT NOT NULL "
+        'ALTER TABLE banks ADD COLUMN question_type TEXT NOT NULL '
         "DEFAULT 'multipleChoice'",
       );
       final List<Map<String, Object?>> banks =
@@ -491,22 +491,23 @@ $v6Columns        title TEXT NOT NULL,
         );
       }
       await db.execute(
-        "ALTER TABLE questions ADD COLUMN answer_text TEXT NOT NULL DEFAULT ''",
+        'ALTER TABLE questions ADD COLUMN answer_text TEXT NOT NULL DEFAULT '
+        '',
       );
       await db.execute(
         "ALTER TABLE questions ADD COLUMN accepted_answers TEXT NOT NULL "
         "DEFAULT '[]'",
       );
       await db.execute(
-        "ALTER TABLE questions ADD COLUMN learning_objective TEXT NOT NULL "
+        'ALTER TABLE questions ADD COLUMN learning_objective TEXT NOT NULL '
         "DEFAULT ''",
       );
       await db.execute(
-        "ALTER TABLE questions ADD COLUMN source_language TEXT NOT NULL "
+        'ALTER TABLE questions ADD COLUMN source_language TEXT NOT NULL '
         "DEFAULT ''",
       );
       await db.execute(
-        "ALTER TABLE questions ADD COLUMN target_language TEXT NOT NULL "
+        'ALTER TABLE questions ADD COLUMN target_language TEXT NOT NULL '
         "DEFAULT ''",
       );
       await db.execute(

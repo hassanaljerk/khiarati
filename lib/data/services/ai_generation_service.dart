@@ -11,7 +11,6 @@ import '../../domain/entities/ai_generated_question.dart';
 import '../../domain/entities/ai_generation_operation.dart';
 import '../../domain/entities/ai_generation_progress.dart';
 import '../../domain/entities/ai_generation_request.dart';
-import '../../domain/entities/ai_question_type.dart';
 import '../../domain/entities/material.dart';
 import '../../domain/entities/question.dart';
 import '../../domain/entities/question_bank.dart';
@@ -87,7 +86,7 @@ class AiGenerationService {
     _validate(request);
     final DateTime now = _clock();
 
-    Material? material;
+    StudyMaterial? material;
     if (request.materialId != null) {
       material = await _banks.materialById(request.materialId!);
       if (material == null) {
@@ -96,9 +95,9 @@ class AiGenerationService {
     } else {
       final String title = request.materialTitle.trim();
       material = await _banks.materialByTitle(title) ??
-          Material(
+          StudyMaterial(
             id: await _banks.createMaterial(
-              Material(title: title),
+              StudyMaterial(title: title),
               now: now,
             ),
             title: title,

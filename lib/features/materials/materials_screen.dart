@@ -164,7 +164,7 @@ class _MaterialsScreenState extends ConsumerState<MaterialsScreen> {
     if (title == null || !mounted) return;
     await ref
         .read(bankRepositoryProvider)
-        .createMaterial(Material(title: title));
+        .createMaterial(StudyMaterial(title: title));
     ref.invalidate(materialsProvider);
     ref.invalidate(banksControllerProvider);
     if (!mounted) return;

@@ -104,7 +104,7 @@ class MaterialBanksScreen extends ConsumerWidget {
             child: FilledButton.icon(
               onPressed: () async {
                 final List<BankOverview> current =
-                    ref.read(materialBanksProvider(materialId)).valueOrNull ??
+                    ref.read(materialBanksProvider(materialId)).value ??
                         const <BankOverview>[];
                 await _createBank(context, ref, current);
               },

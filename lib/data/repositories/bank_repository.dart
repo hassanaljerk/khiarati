@@ -75,7 +75,7 @@ class BankRepository {
     return rows.map((Map<String, Object?> row) {
       final int id = row['id'] as int;
       return MaterialOverview(
-        material: Material(
+        material: StudyMaterial(
           id: id,
           title: (row['title'] as String?) ?? '',
           description: (row['description'] as String?) ?? '',
@@ -93,7 +93,7 @@ class BankRepository {
     }).toList(growable: false);
   }
 
-  Future<Material?> materialById(int id) async {
+  Future<StudyMaterial?> materialById(int id) async {
     final List<Map<String, Object?>> rows = await _db.query(
       'materials',
       where: 'id = ?',
@@ -103,7 +103,7 @@ class BankRepository {
     return rows.isEmpty ? null : _materialFromRow(rows.first);
   }
 
-  Future<Material?> materialByTitle(String title) async {
+  Future<StudyMaterial?> materialByTitle(String title) async {
     final String wanted = title.trim().toLowerCase();
     if (wanted.isEmpty) return null;
     final List<Map<String, Object?>> rows = await _db.query('materials');
@@ -116,7 +116,7 @@ class BankRepository {
   }
 
   Future<int> createMaterial(
-    Material material, {
+    StudyMaterial material, {
     DateTime? now,
     DatabaseExecutor? executor,
   }) async {
@@ -288,7 +288,7 @@ class BankRepository {
       int? materialId = bank.materialId;
       if (materialId == null) {
         materialId = await createMaterial(
-          Material(title: bank.title, description: bank.description),
+          StudyMaterial(title: bank.title, description: bank.description),
           now: stamp,
           executor: ex,
         );
@@ -358,8 +358,8 @@ class BankRepository {
     await _db.delete('banks', where: 'id = ?', whereArgs: <Object?>[id]);
   }
 
-  Material _materialFromRow(Map<String, Object?> row) {
-    return Material(
+  StudyMaterial _materialFromRow(Map<String, Object?> row) {
+    return StudyMaterial(
       id: row['id'] as int?,
       title: (row['title'] as String?) ?? '',
       description: (row['description'] as String?) ?? '',
