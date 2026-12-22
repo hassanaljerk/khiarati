@@ -406,6 +406,10 @@ class BankRepository {
       id: row['id'] as int?,
       title: (row['title'] as String?) ?? '',
       description: (row['description'] as String?) ?? '',
+      sourceKind: (row['source_kind'] as String?) ?? '',
+      sourceText: (row['source_text'] as String?) ?? '',
+      sourceFileName: (row['source_file_name'] as String?) ?? '',
+      sourceFilePath: (row['source_file_path'] as String?) ?? '',
       createdAt: _date(row['created_at']),
       updatedAt: _date(row['updated_at']),
     );
@@ -417,6 +421,7 @@ class BankRepository {
       title: (row['title'] as String?) ?? '',
       materialId: row['material_id'] as int?,
       questionType: AiQuestionType.fromName(row['question_type'] as String?),
+      resourceKind: (row['resource_kind'] as String?) ?? 'questions',
       description: (row['description'] as String?) ?? '',
       language: (row['language'] as String?) ?? 'en',
       createdAt: _date(row['created_at']),

@@ -360,7 +360,10 @@ $v6Columns        title TEXT NOT NULL,
   /// count events so the progress screen can restore an unfinished or failed
   /// operation after a restart. Source text/path is retained for a safe retry;
   /// API keys are never stored here.
-  static Future<void> _createAiGenerationTables(DatabaseExecutor db) async {
+  static Future<void> _createAiGenerationTables(
+    DatabaseExecutor db, {
+    bool includeV8Columns = true,
+  }) async {
     await db.execute('''
       CREATE TABLE ai_generation_operations (
         id TEXT PRIMARY KEY,
@@ -382,8 +385,8 @@ $v6Columns        title TEXT NOT NULL,
         source_title TEXT NOT NULL DEFAULT '',
         source_text TEXT NOT NULL DEFAULT '',
         source_file_path TEXT NOT NULL DEFAULT '',
-        source_remote_uri TEXT NOT NULL DEFAULT '',
-        resource_kind TEXT NOT NULL DEFAULT 'questions',
+        ${includeV8Columns ? 'source_remote_uri TEXT NOT NULL DEFAULT \'\',' : ''}
+        ${includeV8Columns ? "resource_kind TEXT NOT NULL DEFAULT 'questions'," : ''}
         source_language TEXT NOT NULL DEFAULT 'ar',
         target_language TEXT NOT NULL DEFAULT 'en',
         error_code TEXT NOT NULL DEFAULT '',
@@ -523,7 +526,7 @@ $v6Columns        title TEXT NOT NULL,
         'CREATE UNIQUE INDEX idx_questions_dedupe ON questions(bank_id, '
         "dedupe_key) WHERE dedupe_key <> ''",
       );
-      await _createAiGenerationTables(db);
+      await _createAiGenerationTables(db, includeV8Columns: false);
     }
     if (oldVersion < 8) {
       // v8 adds workspace source fields on materials, resource_kind on banks
