@@ -731,6 +731,89 @@ class AppLocalizations {
   String get aiModelGenerationSuccess => _strings['aiModelGenerationSuccess']!;
   String aiModelGenerationFailed(Object reason) => _strings['aiModelGenerationFailed']!.replaceAll('{reason}', reason.toString());
   String get aiModelUnsupportedStored => _strings['aiModelUnsupportedStored']!;
+  String get aiGenerationTitle => _strings['aiGenerationTitle']!;
+  String get aiGenerationIntro => _strings['aiGenerationIntro']!;
+  String get aiMaterial => _strings['aiMaterial']!;
+  String get aiSelectMaterial => _strings['aiSelectMaterial']!;
+  String get aiNewMaterial => _strings['aiNewMaterial']!;
+  String get aiNewMaterialHint => _strings['aiNewMaterialHint']!;
+  String get aiMaterialTitleRequired => _strings['aiMaterialTitleRequired']!;
+  String get aiQuestionType => _strings['aiQuestionType']!;
+  String get aiTypeMultipleChoice => _strings['aiTypeMultipleChoice']!;
+  String get aiTypeTrueFalse => _strings['aiTypeTrueFalse']!;
+  String get aiTypeFillBlank => _strings['aiTypeFillBlank']!;
+  String get aiTypeQuestionAnswer => _strings['aiTypeQuestionAnswer']!;
+  String get aiTypeTranslation => _strings['aiTypeTranslation']!;
+  String get aiTypeDefinitions => _strings['aiTypeDefinitions']!;
+  String get aiTypeUnderstanding => _strings['aiTypeUnderstanding']!;
+  String get aiQuestionCount => _strings['aiQuestionCount']!;
+  String aiCountHint(Object min, Object max) => _strings['aiCountHint']!.replaceAll('{min}', min.toString()).replaceAll('{max}', max.toString());
+  String get aiCountInvalid => _strings['aiCountInvalid']!;
+  String get aiDifficulty => _strings['aiDifficulty']!;
+  String get aiOutputLanguage => _strings['aiOutputLanguage']!;
+  String get aiStudySource => _strings['aiStudySource']!;
+  String get aiSourcePdf => _strings['aiSourcePdf']!;
+  String get aiSourceText => _strings['aiSourceText']!;
+  String get aiPickPdf => _strings['aiPickPdf']!;
+  String aiPdfLimit(Object mb) => _strings['aiPdfLimit']!.replaceAll('{mb}', mb.toString());
+  String get aiPasteContent => _strings['aiPasteContent']!;
+  String get aiSourceMissing => _strings['aiSourceMissing']!;
+  String get aiSourceTooLarge => _strings['aiSourceTooLarge']!;
+  String get aiLectureTitle => _strings['aiLectureTitle']!;
+  String get aiLectureTitleHint => _strings['aiLectureTitleHint']!;
+  String get aiLectureTitleRequired => _strings['aiLectureTitleRequired']!;
+  String get aiTranslationDirection => _strings['aiTranslationDirection']!;
+  String get aiSourceLanguage => _strings['aiSourceLanguage']!;
+  String get aiTargetLanguage => _strings['aiTargetLanguage']!;
+  String get aiSettingsSummary => _strings['aiSettingsSummary']!;
+  String get aiStartGeneration => _strings['aiStartGeneration']!;
+  String get aiGenerating => _strings['aiGenerating']!;
+  String get aiGenerationAlreadyRunning => _strings['aiGenerationAlreadyRunning']!;
+  String get aiGenerationResumeTitle => _strings['aiGenerationResumeTitle']!;
+  String aiResumeProgress(Object generated, Object requested) => _strings['aiResumeProgress']!.replaceAll('{generated}', generated.toString()).replaceAll('{requested}', requested.toString());
+  String get aiResumeButton => _strings['aiResumeButton']!;
+  String get aiGenerationMissingKey => _strings['aiGenerationMissingKey']!;
+  String get aiGenerationProgressTitle => _strings['aiGenerationProgressTitle']!;
+  String get aiGenerationElapsed => _strings['aiGenerationElapsed']!;
+  String get aiGenerationRequested => _strings['aiGenerationRequested']!;
+  String get aiGenerationGenerated => _strings['aiGenerationGenerated']!;
+  String get aiGenerationBatches => _strings['aiGenerationBatches']!;
+  String aiGenerationModel(Object model) => _strings['aiGenerationModel']!.replaceAll('{model}', model.toString());
+  String get aiGenerationDoNotClose => _strings['aiGenerationDoNotClose']!;
+  String get aiGenerationFailed => _strings['aiGenerationFailed']!;
+  String get aiGenerationRetry => _strings['aiGenerationRetry']!;
+  String get aiGenerationCompletedTitle => _strings['aiGenerationCompletedTitle']!;
+  String aiGenerationCompletedBody(Object count, Object bank) => _strings['aiGenerationCompletedBody']!.replaceAll('{count}', count.toString()).replaceAll('{bank}', bank.toString());
+  String aiGenerationPartialBody(Object generated, Object requested) => _strings['aiGenerationPartialBody']!.replaceAll('{generated}', generated.toString()).replaceAll('{requested}', requested.toString());
+  String get aiGenerationOpenBank => _strings['aiGenerationOpenBank']!;
+  String aiGenerationDuplicatesRejected(Object count) => _strings['aiGenerationDuplicatesRejected']!.replaceAll('{count}', count.toString());
+  String get aiGenerationInvalidResponse => _strings['aiGenerationInvalidResponse']!;
+  String get aiGenerationDuplicatesOnly => _strings['aiGenerationDuplicatesOnly']!;
+  String get aiGenerationMissingSource => _strings['aiGenerationMissingSource']!;
+  String get aiGenerationSourceTooLarge => _strings['aiGenerationSourceTooLarge']!;
+  String get aiGenerationInterrupted => _strings['aiGenerationInterrupted']!;
+  String get aiGenerationMissingTitle => _strings['aiGenerationMissingTitle']!;
+  String get aiGenerationMissingBody => _strings['aiGenerationMissingBody']!;
+  String get aiStageReceiving => _strings['aiStageReceiving']!;
+  String get aiStagePreparing => _strings['aiStagePreparing']!;
+  String get aiStageAnalyzing => _strings['aiStageAnalyzing']!;
+  String get aiStageIdentifying => _strings['aiStageIdentifying']!;
+  String get aiStageGenerating => _strings['aiStageGenerating']!;
+  String get aiStageValidating => _strings['aiStageValidating']!;
+  String get aiStageSaving => _strings['aiStageSaving']!;
+  String get materialsTitle => _strings['materialsTitle']!;
+  String materialsCount(Object count) => _strings['materialsCount']!.replaceAll('{count}', count.toString());
+  String get materialsSearchHint => _strings['materialsSearchHint']!;
+  String get materialsEmptyTitle => _strings['materialsEmptyTitle']!;
+  String get materialsEmptyBody => _strings['materialsEmptyBody']!;
+  String get materialsCreated => _strings['materialsCreated']!;
+  String get materialsRenameTitle => _strings['materialsRenameTitle']!;
+  String materialsBankCount(Object count) => _strings['materialsBankCount']!.replaceAll('{count}', count.toString());
+  String materialsTypeSummary(Object count) => _strings['materialsTypeSummary']!.replaceAll('{count}', count.toString());
+  String get materialsBanksTitle => _strings['materialsBanksTitle']!;
+  String get materialsNoBanksTitle => _strings['materialsNoBanksTitle']!;
+  String get materialsNoBanksBody => _strings['materialsNoBanksBody']!;
+  String get materialsTypeBankExists => _strings['materialsTypeBankExists']!;
 }
 
 class _AppLocalizationsDelegate
@@ -778,7 +861,7 @@ const Map<String, String> _en = <String, String>{
   'commonPercent': '{value}%',
   'commonAvailable': 'Available: {count}',
   'navHome': 'Home',
-  'navBanks': 'Subjects',
+  'navBanks': 'Materials',
   'navStatistics': 'Progress',
   'navSettings': 'Settings',
   'homeWelcomeBack': 'Welcome back',
@@ -1452,6 +1535,89 @@ const Map<String, String> _en = <String, String>{
   'aiModelGenerationSuccess': 'The selected model generated a valid response.',
   'aiModelGenerationFailed': 'Model generation test failed: {reason}',
   'aiModelUnsupportedStored': 'The stored model is not supported. Choose a verified model.',
+  'aiGenerationTitle': 'AI question generation',
+  'aiGenerationIntro': 'Choose a material, one question type, a custom count, difficulty and output language. The app creates or reuses the single-type bank under the material automatically.',
+  'aiMaterial': 'Study material',
+  'aiSelectMaterial': 'Select a material',
+  'aiNewMaterial': 'New material',
+  'aiNewMaterialHint': 'Create a material to get started',
+  'aiMaterialTitleRequired': 'Enter a material name',
+  'aiQuestionType': 'Question type',
+  'aiTypeMultipleChoice': 'Multiple Choice',
+  'aiTypeTrueFalse': 'True or False',
+  'aiTypeFillBlank': 'Fill in the Blanks',
+  'aiTypeQuestionAnswer': 'Question and Answer',
+  'aiTypeTranslation': 'English Information Writing',
+  'aiTypeDefinitions': 'Definitions and Terminology',
+  'aiTypeUnderstanding': 'Understanding and Analysis',
+  'aiQuestionCount': 'Question count',
+  'aiCountHint': 'Enter any number from {min} to {max}; large requests are generated in batches.',
+  'aiCountInvalid': 'Enter a valid question count',
+  'aiDifficulty': 'Difficulty',
+  'aiOutputLanguage': 'Output language',
+  'aiStudySource': 'Study content',
+  'aiSourcePdf': 'PDF file',
+  'aiSourceText': 'Paste text',
+  'aiPickPdf': 'Choose a PDF file',
+  'aiPdfLimit': 'Maximum {mb} MB',
+  'aiPasteContent': 'Paste the study material here',
+  'aiSourceMissing': 'Provide study content first',
+  'aiSourceTooLarge': 'The selected file is too large',
+  'aiLectureTitle': 'Lecture / exercise title',
+  'aiLectureTitleHint': 'For example: Biology Lecture 1',
+  'aiLectureTitleRequired': 'Enter a lecture or exercise title',
+  'aiTranslationDirection': 'Translation direction',
+  'aiSourceLanguage': 'Source language',
+  'aiTargetLanguage': 'Target language',
+  'aiSettingsSummary': 'Generation settings summary',
+  'aiStartGeneration': 'Start generation',
+  'aiGenerating': 'Preparing…',
+  'aiGenerationAlreadyRunning': 'A generation operation is already running for this material and type. Resume it from the list above.',
+  'aiGenerationResumeTitle': 'Unfinished operations',
+  'aiResumeProgress': '{generated} of {requested} saved',
+  'aiResumeButton': 'Resume',
+  'aiGenerationMissingKey': 'Add your Gemini API key in Settings first.',
+  'aiGenerationProgressTitle': 'Generating questions',
+  'aiGenerationElapsed': 'Elapsed',
+  'aiGenerationRequested': 'Requested',
+  'aiGenerationGenerated': 'Generated',
+  'aiGenerationBatches': 'Completed batches',
+  'aiGenerationModel': 'Model: {model}',
+  'aiGenerationDoNotClose': 'Generation is running. Keep this screen open; saved batches are kept if it fails.',
+  'aiGenerationFailed': 'Generation stopped',
+  'aiGenerationRetry': 'Retry / resume',
+  'aiGenerationCompletedTitle': 'Generation complete',
+  'aiGenerationCompletedBody': 'Saved {count} new questions into “{bank}”.',
+  'aiGenerationPartialBody': 'Saved {generated} of {requested} requested questions. The source did not support more unique questions.',
+  'aiGenerationOpenBank': 'Open the bank',
+  'aiGenerationDuplicatesRejected': '{count} duplicate candidates were rejected and not counted.',
+  'aiGenerationInvalidResponse': 'The model response failed validation.',
+  'aiGenerationDuplicatesOnly': 'No new non-duplicate questions could be generated from this source.',
+  'aiGenerationMissingSource': 'The study source is missing.',
+  'aiGenerationSourceTooLarge': 'The study source is too large.',
+  'aiGenerationInterrupted': 'The operation was interrupted before completion.',
+  'aiGenerationMissingTitle': 'Operation not found',
+  'aiGenerationMissingBody': 'This generation operation is no longer available.',
+  'aiStageReceiving': 'Receiving study content',
+  'aiStagePreparing': 'Extracting and preparing text',
+  'aiStageAnalyzing': 'Analyzing educational content',
+  'aiStageIdentifying': 'Identifying important information',
+  'aiStageGenerating': 'Generating questions',
+  'aiStageValidating': 'Validating questions and answers',
+  'aiStageSaving': 'Saving the question bank',
+  'materialsTitle': 'Materials',
+  'materialsCount': '{count} materials',
+  'materialsSearchHint': 'Search materials',
+  'materialsEmptyTitle': 'No materials yet',
+  'materialsEmptyBody': 'Create a material or import questions to get started.',
+  'materialsCreated': 'Material created',
+  'materialsRenameTitle': 'Rename material',
+  'materialsBankCount': '{count} banks',
+  'materialsTypeSummary': '{count} question types',
+  'materialsBanksTitle': 'Question banks',
+  'materialsNoBanksTitle': 'No banks in this material yet',
+  'materialsNoBanksBody': 'Create a single-type bank or generate one with AI.',
+  'materialsTypeBankExists': 'This material already has a bank for this question type.',
 };
 
 const Map<String, String> _ar = <String, String>{
@@ -2156,4 +2322,87 @@ const Map<String, String> _ar = <String, String>{
   'aiModelGenerationSuccess': 'ولّد النموذج المحدد استجابة صالحة.',
   'aiModelGenerationFailed': 'فشل اختبار توليد النموذج: {reason}',
   'aiModelUnsupportedStored': 'النموذج المحفوظ غير مدعوم. اختر نموذجًا موثّقًا.',
+  'aiGenerationTitle': 'توليد الأسئلة بالذكاء الاصطناعي',
+  'aiGenerationIntro': 'اختر مادة ونوع سؤال واحدًا وعددًا مخصصًا ومستوى صعوبة ولغة الإخراج. ينشئ التطبيق بنكًا خاصًا بهذا النوع داخل المادة تلقائيًا أو يعيد استخدامه.',
+  'aiMaterial': 'المادة الدراسية',
+  'aiSelectMaterial': 'اختر مادة',
+  'aiNewMaterial': 'مادة جديدة',
+  'aiNewMaterialHint': 'أنشئ مادة للبدء',
+  'aiMaterialTitleRequired': 'أدخل اسم المادة',
+  'aiQuestionType': 'نوع السؤال',
+  'aiTypeMultipleChoice': 'اختيار من متعدد',
+  'aiTypeTrueFalse': 'صح أو خطأ',
+  'aiTypeFillBlank': 'أكمل الفراغ',
+  'aiTypeQuestionAnswer': 'سؤال وجواب',
+  'aiTypeTranslation': 'كتابة المعلومات بالإنجليزية',
+  'aiTypeDefinitions': 'التعريفات والمصطلحات',
+  'aiTypeUnderstanding': 'الفهم والتحليل',
+  'aiQuestionCount': 'عدد الأسئلة',
+  'aiCountHint': 'أدخل أي عدد من {min} إلى {max}؛ تُولَّد الطلبات الكبيرة على دفعات.',
+  'aiCountInvalid': 'أدخل عددًا صالحًا للأسئلة',
+  'aiDifficulty': 'مستوى الصعوبة',
+  'aiOutputLanguage': 'لغة الإخراج',
+  'aiStudySource': 'محتوى الدراسة',
+  'aiSourcePdf': 'ملف PDF',
+  'aiSourceText': 'لصق نص',
+  'aiPickPdf': 'اختر ملف PDF',
+  'aiPdfLimit': 'الحد الأقصى {mb} ميغابايت',
+  'aiPasteContent': 'الصق المادة الدراسية هنا',
+  'aiSourceMissing': 'قدّم محتوى الدراسة أولًا',
+  'aiSourceTooLarge': 'الملف المحدد كبير جدًا',
+  'aiLectureTitle': 'عنوان المحاضرة / التمرين',
+  'aiLectureTitleHint': 'مثال: محاضرة الأحياء ١',
+  'aiLectureTitleRequired': 'أدخل عنوان المحاضرة أو التمرين',
+  'aiTranslationDirection': 'اتجاه الترجمة',
+  'aiSourceLanguage': 'لغة المصدر',
+  'aiTargetLanguage': 'اللغة الهدف',
+  'aiSettingsSummary': 'ملخص إعدادات التوليد',
+  'aiStartGeneration': 'ابدأ التوليد',
+  'aiGenerating': 'جارٍ التحضير…',
+  'aiGenerationAlreadyRunning': 'توجد عملية توليد قيد التنفيذ لهذه المادة وهذا النوع. تابعها من القائمة أعلاه.',
+  'aiGenerationResumeTitle': 'عمليات غير مكتملة',
+  'aiResumeProgress': 'حُفظ {generated} من {requested}',
+  'aiResumeButton': 'متابعة',
+  'aiGenerationMissingKey': 'أضف مفتاح Gemini API في الإعدادات أولًا.',
+  'aiGenerationProgressTitle': 'جارٍ توليد الأسئلة',
+  'aiGenerationElapsed': 'الوقت المنقضي',
+  'aiGenerationRequested': 'المطلوب',
+  'aiGenerationGenerated': 'المُولَّد',
+  'aiGenerationBatches': 'الدفعات المكتملة',
+  'aiGenerationModel': 'النموذج: {model}',
+  'aiGenerationDoNotClose': 'التوليد قيد التنفيذ. أبقِ هذه الشاشة مفتوحة؛ تُحفظ الدفعات الناجحة إذا فشلت العملية.',
+  'aiGenerationFailed': 'توقف التوليد',
+  'aiGenerationRetry': 'إعادة المحاولة / المتابعة',
+  'aiGenerationCompletedTitle': 'اكتمل التوليد',
+  'aiGenerationCompletedBody': 'حُفظ {count} سؤالًا جديدًا في «{bank}».',
+  'aiGenerationPartialBody': 'حُفظ {generated} من {requested} سؤالًا مطلوبًا. لم يدعم المصدر المزيد من الأسئلة الفريدة.',
+  'aiGenerationOpenBank': 'افتح البنك',
+  'aiGenerationDuplicatesRejected': 'رُفض {count} مرشحًا مكررًا ولم يُحتسب.',
+  'aiGenerationInvalidResponse': 'فشل التحقق من استجابة النموذج.',
+  'aiGenerationDuplicatesOnly': 'لم يمكن توليد أسئلة جديدة غير مكررة من هذا المصدر.',
+  'aiGenerationMissingSource': 'مصدر الدراسة مفقود.',
+  'aiGenerationSourceTooLarge': 'مصدر الدراسة كبير جدًا.',
+  'aiGenerationInterrupted': 'قوطعت العملية قبل اكتمالها.',
+  'aiGenerationMissingTitle': 'العملية غير موجودة',
+  'aiGenerationMissingBody': 'عملية التوليد هذه لم تعد متاحة.',
+  'aiStageReceiving': 'استلام محتوى الدراسة',
+  'aiStagePreparing': 'استخراج النص وإعداده',
+  'aiStageAnalyzing': 'تحليل المحتوى التعليمي',
+  'aiStageIdentifying': 'تحديد المعلومات المهمة',
+  'aiStageGenerating': 'توليد الأسئلة',
+  'aiStageValidating': 'التحقق من الأسئلة والإجابات',
+  'aiStageSaving': 'حفظ بنك الأسئلة',
+  'materialsTitle': 'المواد الدراسية',
+  'materialsCount': '{count} مادة',
+  'materialsSearchHint': 'ابحث في المواد',
+  'materialsEmptyTitle': 'لا توجد مواد بعد',
+  'materialsEmptyBody': 'أنشئ مادة أو استورد أسئلة للبدء.',
+  'materialsCreated': 'تم إنشاء المادة',
+  'materialsRenameTitle': 'إعادة تسمية المادة',
+  'materialsBankCount': '{count} بنك',
+  'materialsTypeSummary': '{count} أنواع أسئلة',
+  'materialsBanksTitle': 'بنوك الأسئلة',
+  'materialsNoBanksTitle': 'لا توجد بنوك في هذه المادة بعد',
+  'materialsNoBanksBody': 'أنشئ بنكًا لنوع واحد أو ولّد بنكًا بالذكاء الاصطناعي.',
+  'materialsTypeBankExists': 'هذه المادة لديها بنك لهذا النوع من الأسئلة بالفعل.',
 };

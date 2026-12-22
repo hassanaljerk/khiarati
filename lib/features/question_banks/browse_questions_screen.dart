@@ -264,6 +264,41 @@ class _QuestionCard extends StatelessWidget {
                 isCorrect: i == question.correctAnswerIndex,
                 isLastAnswer: lastAnswer == i,
               ),
+            if (question.options.isEmpty && question.answerText.isNotEmpty)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppTheme.success.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      l10n.browseCorrect,
+                      style: const TextStyle(
+                        color: AppTheme.success,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    BidiText(
+                      question.answerText,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    if (question.acceptedAnswers.isNotEmpty)
+                      Text(
+                        question.acceptedAnswers.join(' · '),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             if (question.explanation.isNotEmpty)
               ExplanationCard(
                 text: question.explanation,

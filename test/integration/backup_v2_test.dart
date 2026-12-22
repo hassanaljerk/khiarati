@@ -140,6 +140,7 @@ void main() {
     final Map<String, Object?> tables =
         (root['tables'] as Map).cast<String, Object?>();
     for (final String name in <String>[
+      'materials',
       'banks',
       'chapters',
       'lectures',

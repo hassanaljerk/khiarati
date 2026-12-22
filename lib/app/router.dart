@@ -4,7 +4,10 @@ import 'package:go_router/go_router.dart';
 import '../features/import_questions/import_screen.dart';
 import '../features/prompts/prompt_screen.dart';
 import '../features/question_banks/bank_study_screen.dart';
-import '../features/question_banks/banks_screen.dart';
+import '../features/ai_generation/ai_generation_screen.dart';
+import '../features/ai_generation/generation_progress_screen.dart';
+import '../features/materials/material_banks_screen.dart';
+import '../features/materials/materials_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/shell/shell_screen.dart';
 
@@ -32,7 +35,32 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/banks',
       builder: (BuildContext context, GoRouterState state) =>
-          const BanksScreen(),
+          const MaterialsScreen(),
+    ),
+    GoRoute(
+      path: '/material/:materialId',
+      builder: (BuildContext context, GoRouterState state) {
+        final int materialId =
+            int.tryParse(state.pathParameters['materialId'] ?? '') ?? 0;
+        final Object? extra = state.extra;
+        final String title = extra is String ? extra : '';
+        return MaterialBanksScreen(
+          materialId: materialId,
+          materialTitle: title,
+        );
+      },
+    ),
+    GoRoute(
+      path: '/ai-generate',
+      builder: (BuildContext context, GoRouterState state) =>
+          const AiGenerationScreen(),
+    ),
+    GoRoute(
+      path: '/ai-progress/:operationId',
+      builder: (BuildContext context, GoRouterState state) =>
+          GenerationProgressScreen(
+        operationId: state.pathParameters['operationId'] ?? '',
+      ),
     ),
     GoRoute(
       path: '/settings',

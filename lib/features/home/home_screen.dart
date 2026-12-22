@@ -79,6 +79,19 @@ class HomeScreen extends ConsumerWidget {
                     readiness: snapshot.global.readiness.readiness,
                     onImport: () => _openImport(context, ref),
                   ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      key: const ValueKey<String>('home-ai-generate'),
+                      onPressed: () async {
+                        await context.push<void>('/ai-generate');
+                        _refresh(ref);
+                      },
+                      icon: const Icon(LucideIcons.sparkles, size: 18),
+                      label: Text(l10n.aiGenerationTitle),
+                    ),
+                  ),
                   const SizedBox(height: 16),
                   _ReviewCard(
                     review: review.value ?? const DailyReview.empty(),

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/constants/app_constants.dart';
 import '../data/database/app_database.dart';
+import '../data/repositories/ai_generation_operation_repository.dart';
 import '../data/repositories/ai_settings_repository.dart';
 import '../data/repositories/bank_repository.dart';
 import '../data/repositories/curriculum_repository.dart';
@@ -14,12 +15,16 @@ import '../data/repositories/statistics_repository.dart';
 import '../data/repositories/study_group_repository.dart';
 import '../data/repositories/study_tools_repository.dart';
 import '../data/repositories/term_repository.dart';
+import '../data/services/ai_generation_service.dart';
 import '../data/services/ai_service.dart';
 import '../data/services/backup_service.dart';
 import '../data/services/bank_transfer_service.dart';
 import '../data/services/import_service.dart';
 import '../data/services/question_deletion_service.dart';
 import '../domain/entities/ai_config.dart';
+import '../domain/entities/ai_generation_operation.dart';
+import '../domain/entities/ai_question_type.dart';
+import '../domain/entities/material.dart';
 import '../domain/entities/app_preferences.dart';
 import '../domain/entities/app_settings.dart';
 import '../domain/entities/bank_overview.dart';
@@ -37,7 +42,10 @@ import '../domain/entities/statistics.dart';
 import '../domain/entities/study_mode.dart';
 import '../domain/entities/study_plan.dart';
 import '../domain/entities/term.dart';
+import '../domain/services/ai_generated_questions_parser.dart';
+import '../domain/services/ai_prompt_engine.dart';
 import '../domain/services/generated_questions_parser.dart';
+import '../domain/services/question_deduplicator.dart';
 import '../domain/services/import_models.dart';
 import '../domain/services/import_parser.dart';
 import '../domain/services/option_shuffler.dart';
@@ -73,6 +81,55 @@ final aiApiKeyProvider = FutureProvider.family<String?, AiProviderKind>(
 
 final Provider<AiService> aiServiceProvider =
     Provider<AiService>((Ref ref) => AiService());
+
+final Provider<AiGenerationOperationRepository>
+    aiGenerationOperationRepositoryProvider =
+    Provider<AiGenerationOperationRepository>(
+  (Ref ref) => AiGenerationOperationRepository(ref.watch(appDatabaseProvider)),
+);
+
+final Provider<AiGenerationService> aiGenerationServiceProvider =
+    Provider<AiGenerationService>(
+  (Ref ref) => AiGenerationService(
+    database: ref.watch(appDatabaseProvider),
+    banks: ref.watch(bankRepositoryProvider),
+    questions: ref.watch(questionRepositoryProvider),
+    operations: ref.watch(aiGenerationOperationRepositoryProvider),
+    ai: ref.watch(aiServiceProvider),
+    promptEngine: const AiPromptEngine(),
+    parser: const AiGeneratedQuestionsParser(),
+    deduplicator: const QuestionDeduplicator(),
+  ),
+);
+
+final Provider<AiGeneratedQuestionsParser> aiGeneratedQuestionsParserProvider =
+    Provider<AiGeneratedQuestionsParser>(
+  (Ref ref) => const AiGeneratedQuestionsParser(),
+);
+
+final Provider<AiPromptEngine> aiPromptEngineProvider =
+    Provider<AiPromptEngine>((Ref ref) => const AiPromptEngine());
+
+final FutureProvider<List<MaterialOverview>> materialsProvider =
+    FutureProvider<List<MaterialOverview>>(
+  (Ref ref) => ref.watch(bankRepositoryProvider).materials(),
+);
+
+final FutureProvider.family<List<BankOverview>, int> materialBanksProvider =
+    FutureProvider.family<List<BankOverview>, int>(
+  (Ref ref, int materialId) =>
+      ref.watch(bankRepositoryProvider).overviews(materialId: materialId),
+);
+
+final FutureProvider<List<AiGenerationOperation>>
+    incompleteAiOperationsProvider =
+    FutureProvider<List<AiGenerationOperation>>((Ref ref) {
+  final AiGenerationOperationRepository repository =
+      ref.watch(aiGenerationOperationRepositoryProvider);
+  return repository.markStaleRunningAsFailed(now: DateTime.now()).then(
+        (_) => repository.incomplete(),
+      );
+});
 
 final Provider<SettingsRepository> settingsRepositoryProvider =
     Provider<SettingsRepository>((Ref ref) => const SettingsRepository());
@@ -284,12 +341,16 @@ class BanksController extends AsyncNotifier<List<BankOverview>> {
     String title, {
     String description = '',
     String language = 'en',
+    int? materialId,
+    AiQuestionType questionType = AiQuestionType.multipleChoice,
   }) async {
     final int id = await ref.read(bankRepositoryProvider).create(
           QuestionBank(
             title: title,
             description: description,
             language: language,
+            materialId: materialId,
+            questionType: questionType,
           ),
         );
     ref.invalidateSelf();

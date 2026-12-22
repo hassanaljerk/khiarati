@@ -1,3 +1,5 @@
+import 'ai_question_type.dart';
+
 /// A named collection of questions with its own independent learning history.
 ///
 /// `id` is null until the bank is persisted. `language` is the content language
@@ -7,6 +9,8 @@ class QuestionBank {
   const QuestionBank({
     this.id,
     required this.title,
+    this.materialId,
+    this.questionType = AiQuestionType.multipleChoice,
     this.description = '',
     this.language = 'en',
     this.createdAt,
@@ -15,6 +19,14 @@ class QuestionBank {
 
   final int? id;
   final String title;
+
+  /// The material (highest level) this bank belongs to. Null is only possible
+  /// for a transient, not-yet-persisted bank.
+  final int? materialId;
+
+  /// One bank holds exactly one question type.
+  final AiQuestionType questionType;
+
   final String description;
   final String language;
   final DateTime? createdAt;
@@ -32,6 +44,8 @@ class QuestionBank {
   QuestionBank copyWith({
     int? id,
     String? title,
+    int? materialId,
+    AiQuestionType? questionType,
     String? description,
     String? language,
     DateTime? createdAt,
@@ -40,6 +54,8 @@ class QuestionBank {
     return QuestionBank(
       id: id ?? this.id,
       title: title ?? this.title,
+      materialId: materialId ?? this.materialId,
+      questionType: questionType ?? this.questionType,
       description: description ?? this.description,
       language: language ?? this.language,
       createdAt: createdAt ?? this.createdAt,

@@ -4,7 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/widgets/floating_nav_bar.dart';
 import '../../l10n/app_localizations.dart';
 import '../home/home_screen.dart';
-import '../question_banks/banks_screen.dart';
+import '../materials/materials_screen.dart';
 import '../settings/settings_screen.dart';
 import '../statistics/statistics_screen.dart';
 
@@ -22,7 +22,7 @@ class _ShellScreenState extends State<ShellScreen> {
 
   static const List<Widget> _pages = <Widget>[
     HomeScreen(),
-    BanksScreen(),
+    MaterialsScreen(),
     StatisticsScreen(),
     SettingsScreen(),
   ];

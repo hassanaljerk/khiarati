@@ -43,6 +43,12 @@ class Question {
     this.options = const <QuestionOption>[],
     this.correctAnswerIndex = 0,
     this.explanation = '',
+    this.answerText = '',
+    this.acceptedAnswers = const <String>[],
+    this.learningObjective = '',
+    this.sourceLanguage = '',
+    this.targetLanguage = '',
+    this.dedupeKey = '',
     this.topic = '',
     this.difficulty = QuestionDifficulty.unspecified,
     this.lectureId,
@@ -59,6 +65,28 @@ class Question {
   final List<QuestionOption> options;
   final int correctAnswerIndex;
   final String explanation;
+
+  /// Model answer for answer-based generated types (fill in the blanks,
+  /// question and answer, translation, definitions, understanding). For
+  /// multiple choice it mirrors the correct option text.
+  final String answerText;
+
+  /// Additional acceptable answers for fill-in-the-blank and translation
+  /// exercises. Empty for other types.
+  final List<String> acceptedAnswers;
+
+  /// The learning objective used by duplicate prevention. Optional for legacy
+  /// and manually imported questions.
+  final String learningObjective;
+
+  /// Translation/source metadata for the English information writing type.
+  final String sourceLanguage;
+  final String targetLanguage;
+
+  /// Normalized fingerprint used for duplicate prevention. Empty for legacy
+  /// and manually imported questions.
+  final String dedupeKey;
+
   final String topic;
   final QuestionDifficulty difficulty;
 
@@ -93,6 +121,12 @@ class Question {
     List<QuestionOption>? options,
     int? correctAnswerIndex,
     String? explanation,
+    String? answerText,
+    List<String>? acceptedAnswers,
+    String? learningObjective,
+    String? sourceLanguage,
+    String? targetLanguage,
+    String? dedupeKey,
     String? topic,
     QuestionDifficulty? difficulty,
     int? lectureId,
@@ -110,6 +144,12 @@ class Question {
       options: options ?? this.options,
       correctAnswerIndex: correctAnswerIndex ?? this.correctAnswerIndex,
       explanation: explanation ?? this.explanation,
+      answerText: answerText ?? this.answerText,
+      acceptedAnswers: acceptedAnswers ?? this.acceptedAnswers,
+      learningObjective: learningObjective ?? this.learningObjective,
+      sourceLanguage: sourceLanguage ?? this.sourceLanguage,
+      targetLanguage: targetLanguage ?? this.targetLanguage,
+      dedupeKey: dedupeKey ?? this.dedupeKey,
       topic: topic ?? this.topic,
       difficulty: difficulty ?? this.difficulty,
       lectureId: clearLecture ? null : (lectureId ?? this.lectureId),

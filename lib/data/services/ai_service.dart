@@ -132,6 +132,7 @@ class AiService {
     Uint8List? pdfBytes,
     String? pdfFilename,
     bool jsonResponse = true,
+    Map<String, Object?>? responseJsonSchema,
   }) {
     final String model = config.model.trim();
     final GeminiModelSpec? modelSpec = geminiModelSpec(model);
@@ -166,7 +167,8 @@ class AiService {
     if (jsonResponse) {
       generationConfig['responseMimeType'] = 'application/json';
       if (modelSpec.supportsStructuredOutput) {
-        generationConfig['responseJsonSchema'] = kKq2ResponseJsonSchema;
+        generationConfig['responseJsonSchema'] =
+            responseJsonSchema ?? kKq2ResponseJsonSchema;
       }
     }
 
@@ -294,6 +296,7 @@ class AiService {
     required String prompt,
     Uint8List? pdfBytes,
     String? pdfFilename,
+    Map<String, Object?>? responseJsonSchema,
   }) async {
     return _send(
       config: config,
@@ -302,6 +305,7 @@ class AiService {
       pdfBytes: pdfBytes,
       pdfFilename: pdfFilename,
       jsonResponse: true,
+      responseJsonSchema: responseJsonSchema,
     );
   }
 
@@ -326,6 +330,7 @@ class AiService {
     Uint8List? pdfBytes,
     String? pdfFilename,
     required bool jsonResponse,
+    Map<String, Object?>? responseJsonSchema,
   }) async {
     final String key = apiKey.trim();
     if (key.isEmpty) throw const AiException('missingKey');
@@ -343,6 +348,7 @@ class AiService {
       pdfBytes: pdfBytes,
       pdfFilename: pdfFilename,
       jsonResponse: jsonResponse,
+      responseJsonSchema: responseJsonSchema,
     );
     final Map<String, Object?> decoded = await _requestJson(spec, apiKey: key);
     final AiResponseInfo info = parseResponse(decoded);

@@ -47,6 +47,7 @@ class AppDatabase {
 
   static Future<void> _onCreate(Database db, int version) async {
     await _createCoreTables(db);
+    await _createAiGenerationTables(db);
     await _createStudyGroupTables(db);
     await _createCurriculumTables(db);
     await _createStudyToolTables(db, includeV6Columns: true);
@@ -56,11 +57,23 @@ class AppDatabase {
 
   static Future<void> _createCoreTables(DatabaseExecutor db) async {
     await db.execute('''
-      CREATE TABLE banks (
+      CREATE TABLE materials (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         title TEXT NOT NULL,
         description TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE banks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        material_id INTEGER REFERENCES materials(id) ON DELETE CASCADE,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
         language TEXT NOT NULL DEFAULT 'en',
+        question_type TEXT NOT NULL DEFAULT 'multipleChoice',
         created_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL
       )
@@ -74,6 +87,12 @@ class AppDatabase {
         text TEXT NOT NULL,
         correct_index INTEGER NOT NULL DEFAULT 0,
         explanation TEXT NOT NULL DEFAULT '',
+        answer_text TEXT NOT NULL DEFAULT '',
+        accepted_answers TEXT NOT NULL DEFAULT '[]',
+        learning_objective TEXT NOT NULL DEFAULT '',
+        source_language TEXT NOT NULL DEFAULT '',
+        target_language TEXT NOT NULL DEFAULT '',
+        dedupe_key TEXT NOT NULL DEFAULT '',
         topic TEXT NOT NULL DEFAULT '',
         difficulty TEXT NOT NULL DEFAULT 'unspecified',
         lecture_id INTEGER REFERENCES lectures(id) ON DELETE SET NULL,
@@ -121,6 +140,10 @@ class AppDatabase {
     ''');
 
     await db.execute('CREATE INDEX idx_questions_bank ON questions(bank_id)');
+    await db.execute(
+      'CREATE UNIQUE INDEX idx_questions_dedupe ON questions(bank_id, dedupe_key) '
+      "WHERE dedupe_key <> ''",
+    );
     await db
         .execute('CREATE INDEX idx_questions_lecture ON questions(lecture_id)');
     await db.execute(
@@ -328,6 +351,50 @@ $v6Columns        title TEXT NOT NULL,
     );
   }
 
+  /// Dedicated AI generation operation records. They persist real stage and
+  /// count events so the progress screen can restore an unfinished or failed
+  /// operation after a restart. Source text/path is retained for a safe retry;
+  /// API keys are never stored here.
+  static Future<void> _createAiGenerationTables(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE ai_generation_operations (
+        id TEXT PRIMARY KEY,
+        material_id INTEGER NOT NULL REFERENCES materials(id) ON DELETE CASCADE,
+        material_title TEXT NOT NULL,
+        bank_id INTEGER REFERENCES banks(id) ON DELETE SET NULL,
+        bank_title TEXT NOT NULL DEFAULT '',
+        question_type TEXT NOT NULL,
+        difficulty TEXT NOT NULL,
+        output_language TEXT NOT NULL,
+        requested_count INTEGER NOT NULL,
+        generated_count INTEGER NOT NULL DEFAULT 0,
+        completed_batches INTEGER NOT NULL DEFAULT 0,
+        rejected_duplicates INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL,
+        stage TEXT NOT NULL,
+        model TEXT NOT NULL,
+        source_kind TEXT NOT NULL,
+        source_title TEXT NOT NULL DEFAULT '',
+        source_text TEXT NOT NULL DEFAULT '',
+        source_file_path TEXT NOT NULL DEFAULT '',
+        source_language TEXT NOT NULL DEFAULT 'ar',
+        target_language TEXT NOT NULL DEFAULT 'en',
+        error_code TEXT NOT NULL DEFAULT '',
+        error_detail TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        started_at INTEGER,
+        finished_at INTEGER
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX idx_ai_ops_material ON ai_generation_operations(material_id)',
+    );
+    await db.execute(
+      'CREATE INDEX idx_ai_ops_status ON ai_generation_operations(status)',
+    );
+  }
+
   /// Forward-only migrations. Every schema change appends an
   /// `if (oldVersion < N)` block here and bumps [AppConstants.databaseVersion].
   /// Migrations must be additive or must copy data forward; they may never drop
@@ -383,6 +450,73 @@ $v6Columns        title TEXT NOT NULL,
         'REFERENCES questions(id) ON DELETE SET NULL',
       );
       await _createV6Tables(db);
+    }
+    if (oldVersion < 7) {
+      // v7 adds the material > bank hierarchy, one question type per bank,
+      // answer-based generated question columns, per-bank duplicate
+      // fingerprints and durable AI-generation operation records. Every
+      // existing bank becomes its own material with one bank (legacy flat
+      // behavior preserved), and no question or learning history is touched.
+      await db.execute('''
+        CREATE TABLE materials (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          title TEXT NOT NULL,
+          description TEXT NOT NULL DEFAULT '',
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        )
+      ''');
+      await db.execute(
+        'ALTER TABLE banks ADD COLUMN material_id INTEGER '
+        'REFERENCES materials(id) ON DELETE CASCADE',
+      );
+      await db.execute(
+        "ALTER TABLE banks ADD COLUMN question_type TEXT NOT NULL "
+        "DEFAULT 'multipleChoice'",
+      );
+      final List<Map<String, Object?>> banks =
+          await db.query('banks', orderBy: 'id ASC');
+      for (final Map<String, Object?> bank in banks) {
+        final int materialId = await db.insert('materials', <String, Object?>{
+          'title': (bank['title'] as String?) ?? '',
+          'description': (bank['description'] as String?) ?? '',
+          'created_at': (bank['created_at'] as int?) ?? 0,
+          'updated_at': (bank['updated_at'] as int?) ?? 0,
+        });
+        await db.update(
+          'banks',
+          <String, Object?>{'material_id': materialId},
+          where: 'id = ?',
+          whereArgs: <Object?>[bank['id']],
+        );
+      }
+      await db.execute(
+        "ALTER TABLE questions ADD COLUMN answer_text TEXT NOT NULL DEFAULT ''",
+      );
+      await db.execute(
+        "ALTER TABLE questions ADD COLUMN accepted_answers TEXT NOT NULL "
+        "DEFAULT '[]'",
+      );
+      await db.execute(
+        "ALTER TABLE questions ADD COLUMN learning_objective TEXT NOT NULL "
+        "DEFAULT ''",
+      );
+      await db.execute(
+        "ALTER TABLE questions ADD COLUMN source_language TEXT NOT NULL "
+        "DEFAULT ''",
+      );
+      await db.execute(
+        "ALTER TABLE questions ADD COLUMN target_language TEXT NOT NULL "
+        "DEFAULT ''",
+      );
+      await db.execute(
+        "ALTER TABLE questions ADD COLUMN dedupe_key TEXT NOT NULL DEFAULT ''",
+      );
+      await db.execute(
+        'CREATE UNIQUE INDEX idx_questions_dedupe ON questions(bank_id, '
+        "dedupe_key) WHERE dedupe_key <> ''",
+      );
+      await _createAiGenerationTables(db);
     }
   }
 }

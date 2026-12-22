@@ -1,0 +1,88 @@
+import 'ai_question_type.dart';
+import 'question_difficulty.dart';
+
+/// A normalized question produced by the prompt engine, independent of the
+/// storage row. Validation, duplicate prevention and review all operate on
+/// this type.
+class AiGeneratedQuestion {
+  const AiGeneratedQuestion({
+    required this.question,
+    required this.correctAnswer,
+    required this.questionType,
+    required this.difficulty,
+    this.options = const <String>[],
+    this.explanation = '',
+    this.acceptedAnswers = const <String>[],
+    this.term = '',
+    this.learningObjective = '',
+    this.sourceLanguage = '',
+    this.targetLanguage = '',
+    this.correctAnswerIndex = 0,
+  });
+
+  final String question;
+  final String correctAnswer;
+
+  /// Exactly four options for multiple choice; True/False stores its two
+  /// canonical options; answer-based types leave this empty.
+  final List<String> options;
+  final int correctAnswerIndex;
+  final String explanation;
+  final List<String> acceptedAnswers;
+  final String term;
+  final String learningObjective;
+  final String sourceLanguage;
+  final String targetLanguage;
+  final AiQuestionType questionType;
+  final QuestionDifficulty difficulty;
+
+  bool get isMultipleChoice => questionType == AiQuestionType.multipleChoice;
+
+  bool get isTrueFalse => questionType == AiQuestionType.trueFalse;
+
+  /// The text used for duplicate comparison: the model answer for answer-based
+  /// types, the correct option for option-based types.
+  String get answerText => correctAnswer.trim();
+
+  AiGeneratedQuestion copyWith({
+    String? question,
+    String? correctAnswer,
+    List<String>? options,
+    int? correctAnswerIndex,
+    String? explanation,
+    List<String>? acceptedAnswers,
+    String? term,
+    String? learningObjective,
+    String? sourceLanguage,
+    String? targetLanguage,
+    QuestionDifficulty? difficulty,
+  }) {
+    return AiGeneratedQuestion(
+      question: question ?? this.question,
+      correctAnswer: correctAnswer ?? this.correctAnswer,
+      options: options ?? this.options,
+      correctAnswerIndex: correctAnswerIndex ?? this.correctAnswerIndex,
+      explanation: explanation ?? this.explanation,
+      acceptedAnswers: acceptedAnswers ?? this.acceptedAnswers,
+      term: term ?? this.term,
+      learningObjective: learningObjective ?? this.learningObjective,
+      sourceLanguage: sourceLanguage ?? this.sourceLanguage,
+      targetLanguage: targetLanguage ?? this.targetLanguage,
+      questionType: questionType,
+      difficulty: difficulty ?? this.difficulty,
+    );
+  }
+}
+
+/// The result of validating one raw model batch.
+class AiBatchParseResult {
+  const AiBatchParseResult({
+    required this.questions,
+    required this.issues,
+  });
+
+  final List<AiGeneratedQuestion> questions;
+  final List<String> issues;
+
+  bool get hasQuestions => questions.isNotEmpty;
+}

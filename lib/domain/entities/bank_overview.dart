@@ -1,3 +1,4 @@
+import 'ai_question_type.dart';
 import 'progress_breakdown.dart';
 
 /// A question bank together with the counters the bank list and home screen
@@ -5,6 +6,9 @@ import 'progress_breakdown.dart';
 class BankOverview {
   const BankOverview({
     required this.bankId,
+    required this.materialId,
+    required this.materialTitle,
+    required this.questionType,
     required this.title,
     required this.language,
     required this.totalQuestions,
@@ -17,6 +21,9 @@ class BankOverview {
   });
 
   final int bankId;
+  final int materialId;
+  final String materialTitle;
+  final AiQuestionType questionType;
   final String title;
   final String language;
   final int totalQuestions;

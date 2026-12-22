@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:sqflite/sqflite.dart';
 
 import '../../domain/entities/question.dart';
@@ -176,6 +178,12 @@ class QuestionRepository {
       'text': question.text,
       'correct_index': question.correctAnswerIndex,
       'explanation': question.explanation,
+      'answer_text': question.answerText,
+      'accepted_answers': jsonEncode(question.acceptedAnswers),
+      'learning_objective': question.learningObjective,
+      'source_language': question.sourceLanguage,
+      'target_language': question.targetLanguage,
+      'dedupe_key': question.dedupeKey,
       'topic': question.topic,
       'difficulty': question.difficulty.name,
       'lecture_id': question.lectureId,
@@ -207,6 +215,12 @@ class QuestionRepository {
         'text': question.text,
         'correct_index': question.correctAnswerIndex,
         'explanation': question.explanation,
+        'answer_text': question.answerText,
+        'accepted_answers': jsonEncode(question.acceptedAnswers),
+        'learning_objective': question.learningObjective,
+        'source_language': question.sourceLanguage,
+        'target_language': question.targetLanguage,
+        'dedupe_key': question.dedupeKey,
         'topic': question.topic,
         'difficulty': question.difficulty.name,
         'lecture_id': question.lectureId,
@@ -250,6 +264,12 @@ class QuestionRepository {
       options: options,
       correctAnswerIndex: _correctIndex(row),
       explanation: (row['explanation'] as String?) ?? '',
+      answerText: (row['answer_text'] as String?) ?? '',
+      acceptedAnswers: _stringList(row['accepted_answers']),
+      learningObjective: (row['learning_objective'] as String?) ?? '',
+      sourceLanguage: (row['source_language'] as String?) ?? '',
+      targetLanguage: (row['target_language'] as String?) ?? '',
+      dedupeKey: (row['dedupe_key'] as String?) ?? '',
       topic: (row['topic'] as String?) ?? '',
       difficulty: QuestionDifficulty.fromName(row['difficulty'] as String?),
       lectureId: row['lecture_id'] as int?,
@@ -258,6 +278,20 @@ class QuestionRepository {
       createdAt: _date(row['created_at']),
       updatedAt: _date(row['updated_at']),
     );
+  }
+
+  List<String> _stringList(Object? value) {
+    if (value is! String || value.trim().isEmpty) return const <String>[];
+    try {
+      final Object? decoded = jsonDecode(value);
+      if (decoded is! List) return const <String>[];
+      return <String>[
+        for (final Object? item in decoded)
+          if (item is String && item.trim().isNotEmpty) item.trim(),
+      ];
+    } on FormatException {
+      return const <String>[];
+    }
   }
 
   int _correctIndex(Map<String, Object?> row) =>
