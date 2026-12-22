@@ -47,11 +47,18 @@ class AiGenerationOperationRepository {
   Future<AiGenerationOperation?> activeFor({
     required int materialId,
     required AiQuestionType questionType,
+    String resourceKind = 'questions',
   }) async {
     final List<Map<String, Object?>> rows = await _db.query(
       'ai_generation_operations',
-      where: 'material_id = ? AND question_type = ? AND status = ?',
-      whereArgs: <Object?>[materialId, questionType.name, 'running'],
+      where: 'material_id = ? AND question_type = ? AND resource_kind = ? '
+          'AND status = ?',
+      whereArgs: <Object?>[
+        materialId,
+        questionType.name,
+        resourceKind,
+        'running',
+      ],
       orderBy: 'created_at DESC',
       limit: 1,
     );
@@ -129,6 +136,8 @@ class AiGenerationOperationRepository {
       ),
       startedAt: _date(row['started_at']),
       finishedAt: _date(row['finished_at']),
+      resourceKind: (row['resource_kind'] as String?) ?? 'questions',
+      sourceRemoteUri: (row['source_remote_uri'] as String?) ?? '',
     );
   }
 
@@ -153,6 +162,8 @@ class AiGenerationOperationRepository {
       'source_title': operation.sourceTitle,
       'source_text': operation.sourceText,
       'source_file_path': operation.sourceFilePath,
+      'source_remote_uri': operation.sourceRemoteUri,
+      'resource_kind': operation.resourceKind,
       'source_language': operation.sourceLanguage,
       'target_language': operation.targetLanguage,
       'error_code': operation.errorCode,

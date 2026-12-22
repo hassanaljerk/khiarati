@@ -342,6 +342,7 @@ class BanksController extends AsyncNotifier<List<BankOverview>> {
     String language = 'en',
     int? materialId,
     AiQuestionType questionType = AiQuestionType.multipleChoice,
+    String resourceKind = 'questions',
   }) async {
     final int id = await ref.read(bankRepositoryProvider).create(
           QuestionBank(
@@ -350,6 +351,7 @@ class BanksController extends AsyncNotifier<List<BankOverview>> {
             language: language,
             materialId: materialId,
             questionType: questionType,
+            resourceKind: resourceKind,
           ),
         );
     ref.invalidateSelf();

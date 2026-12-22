@@ -11,6 +11,7 @@ class QuestionBank {
     required this.title,
     this.materialId,
     this.questionType = AiQuestionType.multipleChoice,
+    this.resourceKind = 'questions',
     this.description = '',
     this.language = 'en',
     this.createdAt,
@@ -26,6 +27,10 @@ class QuestionBank {
 
   /// One bank holds exactly one question type.
   final AiQuestionType questionType;
+
+  /// 'questions' or 'flashcards'. Flashcard collections are stored as banks
+  /// so existing bank-scoped flashcards, backups and UI keep working.
+  final String resourceKind;
 
   final String description;
   final String language;
@@ -46,6 +51,7 @@ class QuestionBank {
     String? title,
     int? materialId,
     AiQuestionType? questionType,
+    String? resourceKind,
     String? description,
     String? language,
     DateTime? createdAt,
@@ -56,6 +62,7 @@ class QuestionBank {
       title: title ?? this.title,
       materialId: materialId ?? this.materialId,
       questionType: questionType ?? this.questionType,
+      resourceKind: resourceKind ?? this.resourceKind,
       description: description ?? this.description,
       language: language ?? this.language,
       createdAt: createdAt ?? this.createdAt,

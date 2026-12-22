@@ -814,6 +814,41 @@ class AppLocalizations {
   String get materialsNoBanksTitle => _strings['materialsNoBanksTitle']!;
   String get materialsNoBanksBody => _strings['materialsNoBanksBody']!;
   String get materialsTypeBankExists => _strings['materialsTypeBankExists']!;
+  String get aiTypeFlashcards => _strings['aiTypeFlashcards']!;
+  String get workspaceSourceTitle => _strings['workspaceSourceTitle']!;
+  String get workspaceSourceText => _strings['workspaceSourceText']!;
+  String get workspaceAddPdf => _strings['workspaceAddPdf']!;
+  String get workspaceAddText => _strings['workspaceAddText']!;
+  String get workspaceNoSource => _strings['workspaceNoSource']!;
+  String get workspaceSourceSaved => _strings['workspaceSourceSaved']!;
+  String get workspaceAssistantTitle => _strings['workspaceAssistantTitle']!;
+  String get workspaceAssistantBody => _strings['workspaceAssistantBody']!;
+  String get workspaceQuestionBanks => _strings['workspaceQuestionBanks']!;
+  String get workspaceFlashcardCollections => _strings['workspaceFlashcardCollections']!;
+  String get workspaceNoFlashcards => _strings['workspaceNoFlashcards']!;
+  String get workspaceNewCollection => _strings['workspaceNewCollection']!;
+  String get workspaceReviewTools => _strings['workspaceReviewTools']!;
+  String get workspaceReviewBody => _strings['workspaceReviewBody']!;
+  String get workspaceOpenBanks => _strings['workspaceOpenBanks']!;
+  String get workspaceExport => _strings['workspaceExport']!;
+  String get workspaceExportCopied => _strings['workspaceExportCopied']!;
+  String get answerPracticeTitle => _strings['answerPracticeTitle']!;
+  String get answerAddQuestion => _strings['answerAddQuestion']!;
+  String get answerEditQuestion => _strings['answerEditQuestion']!;
+  String get answerEmptyTitle => _strings['answerEmptyTitle']!;
+  String get answerEmptyBody => _strings['answerEmptyBody']!;
+  String get answerDeleteTitle => _strings['answerDeleteTitle']!;
+  String get answerDeleteBody => _strings['answerDeleteBody']!;
+  String get answerQuestionLabel => _strings['answerQuestionLabel']!;
+  String get answerCorrectLabel => _strings['answerCorrectLabel']!;
+  String get answerAcceptedLabel => _strings['answerAcceptedLabel']!;
+  String get answerExplanationLabel => _strings['answerExplanationLabel']!;
+  String get answerRequiredError => _strings['answerRequiredError']!;
+  String get answerTypeHint => _strings['answerTypeHint']!;
+  String get answerCheck => _strings['answerCheck']!;
+  String get answerShow => _strings['answerShow']!;
+  String answerAcceptedPrefix(Object answers) => _strings['answerAcceptedPrefix']!.replaceAll('{answers}', answers.toString());
+  String answerSessionDone(Object correct, Object total) => _strings['answerSessionDone']!.replaceAll('{correct}', correct.toString()).replaceAll('{total}', total.toString());
 }
 
 class _AppLocalizationsDelegate
@@ -1618,6 +1653,41 @@ const Map<String, String> _en = <String, String>{
   'materialsNoBanksTitle': 'No banks in this material yet',
   'materialsNoBanksBody': 'Create a single-type bank or generate one with AI.',
   'materialsTypeBankExists': 'This material already has a bank for this question type.',
+  'aiTypeFlashcards': 'Flashcards',
+  'workspaceSourceTitle': 'Study source',
+  'workspaceSourceText': 'Paste study text',
+  'workspaceAddPdf': 'Add / replace PDF',
+  'workspaceAddText': 'Add / edit text',
+  'workspaceNoSource': 'No study source yet. Add a PDF or paste text to start generating resources.',
+  'workspaceSourceSaved': 'Study source saved',
+  'workspaceAssistantTitle': 'AI assistant',
+  'workspaceAssistantBody': 'Generate learning resources directly from this workspace source.',
+  'workspaceQuestionBanks': 'Question banks',
+  'workspaceFlashcardCollections': 'Flashcard collections',
+  'workspaceNoFlashcards': 'No flashcard collections yet. Create one or generate cards with AI.',
+  'workspaceNewCollection': 'New collection',
+  'workspaceReviewTools': 'Study and review',
+  'workspaceReviewBody': 'Open your banks and collections to study, review mistakes and track mastery.',
+  'workspaceOpenBanks': 'Manage banks',
+  'workspaceExport': 'Export workspace',
+  'workspaceExportCopied': 'Workspace JSON copied to clipboard',
+  'answerPracticeTitle': 'Practice answers',
+  'answerAddQuestion': 'Add question',
+  'answerEditQuestion': 'Edit question',
+  'answerEmptyTitle': 'No questions yet',
+  'answerEmptyBody': 'Add a question manually or generate questions from this workspace source with AI.',
+  'answerDeleteTitle': 'Delete question?',
+  'answerDeleteBody': 'The question will be hidden and will keep its history for backup and statistics integrity.',
+  'answerQuestionLabel': 'Question / prompt',
+  'answerCorrectLabel': 'Correct answer',
+  'answerAcceptedLabel': 'Accepted alternatives (comma separated)',
+  'answerExplanationLabel': 'Explanation (optional)',
+  'answerRequiredError': 'Enter the question and the correct answer',
+  'answerTypeHint': 'Type your answer or show the answer',
+  'answerCheck': 'Check answer',
+  'answerShow': 'Show answer',
+  'answerAcceptedPrefix': 'Also accepted: {answers}',
+  'answerSessionDone': '{correct} of {total} correct',
 };
 
 const Map<String, String> _ar = <String, String>{
@@ -2405,4 +2475,39 @@ const Map<String, String> _ar = <String, String>{
   'materialsNoBanksTitle': 'لا توجد بنوك في هذه المادة بعد',
   'materialsNoBanksBody': 'أنشئ بنكًا لنوع واحد أو ولّد بنكًا بالذكاء الاصطناعي.',
   'materialsTypeBankExists': 'هذه المادة لديها بنك لهذا النوع من الأسئلة بالفعل.',
+  'aiTypeFlashcards': 'بطاقات تعليمية',
+  'workspaceSourceTitle': 'مصدر الدراسة',
+  'workspaceSourceText': 'الصق نص الدراسة',
+  'workspaceAddPdf': 'إضافة / استبدال PDF',
+  'workspaceAddText': 'إضافة / تعديل النص',
+  'workspaceNoSource': 'لا يوجد مصدر دراسة بعد. أضف ملف PDF أو الصق نصًا لبدء توليد الموارد.',
+  'workspaceSourceSaved': 'تم حفظ مصدر الدراسة',
+  'workspaceAssistantTitle': 'مساعد الذكاء الاصطناعي',
+  'workspaceAssistantBody': 'ولّد موارد تعليمية مباشرة من مصدر مساحة العمل هذه.',
+  'workspaceQuestionBanks': 'بنوك الأسئلة',
+  'workspaceFlashcardCollections': 'مجموعات البطاقات التعليمية',
+  'workspaceNoFlashcards': 'لا توجد مجموعات بطاقات بعد. أنشئ مجموعة أو ولّد بطاقات بالذكاء الاصطناعي.',
+  'workspaceNewCollection': 'مجموعة جديدة',
+  'workspaceReviewTools': 'الدراسة والمراجعة',
+  'workspaceReviewBody': 'افتح بنوكك ومجموعاتك للدراسة ومراجعة الأخطاء ومتابعة الإتقان.',
+  'workspaceOpenBanks': 'إدارة البنوك',
+  'workspaceExport': 'تصدير مساحة العمل',
+  'workspaceExportCopied': 'نُسخ JSON الخاص بمساحة العمل إلى الحافظة',
+  'answerPracticeTitle': 'تدريب الإجابات',
+  'answerAddQuestion': 'إضافة سؤال',
+  'answerEditQuestion': 'تعديل السؤال',
+  'answerEmptyTitle': 'لا توجد أسئلة بعد',
+  'answerEmptyBody': 'أضف سؤالًا يدويًا أو ولّد أسئلة من مصدر مساحة العمل بالذكاء الاصطناعي.',
+  'answerDeleteTitle': 'حذف السؤال؟',
+  'answerDeleteBody': 'سيُخفى السؤال مع الاحتفاظ بسجله لسلامة النسخ الاحتياطي والإحصاءات.',
+  'answerQuestionLabel': 'السؤال / العبارة',
+  'answerCorrectLabel': 'الإجابة الصحيحة',
+  'answerAcceptedLabel': 'إجابات بديلة مقبولة (مفصولة بفاصلة)',
+  'answerExplanationLabel': 'الشرح (اختياري)',
+  'answerRequiredError': 'أدخل السؤال والإجابة الصحيحة',
+  'answerTypeHint': 'اكتب إجابتك أو اعرض الإجابة',
+  'answerCheck': 'تحقق من الإجابة',
+  'answerShow': 'اعرض الإجابة',
+  'answerAcceptedPrefix': 'تُقبل أيضًا: {answers}',
+  'answerSessionDone': '{correct} من {total} صحيحة',
 };

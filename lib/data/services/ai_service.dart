@@ -1,16 +1,18 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 
 import '../../domain/entities/ai_config.dart';
 
 /// A safe, coded Gemini failure. The API key is never included in [detail] or
 /// [toString].
 class AiException implements Exception {
-  const AiException(this.code, {this.detail});
+  const AiException(this.code, {this.detail, this.retryAfter});
 
   /// One of: missingKey, invalidKey, permissionDenied, modelNotFound,
   /// unsupportedModel, quota, network, server, request, empty, malformed,
@@ -18,8 +20,14 @@ class AiException implements Exception {
   final String code;
   final String? detail;
 
+  /// Optional server-requested delay (Retry-After) for 429/503 responses.
+  final Duration? retryAfter;
+
   /// Transient failures may be retried safely.
   bool get isTransient => code == 'network' || code == 'server';
+
+  /// Rate limit is handled separately from temporary server errors.
+  bool get isRateLimited => code == 'quota';
 
   @override
   String toString() => 'AiException($code)';
@@ -39,6 +47,15 @@ class AiRequestSpec {
   final Uri uri;
   final Map<String, String> headers;
   final Map<String, Object?> body;
+}
+
+/// Result of a direct Gemini generation call with the model actually used
+/// (which may be the verified fallback model).
+class AiGenerationOutput {
+  const AiGenerationOutput({required this.text, required this.model});
+
+  final String text;
+  final String model;
 }
 
 /// Parsed information from a Gemini generateContent response.
@@ -102,11 +119,23 @@ class AiService {
   AiService({
     http.Client? client,
     Duration retryDelay = const Duration(milliseconds: 500),
+    int maxAttempts = 4,
+    Random? random,
+    Duration Function(Duration requested)? delayOverride,
   })  : _client = client,
-        _retryDelay = retryDelay;
+        _retryDelay = retryDelay,
+        _maxAttempts = maxAttempts < 1 ? 1 : maxAttempts,
+        _random = random ?? Random(),
+        _delayOverride = delayOverride;
 
   final http.Client? _client;
   final Duration _retryDelay;
+  final int _maxAttempts;
+  final Random _random;
+  final Duration Function(Duration requested)? _delayOverride;
+
+  /// Maximum single backoff wait (also caps honored Retry-After values).
+  static const Duration maxBackoff = Duration(seconds: 30);
 
   static const Duration _timeout = Duration(seconds: 120);
 
@@ -133,6 +162,8 @@ class AiService {
     String? pdfFilename,
     bool jsonResponse = true,
     Map<String, Object?>? responseJsonSchema,
+    String? fileUri,
+    String? fileMimeType,
   }) {
     final String model = config.model.trim();
     final GeminiModelSpec? modelSpec = geminiModelSpec(model);
@@ -152,6 +183,13 @@ class AiService {
     final String? filename = pdfFilename?.trim();
     final List<Map<String, Object?>> parts = <Map<String, Object?>>[
       <String, Object?>{'text': prompt},
+      if (fileUri != null && fileUri.trim().isNotEmpty)
+        <String, Object?>{
+          'fileData': <String, Object?>{
+            'mimeType': (fileMimeType ?? 'application/pdf').trim(),
+            'fileUri': fileUri.trim(),
+          },
+        },
       if (pdfBytes != null)
         <String, Object?>{
           'inlineData': <String, Object?>{
@@ -297,16 +335,193 @@ class AiService {
     Uint8List? pdfBytes,
     String? pdfFilename,
     Map<String, Object?>? responseJsonSchema,
+    String? fileUri,
+    String? fileMimeType,
   }) async {
-    return _send(
+    final AiGenerationOutput output = await generateQuestionsDetailed(
       config: config,
       apiKey: apiKey,
       prompt: prompt,
       pdfBytes: pdfBytes,
       pdfFilename: pdfFilename,
-      jsonResponse: true,
       responseJsonSchema: responseJsonSchema,
+      fileUri: fileUri,
+      fileMimeType: fileMimeType,
     );
+    return output.text;
+  }
+
+  /// Generates questions with the primary model and, only after transient
+  /// server/availability failures, tries the configured fallback model if it
+  /// is a verified selectable model AND appears in the key's GET /models list.
+  Future<AiGenerationOutput> generateQuestionsDetailed({
+    required AiConfig config,
+    required String apiKey,
+    required String prompt,
+    Uint8List? pdfBytes,
+    String? pdfFilename,
+    Map<String, Object?>? responseJsonSchema,
+    String? fileUri,
+    String? fileMimeType,
+  }) async {
+    final String primary = config.model.trim();
+    try {
+      final String text = await _send(
+        config: config,
+        apiKey: apiKey,
+        prompt: prompt,
+        pdfBytes: pdfBytes,
+        pdfFilename: pdfFilename,
+        jsonResponse: true,
+        responseJsonSchema: responseJsonSchema,
+        fileUri: fileUri,
+        fileMimeType: fileMimeType,
+      );
+      return AiGenerationOutput(text: text, model: primary);
+    } on AiException catch (error) {
+      final String fallback = config.fallbackModel.trim();
+      final bool eligible = fallback.isNotEmpty &&
+          fallback != primary &&
+          geminiModelSpec(fallback) != null &&
+          (error.code == 'server' ||
+              error.code == 'modelNotFound' ||
+              error.code == 'quota');
+      if (!eligible) rethrow;
+      final bool available = await _isModelAvailable(
+          config: config, apiKey: apiKey, model: fallback);
+      if (!available) rethrow;
+      final String text = await _send(
+        config: config.copyWith(model: fallback),
+        apiKey: apiKey,
+        prompt: prompt,
+        pdfBytes: pdfBytes,
+        pdfFilename: pdfFilename,
+        jsonResponse: true,
+        responseJsonSchema: responseJsonSchema,
+        fileUri: fileUri,
+        fileMimeType: fileMimeType,
+      );
+      return AiGenerationOutput(text: text, model: fallback);
+    }
+  }
+
+  Future<bool> _isModelAvailable({
+    required AiConfig config,
+    required String apiKey,
+    required String model,
+  }) async {
+    try {
+      final Map<String, Object?> response = await _requestJson(
+        buildValidationRequest(config: config, apiKey: apiKey),
+        apiKey: apiKey,
+      );
+      final Object? models = response['models'];
+      if (models is! List) return false;
+      for (final Object? item in models) {
+        if (item is Map && item['name'] is String) {
+          final String name = (item['name'] as String).trim();
+          if (name == 'models/$model' || name == model) return true;
+        }
+      }
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Uploads a PDF directly to the Gemini Files API (no proxy) for documents
+  /// that exceed the inlineData request limit, then waits until the file is
+  /// ACTIVE and returns its fileUri.
+  Future<String> uploadPdfFile({
+    required AiConfig config,
+    required String apiKey,
+    required Uint8List bytes,
+    String mimeType = 'application/pdf',
+    String displayName = 'study.pdf',
+    Duration pollInterval = const Duration(seconds: 2),
+    Duration maxWait = const Duration(minutes: 5),
+  }) async {
+    final String key = apiKey.trim();
+    if (key.isEmpty) throw const AiException('missingKey');
+    if (bytes.isEmpty) throw const AiException('request', detail: 'Empty file');
+    final http.Client client = _client ?? http.Client();
+    try {
+      final Uri base = Uri.parse(config.baseUrl.trim());
+      final String version =
+          base.pathSegments.where((String seg) => seg.isNotEmpty).first;
+      final Uri uploadUri = base.replace(path: '/upload/$version/files');
+      final http.MultipartRequest request =
+          http.MultipartRequest('POST', uploadUri);
+      request.headers['x-goog-api-key'] = key;
+      request.fields['metadata'] = jsonEncode(<String, Object?>{
+        'file': <String, Object?>{'displayName': displayName},
+      });
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'file',
+          bytes,
+          filename: displayName,
+          contentType: _mediaType(mimeType),
+        ),
+      );
+      final http.StreamedResponse streamed =
+          await client.send(request).timeout(_timeout);
+      final String body =
+          await streamed.stream.bytesToString().timeout(_timeout);
+      if (streamed.statusCode < 200 || streamed.statusCode >= 300) {
+        final _ProviderError error = _parseProviderError(body);
+        final String code = _classifyHttpError(streamed.statusCode, error);
+        throw AiException(
+          code,
+          detail: _sanitize(
+            error.detail.isEmpty ? body.trim() : error.detail,
+            key,
+          ),
+        );
+      }
+      final Object? decoded = jsonDecode(body);
+      if (decoded is! Map) {
+        throw const AiException('malformed', detail: 'Upload response');
+      }
+      Map<String, Object?> file =
+          (decoded['file'] as Map?)?.cast<String, Object?>() ??
+              decoded.cast<String, Object?>();
+      String uri = (file['uri'] as String?) ?? '';
+      String state = (file['state'] as String?) ?? 'ACTIVE';
+      final String name = (file['name'] as String?) ?? '';
+      final DateTime deadline = DateTime.now().add(maxWait);
+      while (state == 'PROCESSING' && DateTime.now().isBefore(deadline)) {
+        await Future<void>.delayed(pollInterval);
+        final Uri pollUri = base.replace(path: '/$version/$name');
+        final http.Response polled = await client.get(pollUri,
+            headers: <String, String>{'x-goog-api-key': key}).timeout(_timeout);
+        final Object? pollJson = jsonDecode(polled.body);
+        if (pollJson is Map) {
+          file = pollJson.cast<String, Object?>();
+          uri = (file['uri'] as String?) ?? uri;
+          state = (file['state'] as String?) ?? state;
+        }
+      }
+      if (state != 'ACTIVE' || uri.isEmpty) {
+        throw AiException(
+          state == 'FAILED' ? 'request' : 'incomplete',
+          detail: 'Uploaded file state: $state',
+        );
+      }
+      return uri;
+    } on TimeoutException {
+      throw const AiException('network', detail: 'Upload timed out');
+    } on SocketException catch (error) {
+      throw AiException('network', detail: _sanitize(error.message, key));
+    } on http.ClientException catch (error) {
+      throw AiException('network', detail: _sanitize(error.message, key));
+    } finally {
+      if (_client == null) client.close();
+    }
+  }
+
+  static MediaType _mediaType(String value) {
+    return MediaType.parse(value);
   }
 
   /// Plain-text educational generation (for example an answer explanation).
@@ -331,6 +546,8 @@ class AiService {
     String? pdfFilename,
     required bool jsonResponse,
     Map<String, Object?>? responseJsonSchema,
+    String? fileUri,
+    String? fileMimeType,
   }) async {
     final String key = apiKey.trim();
     if (key.isEmpty) throw const AiException('missingKey');
@@ -349,6 +566,8 @@ class AiService {
       pdfFilename: pdfFilename,
       jsonResponse: jsonResponse,
       responseJsonSchema: responseJsonSchema,
+      fileUri: fileUri,
+      fileMimeType: fileMimeType,
     );
     final Map<String, Object?> decoded = await _requestJson(spec, apiKey: key);
     final AiResponseInfo info = parseResponse(decoded);
@@ -375,16 +594,43 @@ class AiService {
   }) async {
     final http.Client client = _client ?? http.Client();
     try {
-      for (int attempt = 1;; attempt++) {
+      for (int attempt = 1; attempt <= _maxAttempts; attempt++) {
         try {
           return await _requestOnce(client, spec, apiKey);
         } on AiException catch (error) {
-          if (!error.isTransient || attempt >= 2) rethrow;
-          if (_retryDelay > Duration.zero) {
-            await Future<void>.delayed(_retryDelay);
+          // 429 is handled separately: retry only when the server supplied a
+          // short Retry-After; authentication/request errors never retry.
+          final bool retryable = error.isTransient ||
+              (error.isRateLimited &&
+                  error.retryAfter != null &&
+                  error.retryAfter! <= maxBackoff);
+          if (!retryable || attempt >= _maxAttempts) rethrow;
+          Duration wait;
+          if (error.isRateLimited && error.retryAfter != null) {
+            wait = error.retryAfter!;
+          } else {
+            final int baseMs =
+                _retryDelay.inMilliseconds * (1 << (attempt - 1));
+            final int jitterMs = _retryDelay.inMilliseconds == 0
+                ? 0
+                : _random.nextInt(
+                    (_retryDelay.inMilliseconds ~/ 2).clamp(1, 500) + 1,
+                  );
+            wait = Duration(milliseconds: baseMs + jitterMs);
+            if (error.retryAfter != null && error.retryAfter! > wait) {
+              wait = error.retryAfter!;
+            }
+          }
+          if (wait > maxBackoff) wait = maxBackoff;
+          if (wait > Duration.zero) {
+            final Duration Function(Duration)? override = _delayOverride;
+            await Future<void>.delayed(
+              override == null ? wait : override(wait),
+            );
           }
         }
       }
+      throw const AiException('network', detail: 'Retry attempts exhausted');
     } finally {
       if (_client == null) client.close();
     }
@@ -418,6 +664,7 @@ class AiService {
           error.detail.isEmpty ? bodyText.trim() : error.detail,
           apiKey,
         ),
+        retryAfter: _parseRetryAfter(response.headers['retry-after']),
       );
     }
     final Object? decoded;
@@ -473,6 +720,24 @@ class AiService {
     'ESCALATION',
     'PUP_LIMITED_DISABLED',
   };
+
+  Duration? _parseRetryAfter(String? raw) {
+    if (raw == null) return null;
+    final String value = raw.trim();
+    if (value.isEmpty) return null;
+    final int? seconds = int.tryParse(value);
+    if (seconds != null) {
+      if (seconds < 0) return null;
+      return Duration(seconds: seconds);
+    }
+    try {
+      final DateTime at = HttpDate.parse(value);
+      final Duration diff = at.difference(DateTime.now());
+      return diff.isNegative ? Duration.zero : diff;
+    } catch (_) {
+      return null;
+    }
+  }
 
   _ProviderError _parseProviderError(String body) {
     String message = '';

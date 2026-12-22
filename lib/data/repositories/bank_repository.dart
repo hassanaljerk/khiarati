@@ -34,6 +34,10 @@ class BankRepository {
         m.id AS id,
         m.title AS title,
         m.description AS description,
+        m.source_kind AS source_kind,
+        m.source_text AS source_text,
+        m.source_file_name AS source_file_name,
+        m.source_file_path AS source_file_path,
         m.created_at AS created_at,
         m.updated_at AS updated_at,
         (SELECT COUNT(*) FROM banks b WHERE b.material_id = m.id) AS bank_count,
@@ -79,6 +83,10 @@ class BankRepository {
           id: id,
           title: (row['title'] as String?) ?? '',
           description: (row['description'] as String?) ?? '',
+          sourceKind: (row['source_kind'] as String?) ?? '',
+          sourceText: (row['source_text'] as String?) ?? '',
+          sourceFileName: (row['source_file_name'] as String?) ?? '',
+          sourceFilePath: (row['source_file_path'] as String?) ?? '',
           createdAt: _date(row['created_at']),
           updatedAt: _date(row['updated_at']),
         ),
@@ -113,6 +121,28 @@ class BankRepository {
       }
     }
     return null;
+  }
+
+  Future<void> updateMaterialSource(
+    int id, {
+    required String kind,
+    String text = '',
+    String fileName = '',
+    String filePath = '',
+    DateTime? now,
+  }) async {
+    await _db.update(
+      'materials',
+      <String, Object?>{
+        'source_kind': kind,
+        'source_text': text,
+        'source_file_name': fileName,
+        'source_file_path': filePath,
+        'updated_at': (now ?? DateTime.now()).millisecondsSinceEpoch,
+      },
+      where: 'id = ?',
+      whereArgs: <Object?>[id],
+    );
   }
 
   Future<int> createMaterial(
@@ -180,6 +210,7 @@ class BankRepository {
         b.title AS title,
         b.language AS language,
         b.question_type AS question_type,
+        b.resource_kind AS resource_kind,
         b.material_id AS material_id,
         COALESCE(m.title, b.title) AS material_title,
         b.updated_at AS updated_at,
@@ -254,8 +285,21 @@ class BankRepository {
   ) async {
     final List<Map<String, Object?>> rows = await _db.query(
       'banks',
-      where: 'material_id = ? AND question_type = ?',
+      where:
+          "material_id = ? AND question_type = ? AND resource_kind = 'questions'",
       whereArgs: <Object?>[materialId, type.name],
+      orderBy: 'id ASC',
+      limit: 1,
+    );
+    return rows.isEmpty ? null : _fromRow(rows.first);
+  }
+
+  /// Finds (or reports null for) the flashcard collection bank of a material.
+  Future<QuestionBank?> findFlashcardBank(int materialId) async {
+    final List<Map<String, Object?>> rows = await _db.query(
+      'banks',
+      where: "material_id = ? AND resource_kind = 'flashcards'",
+      whereArgs: <Object?>[materialId],
       orderBy: 'id ASC',
       limit: 1,
     );
@@ -297,6 +341,7 @@ class BankRepository {
         'description': bank.description,
         'language': bank.language,
         'question_type': bank.questionType.name,
+        'resource_kind': bank.resourceKind,
         'created_at': stamp.millisecondsSinceEpoch,
         'updated_at': stamp.millisecondsSinceEpoch,
       });

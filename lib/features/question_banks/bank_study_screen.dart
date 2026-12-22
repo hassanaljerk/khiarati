@@ -9,6 +9,8 @@ import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/segmented_progress_bar.dart';
 import '../../core/widgets/section_header.dart';
 import '../../domain/entities/curriculum.dart';
+import '../../domain/entities/ai_question_type.dart';
+import '../../domain/entities/question_bank.dart';
 import '../../domain/entities/study_mode.dart';
 import '../../domain/entities/study_plan.dart';
 import '../../l10n/app_localizations.dart';
@@ -23,6 +25,7 @@ import '../study_tools/true_false_screen.dart';
 import '../study_tools/terms_screen.dart';
 import '../exam/exam_setup_screen.dart';
 import '../lecture_generation/upload_screen.dart';
+import '../study_tools/answer_bank_screen.dart';
 import 'browse_questions_screen.dart';
 import 'lecture_screen.dart';
 import 'study_groups_section.dart';
@@ -45,9 +48,13 @@ class BankStudyScreen extends ConsumerWidget {
     final AsyncValue<SubjectCurriculum> curriculum =
         ref.watch(curriculumProvider(bankId));
     final bool randomOrder = ref.watch(settingsControllerProvider).randomOrder;
-    final String title = bankTitle.isNotEmpty
-        ? bankTitle
-        : (ref.watch(bankByIdProvider(bankId)).value?.title ?? '');
+    final QuestionBank? bankRow = ref.watch(bankByIdProvider(bankId)).value;
+    final bool answerBased = bankRow != null &&
+        bankRow.resourceKind != 'flashcards' &&
+        bankRow.questionType != AiQuestionType.multipleChoice &&
+        bankRow.questionType != AiQuestionType.trueFalse;
+    final String title =
+        bankTitle.isNotEmpty ? bankTitle : (bankRow?.title ?? '');
 
     return Scaffold(
       appBar: AppBar(
@@ -116,6 +123,25 @@ class BankStudyScreen extends ConsumerWidget {
               ),
               children: <Widget>[
                 _BankHeader(plan: data),
+                if (answerBased) ...<Widget>[
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => AnswerBankScreen(
+                            bankId: bankId,
+                            bankTitle: title,
+                            initialType: bankRow!.questionType,
+                          ),
+                        ),
+                      ),
+                      icon: const Icon(LucideIcons.fileQuestion, size: 18),
+                      label: Text(l10n.answerPracticeTitle),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 SizedBox(
                   width: double.infinity,

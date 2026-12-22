@@ -52,6 +52,7 @@ const List<GeminiModelSpec> kGeminiModels = <GeminiModelSpec>[
 ];
 
 const String kDefaultGeminiModel = 'gemini-3.8-flash';
+const String kDefaultFallbackGeminiModel = 'gemini-3.6-flash';
 
 const List<String> kSupportedGeminiModels = <String>[
   'gemini-3.8-flash',
@@ -77,12 +78,15 @@ class AiConfig {
     required this.provider,
     required this.model,
     required this.baseUrl,
+    this.fallbackModel = '',
   });
 
   /// Direct mobile-to-Gemini endpoint. There is no proxy or intermediate
   /// server in this request path.
-  const AiConfig.gemini({this.model = kDefaultGeminiModel})
-      : provider = AiProviderKind.gemini,
+  const AiConfig.gemini({
+    this.model = kDefaultGeminiModel,
+    this.fallbackModel = kDefaultFallbackGeminiModel,
+  })  : provider = AiProviderKind.gemini,
         baseUrl = 'https://generativelanguage.googleapis.com/v1beta';
 
   factory AiConfig.defaultsFor(AiProviderKind provider) {
@@ -96,15 +100,21 @@ class AiConfig {
   final String model;
   final String baseUrl;
 
+  /// Optional verified fallback model used only after transient/availability
+  /// failures of the primary model, after checking GET /models.
+  final String fallbackModel;
+
   AiConfig copyWith({
     AiProviderKind? provider,
     String? model,
     String? baseUrl,
+    String? fallbackModel,
   }) {
     return AiConfig(
       provider: provider ?? this.provider,
       model: model ?? this.model,
       baseUrl: baseUrl ?? this.baseUrl,
+      fallbackModel: fallbackModel ?? this.fallbackModel,
     );
   }
 }

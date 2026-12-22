@@ -9,6 +9,7 @@ class BankOverview {
     required this.materialId,
     required this.materialTitle,
     required this.questionType,
+    this.resourceKind = 'questions',
     required this.title,
     required this.language,
     required this.totalQuestions,
@@ -24,6 +25,7 @@ class BankOverview {
   final int materialId;
   final String materialTitle;
   final AiQuestionType questionType;
+  final String resourceKind;
   final String title;
   final String language;
   final int totalQuestions;

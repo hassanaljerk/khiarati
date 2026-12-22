@@ -9,6 +9,10 @@ class StudyMaterial {
     this.id,
     required this.title,
     this.description = '',
+    this.sourceKind = '',
+    this.sourceText = '',
+    this.sourceFileName = '',
+    this.sourceFilePath = '',
     this.createdAt,
     this.updatedAt,
   });
@@ -16,6 +20,10 @@ class StudyMaterial {
   final int? id;
   final String title;
   final String description;
+  final String sourceKind;
+  final String sourceText;
+  final String sourceFileName;
+  final String sourceFilePath;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -23,6 +31,10 @@ class StudyMaterial {
     int? id,
     String? title,
     String? description,
+    String? sourceKind,
+    String? sourceText,
+    String? sourceFileName,
+    String? sourceFilePath,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -30,6 +42,10 @@ class StudyMaterial {
       id: id ?? this.id,
       title: title ?? this.title,
       description: description ?? this.description,
+      sourceKind: sourceKind ?? this.sourceKind,
+      sourceText: sourceText ?? this.sourceText,
+      sourceFileName: sourceFileName ?? this.sourceFileName,
+      sourceFilePath: sourceFilePath ?? this.sourceFilePath,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

@@ -54,7 +54,10 @@ class MaterialBanksScreen extends ConsumerWidget {
             child: Text(l10n.commonRetry),
           ),
         ),
-        data: (List<BankOverview> all) {
+        data: (List<BankOverview> allRaw) {
+          final List<BankOverview> all = allRaw
+              .where((BankOverview b) => b.resourceKind != 'flashcards')
+              .toList(growable: false);
           if (all.isEmpty) {
             return EmptyState(
               icon: LucideIcons.library,
@@ -103,9 +106,12 @@ class MaterialBanksScreen extends ConsumerWidget {
             width: double.infinity,
             child: FilledButton.icon(
               onPressed: () async {
-                final List<BankOverview> current =
-                    ref.read(materialBanksProvider(materialId)).value ??
-                        const <BankOverview>[];
+                final List<BankOverview> current = (ref
+                            .read(materialBanksProvider(materialId))
+                            .value ??
+                        const <BankOverview>[])
+                    .where((BankOverview b) => b.resourceKind != 'flashcards')
+                    .toList(growable: false);
                 await _createBank(context, ref, current);
               },
               icon: const Icon(LucideIcons.plus, size: 18),

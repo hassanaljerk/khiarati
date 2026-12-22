@@ -309,6 +309,104 @@ accepted_answers is optional and may be an empty array.''';
     }
   }
 
+  static const String flashcardPrompt = '''
+FLASHCARDS
+
+Generate study flashcards strictly from the supplied study material.
+
+1. Each card has a concise front (term, question or prompt) and a clear back (answer or explanation).
+2. Test one concept per card; avoid duplicate or overlapping cards.
+3. Keep the wording accurate and preserve the source meaning.
+4. The front must not reveal the back.
+5. Follow the requested difficulty and output language.
+6. Provide a short learning_objective for every card for duplicate prevention.''';
+
+  String buildFlashcardRequest({
+    required AiGenerationRequest request,
+    required int batchNumber,
+    required int batchCount,
+    required int batchSize,
+    required List<String> alreadyTested,
+  }) {
+    final StringBuffer buffer = StringBuffer();
+    buffer.writeln(commonSystemPrompt);
+    buffer.writeln();
+    buffer.writeln(flashcardPrompt);
+    buffer.writeln();
+    buffer.writeln('GENERATION PARAMETERS');
+    buffer.writeln('- Resource type: flashcards');
+    buffer.writeln('- Cards requested in this batch: $batchSize');
+    buffer.writeln('- Batch: $batchNumber of $batchCount');
+    buffer.writeln('- Difficulty: ${request.difficulty.name}');
+    buffer.writeln('- Output language: ${request.outputLanguage}');
+    buffer.writeln('- Collection title: ${request.lectureTitle}');
+    buffer.writeln();
+    if (request.isPdf) {
+      buffer.writeln(
+        'STUDY CONTENT: the attached PDF is the exclusive source material.',
+      );
+    } else {
+      buffer.writeln('STUDY CONTENT:');
+      buffer.writeln('"""');
+      buffer.writeln(request.sourceText.trim());
+      buffer.writeln('"""');
+    }
+    buffer.writeln();
+    buffer.writeln(_difficultyDefinition(request.difficulty.name));
+    buffer.writeln();
+    buffer.writeln('OUTPUT CONTRACT');
+    buffer.writeln('''Return exactly one JSON object:
+{
+  "cards": [
+    {
+      "front": "Term or question",
+      "back": "Answer or explanation",
+      "explanation": "Optional extra clarification",
+      "learning_objective": "One clear learning objective."
+    }
+  ]
+}''');
+    buffer.writeln();
+    buffer.writeln('DUPLICATE PREVENTION');
+    if (alreadyTested.isEmpty) {
+      buffer.writeln('Previously tested objectives: none.');
+    } else {
+      buffer.writeln('Previously tested objectives and cards (do not repeat):');
+      for (final String item in alreadyTested) {
+        buffer.writeln('- $item');
+      }
+    }
+    buffer.writeln();
+    buffer.writeln(
+      'Return ONLY the JSON object. No Markdown, no code fences, no commentary.',
+    );
+    return buffer.toString();
+  }
+
+  Map<String, Object?> flashcardResponseSchema() {
+    return <String, Object?>{
+      'type': 'object',
+      'properties': <String, Object?>{
+        'cards': <String, Object?>{
+          'type': 'array',
+          'items': <String, Object?>{
+            'type': 'object',
+            'properties': <String, Object?>{
+              'front': <String, Object?>{'type': 'string'},
+              'back': <String, Object?>{'type': 'string'},
+              'explanation': <String, Object?>{'type': 'string'},
+              'learning_objective': <String, Object?>{'type': 'string'},
+            },
+            'required': <String>['front', 'back', 'learning_objective'],
+            'additionalProperties': false,
+          },
+        },
+      },
+      'required': <String>['cards'],
+      'additionalProperties': false,
+    };
+  }
+
   /// Structured-output schema passed to Gemini for this type.
   Map<String, Object?> responseSchema(AiQuestionType type) {
     final Map<String, Object?> question = <String, Object?>{

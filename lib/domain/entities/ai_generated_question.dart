@@ -86,3 +86,26 @@ class AiBatchParseResult {
 
   bool get hasQuestions => questions.isNotEmpty;
 }
+
+/// A validated AI-generated flashcard candidate.
+class AiGeneratedFlashcard {
+  const AiGeneratedFlashcard({
+    required this.front,
+    required this.back,
+    this.explanation = '',
+    this.learningObjective = '',
+  });
+
+  final String front;
+  final String back;
+  final String explanation;
+  final String learningObjective;
+}
+
+/// Validation result for one flashcard batch.
+class AiFlashcardParseResult {
+  const AiFlashcardParseResult({required this.cards, required this.issues});
+
+  final List<AiGeneratedFlashcard> cards;
+  final List<String> issues;
+}

@@ -64,6 +64,58 @@ class AiGeneratedQuestionsParser {
     return AiBatchParseResult(questions: valid, issues: issues);
   }
 
+  /// Validates one flashcard batch: front/back required, learning objective
+  /// preserved for duplicate prevention, explanation optional.
+  AiFlashcardParseResult parseFlashcards(String raw) {
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(extractJsonObject(raw));
+    } on FormatException {
+      return const AiFlashcardParseResult(
+        cards: <AiGeneratedFlashcard>[],
+        issues: <String>['Response was not valid JSON.'],
+      );
+    }
+    if (decoded is! Map) {
+      return const AiFlashcardParseResult(
+        cards: <AiGeneratedFlashcard>[],
+        issues: <String>['Response JSON was not an object.'],
+      );
+    }
+    final Object? rawCards = decoded['cards'];
+    if (rawCards is! List || rawCards.isEmpty) {
+      return const AiFlashcardParseResult(
+        cards: <AiGeneratedFlashcard>[],
+        issues: <String>['Response did not contain a non-empty cards array.'],
+      );
+    }
+    final List<AiGeneratedFlashcard> cards = <AiGeneratedFlashcard>[];
+    final List<String> issues = <String>[];
+    for (int i = 0; i < rawCards.length; i++) {
+      final Object? item = rawCards[i];
+      final int number = i + 1;
+      if (item is! Map) {
+        issues.add('Card $number is not an object.');
+        continue;
+      }
+      final String front = _text(item['front']);
+      final String back = _text(item['back']);
+      if (front.isEmpty || back.isEmpty) {
+        issues.add('Card $number must have front and back text.');
+        continue;
+      }
+      cards.add(
+        AiGeneratedFlashcard(
+          front: front,
+          back: back,
+          explanation: _text(item['explanation']),
+          learningObjective: _text(item['learning_objective']),
+        ),
+      );
+    }
+    return AiFlashcardParseResult(cards: cards, issues: issues);
+  }
+
   _Result _parseQuestion(
     Map<String, Object?> row,
     AiGenerationRequest request,

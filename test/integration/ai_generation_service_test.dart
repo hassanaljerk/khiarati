@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:khiarati/data/database/app_database.dart';
 import 'package:khiarati/data/repositories/ai_generation_operation_repository.dart';
 import 'package:khiarati/data/repositories/bank_repository.dart';
+import 'package:khiarati/data/repositories/flashcard_repository.dart';
 import 'package:khiarati/data/repositories/question_repository.dart';
 import 'package:khiarati/data/services/ai_generation_service.dart';
 import 'package:khiarati/data/services/ai_service.dart';
@@ -16,6 +17,8 @@ import 'package:khiarati/domain/entities/ai_generation_operation.dart';
 import 'package:khiarati/domain/entities/ai_generation_progress.dart';
 import 'package:khiarati/domain/entities/ai_generation_request.dart';
 import 'package:khiarati/domain/entities/ai_question_type.dart';
+import 'package:khiarati/domain/entities/flashcard.dart';
+import 'package:khiarati/domain/entities/material.dart';
 import 'package:khiarati/domain/entities/question.dart';
 import 'package:khiarati/domain/entities/question_bank.dart';
 import 'package:khiarati/domain/entities/question_difficulty.dart';
@@ -525,5 +528,122 @@ void main() {
     expect(failed.errorCode, 'network');
     expect(failed.generatedCount, 0);
     expect((await questions.getByBank(failed.bankId!)).isEmpty, isTrue);
+  });
+  test('AI flashcards use a flashcard collection bank and dedupe across runs',
+      () async {
+    int counter = 0;
+    int session = 0;
+    final AiGenerationService service = serviceWith(
+      MockClient((http.Request req) async {
+        final String prompt = _promptOf(req);
+        final int size = RegExp(r'Cards requested in this batch: (\d+)')
+                    .firstMatch(prompt)
+                    ?.group(1) !=
+                null
+            ? int.parse(RegExp(r'Cards requested in this batch: (\d+)')
+                .firstMatch(prompt)!
+                .group(1)!)
+            : 1;
+        session++;
+        final List<Map<String, Object?>> cards = <Map<String, Object?>>[];
+        if (session == 2) {
+          cards.add(<String, Object?>{
+            'front': 'Card concept 1?',
+            'back': 'Answer 1',
+            'learning_objective': 'Objective 1',
+          });
+        }
+        for (int i = 0; i < size; i++) {
+          counter++;
+          cards.add(<String, Object?>{
+            'front': 'Card concept $counter?',
+            'back': 'Answer $counter',
+            'explanation': 'Explanation $counter',
+            'learning_objective': 'Objective $counter',
+          });
+        }
+        return _gemini(jsonEncode(<String, Object?>{'cards': cards}));
+      }),
+    );
+    final AiGenerationRequest flashRequest = AiGenerationRequest(
+      materialId: null,
+      materialTitle: 'Biology',
+      questionType: AiQuestionType.multipleChoice,
+      questionCount: 2,
+      difficulty: QuestionDifficulty.medium,
+      outputLanguage: 'en',
+      lectureTitle: 'Flashcards',
+      sourceKind: 'text',
+      sourceText: 'The cell is the basic unit of life.',
+      resourceKind: 'flashcards',
+    );
+    final AiGenerationOperation first =
+        await service.prepare(flashRequest, config: config);
+    final QuestionBank firstBank = (await banks.getById(first.bankId!))!;
+    expect(firstBank.resourceKind, 'flashcards');
+    expect(first.resourceKind, 'flashcards');
+    final AiGenerationOperation done = await service.run(
+      operation: first,
+      config: config,
+      apiKey: 'test-key',
+    );
+    expect(done.status, AiGenerationStatus.completed);
+    expect(done.generatedCount, 2);
+    final List<FlashcardView> cards =
+        await FlashcardRepository(database).allForBank(done.bankId!);
+    expect(cards.length, 2);
+
+    final AiGenerationOperation second = await service.prepare(
+      AiGenerationRequest(
+        materialId: done.materialId,
+        materialTitle: 'Biology',
+        questionType: AiQuestionType.multipleChoice,
+        questionCount: 1,
+        difficulty: QuestionDifficulty.medium,
+        outputLanguage: 'en',
+        lectureTitle: 'Flashcards',
+        sourceKind: 'text',
+        sourceText: 'The cell is the basic unit of life.',
+        resourceKind: 'flashcards',
+      ),
+      config: config,
+    );
+    expect(second.bankId, done.bankId);
+    final AiGenerationOperation secondDone = await service.run(
+      operation: second,
+      config: config,
+      apiKey: 'test-key',
+    );
+    expect(secondDone.status, AiGenerationStatus.completed);
+    expect(secondDone.rejectedDuplicates, 1);
+    expect(secondDone.generatedCount, 1);
+    expect(
+      (await FlashcardRepository(database).allForBank(done.bankId!)).length,
+      3,
+    );
+  });
+
+  test('workspace material source persists additively', () async {
+    final int id = await banks.createMaterial(
+      const StudyMaterial(title: 'Physics'),
+    );
+    await banks.updateMaterialSource(
+      id,
+      kind: 'text',
+      text: 'Newton laws of motion.',
+    );
+    final StudyMaterial? material = await banks.materialById(id);
+    expect(material!.sourceKind, 'text');
+    expect(material.sourceText, contains('Newton'));
+    await banks.updateMaterialSource(
+      id,
+      kind: 'pdf',
+      fileName: 'physics.pdf',
+      filePath: '/tmp/physics.pdf',
+    );
+    final StudyMaterial? updated = await banks.materialById(id);
+    expect(updated!.sourceKind, 'pdf');
+    expect(updated.sourceFileName, 'physics.pdf');
+    expect(updated.sourceFilePath, '/tmp/physics.pdf');
   });
 }

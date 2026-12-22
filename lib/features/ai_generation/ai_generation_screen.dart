@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart';
@@ -24,9 +25,22 @@ import '../quiz/study_mode_text.dart';
 /// manual question-bank browsing flow and always generates into a bank under a
 /// material (creating both automatically when needed).
 class AiGenerationScreen extends ConsumerStatefulWidget {
-  const AiGenerationScreen({super.key, this.initialMaterialId});
+  const AiGenerationScreen({
+    super.key,
+    this.initialMaterialId,
+    this.initialType,
+    this.initialSourceText = '',
+    this.initialLectureTitle = '',
+    this.initialPdfPath = '',
+    this.initialFlashcards = false,
+  });
 
   final int? initialMaterialId;
+  final AiQuestionType? initialType;
+  final String initialSourceText;
+  final String initialLectureTitle;
+  final String initialPdfPath;
+  final bool initialFlashcards;
 
   @override
   ConsumerState<AiGenerationScreen> createState() => _AiGenerationScreenState();
@@ -46,10 +60,33 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
   String _sourceLanguage = 'ar';
   String _targetLanguage = 'en';
   bool _pdfMode = false;
+  bool _flashcards = false;
   Uint8List? _pdfBytes;
   String? _pdfName;
   String? _error;
   bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _flashcards = widget.initialFlashcards;
+    if (widget.initialType != null) _type = widget.initialType!;
+    _sourceText.text = widget.initialSourceText;
+    _lectureTitle.text = widget.initialLectureTitle;
+    if (widget.initialPdfPath.trim().isNotEmpty) {
+      _pdfMode = true;
+      final File file = File(widget.initialPdfPath);
+      if (file.existsSync()) {
+        final Uint8List bytes = file.readAsBytesSync();
+        if (bytes.isNotEmpty && bytes.length <= AppConstants.aiMaxPdfBytes) {
+          _pdfBytes = bytes;
+          _pdfName = file.uri.pathSegments.isEmpty
+              ? 'study.pdf'
+              : file.uri.pathSegments.last;
+        }
+      }
+    }
+  }
 
   @override
   void didChangeDependencies() {
@@ -179,9 +216,20 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
                 for (final AiQuestionType type in AiQuestionType.values)
                   _ChoiceRow(
                     label: _typeLabel(l10n, type),
-                    selected: _type == type,
-                    onTap: _busy ? null : () => setState(() => _type = type),
+                    selected: !_flashcards && _type == type,
+                    onTap: _busy
+                        ? null
+                        : () => setState(() {
+                              _flashcards = false;
+                              _type = type;
+                            }),
                   ),
+                _ChoiceRow(
+                  label: l10n.aiTypeFlashcards,
+                  selected: _flashcards,
+                  onTap:
+                      _busy ? null : () => setState(() => _flashcards = true),
+                ),
               ],
             ),
           ),
@@ -432,7 +480,8 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
           const SizedBox(height: 8),
           _SummaryCard(
             materialTitle: _selectedMaterialTitle(materials.value),
-            typeLabel: _typeLabel(l10n, _type),
+            typeLabel:
+                _flashcards ? l10n.aiTypeFlashcards : _typeLabel(l10n, _type),
             count: int.tryParse(_count.text.trim()) ?? 0,
             difficulty: difficultyLabel(l10n, _difficulty),
             outputLanguage: _outputLanguage == 'ar'
@@ -620,28 +669,30 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
         });
         return;
       }
-      final AiGenerationOperation operation =
-          await ref.read(aiGenerationServiceProvider).prepare(
-                AiGenerationRequest(
-                  materialId: _materialId,
-                  materialTitle: _selectedMaterialTitle(
-                        ref.read(materialsProvider).value,
-                      ) ??
-                      '',
-                  questionType: _type,
-                  questionCount: count,
-                  difficulty: _difficulty,
-                  outputLanguage: _outputLanguage,
-                  lectureTitle: _lectureTitle.text.trim(),
-                  sourceKind: _pdfMode ? 'pdf' : 'text',
-                  sourceText: _pdfMode ? '' : _sourceText.text,
-                  pdfBytes: _pdfMode ? _pdfBytes : null,
-                  pdfFilename: _pdfName ?? '',
-                  sourceLanguage: _sourceLanguage,
-                  targetLanguage: _targetLanguage,
-                ),
-                config: config,
-              );
+      final AiGenerationOperation operation = await ref
+          .read(aiGenerationServiceProvider)
+          .prepare(
+            AiGenerationRequest(
+              materialId: _materialId,
+              materialTitle: _selectedMaterialTitle(
+                    ref.read(materialsProvider).value,
+                  ) ??
+                  '',
+              questionType: _flashcards ? AiQuestionType.multipleChoice : _type,
+              resourceKind: _flashcards ? 'flashcards' : 'questions',
+              questionCount: count,
+              difficulty: _difficulty,
+              outputLanguage: _outputLanguage,
+              lectureTitle: _lectureTitle.text.trim(),
+              sourceKind: _pdfMode ? 'pdf' : 'text',
+              sourceText: _pdfMode ? '' : _sourceText.text,
+              pdfBytes: _pdfMode ? _pdfBytes : null,
+              pdfFilename: _pdfName ?? '',
+              sourceLanguage: _sourceLanguage,
+              targetLanguage: _targetLanguage,
+            ),
+            config: config,
+          );
       if (!mounted) return;
       setState(() => _busy = false);
       ref.invalidate(incompleteAiOperationsProvider);

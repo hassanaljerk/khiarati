@@ -8,6 +8,8 @@ import '../features/ai_generation/ai_generation_screen.dart';
 import '../features/ai_generation/generation_progress_screen.dart';
 import '../features/materials/material_banks_screen.dart';
 import '../features/materials/materials_screen.dart';
+import '../features/study_tools/flashcards_screen.dart';
+import '../features/workspace/workspace_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/shell/shell_screen.dart';
 
@@ -44,10 +46,20 @@ final GoRouter appRouter = GoRouter(
             int.tryParse(state.pathParameters['materialId'] ?? '') ?? 0;
         final Object? extra = state.extra;
         final String title = extra is String ? extra : '';
-        return MaterialBanksScreen(
+        return WorkspaceScreen(
           materialId: materialId,
-          materialTitle: title,
+          initialTitle: title,
         );
+      },
+    ),
+    GoRoute(
+      path: '/flashcards-collection/:bankId',
+      builder: (BuildContext context, GoRouterState state) {
+        final int bankId =
+            int.tryParse(state.pathParameters['bankId'] ?? '') ?? 0;
+        final Object? extra = state.extra;
+        final String title = extra is String ? extra : '';
+        return FlashcardsScreen(bankId: bankId, bankTitle: title);
       },
     ),
     GoRoute(

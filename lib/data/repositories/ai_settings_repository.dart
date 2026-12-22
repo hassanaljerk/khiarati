@@ -30,10 +30,18 @@ class AiSettingsRepository {
     // verified list; the service reports unsupportedModel instead of silently
     // substituting another model at request time.
     final String resolvedModel = model.isEmpty ? defaults.model : model;
+    final String storedFallback =
+        (prefs.getString(AppConstants.prefAiFallbackModel) ?? '').trim();
+    final String fallback = storedFallback.isEmpty
+        ? defaults.fallbackModel
+        : storedFallback == 'none'
+            ? ''
+            : storedFallback;
     return AiConfig(
       provider: provider,
       model: resolvedModel,
       baseUrl: defaults.baseUrl,
+      fallbackModel: fallback,
     );
   }
 
@@ -41,6 +49,12 @@ class AiSettingsRepository {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setString(AppConstants.prefAiProvider, config.provider.name);
     await prefs.setString(AppConstants.prefAiModel, config.model.trim());
+    await prefs.setString(
+      AppConstants.prefAiFallbackModel,
+      config.fallbackModel.trim().isEmpty
+          ? 'none'
+          : config.fallbackModel.trim(),
+    );
   }
 
   Future<String?> readApiKey(AiProviderKind provider) async {

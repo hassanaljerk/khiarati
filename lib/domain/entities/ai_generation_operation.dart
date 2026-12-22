@@ -44,6 +44,8 @@ class AiGenerationOperation {
     required this.errorDetail,
     required this.createdAt,
     required this.updatedAt,
+    this.resourceKind = 'questions',
+    this.sourceRemoteUri = '',
     this.startedAt,
     this.finishedAt,
   });
@@ -80,6 +82,10 @@ class AiGenerationOperation {
 
   final DateTime createdAt;
   final DateTime updatedAt;
+  final String resourceKind;
+  final String sourceRemoteUri;
+
+  bool get isFlashcards => resourceKind == 'flashcards';
   final DateTime? startedAt;
   final DateTime? finishedAt;
 
@@ -106,6 +112,8 @@ class AiGenerationOperation {
     DateTime? updatedAt,
     DateTime? startedAt,
     DateTime? finishedAt,
+    String? resourceKind,
+    String? sourceRemoteUri,
   }) {
     return AiGenerationOperation(
       id: id,
@@ -135,6 +143,8 @@ class AiGenerationOperation {
       updatedAt: updatedAt ?? this.updatedAt,
       startedAt: startedAt ?? this.startedAt,
       finishedAt: finishedAt ?? this.finishedAt,
+      resourceKind: resourceKind ?? this.resourceKind,
+      sourceRemoteUri: sourceRemoteUri ?? this.sourceRemoteUri,
     );
   }
 }

@@ -21,6 +21,7 @@ class AiGenerationRequest {
     this.pdfFilename = '',
     this.sourceLanguage = 'ar',
     this.targetLanguage = 'en',
+    this.resourceKind = 'questions',
   });
 
   /// Null when the material must be created with [materialTitle].
@@ -45,6 +46,11 @@ class AiGenerationRequest {
   /// Translation direction for English information writing.
   final String sourceLanguage;
   final String targetLanguage;
+
+  /// 'questions' or 'flashcards'.
+  final String resourceKind;
+
+  bool get isFlashcards => resourceKind == 'flashcards';
 
   bool get isPdf => sourceKind == 'pdf';
 

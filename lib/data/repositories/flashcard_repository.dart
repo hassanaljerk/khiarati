@@ -55,6 +55,35 @@ class FlashcardRepository {
     });
   }
 
+  /// Inserts several cards atomically inside the provided transaction.
+  Future<void> insertCards(
+    List<Flashcard> cards, {
+    DatabaseExecutor? executor,
+    DateTime? now,
+  }) async {
+    if (cards.isEmpty) return;
+    final DateTime stamp = now ?? DateTime.now();
+    Future<void> run(DatabaseExecutor ex) async {
+      for (final Flashcard card in cards) {
+        await ex.insert('flashcards', <String, Object?>{
+          'bank_id': card.bankId,
+          'lecture_id': card.lectureId,
+          'front': card.front.trim(),
+          'back': card.back.trim(),
+          'explanation': card.explanation.trim(),
+          'created_at': stamp.millisecondsSinceEpoch,
+          'updated_at': stamp.millisecondsSinceEpoch,
+        });
+      }
+    }
+
+    if (executor != null) {
+      await run(executor);
+      return;
+    }
+    await _db.transaction<void>((Transaction txn) => run(txn));
+  }
+
   Future<void> updateCard(
     int id, {
     required String front,

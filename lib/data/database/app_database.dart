@@ -61,6 +61,10 @@ class AppDatabase {
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         title TEXT NOT NULL,
         description TEXT NOT NULL DEFAULT '',
+        source_kind TEXT NOT NULL DEFAULT '',
+        source_text TEXT NOT NULL DEFAULT '',
+        source_file_name TEXT NOT NULL DEFAULT '',
+        source_file_path TEXT NOT NULL DEFAULT '',
         created_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL
       )
@@ -74,6 +78,7 @@ class AppDatabase {
         description TEXT NOT NULL DEFAULT '',
         language TEXT NOT NULL DEFAULT 'en',
         question_type TEXT NOT NULL DEFAULT 'multipleChoice',
+        resource_kind TEXT NOT NULL DEFAULT 'questions',
         created_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL
       )
@@ -377,6 +382,8 @@ $v6Columns        title TEXT NOT NULL,
         source_title TEXT NOT NULL DEFAULT '',
         source_text TEXT NOT NULL DEFAULT '',
         source_file_path TEXT NOT NULL DEFAULT '',
+        source_remote_uri TEXT NOT NULL DEFAULT '',
+        resource_kind TEXT NOT NULL DEFAULT 'questions',
         source_language TEXT NOT NULL DEFAULT 'ar',
         target_language TEXT NOT NULL DEFAULT 'en',
         error_code TEXT NOT NULL DEFAULT '',
@@ -517,6 +524,38 @@ $v6Columns        title TEXT NOT NULL,
         "dedupe_key) WHERE dedupe_key <> ''",
       );
       await _createAiGenerationTables(db);
+    }
+    if (oldVersion < 8) {
+      // v8 adds workspace source fields on materials, resource_kind on banks
+      // and operations (questions vs flashcards), and remote file references
+      // for large PDFs uploaded through the direct Gemini Files API. Purely
+      // additive; existing rows and history are untouched.
+      await db.execute(
+        "ALTER TABLE materials ADD COLUMN source_kind TEXT NOT NULL DEFAULT ''",
+      );
+      await db.execute(
+        "ALTER TABLE materials ADD COLUMN source_text TEXT NOT NULL DEFAULT ''",
+      );
+      await db.execute(
+        "ALTER TABLE materials ADD COLUMN source_file_name TEXT NOT NULL "
+        "DEFAULT ''",
+      );
+      await db.execute(
+        "ALTER TABLE materials ADD COLUMN source_file_path TEXT NOT NULL "
+        "DEFAULT ''",
+      );
+      await db.execute(
+        "ALTER TABLE banks ADD COLUMN resource_kind TEXT NOT NULL "
+        "DEFAULT 'questions'",
+      );
+      await db.execute(
+        "ALTER TABLE ai_generation_operations ADD COLUMN source_remote_uri "
+        "TEXT NOT NULL DEFAULT ''",
+      );
+      await db.execute(
+        "ALTER TABLE ai_generation_operations ADD COLUMN resource_kind "
+        "TEXT NOT NULL DEFAULT 'questions'",
+      );
     }
   }
 }

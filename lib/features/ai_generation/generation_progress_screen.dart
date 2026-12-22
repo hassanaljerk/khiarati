@@ -215,7 +215,7 @@ class _GenerationProgressScreenState
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${operation.questionType.englishLabel} · '
+                  '${operation.isFlashcards ? l10n.aiTypeFlashcards : operation.questionType.englishLabel} · '
                   '${operation.difficulty.name} · '
                   '${operation.outputLanguage}',
                   style: TextStyle(
@@ -326,7 +326,9 @@ class _GenerationProgressScreenState
           else if (completed && operation.bankId != null)
             FilledButton.icon(
               onPressed: () => context.push<void>(
-                '/bank/${operation.bankId}',
+                operation.isFlashcards
+                    ? '/flashcards-collection/${operation.bankId}'
+                    : '/bank/${operation.bankId}',
                 extra: operation.bankTitle,
               ),
               icon: const Icon(LucideIcons.library, size: 18),
