@@ -200,7 +200,11 @@ void main() {
     expect(preview.validQuestions.first.text, 'ما وحدة بناء الكائن الحي؟');
     expect(preview.validQuestions.first.options.first, 'الخلية');
     expect(preview.validQuestions.first.correctAnswerIndex, 0);
-    expect(preview.validQuestions.last.correctAnswerText, 'Mitochondrion');
+    expect(
+      preview.validQuestions.last
+          .options[preview.validQuestions.last.correctAnswerIndex],
+      'Mitochondrion',
+    );
 
     // Review/accept step: save the validated questions into the subject.
     final int lectureId = await importService.saveGeneratedLecture(

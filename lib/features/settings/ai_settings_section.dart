@@ -371,7 +371,7 @@ class _ModelDialogState extends State<_ModelDialog> {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final List<String> models = kSupportedGeminiModels;
+    const List<String> models = kSupportedGeminiModels;
     return AlertDialog(
       title: Text(l10n.aiProviderSettingsTitle),
       content: SingleChildScrollView(

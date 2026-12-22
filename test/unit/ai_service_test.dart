@@ -233,7 +233,6 @@ void main() {
       } on AiException catch (error) {
         return error;
       }
-      throw StateError('unreachable');
     }
 
     final AiException invalid = await failWith(400, <String, Object?>{
@@ -358,7 +357,6 @@ void main() {
       } on AiException catch (error) {
         return error;
       }
-      throw StateError('unreachable');
     }
 
     expect(
@@ -500,7 +498,7 @@ Done.''';
     final AiService service = AiService(
       retryDelay: Duration.zero,
       client: MockClient((http.Request request) async {
-        throw SocketException('offline');
+        throw const SocketException('offline');
       }),
     );
     await expectLater(

@@ -31,7 +31,7 @@ release tags (`vMAJOR.MINOR.PATCH`).
 - **Direct Gemini fixes and independent mastery:** confirmed direct
   mobile-to-Gemini flow (no proxy), verified stable model list, separate API-key
   validation and exact-model generation tests, KQ2 structured schema, UTF-8
-  Arabic handling, HTML-surface error handling, 10 MB PDF cap, thought-part
+  Arabic handling, user-visible error handling, 10 MB PDF cap, thought-part
   filtering and robust JSON extraction; full and principle mastery are now
   independent indicators with arithmetic-average combined mastery and separate
   progress bars.

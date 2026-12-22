@@ -64,7 +64,7 @@ class SegmentedProgressBar extends StatelessWidget {
               width * breakdown.completedMasteryFraction * factor;
           final double initialWidth =
               width * breakdown.initialMasteryFraction * factor;
-          Widget track(
+          Widget buildTrack(
               {required Key fillKey,
               required double fillWidth,
               required Color fillColor}) {
@@ -98,13 +98,13 @@ class SegmentedProgressBar extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                track(
+                buildTrack(
                   fillKey: completedKey,
                   fillWidth: completedWidth,
                   fillColor: completed,
                 ),
                 const SizedBox(height: 4),
-                track(
+                buildTrack(
                   fillKey: initialKey,
                   fillWidth: initialWidth,
                   fillColor: initial,
