@@ -766,7 +766,7 @@ class _EmptyMaterialField extends StatelessWidget {
     return OutlinedButton.icon(
       onPressed: onPressed,
       icon: const Icon(LucideIcons.plus, size: 18),
-      label: Flexible(child: Text(hint, textAlign: TextAlign.center)),
+      label: Text(hint, textAlign: TextAlign.center),
     );
   }
 }

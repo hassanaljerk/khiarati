@@ -27,8 +27,7 @@ class AppLocalizations {
     Locale('ar'),
   ];
 
-  Map<String, String> get _strings =>
-      locale.languageCode == 'ar' ? _ar : _en;
+  Map<String, String> get _strings => locale.languageCode == 'ar' ? _ar : _en;
 
   String get appName => _strings['appName']!;
   String get appTagline => _strings['appTagline']!;
@@ -41,7 +40,8 @@ class AppLocalizations {
   String get onboardingBody2 => _strings['onboardingBody2']!;
   String get onboardingTitle3 => _strings['onboardingTitle3']!;
   String get onboardingBody3 => _strings['onboardingBody3']!;
-  String onboardingBuiltBy(Object name) => _strings['onboardingBuiltBy']!.replaceAll('{name}', name.toString());
+  String onboardingBuiltBy(Object name) =>
+      _strings['onboardingBuiltBy']!.replaceAll('{name}', name.toString());
   String get commonOk => _strings['commonOk']!;
   String get commonCancel => _strings['commonCancel']!;
   String get commonDelete => _strings['commonDelete']!;
@@ -54,8 +54,10 @@ class AppLocalizations {
   String get commonConfirm => _strings['commonConfirm']!;
   String get commonLoading => _strings['commonLoading']!;
   String get commonError => _strings['commonError']!;
-  String commonPercent(Object value) => _strings['commonPercent']!.replaceAll('{value}', value.toString());
-  String commonAvailable(Object count) => _strings['commonAvailable']!.replaceAll('{count}', count.toString());
+  String commonPercent(Object value) =>
+      _strings['commonPercent']!.replaceAll('{value}', value.toString());
+  String commonAvailable(Object count) =>
+      _strings['commonAvailable']!.replaceAll('{count}', count.toString());
   String get navHome => _strings['navHome']!;
   String get navBanks => _strings['navBanks']!;
   String get navStatistics => _strings['navStatistics']!;
@@ -103,25 +105,34 @@ class AppLocalizations {
   String get banksDescriptionLabel => _strings['banksDescriptionLabel']!;
   String get banksNameRequired => _strings['banksNameRequired']!;
   String get banksDeleteTitle => _strings['banksDeleteTitle']!;
-  String banksDeleteBody(Object name) => _strings['banksDeleteBody']!.replaceAll('{name}', name.toString());
+  String banksDeleteBody(Object name) =>
+      _strings['banksDeleteBody']!.replaceAll('{name}', name.toString());
   String get banksDeleted => _strings['banksDeleted']!;
   String get banksRenameTitle => _strings['banksRenameTitle']!;
   String get banksRenamed => _strings['banksRenamed']!;
   String get banksEmptyTitle => _strings['banksEmptyTitle']!;
   String get banksEmptyBody => _strings['banksEmptyBody']!;
-  String banksStatsLine(Object mastered, Object total) => _strings['banksStatsLine']!.replaceAll('{mastered}', mastered.toString()).replaceAll('{total}', total.toString());
-  String banksQuestionCount(Object count) => _strings['banksQuestionCount']!.replaceAll('{count}', count.toString());
+  String banksStatsLine(Object mastered, Object total) =>
+      _strings['banksStatsLine']!
+          .replaceAll('{mastered}', mastered.toString())
+          .replaceAll('{total}', total.toString());
+  String banksQuestionCount(Object count) =>
+      _strings['banksQuestionCount']!.replaceAll('{count}', count.toString());
   String get banksRename => _strings['banksRename']!;
   String get banksDelete => _strings['banksDelete']!;
   String get banksNoResults => _strings['banksNoResults']!;
   String get banksCreated => _strings['banksCreated']!;
-  String quizQuestionOf(Object current, Object total) => _strings['quizQuestionOf']!.replaceAll('{current}', current.toString()).replaceAll('{total}', total.toString());
+  String quizQuestionOf(Object current, Object total) =>
+      _strings['quizQuestionOf']!
+          .replaceAll('{current}', current.toString())
+          .replaceAll('{total}', total.toString());
   String get quizSubmit => _strings['quizSubmit']!;
   String get quizNext => _strings['quizNext']!;
   String get quizFinish => _strings['quizFinish']!;
   String get quizCorrect => _strings['quizCorrect']!;
   String get quizIncorrect => _strings['quizIncorrect']!;
-  String quizCorrectAnswer(Object answer) => _strings['quizCorrectAnswer']!.replaceAll('{answer}', answer.toString());
+  String quizCorrectAnswer(Object answer) =>
+      _strings['quizCorrectAnswer']!.replaceAll('{answer}', answer.toString());
   String get quizExplanation => _strings['quizExplanation']!;
   String get quizExitTitle => _strings['quizExitTitle']!;
   String get quizExitBody => _strings['quizExitBody']!;
@@ -129,13 +140,16 @@ class AppLocalizations {
   String get quizContinue => _strings['quizContinue']!;
   String get quizSelectAnswer => _strings['quizSelectAnswer']!;
   String get quizResultsTitle => _strings['quizResultsTitle']!;
-  String quizScore(Object correct, Object total) => _strings['quizScore']!.replaceAll('{correct}', correct.toString()).replaceAll('{total}', total.toString());
+  String quizScore(Object correct, Object total) => _strings['quizScore']!
+      .replaceAll('{correct}', correct.toString())
+      .replaceAll('{total}', total.toString());
   String get quizAccuracy => _strings['quizAccuracy']!;
   String get quizMasteredNow => _strings['quizMasteredNow']!;
   String get quizStillLearning => _strings['quizStillLearning']!;
   String get quizRetryWrong => _strings['quizRetryWrong']!;
   String get quizDone => _strings['quizDone']!;
-  String quizAnswered(Object answered) => _strings['quizAnswered']!.replaceAll('{answered}', answered.toString());
+  String quizAnswered(Object answered) =>
+      _strings['quizAnswered']!.replaceAll('{answered}', answered.toString());
   String get importTitle => _strings['importTitle']!;
   String get importIntro => _strings['importIntro']!;
   String get promptTitle => _strings['promptTitle']!;
@@ -154,9 +168,19 @@ class AppLocalizations {
   String get importImporting => _strings['importImporting']!;
   String get importPasteEmpty => _strings['importPasteEmpty']!;
   String get importSuccessTitle => _strings['importSuccessTitle']!;
-  String importSuccessBody(Object title, Object inserted, Object updated, Object skipped) => _strings['importSuccessBody']!.replaceAll('{title}', title.toString()).replaceAll('{inserted}', inserted.toString()).replaceAll('{updated}', updated.toString()).replaceAll('{skipped}', skipped.toString());
+  String importSuccessBody(
+          Object title, Object inserted, Object updated, Object skipped) =>
+      _strings['importSuccessBody']!
+          .replaceAll('{title}', title.toString())
+          .replaceAll('{inserted}', inserted.toString())
+          .replaceAll('{updated}', updated.toString())
+          .replaceAll('{skipped}', skipped.toString());
   String get importErrorTitle => _strings['importErrorTitle']!;
-  String importSummary(Object valid, Object invalid, Object duplicates) => _strings['importSummary']!.replaceAll('{valid}', valid.toString()).replaceAll('{invalid}', invalid.toString()).replaceAll('{duplicates}', duplicates.toString());
+  String importSummary(Object valid, Object invalid, Object duplicates) =>
+      _strings['importSummary']!
+          .replaceAll('{valid}', valid.toString())
+          .replaceAll('{invalid}', invalid.toString())
+          .replaceAll('{duplicates}', duplicates.toString());
   String get importOverviewTitle => _strings['importOverviewTitle']!;
   String get importBankTitle => _strings['importBankTitle']!;
   String get importLanguage => _strings['importLanguage']!;
@@ -167,49 +191,78 @@ class AppLocalizations {
   String get importTopics => _strings['importTopics']!;
   String get importNoTopics => _strings['importNoTopics']!;
   String get importIssuePayload => _strings['importIssuePayload']!;
-  String importIssueQuestion(Object index) => _strings['importIssueQuestion']!.replaceAll('{index}', index.toString());
+  String importIssueQuestion(Object index) =>
+      _strings['importIssueQuestion']!.replaceAll('{index}', index.toString());
   String get importIssueEmptyInput => _strings['importIssueEmptyInput']!;
   String get importIssueSyntax => _strings['importIssueSyntax']!;
   String get importIssueNotAnObject => _strings['importIssueNotAnObject']!;
-  String importIssueFormatId(Object detail) => _strings['importIssueFormatId']!.replaceAll('{detail}', detail.toString());
+  String importIssueFormatId(Object detail) => _strings['importIssueFormatId']!
+      .replaceAll('{detail}', detail.toString());
   String get importIssueMissingTitle => _strings['importIssueMissingTitle']!;
   String get importIssueNoQuestions => _strings['importIssueNoQuestions']!;
-  String get importIssueQuestionNotObject => _strings['importIssueQuestionNotObject']!;
-  String get importIssueMissingQuestionId => _strings['importIssueMissingQuestionId']!;
-  String get importIssueMissingQuestionText => _strings['importIssueMissingQuestionText']!;
+  String get importIssueQuestionNotObject =>
+      _strings['importIssueQuestionNotObject']!;
+  String get importIssueMissingQuestionId =>
+      _strings['importIssueMissingQuestionId']!;
+  String get importIssueMissingQuestionText =>
+      _strings['importIssueMissingQuestionText']!;
   String get importIssueTooFewOptions => _strings['importIssueTooFewOptions']!;
   String get importIssueEmptyOption => _strings['importIssueEmptyOption']!;
-  String get importIssueBadCorrectIndex => _strings['importIssueBadCorrectIndex']!;
-  String importIssueBadDifficulty(Object detail) => _strings['importIssueBadDifficulty']!.replaceAll('{detail}', detail.toString());
-  String importIssueDuplicateId(Object detail) => _strings['importIssueDuplicateId']!.replaceAll('{detail}', detail.toString());
+  String get importIssueBadCorrectIndex =>
+      _strings['importIssueBadCorrectIndex']!;
+  String importIssueBadDifficulty(Object detail) =>
+      _strings['importIssueBadDifficulty']!
+          .replaceAll('{detail}', detail.toString());
+  String importIssueDuplicateId(Object detail) =>
+      _strings['importIssueDuplicateId']!
+          .replaceAll('{detail}', detail.toString());
   String get importCannotImport => _strings['importCannotImport']!;
   String get importWarningTitle => _strings['importWarningTitle']!;
   String get importDestinationTitle => _strings['importDestinationTitle']!;
   String get importDestinationBank => _strings['importDestinationBank']!;
   String get importDestinationNewBank => _strings['importDestinationNewBank']!;
   String get importDestinationGroup => _strings['importDestinationGroup']!;
-  String get importDestinationBankHint => _strings['importDestinationBankHint']!;
-  String get importDestinationNewBankHint => _strings['importDestinationNewBankHint']!;
-  String get importDestinationGroupHint => _strings['importDestinationGroupHint']!;
+  String get importDestinationBankHint =>
+      _strings['importDestinationBankHint']!;
+  String get importDestinationNewBankHint =>
+      _strings['importDestinationNewBankHint']!;
+  String get importDestinationGroupHint =>
+      _strings['importDestinationGroupHint']!;
   String get importChooseGroup => _strings['importChooseGroup']!;
   String get importNoGroups => _strings['importNoGroups']!;
   String get importGroupRequired => _strings['importGroupRequired']!;
-  String importGroupOption(Object bank, Object group) => _strings['importGroupOption']!.replaceAll('{bank}', bank.toString()).replaceAll('{group}', group.toString());
+  String importGroupOption(Object bank, Object group) =>
+      _strings['importGroupOption']!
+          .replaceAll('{bank}', bank.toString())
+          .replaceAll('{group}', group.toString());
   String get importPreviewGroup => _strings['importPreviewGroup']!;
-  String get importPreviewNewQuestions => _strings['importPreviewNewQuestions']!;
-  String get importPreviewExistingQuestions => _strings['importPreviewExistingQuestions']!;
+  String get importPreviewNewQuestions =>
+      _strings['importPreviewNewQuestions']!;
+  String get importPreviewExistingQuestions =>
+      _strings['importPreviewExistingQuestions']!;
   String get importPreviewToLink => _strings['importPreviewToLink']!;
-  String get importPreviewExistingToLink => _strings['importPreviewExistingToLink']!;
-  String get importPreviewAlreadyInGroup => _strings['importPreviewAlreadyInGroup']!;
+  String get importPreviewExistingToLink =>
+      _strings['importPreviewExistingToLink']!;
+  String get importPreviewAlreadyInGroup =>
+      _strings['importPreviewAlreadyInGroup']!;
   String get importPreviewChooseGroup => _strings['importPreviewChooseGroup']!;
-  String importSuccessGroupBody(Object title, Object group, Object inserted, Object updated, Object skipped) => _strings['importSuccessGroupBody']!.replaceAll('{title}', title.toString()).replaceAll('{group}', group.toString()).replaceAll('{inserted}', inserted.toString()).replaceAll('{updated}', updated.toString()).replaceAll('{skipped}', skipped.toString());
+  String importSuccessGroupBody(Object title, Object group, Object inserted,
+          Object updated, Object skipped) =>
+      _strings['importSuccessGroupBody']!
+          .replaceAll('{title}', title.toString())
+          .replaceAll('{group}', group.toString())
+          .replaceAll('{inserted}', inserted.toString())
+          .replaceAll('{updated}', updated.toString())
+          .replaceAll('{skipped}', skipped.toString());
   String get importReportProcessed => _strings['importReportProcessed']!;
   String get importReportNew => _strings['importReportNew']!;
   String get importReportUpdated => _strings['importReportUpdated']!;
   String get importReportUnchanged => _strings['importReportUnchanged']!;
   String get importReportLinked => _strings['importReportLinked']!;
-  String get importReportExistingLinked => _strings['importReportExistingLinked']!;
-  String get importReportAlreadyInGroup => _strings['importReportAlreadyInGroup']!;
+  String get importReportExistingLinked =>
+      _strings['importReportExistingLinked']!;
+  String get importReportAlreadyInGroup =>
+      _strings['importReportAlreadyInGroup']!;
   String get importReportInvalid => _strings['importReportInvalid']!;
   String get importReportFailed => _strings['importReportFailed']!;
   String get importOpenGroup => _strings['importOpenGroup']!;
@@ -228,15 +281,25 @@ class AppLocalizations {
   String get statsPerBank => _strings['statsPerBank']!;
   String get statsRecentActivity => _strings['statsRecentActivity']!;
   String get statsMostWrong => _strings['statsMostWrong']!;
-  String statsWeakLine(Object incorrect, Object total) => _strings['statsWeakLine']!.replaceAll('{incorrect}', incorrect.toString()).replaceAll('{total}', total.toString());
+  String statsWeakLine(Object incorrect, Object total) =>
+      _strings['statsWeakLine']!
+          .replaceAll('{incorrect}', incorrect.toString())
+          .replaceAll('{total}', total.toString());
   String get statsEmptyTitle => _strings['statsEmptyTitle']!;
   String get statsEmptyBody => _strings['statsEmptyBody']!;
   String get statsNoWeak => _strings['statsNoWeak']!;
   String get statsEmptyBankHint => _strings['statsEmptyBankHint']!;
-  String statsAttemptsShort(Object count) => _strings['statsAttemptsShort']!.replaceAll('{count}', count.toString());
-  String statsBankLine(Object mastered, Object total) => _strings['statsBankLine']!.replaceAll('{mastered}', mastered.toString()).replaceAll('{total}', total.toString());
+  String statsAttemptsShort(Object count) =>
+      _strings['statsAttemptsShort']!.replaceAll('{count}', count.toString());
+  String statsBankLine(Object mastered, Object total) =>
+      _strings['statsBankLine']!
+          .replaceAll('{mastered}', mastered.toString())
+          .replaceAll('{total}', total.toString());
   String get statsToday => _strings['statsToday']!;
-  String statsDayLine(Object correct, Object attempts) => _strings['statsDayLine']!.replaceAll('{correct}', correct.toString()).replaceAll('{attempts}', attempts.toString());
+  String statsDayLine(Object correct, Object attempts) =>
+      _strings['statsDayLine']!
+          .replaceAll('{correct}', correct.toString())
+          .replaceAll('{attempts}', attempts.toString());
   String get settingsTitle => _strings['settingsTitle']!;
   String get settingsAppearance => _strings['settingsAppearance']!;
   String get settingsLanguage => _strings['settingsLanguage']!;
@@ -249,8 +312,11 @@ class AppLocalizations {
   String get settingsThemeDark => _strings['settingsThemeDark']!;
   String get settingsLearning => _strings['settingsLearning']!;
   String get settingsMasteryThreshold => _strings['settingsMasteryThreshold']!;
-  String get settingsMasteryThresholdDesc => _strings['settingsMasteryThresholdDesc']!;
-  String settingsThresholdValue(Object count) => _strings['settingsThresholdValue']!.replaceAll('{count}', count.toString());
+  String get settingsMasteryThresholdDesc =>
+      _strings['settingsMasteryThresholdDesc']!;
+  String settingsThresholdValue(Object count) =>
+      _strings['settingsThresholdValue']!
+          .replaceAll('{count}', count.toString());
   String get settingsDefaultMode => _strings['settingsDefaultMode']!;
   String get settingsOrder => _strings['settingsOrder']!;
   String get settingsOrderSequential => _strings['settingsOrderSequential']!;
@@ -267,7 +333,9 @@ class AppLocalizations {
   String get settingsRestoreApply => _strings['settingsRestoreApply']!;
   String get settingsRestoreWarn => _strings['settingsRestoreWarn']!;
   String get settingsRestoreSuccess => _strings['settingsRestoreSuccess']!;
-  String settingsRestoreFailed(Object reason) => _strings['settingsRestoreFailed']!.replaceAll('{reason}', reason.toString());
+  String settingsRestoreFailed(Object reason) =>
+      _strings['settingsRestoreFailed']!
+          .replaceAll('{reason}', reason.toString());
   String get settingsReset => _strings['settingsReset']!;
   String get settingsResetTitle => _strings['settingsResetTitle']!;
   String get settingsResetBody => _strings['settingsResetBody']!;
@@ -288,10 +356,12 @@ class AppLocalizations {
   String get browseCorrect => _strings['browseCorrect']!;
   String get browseYourAnswer => _strings['browseYourAnswer']!;
   String get browseNotAttempted => _strings['browseNotAttempted']!;
-  String browseAttempts(Object count) => _strings['browseAttempts']!.replaceAll('{count}', count.toString());
+  String browseAttempts(Object count) =>
+      _strings['browseAttempts']!.replaceAll('{count}', count.toString());
   String get browseStatusMastered => _strings['browseStatusMastered']!;
   String get browseStatusLearning => _strings['browseStatusLearning']!;
-  String browseQuestionNumber(Object index) => _strings['browseQuestionNumber']!.replaceAll('{index}', index.toString());
+  String browseQuestionNumber(Object index) =>
+      _strings['browseQuestionNumber']!.replaceAll('{index}', index.toString());
   String get quizReviewAnswers => _strings['quizReviewAnswers']!;
   String get quizYourAnswer => _strings['quizYourAnswer']!;
   String get importInsertExample => _strings['importInsertExample']!;
@@ -309,7 +379,8 @@ class AppLocalizations {
   String get groupCreated => _strings['groupCreated']!;
   String get groupSaved => _strings['groupSaved']!;
   String get groupDeleteTitle => _strings['groupDeleteTitle']!;
-  String groupDeleteBody(Object name) => _strings['groupDeleteBody']!.replaceAll('{name}', name.toString());
+  String groupDeleteBody(Object name) =>
+      _strings['groupDeleteBody']!.replaceAll('{name}', name.toString());
   String get groupDeleted => _strings['groupDeleted']!;
   String get groupEdit => _strings['groupEdit']!;
   String get groupDelete => _strings['groupDelete']!;
@@ -319,13 +390,18 @@ class AppLocalizations {
   String get groupEmptyBody => _strings['groupEmptyBody']!;
   String get groupStart => _strings['groupStart']!;
   String get groupBrowseGroup => _strings['groupBrowseGroup']!;
-  String groupQuestions(Object count) => _strings['groupQuestions']!.replaceAll('{count}', count.toString());
-  String groupAttemptedShort(Object count) => _strings['groupAttemptedShort']!.replaceAll('{count}', count.toString());
-  String groupMasteredShort(Object count) => _strings['groupMasteredShort']!.replaceAll('{count}', count.toString());
+  String groupQuestions(Object count) =>
+      _strings['groupQuestions']!.replaceAll('{count}', count.toString());
+  String groupAttemptedShort(Object count) =>
+      _strings['groupAttemptedShort']!.replaceAll('{count}', count.toString());
+  String groupMasteredShort(Object count) =>
+      _strings['groupMasteredShort']!.replaceAll('{count}', count.toString());
   String get groupMastery => _strings['groupMastery']!;
-  String groupLastStudied(Object when) => _strings['groupLastStudied']!.replaceAll('{when}', when.toString());
+  String groupLastStudied(Object when) =>
+      _strings['groupLastStudied']!.replaceAll('{when}', when.toString());
   String get groupNotStudied => _strings['groupNotStudied']!;
-  String groupSessions(Object count) => _strings['groupSessions']!.replaceAll('{count}', count.toString());
+  String groupSessions(Object count) =>
+      _strings['groupSessions']!.replaceAll('{count}', count.toString());
   String get groupStatsTitle => _strings['groupStatsTitle']!;
   String get groupStatUnattempted => _strings['groupStatUnattempted']!;
   String get groupStatInProgress => _strings['groupStatInProgress']!;
@@ -341,16 +417,20 @@ class AppLocalizations {
   String get groupMoved => _strings['groupMoved']!;
   String get pickerAddTitle => _strings['pickerAddTitle']!;
   String get pickerAlreadyIn => _strings['pickerAlreadyIn']!;
-  String pickerSelected(Object count) => _strings['pickerSelected']!.replaceAll('{count}', count.toString());
+  String pickerSelected(Object count) =>
+      _strings['pickerSelected']!.replaceAll('{count}', count.toString());
   String get pickerAdd => _strings['pickerAdd']!;
   String get pickerSkip => _strings['pickerSkip']!;
   String get pickerSelectAll => _strings['pickerSelectAll']!;
   String get pickerClearSelection => _strings['pickerClearSelection']!;
   String get pickerNoQuestions => _strings['pickerNoQuestions']!;
   String get timeJustNow => _strings['timeJustNow']!;
-  String timeMinutesAgo(Object count) => _strings['timeMinutesAgo']!.replaceAll('{count}', count.toString());
-  String timeHoursAgo(Object count) => _strings['timeHoursAgo']!.replaceAll('{count}', count.toString());
-  String timeDaysAgo(Object count) => _strings['timeDaysAgo']!.replaceAll('{count}', count.toString());
+  String timeMinutesAgo(Object count) =>
+      _strings['timeMinutesAgo']!.replaceAll('{count}', count.toString());
+  String timeHoursAgo(Object count) =>
+      _strings['timeHoursAgo']!.replaceAll('{count}', count.toString());
+  String timeDaysAgo(Object count) =>
+      _strings['timeDaysAgo']!.replaceAll('{count}', count.toString());
   String get difficultyEasy => _strings['difficultyEasy']!;
   String get difficultyMedium => _strings['difficultyMedium']!;
   String get difficultyHard => _strings['difficultyHard']!;
@@ -375,18 +455,33 @@ class AppLocalizations {
   String get promptExampleTitle => _strings['promptExampleTitle']!;
   String get importBankNameLabel => _strings['importBankNameLabel']!;
   String get importBankNameRequired => _strings['importBankNameRequired']!;
-  String importDuplicateBankWarning(Object name) => _strings['importDuplicateBankWarning']!.replaceAll('{name}', name.toString());
+  String importDuplicateBankWarning(Object name) =>
+      _strings['importDuplicateBankWarning']!
+          .replaceAll('{name}', name.toString());
   String get importDuplicateBankTitle => _strings['importDuplicateBankTitle']!;
-  String importDuplicateBankBody(Object name) => _strings['importDuplicateBankBody']!.replaceAll('{name}', name.toString());
-  String get importDuplicateBankUseExisting => _strings['importDuplicateBankUseExisting']!;
-  String get importDuplicateBankCreateAnyway => _strings['importDuplicateBankCreateAnyway']!;
+  String importDuplicateBankBody(Object name) =>
+      _strings['importDuplicateBankBody']!
+          .replaceAll('{name}', name.toString());
+  String get importDuplicateBankUseExisting =>
+      _strings['importDuplicateBankUseExisting']!;
+  String get importDuplicateBankCreateAnyway =>
+      _strings['importDuplicateBankCreateAnyway']!;
   String get importQuestionsPreview => _strings['importQuestionsPreview']!;
-  String get importIssueBadCorrectAnswer => _strings['importIssueBadCorrectAnswer']!;
-  String get importIssueMissingExplanation => _strings['importIssueMissingExplanation']!;
-  String importIssueDuplicateOption(Object detail) => _strings['importIssueDuplicateOption']!.replaceAll('{detail}', detail.toString());
-  String subjectsCount(Object count) => _strings['subjectsCount']!.replaceAll('{count}', count.toString());
-  String subjectChaptersLectures(Object chapters, Object lectures) => _strings['subjectChaptersLectures']!.replaceAll('{chapters}', chapters.toString()).replaceAll('{lectures}', lectures.toString());
-  String subjectChaptersCount(Object count) => _strings['subjectChaptersCount']!.replaceAll('{count}', count.toString());
+  String get importIssueBadCorrectAnswer =>
+      _strings['importIssueBadCorrectAnswer']!;
+  String get importIssueMissingExplanation =>
+      _strings['importIssueMissingExplanation']!;
+  String importIssueDuplicateOption(Object detail) =>
+      _strings['importIssueDuplicateOption']!
+          .replaceAll('{detail}', detail.toString());
+  String subjectsCount(Object count) =>
+      _strings['subjectsCount']!.replaceAll('{count}', count.toString());
+  String subjectChaptersLectures(Object chapters, Object lectures) =>
+      _strings['subjectChaptersLectures']!
+          .replaceAll('{chapters}', chapters.toString())
+          .replaceAll('{lectures}', lectures.toString());
+  String subjectChaptersCount(Object count) =>
+      _strings['subjectChaptersCount']!.replaceAll('{count}', count.toString());
   String get chaptersTitle => _strings['chaptersTitle']!;
   String get chapterAdd => _strings['chapterAdd']!;
   String get chapterNewTitle => _strings['chapterNewTitle']!;
@@ -396,7 +491,8 @@ class AppLocalizations {
   String get chapterEdit => _strings['chapterEdit']!;
   String get chapterDelete => _strings['chapterDelete']!;
   String get chapterDeleteTitle => _strings['chapterDeleteTitle']!;
-  String chapterDeleteBody(Object name) => _strings['chapterDeleteBody']!.replaceAll('{name}', name.toString());
+  String chapterDeleteBody(Object name) =>
+      _strings['chapterDeleteBody']!.replaceAll('{name}', name.toString());
   String get chapterDeleted => _strings['chapterDeleted']!;
   String get chapterSaved => _strings['chapterSaved']!;
   String get chapterDefault => _strings['chapterDefault']!;
@@ -409,11 +505,16 @@ class AppLocalizations {
   String get lectureEdit => _strings['lectureEdit']!;
   String get lectureDelete => _strings['lectureDelete']!;
   String get lectureDeleteTitle => _strings['lectureDeleteTitle']!;
-  String lectureDeleteBody(Object name) => _strings['lectureDeleteBody']!.replaceAll('{name}', name.toString());
+  String lectureDeleteBody(Object name) =>
+      _strings['lectureDeleteBody']!.replaceAll('{name}', name.toString());
   String get lectureDeleted => _strings['lectureDeleted']!;
   String get lectureSaved => _strings['lectureSaved']!;
-  String lectureMeta(Object questions, Object terms) => _strings['lectureMeta']!.replaceAll('{questions}', questions.toString()).replaceAll('{terms}', terms.toString());
-  String lectureMetaQuestions(Object questions) => _strings['lectureMetaQuestions']!.replaceAll('{questions}', questions.toString());
+  String lectureMeta(Object questions, Object terms) => _strings['lectureMeta']!
+      .replaceAll('{questions}', questions.toString())
+      .replaceAll('{terms}', terms.toString());
+  String lectureMetaQuestions(Object questions) =>
+      _strings['lectureMetaQuestions']!
+          .replaceAll('{questions}', questions.toString());
   String get lectureNoLectures => _strings['lectureNoLectures']!;
   String get lectureManageQuestions => _strings['lectureManageQuestions']!;
   String get lectureQuestionsTitle => _strings['lectureQuestionsTitle']!;
@@ -421,7 +522,9 @@ class AppLocalizations {
   String get lectureAddQuestions => _strings['lectureAddQuestions']!;
   String get lectureQuestionsAssigned => _strings['lectureQuestionsAssigned']!;
   String get lectureQuestionsRemoved => _strings['lectureQuestionsRemoved']!;
-  String lectureUnassignedCount(Object count) => _strings['lectureUnassignedCount']!.replaceAll('{count}', count.toString());
+  String lectureUnassignedCount(Object count) =>
+      _strings['lectureUnassignedCount']!
+          .replaceAll('{count}', count.toString());
   String get lectureAddFromPdf => _strings['lectureAddFromPdf']!;
   String get lectureStudyEmpty => _strings['lectureStudyEmpty']!;
   String get toolFlashcards => _strings['toolFlashcards']!;
@@ -432,18 +535,25 @@ class AppLocalizations {
   String get toolExam => _strings['toolExam']!;
   String get toolBookmarks => _strings['toolBookmarks']!;
   String get flashcardsTitle => _strings['flashcardsTitle']!;
-  String flashcardsOf(Object current, Object total) => _strings['flashcardsOf']!.replaceAll('{current}', current.toString()).replaceAll('{total}', total.toString());
+  String flashcardsOf(Object current, Object total) => _strings['flashcardsOf']!
+      .replaceAll('{current}', current.toString())
+      .replaceAll('{total}', total.toString());
   String get flashcardsFlip => _strings['flashcardsFlip']!;
   String get flashcardsAnswer => _strings['flashcardsAnswer']!;
   String get flashcardsRemembered => _strings['flashcardsRemembered']!;
   String get flashcardsForgot => _strings['flashcardsForgot']!;
   String get flashcardsDoneTitle => _strings['flashcardsDoneTitle']!;
-  String flashcardsDoneBody(Object known, Object unknown) => _strings['flashcardsDoneBody']!.replaceAll('{known}', known.toString()).replaceAll('{unknown}', unknown.toString());
+  String flashcardsDoneBody(Object known, Object unknown) =>
+      _strings['flashcardsDoneBody']!
+          .replaceAll('{known}', known.toString())
+          .replaceAll('{unknown}', unknown.toString());
   String get flashcardsRestart => _strings['flashcardsRestart']!;
   String get flashcardsEmpty => _strings['flashcardsEmpty']!;
   String get errorsTitle => _strings['errorsTitle']!;
-  String errorsSubtitle(Object count) => _strings['errorsSubtitle']!.replaceAll('{count}', count.toString());
-  String errorsMissedTimes(Object count) => _strings['errorsMissedTimes']!.replaceAll('{count}', count.toString());
+  String errorsSubtitle(Object count) =>
+      _strings['errorsSubtitle']!.replaceAll('{count}', count.toString());
+  String errorsMissedTimes(Object count) =>
+      _strings['errorsMissedTimes']!.replaceAll('{count}', count.toString());
   String get errorsReviewAll => _strings['errorsReviewAll']!;
   String get errorsEmptyTitle => _strings['errorsEmptyTitle']!;
   String get errorsEmptyBody => _strings['errorsEmptyBody']!;
@@ -457,11 +567,13 @@ class AppLocalizations {
   String get notesSaved => _strings['notesSaved']!;
   String get notesDeleted => _strings['notesDeleted']!;
   String get notesDeleteTitle => _strings['notesDeleteTitle']!;
-  String notesDeleteBody(Object name) => _strings['notesDeleteBody']!.replaceAll('{name}', name.toString());
+  String notesDeleteBody(Object name) =>
+      _strings['notesDeleteBody']!.replaceAll('{name}', name.toString());
   String get notesEmptyTitle => _strings['notesEmptyTitle']!;
   String get notesEmptyBody => _strings['notesEmptyBody']!;
   String get bookmarksTitle => _strings['bookmarksTitle']!;
-  String bookmarksSubtitle(Object count) => _strings['bookmarksSubtitle']!.replaceAll('{count}', count.toString());
+  String bookmarksSubtitle(Object count) =>
+      _strings['bookmarksSubtitle']!.replaceAll('{count}', count.toString());
   String get bookmarksEmptyTitle => _strings['bookmarksEmptyTitle']!;
   String get bookmarksEmptyBody => _strings['bookmarksEmptyBody']!;
   String get bookmarksStudy => _strings['bookmarksStudy']!;
@@ -470,43 +582,59 @@ class AppLocalizations {
   String get bookmarkSaved => _strings['bookmarkSaved']!;
   String get bookmarkRemoved => _strings['bookmarkRemoved']!;
   String get tfTitle => _strings['tfTitle']!;
-  String tfOf(Object current, Object total) => _strings['tfOf']!.replaceAll('{current}', current.toString()).replaceAll('{total}', total.toString());
+  String tfOf(Object current, Object total) => _strings['tfOf']!
+      .replaceAll('{current}', current.toString())
+      .replaceAll('{total}', total.toString());
   String get tfTrue => _strings['tfTrue']!;
   String get tfFalse => _strings['tfFalse']!;
-  String tfProposedAnswer(Object answer) => _strings['tfProposedAnswer']!.replaceAll('{answer}', answer.toString());
+  String tfProposedAnswer(Object answer) =>
+      _strings['tfProposedAnswer']!.replaceAll('{answer}', answer.toString());
   String get tfCorrectFeedback => _strings['tfCorrectFeedback']!;
   String get tfIncorrectFeedback => _strings['tfIncorrectFeedback']!;
   String get tfNext => _strings['tfNext']!;
   String get tfFinish => _strings['tfFinish']!;
   String get tfDoneTitle => _strings['tfDoneTitle']!;
-  String tfScore(Object correct, Object total) => _strings['tfScore']!.replaceAll('{correct}', correct.toString()).replaceAll('{total}', total.toString());
+  String tfScore(Object correct, Object total) => _strings['tfScore']!
+      .replaceAll('{correct}', correct.toString())
+      .replaceAll('{total}', total.toString());
   String get tfEmpty => _strings['tfEmpty']!;
   String get tfRestart => _strings['tfRestart']!;
   String get examTitle => _strings['examTitle']!;
-  String examQuestionOf(Object current, Object total) => _strings['examQuestionOf']!.replaceAll('{current}', current.toString()).replaceAll('{total}', total.toString());
+  String examQuestionOf(Object current, Object total) =>
+      _strings['examQuestionOf']!
+          .replaceAll('{current}', current.toString())
+          .replaceAll('{total}', total.toString());
   String get examTimeRemaining => _strings['examTimeRemaining']!;
   String get examNext => _strings['examNext']!;
   String get examPrevious => _strings['examPrevious']!;
   String get examFinish => _strings['examFinish']!;
   String get examFinishTitle => _strings['examFinishTitle']!;
-  String examFinishBody(Object answered, Object total) => _strings['examFinishBody']!.replaceAll('{answered}', answered.toString()).replaceAll('{total}', total.toString());
+  String examFinishBody(Object answered, Object total) =>
+      _strings['examFinishBody']!
+          .replaceAll('{answered}', answered.toString())
+          .replaceAll('{total}', total.toString());
   String get examFinishConfirm => _strings['examFinishConfirm']!;
   String get examSetupTitle => _strings['examSetupTitle']!;
   String get examSetupQuestions => _strings['examSetupQuestions']!;
   String get examSetupDuration => _strings['examSetupDuration']!;
   String get examSetupAll => _strings['examSetupAll']!;
-  String examMinutes(Object count) => _strings['examMinutes']!.replaceAll('{count}', count.toString());
+  String examMinutes(Object count) =>
+      _strings['examMinutes']!.replaceAll('{count}', count.toString());
   String get examStart => _strings['examStart']!;
   String get examNoQuestions => _strings['examNoQuestions']!;
   String get examResultsTitle => _strings['examResultsTitle']!;
-  String examResultsSubtitle(Object correct, Object total) => _strings['examResultsSubtitle']!.replaceAll('{correct}', correct.toString()).replaceAll('{total}', total.toString());
+  String examResultsSubtitle(Object correct, Object total) =>
+      _strings['examResultsSubtitle']!
+          .replaceAll('{correct}', correct.toString())
+          .replaceAll('{total}', total.toString());
   String get examByTopic => _strings['examByTopic']!;
   String get examReviewWrong => _strings['examReviewWrong']!;
   String get examStrong => _strings['examStrong']!;
   String get examGood => _strings['examGood']!;
   String get examNeedsReview => _strings['examNeedsReview']!;
   String get examDone => _strings['examDone']!;
-  String examUnanswered(Object count) => _strings['examUnanswered']!.replaceAll('{count}', count.toString());
+  String examUnanswered(Object count) =>
+      _strings['examUnanswered']!.replaceAll('{count}', count.toString());
   String get termsTitle => _strings['termsTitle']!;
   String get termsPractice => _strings['termsPractice']!;
   String get termNew => _strings['termNew']!;
@@ -519,30 +647,42 @@ class AppLocalizations {
   String get termSaved => _strings['termSaved']!;
   String get termDeleted => _strings['termDeleted']!;
   String get termDeleteTitle => _strings['termDeleteTitle']!;
-  String termDeleteBody(Object name) => _strings['termDeleteBody']!.replaceAll('{name}', name.toString());
+  String termDeleteBody(Object name) =>
+      _strings['termDeleteBody']!.replaceAll('{name}', name.toString());
   String get termsEmptyTitle => _strings['termsEmptyTitle']!;
   String get termsEmptyBody => _strings['termsEmptyBody']!;
-  String termsCount(Object count) => _strings['termsCount']!.replaceAll('{count}', count.toString());
+  String termsCount(Object count) =>
+      _strings['termsCount']!.replaceAll('{count}', count.toString());
   String get termsPracticeTitle => _strings['termsPracticeTitle']!;
-  String termsPracticeSubtitle(Object language, Object current, Object total) => _strings['termsPracticeSubtitle']!.replaceAll('{language}', language.toString()).replaceAll('{current}', current.toString()).replaceAll('{total}', total.toString());
+  String termsPracticeSubtitle(Object language, Object current, Object total) =>
+      _strings['termsPracticeSubtitle']!
+          .replaceAll('{language}', language.toString())
+          .replaceAll('{current}', current.toString())
+          .replaceAll('{total}', total.toString());
   String get termsLanguageEnglish => _strings['termsLanguageEnglish']!;
   String get termsLanguageArabic => _strings['termsLanguageArabic']!;
   String get termsYourAnswer => _strings['termsYourAnswer']!;
   String get termsCheck => _strings['termsCheck']!;
   String get termsCorrectSpelling => _strings['termsCorrectSpelling']!;
-  String termsWrongPositions(Object letters) => _strings['termsWrongPositions']!.replaceAll('{letters}', letters.toString());
+  String termsWrongPositions(Object letters) => _strings['termsWrongPositions']!
+      .replaceAll('{letters}', letters.toString());
   String get termsCorrect => _strings['termsCorrect']!;
   String get termsNextTerm => _strings['termsNextTerm']!;
   String get termsFinish => _strings['termsFinish']!;
   String get termsCompleteTitle => _strings['termsCompleteTitle']!;
-  String termsScore(Object correct, Object total) => _strings['termsScore']!.replaceAll('{correct}', correct.toString()).replaceAll('{total}', total.toString());
+  String termsScore(Object correct, Object total) => _strings['termsScore']!
+      .replaceAll('{correct}', correct.toString())
+      .replaceAll('{total}', total.toString());
   String get termsRestart => _strings['termsRestart']!;
   String get termsEmptyPractice => _strings['termsEmptyPractice']!;
   String get termsSwitchDirection => _strings['termsSwitchDirection']!;
-  String homeReadinessLabel(Object percent) => _strings['homeReadinessLabel']!.replaceAll('{percent}', percent.toString());
+  String homeReadinessLabel(Object percent) => _strings['homeReadinessLabel']!
+      .replaceAll('{percent}', percent.toString());
   String get homeTodayReview => _strings['homeTodayReview']!;
-  String homeDueQuestions(Object count) => _strings['homeDueQuestions']!.replaceAll('{count}', count.toString());
-  String homeDueWrong(Object count) => _strings['homeDueWrong']!.replaceAll('{count}', count.toString());
+  String homeDueQuestions(Object count) =>
+      _strings['homeDueQuestions']!.replaceAll('{count}', count.toString());
+  String homeDueWrong(Object count) =>
+      _strings['homeDueWrong']!.replaceAll('{count}', count.toString());
   String get homeStartReview => _strings['homeStartReview']!;
   String get homeNoDueTitle => _strings['homeNoDueTitle']!;
   String get homeNoDueBody => _strings['homeNoDueBody']!;
@@ -554,7 +694,9 @@ class AppLocalizations {
   String get progressMasteryTitle => _strings['progressMasteryTitle']!;
   String get progressMasterySubtitle => _strings['progressMasterySubtitle']!;
   String get progressWeakTopicsEmpty => _strings['progressWeakTopicsEmpty']!;
-  String progressWeakTopicMeta(Object wrong) => _strings['progressWeakTopicMeta']!.replaceAll('{wrong}', wrong.toString());
+  String progressWeakTopicMeta(Object wrong) =>
+      _strings['progressWeakTopicMeta']!
+          .replaceAll('{wrong}', wrong.toString());
   String get progressMoreStats => _strings['progressMoreStats']!;
   String get progressReviewTopic => _strings['progressReviewTopic']!;
   String get aiSection => _strings['aiSection']!;
@@ -577,7 +719,8 @@ class AppLocalizations {
   String get aiTestConnection => _strings['aiTestConnection']!;
   String get aiTesting => _strings['aiTesting']!;
   String get aiTestSuccess => _strings['aiTestSuccess']!;
-  String aiTestFailed(Object reason) => _strings['aiTestFailed']!.replaceAll('{reason}', reason.toString());
+  String aiTestFailed(Object reason) =>
+      _strings['aiTestFailed']!.replaceAll('{reason}', reason.toString());
   String get aiErrorMissingKey => _strings['aiErrorMissingKey']!;
   String get aiErrorInvalidKey => _strings['aiErrorInvalidKey']!;
   String get aiErrorQuota => _strings['aiErrorQuota']!;
@@ -594,7 +737,8 @@ class AppLocalizations {
   String get uploadQuestionCount => _strings['uploadQuestionCount']!;
   String get uploadDifficulty => _strings['uploadDifficulty']!;
   String get uploadLectureTitle => _strings['uploadLectureTitle']!;
-  String get uploadLectureTitleRequired => _strings['uploadLectureTitleRequired']!;
+  String get uploadLectureTitleRequired =>
+      _strings['uploadLectureTitleRequired']!;
   String get uploadChapter => _strings['uploadChapter']!;
   String get uploadChapterDefault => _strings['uploadChapterDefault']!;
   String get uploadGenerate => _strings['uploadGenerate']!;
@@ -606,26 +750,39 @@ class AppLocalizations {
   String get uploadPdfMissing => _strings['uploadPdfMissing']!;
   String get uploadPickFailed => _strings['uploadPickFailed']!;
   String get uploadPdfTooLarge => _strings['uploadPdfTooLarge']!;
-  String uploadGenerationFailed(Object reason) => _strings['uploadGenerationFailed']!.replaceAll('{reason}', reason.toString());
+  String uploadGenerationFailed(Object reason) =>
+      _strings['uploadGenerationFailed']!
+          .replaceAll('{reason}', reason.toString());
   String get reviewTitle => _strings['reviewTitle']!;
-  String reviewLectureSubtitle(Object name) => _strings['reviewLectureSubtitle']!.replaceAll('{name}', name.toString());
-  String reviewProviderLine(Object provider, Object count, Object difficulty) => _strings['reviewProviderLine']!.replaceAll('{provider}', provider.toString()).replaceAll('{count}', count.toString()).replaceAll('{difficulty}', difficulty.toString());
-  String reviewQuestionOf(Object current, Object total) => _strings['reviewQuestionOf']!.replaceAll('{current}', current.toString()).replaceAll('{total}', total.toString());
+  String reviewLectureSubtitle(Object name) =>
+      _strings['reviewLectureSubtitle']!.replaceAll('{name}', name.toString());
+  String reviewProviderLine(Object provider, Object count, Object difficulty) =>
+      _strings['reviewProviderLine']!
+          .replaceAll('{provider}', provider.toString())
+          .replaceAll('{count}', count.toString())
+          .replaceAll('{difficulty}', difficulty.toString());
+  String reviewQuestionOf(Object current, Object total) =>
+      _strings['reviewQuestionOf']!
+          .replaceAll('{current}', current.toString())
+          .replaceAll('{total}', total.toString());
   String get reviewAccept => _strings['reviewAccept']!;
   String get reviewSave => _strings['reviewSave']!;
   String get reviewEdit => _strings['reviewEdit']!;
   String get reviewDelete => _strings['reviewDelete']!;
   String get reviewEditTitle => _strings['reviewEditTitle']!;
   String get reviewQuestionTextLabel => _strings['reviewQuestionTextLabel']!;
-  String reviewOptionLabel(Object index) => _strings['reviewOptionLabel']!.replaceAll('{index}', index.toString());
+  String reviewOptionLabel(Object index) =>
+      _strings['reviewOptionLabel']!.replaceAll('{index}', index.toString());
   String get reviewCorrectLabel => _strings['reviewCorrectLabel']!;
   String get reviewExplanationLabel => _strings['reviewExplanationLabel']!;
   String get reviewTextRequired => _strings['reviewTextRequired']!;
   String get reviewOptionsRequired => _strings['reviewOptionsRequired']!;
-  String get reviewExplanationRequired => _strings['reviewExplanationRequired']!;
+  String get reviewExplanationRequired =>
+      _strings['reviewExplanationRequired']!;
   String get reviewNoQuestionsTitle => _strings['reviewNoQuestionsTitle']!;
   String get reviewNoQuestionsBody => _strings['reviewNoQuestionsBody']!;
-  String reviewSaved(Object count) => _strings['reviewSaved']!.replaceAll('{count}', count.toString());
+  String reviewSaved(Object count) =>
+      _strings['reviewSaved']!.replaceAll('{count}', count.toString());
   String get reviewSaveFailed => _strings['reviewSaveFailed']!;
   String get reviewCorrectTag => _strings['reviewCorrectTag']!;
   String get tfManagerTitle => _strings['tfManagerTitle']!;
@@ -653,12 +810,14 @@ class AppLocalizations {
   String get flashcardsManage => _strings['flashcardsManage']!;
   String get flashcardsCustomTitle => _strings['flashcardsCustomTitle']!;
   String get flashcardsCustomEmpty => _strings['flashcardsCustomEmpty']!;
-  String get flashcardsCustomEmptyBody => _strings['flashcardsCustomEmptyBody']!;
+  String get flashcardsCustomEmptyBody =>
+      _strings['flashcardsCustomEmptyBody']!;
   String get flashcardAdd => _strings['flashcardAdd']!;
   String get flashcardEditTitle => _strings['flashcardEditTitle']!;
   String get flashcardFrontLabel => _strings['flashcardFrontLabel']!;
   String get flashcardBackLabel => _strings['flashcardBackLabel']!;
-  String get flashcardExplanationLabel => _strings['flashcardExplanationLabel']!;
+  String get flashcardExplanationLabel =>
+      _strings['flashcardExplanationLabel']!;
   String get flashcardFrontRequired => _strings['flashcardFrontRequired']!;
   String get flashcardBackRequired => _strings['flashcardBackRequired']!;
   String get flashcardSaved => _strings['flashcardSaved']!;
@@ -666,7 +825,10 @@ class AppLocalizations {
   String get flashcardDeleteTitle => _strings['flashcardDeleteTitle']!;
   String get flashcardDeleteBody => _strings['flashcardDeleteBody']!;
   String get flashcardSourceSubject => _strings['flashcardSourceSubject']!;
-  String flashcardStatsLine(Object known, Object unknown) => _strings['flashcardStatsLine']!.replaceAll('{known}', known.toString()).replaceAll('{unknown}', unknown.toString());
+  String flashcardStatsLine(Object known, Object unknown) =>
+      _strings['flashcardStatsLine']!
+          .replaceAll('{known}', known.toString())
+          .replaceAll('{unknown}', unknown.toString());
   String get flashcardAutoSection => _strings['flashcardAutoSection']!;
   String get settingsJsonTools => _strings['settingsJsonTools']!;
   String get settingsJsonToolsDesc => _strings['settingsJsonToolsDesc']!;
@@ -677,13 +839,20 @@ class AppLocalizations {
   String get jsonDeleteValidate => _strings['jsonDeleteValidate']!;
   String get jsonDeleteConfirm => _strings['jsonDeleteConfirm']!;
   String get jsonDeletePreviewTitle => _strings['jsonDeletePreviewTitle']!;
-  String jsonDeleteFound(Object count) => _strings['jsonDeleteFound']!.replaceAll('{count}', count.toString());
-  String jsonDeleteUnknown(Object count) => _strings['jsonDeleteUnknown']!.replaceAll('{count}', count.toString());
-  String jsonDeleteInvalid(Object count) => _strings['jsonDeleteInvalid']!.replaceAll('{count}', count.toString());
-  String jsonDeleteWrong(Object count) => _strings['jsonDeleteWrong']!.replaceAll('{count}', count.toString());
+  String jsonDeleteFound(Object count) =>
+      _strings['jsonDeleteFound']!.replaceAll('{count}', count.toString());
+  String jsonDeleteUnknown(Object count) =>
+      _strings['jsonDeleteUnknown']!.replaceAll('{count}', count.toString());
+  String jsonDeleteInvalid(Object count) =>
+      _strings['jsonDeleteInvalid']!.replaceAll('{count}', count.toString());
+  String jsonDeleteWrong(Object count) =>
+      _strings['jsonDeleteWrong']!.replaceAll('{count}', count.toString());
   String get jsonDeleteEmpty => _strings['jsonDeleteEmpty']!;
-  String jsonDeleteDone(Object count) => _strings['jsonDeleteDone']!.replaceAll('{count}', count.toString());
-  String jsonDeleteConfirmTitle(Object count) => _strings['jsonDeleteConfirmTitle']!.replaceAll('{count}', count.toString());
+  String jsonDeleteDone(Object count) =>
+      _strings['jsonDeleteDone']!.replaceAll('{count}', count.toString());
+  String jsonDeleteConfirmTitle(Object count) =>
+      _strings['jsonDeleteConfirmTitle']!
+          .replaceAll('{count}', count.toString());
   String get jsonDeleteConfirmBody => _strings['jsonDeleteConfirmBody']!;
   String get jsonInvalidFormat => _strings['jsonInvalidFormat']!;
   String get jsonDeleteFormatError => _strings['jsonDeleteFormatError']!;
@@ -697,21 +866,45 @@ class AppLocalizations {
   String get jsonImportValidate => _strings['jsonImportValidate']!;
   String get jsonImportCommit => _strings['jsonImportCommit']!;
   String get jsonImportPreviewTitle => _strings['jsonImportPreviewTitle']!;
-  String jsonImportNewQuestions(Object count) => _strings['jsonImportNewQuestions']!.replaceAll('{count}', count.toString());
-  String jsonImportExisting(Object count) => _strings['jsonImportExisting']!.replaceAll('{count}', count.toString());
-  String jsonImportConflicts(Object count) => _strings['jsonImportConflicts']!.replaceAll('{count}', count.toString());
-  String jsonImportInvalid(Object count) => _strings['jsonImportInvalid']!.replaceAll('{count}', count.toString());
-  String jsonImportDone(Object added, Object skipped, Object conflicts) => _strings['jsonImportDone']!.replaceAll('{added}', added.toString()).replaceAll('{skipped}', skipped.toString()).replaceAll('{conflicts}', conflicts.toString());
+  String jsonImportNewQuestions(Object count) =>
+      _strings['jsonImportNewQuestions']!
+          .replaceAll('{count}', count.toString());
+  String jsonImportExisting(Object count) =>
+      _strings['jsonImportExisting']!.replaceAll('{count}', count.toString());
+  String jsonImportConflicts(Object count) =>
+      _strings['jsonImportConflicts']!.replaceAll('{count}', count.toString());
+  String jsonImportInvalid(Object count) =>
+      _strings['jsonImportInvalid']!.replaceAll('{count}', count.toString());
+  String jsonImportDone(Object added, Object skipped, Object conflicts) =>
+      _strings['jsonImportDone']!
+          .replaceAll('{added}', added.toString())
+          .replaceAll('{skipped}', skipped.toString())
+          .replaceAll('{conflicts}', conflicts.toString());
   String get jsonImportNothing => _strings['jsonImportNothing']!;
-  String get settingsRestorePreviewTitle => _strings['settingsRestorePreviewTitle']!;
+  String get settingsRestorePreviewTitle =>
+      _strings['settingsRestorePreviewTitle']!;
   String get settingsRestoreMerge => _strings['settingsRestoreMerge']!;
-  String settingsRestoreNewRows(Object count) => _strings['settingsRestoreNewRows']!.replaceAll('{count}', count.toString());
-  String settingsRestoreExisting(Object count) => _strings['settingsRestoreExisting']!.replaceAll('{count}', count.toString());
-  String settingsRestoreConflicts(Object count) => _strings['settingsRestoreConflicts']!.replaceAll('{count}', count.toString());
-  String settingsRestoreReport(Object added, Object existing, Object conflicts) => _strings['settingsRestoreReport']!.replaceAll('{added}', added.toString()).replaceAll('{existing}', existing.toString()).replaceAll('{conflicts}', conflicts.toString());
-  String settingsRestoreInvalid(Object reason) => _strings['settingsRestoreInvalid']!.replaceAll('{reason}', reason.toString());
+  String settingsRestoreNewRows(Object count) =>
+      _strings['settingsRestoreNewRows']!
+          .replaceAll('{count}', count.toString());
+  String settingsRestoreExisting(Object count) =>
+      _strings['settingsRestoreExisting']!
+          .replaceAll('{count}', count.toString());
+  String settingsRestoreConflicts(Object count) =>
+      _strings['settingsRestoreConflicts']!
+          .replaceAll('{count}', count.toString());
+  String settingsRestoreReport(
+          Object added, Object existing, Object conflicts) =>
+      _strings['settingsRestoreReport']!
+          .replaceAll('{added}', added.toString())
+          .replaceAll('{existing}', existing.toString())
+          .replaceAll('{conflicts}', conflicts.toString());
+  String settingsRestoreInvalid(Object reason) =>
+      _strings['settingsRestoreInvalid']!
+          .replaceAll('{reason}', reason.toString());
   String get settingsRestorePickFile => _strings['settingsRestorePickFile']!;
-  String get settingsRestoreFileUnreadable => _strings['settingsRestoreFileUnreadable']!;
+  String get settingsRestoreFileUnreadable =>
+      _strings['settingsRestoreFileUnreadable']!;
   String get examRecentTitle => _strings['examRecentTitle']!;
   String get examNoHistory => _strings['examNoHistory']!;
   String get settingsBackupFileSaved => _strings['settingsBackupFileSaved']!;
@@ -723,13 +916,20 @@ class AppLocalizations {
   String get aiErrorMalformed => _strings['aiErrorMalformed']!;
   String get aiErrorBlocked => _strings['aiErrorBlocked']!;
   String get aiErrorIncomplete => _strings['aiErrorIncomplete']!;
-  String aiErrorInvalidJsonSummary(Object valid, Object invalid) => _strings['aiErrorInvalidJsonSummary']!.replaceAll('{valid}', valid.toString()).replaceAll('{invalid}', invalid.toString());
+  String aiErrorInvalidJsonSummary(Object valid, Object invalid) =>
+      _strings['aiErrorInvalidJsonSummary']!
+          .replaceAll('{valid}', valid.toString())
+          .replaceAll('{invalid}', invalid.toString());
   String get aiValidateKey => _strings['aiValidateKey']!;
   String get aiTestModel => _strings['aiTestModel']!;
   String get aiKeyValidSuccess => _strings['aiKeyValidSuccess']!;
-  String aiKeyValidationFailed(Object reason) => _strings['aiKeyValidationFailed']!.replaceAll('{reason}', reason.toString());
+  String aiKeyValidationFailed(Object reason) =>
+      _strings['aiKeyValidationFailed']!
+          .replaceAll('{reason}', reason.toString());
   String get aiModelGenerationSuccess => _strings['aiModelGenerationSuccess']!;
-  String aiModelGenerationFailed(Object reason) => _strings['aiModelGenerationFailed']!.replaceAll('{reason}', reason.toString());
+  String aiModelGenerationFailed(Object reason) =>
+      _strings['aiModelGenerationFailed']!
+          .replaceAll('{reason}', reason.toString());
   String get aiModelUnsupportedStored => _strings['aiModelUnsupportedStored']!;
   String get aiGenerationTitle => _strings['aiGenerationTitle']!;
   String get aiGenerationIntro => _strings['aiGenerationIntro']!;
@@ -747,7 +947,9 @@ class AppLocalizations {
   String get aiTypeDefinitions => _strings['aiTypeDefinitions']!;
   String get aiTypeUnderstanding => _strings['aiTypeUnderstanding']!;
   String get aiQuestionCount => _strings['aiQuestionCount']!;
-  String aiCountHint(Object min, Object max) => _strings['aiCountHint']!.replaceAll('{min}', min.toString()).replaceAll('{max}', max.toString());
+  String aiCountHint(Object min, Object max) => _strings['aiCountHint']!
+      .replaceAll('{min}', min.toString())
+      .replaceAll('{max}', max.toString());
   String get aiCountInvalid => _strings['aiCountInvalid']!;
   String get aiDifficulty => _strings['aiDifficulty']!;
   String get aiOutputLanguage => _strings['aiOutputLanguage']!;
@@ -755,7 +957,8 @@ class AppLocalizations {
   String get aiSourcePdf => _strings['aiSourcePdf']!;
   String get aiSourceText => _strings['aiSourceText']!;
   String get aiPickPdf => _strings['aiPickPdf']!;
-  String aiPdfLimit(Object mb) => _strings['aiPdfLimit']!.replaceAll('{mb}', mb.toString());
+  String aiPdfLimit(Object mb) =>
+      _strings['aiPdfLimit']!.replaceAll('{mb}', mb.toString());
   String get aiPasteContent => _strings['aiPasteContent']!;
   String get aiSourceMissing => _strings['aiSourceMissing']!;
   String get aiSourceTooLarge => _strings['aiSourceTooLarge']!;
@@ -768,29 +971,48 @@ class AppLocalizations {
   String get aiSettingsSummary => _strings['aiSettingsSummary']!;
   String get aiStartGeneration => _strings['aiStartGeneration']!;
   String get aiGenerating => _strings['aiGenerating']!;
-  String get aiGenerationAlreadyRunning => _strings['aiGenerationAlreadyRunning']!;
+  String get aiGenerationAlreadyRunning =>
+      _strings['aiGenerationAlreadyRunning']!;
   String get aiGenerationResumeTitle => _strings['aiGenerationResumeTitle']!;
-  String aiResumeProgress(Object generated, Object requested) => _strings['aiResumeProgress']!.replaceAll('{generated}', generated.toString()).replaceAll('{requested}', requested.toString());
+  String aiResumeProgress(Object generated, Object requested) =>
+      _strings['aiResumeProgress']!
+          .replaceAll('{generated}', generated.toString())
+          .replaceAll('{requested}', requested.toString());
   String get aiResumeButton => _strings['aiResumeButton']!;
   String get aiGenerationMissingKey => _strings['aiGenerationMissingKey']!;
-  String get aiGenerationProgressTitle => _strings['aiGenerationProgressTitle']!;
+  String get aiGenerationProgressTitle =>
+      _strings['aiGenerationProgressTitle']!;
   String get aiGenerationElapsed => _strings['aiGenerationElapsed']!;
   String get aiGenerationRequested => _strings['aiGenerationRequested']!;
   String get aiGenerationGenerated => _strings['aiGenerationGenerated']!;
   String get aiGenerationBatches => _strings['aiGenerationBatches']!;
-  String aiGenerationModel(Object model) => _strings['aiGenerationModel']!.replaceAll('{model}', model.toString());
+  String aiGenerationModel(Object model) =>
+      _strings['aiGenerationModel']!.replaceAll('{model}', model.toString());
   String get aiGenerationDoNotClose => _strings['aiGenerationDoNotClose']!;
   String get aiGenerationFailed => _strings['aiGenerationFailed']!;
   String get aiGenerationRetry => _strings['aiGenerationRetry']!;
-  String get aiGenerationCompletedTitle => _strings['aiGenerationCompletedTitle']!;
-  String aiGenerationCompletedBody(Object count, Object bank) => _strings['aiGenerationCompletedBody']!.replaceAll('{count}', count.toString()).replaceAll('{bank}', bank.toString());
-  String aiGenerationPartialBody(Object generated, Object requested) => _strings['aiGenerationPartialBody']!.replaceAll('{generated}', generated.toString()).replaceAll('{requested}', requested.toString());
+  String get aiGenerationCompletedTitle =>
+      _strings['aiGenerationCompletedTitle']!;
+  String aiGenerationCompletedBody(Object count, Object bank) =>
+      _strings['aiGenerationCompletedBody']!
+          .replaceAll('{count}', count.toString())
+          .replaceAll('{bank}', bank.toString());
+  String aiGenerationPartialBody(Object generated, Object requested) =>
+      _strings['aiGenerationPartialBody']!
+          .replaceAll('{generated}', generated.toString())
+          .replaceAll('{requested}', requested.toString());
   String get aiGenerationOpenBank => _strings['aiGenerationOpenBank']!;
-  String aiGenerationDuplicatesRejected(Object count) => _strings['aiGenerationDuplicatesRejected']!.replaceAll('{count}', count.toString());
-  String get aiGenerationInvalidResponse => _strings['aiGenerationInvalidResponse']!;
-  String get aiGenerationDuplicatesOnly => _strings['aiGenerationDuplicatesOnly']!;
-  String get aiGenerationMissingSource => _strings['aiGenerationMissingSource']!;
-  String get aiGenerationSourceTooLarge => _strings['aiGenerationSourceTooLarge']!;
+  String aiGenerationDuplicatesRejected(Object count) =>
+      _strings['aiGenerationDuplicatesRejected']!
+          .replaceAll('{count}', count.toString());
+  String get aiGenerationInvalidResponse =>
+      _strings['aiGenerationInvalidResponse']!;
+  String get aiGenerationDuplicatesOnly =>
+      _strings['aiGenerationDuplicatesOnly']!;
+  String get aiGenerationMissingSource =>
+      _strings['aiGenerationMissingSource']!;
+  String get aiGenerationSourceTooLarge =>
+      _strings['aiGenerationSourceTooLarge']!;
   String get aiGenerationInterrupted => _strings['aiGenerationInterrupted']!;
   String get aiGenerationMissingTitle => _strings['aiGenerationMissingTitle']!;
   String get aiGenerationMissingBody => _strings['aiGenerationMissingBody']!;
@@ -802,14 +1024,17 @@ class AppLocalizations {
   String get aiStageValidating => _strings['aiStageValidating']!;
   String get aiStageSaving => _strings['aiStageSaving']!;
   String get materialsTitle => _strings['materialsTitle']!;
-  String materialsCount(Object count) => _strings['materialsCount']!.replaceAll('{count}', count.toString());
+  String materialsCount(Object count) =>
+      _strings['materialsCount']!.replaceAll('{count}', count.toString());
   String get materialsSearchHint => _strings['materialsSearchHint']!;
   String get materialsEmptyTitle => _strings['materialsEmptyTitle']!;
   String get materialsEmptyBody => _strings['materialsEmptyBody']!;
   String get materialsCreated => _strings['materialsCreated']!;
   String get materialsRenameTitle => _strings['materialsRenameTitle']!;
-  String materialsBankCount(Object count) => _strings['materialsBankCount']!.replaceAll('{count}', count.toString());
-  String materialsTypeSummary(Object count) => _strings['materialsTypeSummary']!.replaceAll('{count}', count.toString());
+  String materialsBankCount(Object count) =>
+      _strings['materialsBankCount']!.replaceAll('{count}', count.toString());
+  String materialsTypeSummary(Object count) =>
+      _strings['materialsTypeSummary']!.replaceAll('{count}', count.toString());
   String get materialsBanksTitle => _strings['materialsBanksTitle']!;
   String get materialsNoBanksTitle => _strings['materialsNoBanksTitle']!;
   String get materialsNoBanksBody => _strings['materialsNoBanksBody']!;
@@ -821,9 +1046,8 @@ class _AppLocalizationsDelegate
   const _AppLocalizationsDelegate();
 
   @override
-  bool isSupported(Locale locale) =>
-      AppLocalizations.supportedLocales
-          .any((Locale l) => l.languageCode == locale.languageCode);
+  bool isSupported(Locale locale) => AppLocalizations.supportedLocales
+      .any((Locale l) => l.languageCode == locale.languageCode);
 
   @override
   Future<AppLocalizations> load(Locale locale) async =>
@@ -840,11 +1064,14 @@ const Map<String, String> _en = <String, String>{
   'onboardingNext': 'Next',
   'onboardingStart': 'Get started',
   'onboardingTitle1': 'Welcome to Khiarati',
-  'onboardingBody1': 'Turn AI-generated questions into question banks and smart review sessions that work entirely offline.',
+  'onboardingBody1':
+      'Turn AI-generated questions into question banks and smart review sessions that work entirely offline.',
   'onboardingTitle2': 'Study smarter',
-  'onboardingBody2': 'Khiarati tracks every answer, hides what you have mastered, and brings your mistakes back first.',
+  'onboardingBody2':
+      'Khiarati tracks every answer, hides what you have mastered, and brings your mistakes back first.',
   'onboardingTitle3': 'Organize and progress',
-  'onboardingBody3': 'Question banks, study groups and clear statistics, with your data kept on your device.',
+  'onboardingBody3':
+      'Question banks, study groups and clear statistics, with your data kept on your device.',
   'onboardingBuiltBy': 'Built by {name}',
   'commonOk': 'OK',
   'commonCancel': 'Cancel',
@@ -876,7 +1103,8 @@ const Map<String, String> _en = <String, String>{
   'homeImportQuestions': 'Import questions',
   'homeViewStatistics': 'View statistics',
   'homeEmptyTitle': 'Your library is empty',
-  'homeEmptyBody': 'Import a Khiarati JSON payload to add your first question bank.',
+  'homeEmptyBody':
+      'Import a Khiarati JSON payload to add your first question bank.',
   'homeNoRecent': 'No recent activity yet',
   'homeSeeAll': 'See all',
   'homeContinue': 'Continue',
@@ -892,7 +1120,8 @@ const Map<String, String> _en = <String, String>{
   'modeMastered': 'Mastered',
   'modeMasteredDesc': 'Only questions you have mastered',
   'modeNeedsPractice': 'Needs practice',
-  'modeNeedsPracticeDesc': 'Missed or never attempted; questions you always answer correctly are hidden',
+  'modeNeedsPracticeDesc':
+      'Missed or never attempted; questions you always answer correctly are hidden',
   'modeEmpty': 'No questions match this mode yet',
   'modeEmptyHint': 'Try another mode or import more questions.',
   'banksTitle': 'Subjects',
@@ -907,12 +1136,14 @@ const Map<String, String> _en = <String, String>{
   'banksDescriptionLabel': 'Description (optional)',
   'banksNameRequired': 'Enter a subject name',
   'banksDeleteTitle': 'Delete subject?',
-  'banksDeleteBody': '“{name}” and all of its chapters, lectures, questions and learning history will be permanently deleted. Other subjects are not affected.',
+  'banksDeleteBody':
+      '“{name}” and all of its chapters, lectures, questions and learning history will be permanently deleted. Other subjects are not affected.',
   'banksDeleted': 'Subject deleted',
   'banksRenameTitle': 'Rename subject',
   'banksRenamed': 'Subject renamed',
   'banksEmptyTitle': 'No subjects yet',
-  'banksEmptyBody': 'Import questions or create an empty subject to get started.',
+  'banksEmptyBody':
+      'Import questions or create an empty subject to get started.',
   'banksStatsLine': '{mastered} of {total} mastered',
   'banksQuestionCount': '{count} questions',
   'banksRename': 'Rename',
@@ -928,7 +1159,8 @@ const Map<String, String> _en = <String, String>{
   'quizCorrectAnswer': 'Correct answer: {answer}',
   'quizExplanation': 'Explanation',
   'quizExitTitle': 'Leave this session?',
-  'quizExitBody': 'Your answers so far are saved. You can continue this bank later.',
+  'quizExitBody':
+      'Your answers so far are saved. You can continue this bank later.',
   'quizExit': 'Leave',
   'quizContinue': 'Keep studying',
   'quizSelectAnswer': 'Select an answer',
@@ -941,13 +1173,16 @@ const Map<String, String> _en = <String, String>{
   'quizDone': 'Done',
   'quizAnswered': '{answered} answered',
   'importTitle': 'Import questions',
-  'importIntro': 'Paste the JSON your AI tool produced. KQ2 is the default format; legacy KHIARATI_MCQ_V1 payloads are still accepted.',
+  'importIntro':
+      'Paste the JSON your AI tool produced. KQ2 is the default format; legacy KHIARATI_MCQ_V1 payloads are still accepted.',
   'promptTitle': 'KQ2 question generation prompt',
-  'promptIntro': 'Copy the complete prompt below into any AI assistant along with your study material, then import the KQ2 JSON it returns here.',
+  'promptIntro':
+      'Copy the complete prompt below into any AI assistant along with your study material, then import the KQ2 JSON it returns here.',
   'promptCopy': 'Copy prompt',
   'promptCopied': 'Prompt copied to clipboard',
   'promptOpenDesc': 'The complete KQ2 prompt to paste into any AI assistant.',
-  'promptNote': 'The prompt works with any AI assistant that can read your material and return JSON. The imported JSON uses the compact KQ2 format.',
+  'promptNote':
+      'The prompt works with any AI assistant that can read your material and return JSON. The imported JSON uses the compact KQ2 format.',
   'importHint': 'Paste JSON here',
   'importPaste': 'Paste from clipboard',
   'importClear': 'Clear',
@@ -958,9 +1193,11 @@ const Map<String, String> _en = <String, String>{
   'importImporting': 'Importing…',
   'importPasteEmpty': 'Paste some JSON first',
   'importSuccessTitle': 'Import complete',
-  'importSuccessBody': 'Imported into “{title}”: {inserted} added, {updated} updated, {skipped} unchanged.',
+  'importSuccessBody':
+      'Imported into “{title}”: {inserted} added, {updated} updated, {skipped} unchanged.',
   'importErrorTitle': 'Import report',
-  'importSummary': '{valid} valid · {invalid} invalid · {duplicates} duplicates',
+  'importSummary':
+      '{valid} valid · {invalid} invalid · {duplicates} duplicates',
   'importOverviewTitle': 'Overview',
   'importBankTitle': 'Bank',
   'importLanguage': 'Language',
@@ -975,7 +1212,8 @@ const Map<String, String> _en = <String, String>{
   'importIssueEmptyInput': 'Nothing to import.',
   'importIssueSyntax': 'The JSON is not valid.',
   'importIssueNotAnObject': 'The JSON must be an object.',
-  'importIssueFormatId': 'The format must be KQ2 (or legacy KHIARATI_MCQ_V1); found “{detail}”.',
+  'importIssueFormatId':
+      'The format must be KQ2 (or legacy KHIARATI_MCQ_V1); found “{detail}”.',
   'importIssueMissingTitle': 'A bank title is required.',
   'importIssueNoQuestions': 'At least one question is required.',
   'importIssueQuestionNotObject': 'This question is not an object.',
@@ -983,8 +1221,10 @@ const Map<String, String> _en = <String, String>{
   'importIssueMissingQuestionText': 'The question text is empty.',
   'importIssueTooFewOptions': 'At least two answer choices are required.',
   'importIssueEmptyOption': 'An answer choice is empty.',
-  'importIssueBadCorrectIndex': 'The correct answer index is missing or out of range.',
-  'importIssueBadDifficulty': 'Unknown difficulty “{detail}”; imported as unspecified.',
+  'importIssueBadCorrectIndex':
+      'The correct answer index is missing or out of range.',
+  'importIssueBadDifficulty':
+      'Unknown difficulty “{detail}”; imported as unspecified.',
   'importIssueDuplicateId': 'Duplicate question id “{detail}”.',
   'importCannotImport': 'Fix the errors above before importing.',
   'importWarningTitle': 'Warnings',
@@ -992,11 +1232,15 @@ const Map<String, String> _en = <String, String>{
   'importDestinationBank': 'Question bank only',
   'importDestinationNewBank': 'New question bank',
   'importDestinationGroup': 'Study group',
-  'importDestinationBankHint': 'The questions are added to the bank. Nothing is assigned to a group.',
-  'importDestinationNewBankHint': 'A new bank is created with the name below; edit it before importing.',
-  'importDestinationGroupHint': 'Imported questions are linked to the group automatically.',
+  'importDestinationBankHint':
+      'The questions are added to the bank. Nothing is assigned to a group.',
+  'importDestinationNewBankHint':
+      'A new bank is created with the name below; edit it before importing.',
+  'importDestinationGroupHint':
+      'Imported questions are linked to the group automatically.',
   'importChooseGroup': 'Choose a study group',
-  'importNoGroups': 'No study groups yet. Create one inside a bank first, then import into it.',
+  'importNoGroups':
+      'No study groups yet. Create one inside a bank first, then import into it.',
   'importGroupRequired': 'Choose a study group before importing.',
   'importGroupOption': '{bank} — {group}',
   'importPreviewGroup': 'Study group',
@@ -1005,8 +1249,10 @@ const Map<String, String> _en = <String, String>{
   'importPreviewToLink': 'To add to the group',
   'importPreviewExistingToLink': 'Existing questions to add to the group',
   'importPreviewAlreadyInGroup': 'Already in the group',
-  'importPreviewChooseGroup': 'Choose a group to see how many questions will be linked.',
-  'importSuccessGroupBody': 'Imported into “{title}” and linked to the group “{group}”: {inserted} new, {updated} updated, {skipped} unchanged.',
+  'importPreviewChooseGroup':
+      'Choose a group to see how many questions will be linked.',
+  'importSuccessGroupBody':
+      'Imported into “{title}” and linked to the group “{group}”: {inserted} new, {updated} updated, {skipped} unchanged.',
   'importReportProcessed': 'Questions processed',
   'importReportNew': 'New questions added',
   'importReportUpdated': 'Existing questions updated',
@@ -1017,7 +1263,8 @@ const Map<String, String> _en = <String, String>{
   'importReportInvalid': 'Rejected (invalid)',
   'importReportFailed': 'Failed operations',
   'importOpenGroup': 'Open the group',
-  'importFailedBody': 'Nothing was imported. Your questions and progress are unchanged.',
+  'importFailedBody':
+      'Nothing was imported. Your questions and progress are unchanged.',
   'statsTitle': 'Statistics',
   'statsTotalQuestions': 'Questions',
   'statsMastered': 'Mastered',
@@ -1053,7 +1300,8 @@ const Map<String, String> _en = <String, String>{
   'settingsThemeDark': 'Dark',
   'settingsLearning': 'Learning',
   'settingsMasteryThreshold': 'Mastery threshold',
-  'settingsMasteryThresholdDesc': 'Consecutive correct answers needed to master a question.',
+  'settingsMasteryThresholdDesc':
+      'Consecutive correct answers needed to master a question.',
   'settingsThresholdValue': '{count} in a row',
   'settingsDefaultMode': 'Default study mode',
   'settingsOrder': 'Question order',
@@ -1069,12 +1317,14 @@ const Map<String, String> _en = <String, String>{
   'settingsRestoreTitle': 'Restore backup',
   'settingsRestoreHint': 'Paste backup JSON here',
   'settingsRestoreApply': 'Restore',
-  'settingsRestoreWarn': 'This replaces all current banks and learning history.',
+  'settingsRestoreWarn':
+      'This replaces all current banks and learning history.',
   'settingsRestoreSuccess': 'Backup restored',
   'settingsRestoreFailed': 'Could not restore: {reason}',
   'settingsReset': 'Reset all data',
   'settingsResetTitle': 'Delete everything?',
-  'settingsResetBody': 'All banks, questions, learning history and settings will be deleted. This cannot be undone.',
+  'settingsResetBody':
+      'All banks, questions, learning history and settings will be deleted. This cannot be undone.',
   'settingsResetConfirm': 'Delete everything',
   'settingsResetDone': 'All data deleted',
   'settingsAbout': 'About',
@@ -1113,7 +1363,8 @@ const Map<String, String> _en = <String, String>{
   'groupCreated': 'Group created',
   'groupSaved': 'Group updated',
   'groupDeleteTitle': 'Delete group?',
-  'groupDeleteBody': '“{name}” will be deleted. Its questions stay in the bank and in any other group.',
+  'groupDeleteBody':
+      '“{name}” will be deleted. Its questions stay in the bank and in any other group.',
   'groupDeleted': 'Group deleted',
   'groupEdit': 'Edit',
   'groupDelete': 'Delete',
@@ -1181,12 +1432,15 @@ const Map<String, String> _en = <String, String>{
   'importBankNameRequired': 'Enter a bank name',
   'importDuplicateBankWarning': 'A bank named “{name}” already exists.',
   'importDuplicateBankTitle': 'Bank already exists',
-  'importDuplicateBankBody': 'A bank named “{name}” already exists. Import into it to avoid creating a duplicate?',
+  'importDuplicateBankBody':
+      'A bank named “{name}” already exists. Import into it to avoid creating a duplicate?',
   'importDuplicateBankUseExisting': 'Import into existing',
   'importDuplicateBankCreateAnyway': 'Create new anyway',
   'importQuestionsPreview': 'Questions to import',
-  'importIssueBadCorrectAnswer': 'The correct answer must exactly match one of the answer choices.',
-  'importIssueMissingExplanation': 'Every question must include an explanation.',
+  'importIssueBadCorrectAnswer':
+      'The correct answer must exactly match one of the answer choices.',
+  'importIssueMissingExplanation':
+      'Every question must include an explanation.',
   'importIssueDuplicateOption': 'Duplicate answer choice “{detail}”.',
   'subjectsCount': '{count} subjects',
   'subjectChaptersLectures': '{chapters} chapters, {lectures} lectures',
@@ -1200,11 +1454,13 @@ const Map<String, String> _en = <String, String>{
   'chapterEdit': 'Rename chapter',
   'chapterDelete': 'Delete chapter',
   'chapterDeleteTitle': 'Delete chapter?',
-  'chapterDeleteBody': '“{name}” and its lectures will be deleted. Questions stay in the subject and keep their progress.',
+  'chapterDeleteBody':
+      '“{name}” and its lectures will be deleted. Questions stay in the subject and keep their progress.',
   'chapterDeleted': 'Chapter deleted',
   'chapterSaved': 'Chapter saved',
   'chapterDefault': 'General',
-  'chapterNoChapters': 'No chapters yet. Add a chapter to organize this subject into lectures.',
+  'chapterNoChapters':
+      'No chapters yet. Add a chapter to organize this subject into lectures.',
   'lectureAdd': 'Add lecture',
   'lectureNewTitle': 'New lecture',
   'lectureEditTitle': 'Edit lecture',
@@ -1213,7 +1469,8 @@ const Map<String, String> _en = <String, String>{
   'lectureEdit': 'Rename lecture',
   'lectureDelete': 'Delete lecture',
   'lectureDeleteTitle': 'Delete lecture?',
-  'lectureDeleteBody': '“{name}” will be deleted. Its questions stay in the subject and keep their progress.',
+  'lectureDeleteBody':
+      '“{name}” will be deleted. Its questions stay in the subject and keep their progress.',
   'lectureDeleted': 'Lecture deleted',
   'lectureSaved': 'Lecture saved',
   'lectureMeta': '{questions} questions, {terms} terms',
@@ -1293,7 +1550,8 @@ const Map<String, String> _en = <String, String>{
   'examPrevious': 'Previous',
   'examFinish': 'Finish exam',
   'examFinishTitle': 'Finish exam?',
-  'examFinishBody': 'You answered {answered} of {total} questions. Unanswered questions count as wrong.',
+  'examFinishBody':
+      'You answered {answered} of {total} questions. Unanswered questions count as wrong.',
   'examFinishConfirm': 'Finish',
   'examSetupTitle': 'Timed exam',
   'examSetupQuestions': 'Number of questions',
@@ -1413,7 +1671,8 @@ const Map<String, String> _en = <String, String>{
   'uploadGenerationFailed': 'Question generation failed: {reason}',
   'reviewTitle': 'Review before saving',
   'reviewLectureSubtitle': 'From lecture: {name}',
-  'reviewProviderLine': '{provider} · {count} questions, {difficulty} difficulty',
+  'reviewProviderLine':
+      '{provider} · {count} questions, {difficulty} difficulty',
   'reviewQuestionOf': 'Question {current} of {total}',
   'reviewAccept': 'Accept question',
   'reviewSave': 'Save questions',
@@ -1441,9 +1700,11 @@ const Map<String, String> _en = <String, String>{
   'tfSaved': 'Question saved',
   'tfDeleted': 'Question deleted',
   'tfDeleteTitle': 'Delete question?',
-  'tfDeleteBody': 'The question will be hidden from practice; its history is kept.',
+  'tfDeleteBody':
+      'The question will be hidden from practice; its history is kept.',
   'tfEmptyTitle': 'No True / False questions yet',
-  'tfEmptyBody': 'Create a statement with a true or false answer and an explanation.',
+  'tfEmptyBody':
+      'Create a statement with a true or false answer and an explanation.',
   'tfStart': 'Start practice',
   'tfManage': 'Manage questions',
   'tfAdd': 'Add question',
@@ -1451,13 +1712,15 @@ const Map<String, String> _en = <String, String>{
   'toolsTitle': 'Study tools',
   'subjectPickerTitle': 'Choose a subject',
   'subjectPickerAll': 'All subjects',
-  'subjectPickerAllDesc': 'Combine content from every subject; each item keeps its source subject.',
+  'subjectPickerAllDesc':
+      'Combine content from every subject; each item keeps its source subject.',
   'homeToolsTitle': 'Study tools',
   'toolSmartReview': 'Smart review',
   'flashcardsManage': 'Manage cards',
   'flashcardsCustomTitle': 'My flashcards',
   'flashcardsCustomEmpty': 'No custom flashcards yet.',
-  'flashcardsCustomEmptyBody': 'Create your own front/back cards; they appear in practice with your progress.',
+  'flashcardsCustomEmptyBody':
+      'Create your own front/back cards; they appear in practice with your progress.',
   'flashcardAdd': 'New flashcard',
   'flashcardEditTitle': 'Edit flashcard',
   'flashcardFrontLabel': 'Front (question/prompt)',
@@ -1473,10 +1736,12 @@ const Map<String, String> _en = <String, String>{
   'flashcardStatsLine': '{known} known · {unknown} to review',
   'flashcardAutoSection': 'From your questions',
   'settingsJsonTools': 'JSON & data management',
-  'settingsJsonToolsDesc': 'Delete questions by JSON, export/import a subject, and restore backups.',
+  'settingsJsonToolsDesc':
+      'Delete questions by JSON, export/import a subject, and restore backups.',
   'jsonToolsTitle': 'JSON management',
   'jsonDeleteTitle': 'Delete questions by JSON',
-  'jsonDeleteDesc': 'Paste an exact identifier list for one subject. Questions are hidden without deleting their history.',
+  'jsonDeleteDesc':
+      'Paste an exact identifier list for one subject. Questions are hidden without deleting their history.',
   'jsonDeleteHint': '{"format":"KHIARATI_DELETE_V1","questionIds":["1","2"]}',
   'jsonDeleteValidate': 'Preview deletion',
   'jsonDeleteConfirm': 'Delete selected questions',
@@ -1488,16 +1753,20 @@ const Map<String, String> _en = <String, String>{
   'jsonDeleteEmpty': 'No valid questions to delete.',
   'jsonDeleteDone': 'Deleted {count} questions (history preserved)',
   'jsonDeleteConfirmTitle': 'Delete {count} questions?',
-  'jsonDeleteConfirmBody': 'The questions will be hidden from study and lists. Attempts, statistics and history are preserved.',
+  'jsonDeleteConfirmBody':
+      'The questions will be hidden from study and lists. Attempts, statistics and history are preserved.',
   'jsonInvalidFormat': 'The JSON format is not valid.',
-  'jsonDeleteFormatError': 'Format must be KHIARATI_DELETE_V1 with a questionIds list.',
+  'jsonDeleteFormatError':
+      'Format must be KHIARATI_DELETE_V1 with a questionIds list.',
   'jsonDeleteChooseBank': 'Choose a subject first.',
   'jsonExportTitle': 'Export a subject as JSON',
-  'jsonExportDesc': 'Creates a portable KHIARATI_BANK_V1 document that can be re-imported.',
+  'jsonExportDesc':
+      'Creates a portable KHIARATI_BANK_V1 document that can be re-imported.',
   'jsonExportAction': 'Export subject',
   'jsonExportCopied': 'Subject JSON copied to clipboard',
   'jsonImportTitle': 'Import a subject JSON',
-  'jsonImportDesc': 'Paste a KHIARATI_BANK_V1 export to preview and merge it safely.',
+  'jsonImportDesc':
+      'Paste a KHIARATI_BANK_V1 export to preview and merge it safely.',
   'jsonImportValidate': 'Preview import',
   'jsonImportCommit': 'Merge imported subject',
   'jsonImportPreviewTitle': 'Import preview',
@@ -1505,14 +1774,16 @@ const Map<String, String> _en = <String, String>{
   'jsonImportExisting': 'Identical existing questions: {count}',
   'jsonImportConflicts': 'Conflicting identifiers (skipped): {count}',
   'jsonImportInvalid': 'Invalid entries: {count}',
-  'jsonImportDone': 'Imported: {added} added, {skipped} skipped, {conflicts} conflicts',
+  'jsonImportDone':
+      'Imported: {added} added, {skipped} skipped, {conflicts} conflicts',
   'jsonImportNothing': 'Nothing new to import.',
   'settingsRestorePreviewTitle': 'Restore preview',
   'settingsRestoreMerge': 'Restore (merge safely)',
   'settingsRestoreNewRows': 'New records: {count}',
   'settingsRestoreExisting': 'Existing identical records: {count}',
   'settingsRestoreConflicts': 'Conflicting records (skipped): {count}',
-  'settingsRestoreReport': 'Restored {added} new records; skipped {existing} identical and {conflicts} conflicts.',
+  'settingsRestoreReport':
+      'Restored {added} new records; skipped {existing} identical and {conflicts} conflicts.',
   'settingsRestoreInvalid': 'The backup is not valid: {reason}',
   'settingsRestorePickFile': 'Choose backup file',
   'settingsRestoreFileUnreadable': 'Could not read the selected file.',
@@ -1521,22 +1792,29 @@ const Map<String, String> _en = <String, String>{
   'settingsBackupFileSaved': 'Backup file saved',
   'aiExplain': 'Explain with AI',
   'aiGeneratedNotice': 'Generated by AI — verify against your source material.',
-  'aiErrorModelNotFound': 'The selected model is not available for this API key or project.',
-  'aiErrorPermissionDenied': 'Permission denied: the Generative Language API may not be enabled for this project, or the key is restricted.',
-  'aiErrorUnsupportedModel': 'The selected model is not supported by this app. Choose a verified model in Settings.',
+  'aiErrorModelNotFound':
+      'The selected model is not available for this API key or project.',
+  'aiErrorPermissionDenied':
+      'Permission denied: the Generative Language API may not be enabled for this project, or the key is restricted.',
+  'aiErrorUnsupportedModel':
+      'The selected model is not supported by this app. Choose a verified model in Settings.',
   'aiErrorMalformed': 'The provider returned a malformed response.',
-  'aiErrorBlocked': 'The request or response was blocked by the provider safety filters.',
+  'aiErrorBlocked':
+      'The request or response was blocked by the provider safety filters.',
   'aiErrorIncomplete': 'The model response was cut off before completion.',
-  'aiErrorInvalidJsonSummary': 'The response was not a valid KQ2 question bank ({valid} valid, {invalid} invalid).',
+  'aiErrorInvalidJsonSummary':
+      'The response was not a valid KQ2 question bank ({valid} valid, {invalid} invalid).',
   'aiValidateKey': 'Validate API key',
   'aiTestModel': 'Test model generation',
   'aiKeyValidSuccess': 'API key is valid.',
   'aiKeyValidationFailed': 'API key validation failed: {reason}',
   'aiModelGenerationSuccess': 'The selected model generated a valid response.',
   'aiModelGenerationFailed': 'Model generation test failed: {reason}',
-  'aiModelUnsupportedStored': 'The stored model is not supported. Choose a verified model.',
+  'aiModelUnsupportedStored':
+      'The stored model is not supported. Choose a verified model.',
   'aiGenerationTitle': 'AI question generation',
-  'aiGenerationIntro': 'Choose a material, one question type, a custom count, difficulty and output language. The app creates or reuses the single-type bank under the material automatically.',
+  'aiGenerationIntro':
+      'Choose a material, one question type, a custom count, difficulty and output language. The app creates or reuses the single-type bank under the material automatically.',
   'aiMaterial': 'Study material',
   'aiSelectMaterial': 'Select a material',
   'aiNewMaterial': 'New material',
@@ -1551,7 +1829,8 @@ const Map<String, String> _en = <String, String>{
   'aiTypeDefinitions': 'Definitions and Terminology',
   'aiTypeUnderstanding': 'Understanding and Analysis',
   'aiQuestionCount': 'Question count',
-  'aiCountHint': 'Enter any number from {min} to {max}; large requests are generated in batches.',
+  'aiCountHint':
+      'Enter any number from {min} to {max}; large requests are generated in batches.',
   'aiCountInvalid': 'Enter a valid question count',
   'aiDifficulty': 'Difficulty',
   'aiOutputLanguage': 'Output language',
@@ -1572,7 +1851,8 @@ const Map<String, String> _en = <String, String>{
   'aiSettingsSummary': 'Generation settings summary',
   'aiStartGeneration': 'Start generation',
   'aiGenerating': 'Preparing…',
-  'aiGenerationAlreadyRunning': 'A generation operation is already running for this material and type. Resume it from the list above.',
+  'aiGenerationAlreadyRunning':
+      'A generation operation is already running for this material and type. Resume it from the list above.',
   'aiGenerationResumeTitle': 'Unfinished operations',
   'aiResumeProgress': '{generated} of {requested} saved',
   'aiResumeButton': 'Resume',
@@ -1583,21 +1863,26 @@ const Map<String, String> _en = <String, String>{
   'aiGenerationGenerated': 'Generated',
   'aiGenerationBatches': 'Completed batches',
   'aiGenerationModel': 'Model: {model}',
-  'aiGenerationDoNotClose': 'Generation is running. Keep this screen open; saved batches are kept if it fails.',
+  'aiGenerationDoNotClose':
+      'Generation is running. Keep this screen open; saved batches are kept if it fails.',
   'aiGenerationFailed': 'Generation stopped',
   'aiGenerationRetry': 'Retry / resume',
   'aiGenerationCompletedTitle': 'Generation complete',
   'aiGenerationCompletedBody': 'Saved {count} new questions into “{bank}”.',
-  'aiGenerationPartialBody': 'Saved {generated} of {requested} requested questions. The source did not support more unique questions.',
+  'aiGenerationPartialBody':
+      'Saved {generated} of {requested} requested questions. The source did not support more unique questions.',
   'aiGenerationOpenBank': 'Open the bank',
-  'aiGenerationDuplicatesRejected': '{count} duplicate candidates were rejected and not counted.',
+  'aiGenerationDuplicatesRejected':
+      '{count} duplicate candidates were rejected and not counted.',
   'aiGenerationInvalidResponse': 'The model response failed validation.',
-  'aiGenerationDuplicatesOnly': 'No new non-duplicate questions could be generated from this source.',
+  'aiGenerationDuplicatesOnly':
+      'No new non-duplicate questions could be generated from this source.',
   'aiGenerationMissingSource': 'The study source is missing.',
   'aiGenerationSourceTooLarge': 'The study source is too large.',
   'aiGenerationInterrupted': 'The operation was interrupted before completion.',
   'aiGenerationMissingTitle': 'Operation not found',
-  'aiGenerationMissingBody': 'This generation operation is no longer available.',
+  'aiGenerationMissingBody':
+      'This generation operation is no longer available.',
   'aiStageReceiving': 'Receiving study content',
   'aiStagePreparing': 'Extracting and preparing text',
   'aiStageAnalyzing': 'Analyzing educational content',
@@ -1617,7 +1902,8 @@ const Map<String, String> _en = <String, String>{
   'materialsBanksTitle': 'Question banks',
   'materialsNoBanksTitle': 'No banks in this material yet',
   'materialsNoBanksBody': 'Create a single-type bank or generate one with AI.',
-  'materialsTypeBankExists': 'This material already has a bank for this question type.',
+  'materialsTypeBankExists':
+      'This material already has a bank for this question type.',
 };
 
 const Map<String, String> _ar = <String, String>{
@@ -1627,11 +1913,14 @@ const Map<String, String> _ar = <String, String>{
   'onboardingNext': 'التالي',
   'onboardingStart': 'ابدأ الآن',
   'onboardingTitle1': 'مرحبًا بك في خياراتي',
-  'onboardingBody1': 'حوّل أسئلة أدوات الذكاء الاصطناعي إلى بنوك أسئلة وجلسات مراجعة ذكية تعمل بالكامل دون إنترنت.',
+  'onboardingBody1':
+      'حوّل أسئلة أدوات الذكاء الاصطناعي إلى بنوك أسئلة وجلسات مراجعة ذكية تعمل بالكامل دون إنترنت.',
   'onboardingTitle2': 'ذاكر بذكاء',
-  'onboardingBody2': 'يتابع التطبيق كل إجابة، ويخفي ما أتقنته، ويعيد إليك ما أخطأت فيه أولًا.',
+  'onboardingBody2':
+      'يتابع التطبيق كل إجابة، ويخفي ما أتقنته، ويعيد إليك ما أخطأت فيه أولًا.',
   'onboardingTitle3': 'نظّم وتقدّم',
-  'onboardingBody3': 'بنوك ومجموعات دراسية وإحصاءات واضحة، مع بيانات تبقى على جهازك وحدك.',
+  'onboardingBody3':
+      'بنوك ومجموعات دراسية وإحصاءات واضحة، مع بيانات تبقى على جهازك وحدك.',
   'onboardingBuiltBy': 'من تطوير {name}',
   'commonOk': 'حسنًا',
   'commonCancel': 'إلغاء',
@@ -1679,7 +1968,8 @@ const Map<String, String> _ar = <String, String>{
   'modeMastered': 'المتقنة',
   'modeMasteredDesc': 'الأسئلة التي أتقنتها فقط',
   'modeNeedsPractice': 'يحتاج تدريبًا',
-  'modeNeedsPracticeDesc': 'الأسئلة التي أخطأت فيها أو التي لم تُجرَّب؛ تُخفى الأسئلة التي تجيب عنها إجابة صحيحة دائمًا',
+  'modeNeedsPracticeDesc':
+      'الأسئلة التي أخطأت فيها أو التي لم تُجرَّب؛ تُخفى الأسئلة التي تجيب عنها إجابة صحيحة دائمًا',
   'modeEmpty': 'لا توجد أسئلة مطابقة لهذا النمط بعد',
   'modeEmptyHint': 'جرّب نمطًا آخر أو استورد أسئلة إضافية.',
   'banksTitle': 'المواد',
@@ -1694,7 +1984,8 @@ const Map<String, String> _ar = <String, String>{
   'banksDescriptionLabel': 'الوصف (اختياري)',
   'banksNameRequired': 'أدخل اسم المادة',
   'banksDeleteTitle': 'حذف المادة؟',
-  'banksDeleteBody': 'ستُحذف «{name}» وجميع فصولها ومحاضراتها وأسئلتها وسجلّها التعليمي نهائيًا. لن تتأثر المواد الأخرى.',
+  'banksDeleteBody':
+      'ستُحذف «{name}» وجميع فصولها ومحاضراتها وأسئلتها وسجلّها التعليمي نهائيًا. لن تتأثر المواد الأخرى.',
   'banksDeleted': 'تم حذف المادة',
   'banksRenameTitle': 'إعادة تسمية المادة',
   'banksRenamed': 'تمت إعادة تسمية المادة',
@@ -1728,13 +2019,16 @@ const Map<String, String> _ar = <String, String>{
   'quizDone': 'تم',
   'quizAnswered': 'أُجيب عن {answered}',
   'importTitle': 'استيراد أسئلة',
-  'importIntro': 'الصق ملف JSON الذي أنتجته أداة الذكاء الاصطناعي. صيغة KQ2 هي الافتراضية، ولا تزال ملفات KHIARATI_MCQ_V1 القديمة مدعومة.',
+  'importIntro':
+      'الصق ملف JSON الذي أنتجته أداة الذكاء الاصطناعي. صيغة KQ2 هي الافتراضية، ولا تزال ملفات KHIARATI_MCQ_V1 القديمة مدعومة.',
   'promptTitle': 'برومت توليد الأسئلة KQ2',
-  'promptIntro': 'انسخ البرومت الكامل أدناه إلى أي أداة ذكاء اصطناعي مع مادة الدراسة، ثم استورد ملف JSON بصيغة KQ2 الناتج هنا.',
+  'promptIntro':
+      'انسخ البرومت الكامل أدناه إلى أي أداة ذكاء اصطناعي مع مادة الدراسة، ثم استورد ملف JSON بصيغة KQ2 الناتج هنا.',
   'promptCopy': 'نسخ البرومت',
   'promptCopied': 'تم نسخ البرومت إلى الحافظة',
   'promptOpenDesc': 'برومت KQ2 الكامل للصقه في أي أداة ذكاء اصطناعي.',
-  'promptNote': 'يعمل البرومت مع أي أداة ذكاء اصطناعي تقرأ موادك وتعيد JSON. الملف المستورد يستخدم صيغة KQ2 المختصرة.',
+  'promptNote':
+      'يعمل البرومت مع أي أداة ذكاء اصطناعي تقرأ موادك وتعيد JSON. الملف المستورد يستخدم صيغة KQ2 المختصرة.',
   'importHint': 'الصق JSON هنا',
   'importPaste': 'لصق من الحافظة',
   'importClear': 'مسح',
@@ -1745,7 +2039,8 @@ const Map<String, String> _ar = <String, String>{
   'importImporting': 'جارٍ الاستيراد…',
   'importPasteEmpty': 'الصق بعض JSON أولًا',
   'importSuccessTitle': 'اكتمل الاستيراد',
-  'importSuccessBody': 'استُوردت إلى «{title}»: أُضيف {inserted}، وحُدّث {updated}، وبقي {skipped} دون تغيير.',
+  'importSuccessBody':
+      'استُوردت إلى «{title}»: أُضيف {inserted}، وحُدّث {updated}، وبقي {skipped} دون تغيير.',
   'importErrorTitle': 'تقرير الاستيراد',
   'importSummary': '{valid} صالحة · {invalid} غير صالحة · {duplicates} مكرّرة',
   'importOverviewTitle': 'نظرة عامة',
@@ -1762,7 +2057,8 @@ const Map<String, String> _ar = <String, String>{
   'importIssueEmptyInput': 'لا يوجد ما يُستورد.',
   'importIssueSyntax': 'ملف JSON غير صالح.',
   'importIssueNotAnObject': 'يجب أن يكون JSON كائنًا.',
-  'importIssueFormatId': 'يجب أن تكون الصيغة KQ2 (أو KHIARATI_MCQ_V1 القديمة)؛ وُجدت «{detail}».',
+  'importIssueFormatId':
+      'يجب أن تكون الصيغة KQ2 (أو KHIARATI_MCQ_V1 القديمة)؛ وُجدت «{detail}».',
   'importIssueMissingTitle': 'اسم بنك مطلوب.',
   'importIssueNoQuestions': 'مطلوب سؤال واحد على الأقل.',
   'importIssueQuestionNotObject': 'هذا السؤال ليس كائنًا.',
@@ -1771,7 +2067,8 @@ const Map<String, String> _ar = <String, String>{
   'importIssueTooFewOptions': 'مطلوب خياران على الأقل.',
   'importIssueEmptyOption': 'أحد الخيارات فارغ.',
   'importIssueBadCorrectIndex': 'فهرس الإجابة الصحيحة مفقود أو خارج النطاق.',
-  'importIssueBadDifficulty': 'مستوى صعوبة غير معروف «{detail}»؛ سيُستورد كغير محدّد.',
+  'importIssueBadDifficulty':
+      'مستوى صعوبة غير معروف «{detail}»؛ سيُستورد كغير محدّد.',
   'importIssueDuplicateId': 'معرّف سؤال مكرّر «{detail}».',
   'importCannotImport': 'أصلح الأخطاء أعلاه قبل الاستيراد.',
   'importWarningTitle': 'تحذيرات',
@@ -1779,11 +2076,14 @@ const Map<String, String> _ar = <String, String>{
   'importDestinationBank': 'بنك الأسئلة فقط',
   'importDestinationNewBank': 'بنك أسئلة جديد',
   'importDestinationGroup': 'مجموعة دراسية',
-  'importDestinationBankHint': 'تُضاف الأسئلة إلى البنك، دون إسنادها إلى أي مجموعة.',
-  'importDestinationNewBankHint': 'يُنشأ بنك جديد بالاسم أدناه؛ يمكنك تعديله قبل الاستيراد.',
+  'importDestinationBankHint':
+      'تُضاف الأسئلة إلى البنك، دون إسنادها إلى أي مجموعة.',
+  'importDestinationNewBankHint':
+      'يُنشأ بنك جديد بالاسم أدناه؛ يمكنك تعديله قبل الاستيراد.',
   'importDestinationGroupHint': 'تُربط الأسئلة المستوردة بالمجموعة تلقائيًا.',
   'importChooseGroup': 'اختر مجموعة دراسية',
-  'importNoGroups': 'لا توجد مجموعات دراسية بعد. أنشئ مجموعة داخل بنك أولًا ثم استورد إليها.',
+  'importNoGroups':
+      'لا توجد مجموعات دراسية بعد. أنشئ مجموعة داخل بنك أولًا ثم استورد إليها.',
   'importGroupRequired': 'اختر مجموعة دراسية قبل الاستيراد.',
   'importGroupOption': '{bank} — {group}',
   'importPreviewGroup': 'المجموعة الدراسية',
@@ -1793,7 +2093,8 @@ const Map<String, String> _ar = <String, String>{
   'importPreviewExistingToLink': 'أسئلة موجودة ستُضاف إلى المجموعة',
   'importPreviewAlreadyInGroup': 'موجودة مسبقًا في المجموعة',
   'importPreviewChooseGroup': 'اختر مجموعة لمعرفة عدد الأسئلة التي ستُربط.',
-  'importSuccessGroupBody': 'استُوردت إلى «{title}» ورُبطت بالمجموعة «{group}»: جديد {inserted}، محدّث {updated}، دون تغيير {skipped}.',
+  'importSuccessGroupBody':
+      'استُوردت إلى «{title}» ورُبطت بالمجموعة «{group}»: جديد {inserted}، محدّث {updated}، دون تغيير {skipped}.',
   'importReportProcessed': 'الأسئلة المعالجة',
   'importReportNew': 'أسئلة جديدة أُضيفت',
   'importReportUpdated': 'أسئلة موجودة حُدّثت',
@@ -1840,7 +2141,8 @@ const Map<String, String> _ar = <String, String>{
   'settingsThemeDark': 'داكنة',
   'settingsLearning': 'التعلّم',
   'settingsMasteryThreshold': 'حدّ الإتقان',
-  'settingsMasteryThresholdDesc': 'عدد الإجابات الصحيحة المتتالية اللازمة لإتقان السؤال.',
+  'settingsMasteryThresholdDesc':
+      'عدد الإجابات الصحيحة المتتالية اللازمة لإتقان السؤال.',
   'settingsThresholdValue': '{count} متتالية',
   'settingsDefaultMode': 'نمط الدراسة الافتراضي',
   'settingsOrder': 'ترتيب الأسئلة',
@@ -1861,7 +2163,8 @@ const Map<String, String> _ar = <String, String>{
   'settingsRestoreFailed': 'تعذّرت الاستعادة: {reason}',
   'settingsReset': 'حذف كل البيانات',
   'settingsResetTitle': 'حذف كل شيء؟',
-  'settingsResetBody': 'ستُحذف كل البنوك والأسئلة وسجلّ التعلّم والإعدادات. لا يمكن التراجع عن ذلك.',
+  'settingsResetBody':
+      'ستُحذف كل البنوك والأسئلة وسجلّ التعلّم والإعدادات. لا يمكن التراجع عن ذلك.',
   'settingsResetConfirm': 'حذف كل شيء',
   'settingsResetDone': 'حُذفت كل البيانات',
   'settingsAbout': 'حول التطبيق',
@@ -1900,7 +2203,8 @@ const Map<String, String> _ar = <String, String>{
   'groupCreated': 'تم إنشاء المجموعة',
   'groupSaved': 'تم تحديث المجموعة',
   'groupDeleteTitle': 'حذف المجموعة؟',
-  'groupDeleteBody': 'سيُحذف «{name}». ستبقى أسئلته في البنك وفي أي مجموعة أخرى.',
+  'groupDeleteBody':
+      'سيُحذف «{name}». ستبقى أسئلته في البنك وفي أي مجموعة أخرى.',
   'groupDeleted': 'تم حذف المجموعة',
   'groupEdit': 'تعديل',
   'groupDelete': 'حذف',
@@ -1968,11 +2272,13 @@ const Map<String, String> _ar = <String, String>{
   'importBankNameRequired': 'أدخل اسمًا للبنك',
   'importDuplicateBankWarning': 'يوجد بنك بالاسم «{name}» بالفعل.',
   'importDuplicateBankTitle': 'البنك موجود مسبقًا',
-  'importDuplicateBankBody': 'يوجد بنك بالاسم «{name}» بالفعل. هل تريد الاستيراد إليه لتجنّب إنشاء نسخة مكررة؟',
+  'importDuplicateBankBody':
+      'يوجد بنك بالاسم «{name}» بالفعل. هل تريد الاستيراد إليه لتجنّب إنشاء نسخة مكررة؟',
   'importDuplicateBankUseExisting': 'الاستيراد إلى الموجود',
   'importDuplicateBankCreateAnyway': 'إنشاء بنك جديد رغم ذلك',
   'importQuestionsPreview': 'الأسئلة التي ستُستورد',
-  'importIssueBadCorrectAnswer': 'يجب أن تطابق الإجابة الصحيحة أحد الخيارات نصًّا تمامًا.',
+  'importIssueBadCorrectAnswer':
+      'يجب أن تطابق الإجابة الصحيحة أحد الخيارات نصًّا تمامًا.',
   'importIssueMissingExplanation': 'يجب أن يتضمّن كل سؤال شرحًا.',
   'importIssueDuplicateOption': 'خيار إجابة مكرر «{detail}».',
   'subjectsCount': '{count} مواد',
@@ -1987,11 +2293,13 @@ const Map<String, String> _ar = <String, String>{
   'chapterEdit': 'إعادة تسمية الفصل',
   'chapterDelete': 'حذف الفصل',
   'chapterDeleteTitle': 'حذف الفصل؟',
-  'chapterDeleteBody': 'سيُحذف «{name}» ومحاضراته. ستبقى الأسئلة في المادة مع الحفاظ على تقدمك.',
+  'chapterDeleteBody':
+      'سيُحذف «{name}» ومحاضراته. ستبقى الأسئلة في المادة مع الحفاظ على تقدمك.',
   'chapterDeleted': 'تم حذف الفصل',
   'chapterSaved': 'تم حفظ الفصل',
   'chapterDefault': 'عام',
-  'chapterNoChapters': 'لا توجد فصول بعد. أضف فصلًا لتنظيم هذه المادة إلى محاضرات.',
+  'chapterNoChapters':
+      'لا توجد فصول بعد. أضف فصلًا لتنظيم هذه المادة إلى محاضرات.',
   'lectureAdd': 'إضافة محاضرة',
   'lectureNewTitle': 'محاضرة جديدة',
   'lectureEditTitle': 'تعديل المحاضرة',
@@ -2000,7 +2308,8 @@ const Map<String, String> _ar = <String, String>{
   'lectureEdit': 'إعادة تسمية المحاضرة',
   'lectureDelete': 'حذف المحاضرة',
   'lectureDeleteTitle': 'حذف المحاضرة؟',
-  'lectureDeleteBody': 'ستُحذف «{name}». ستبقى أسئلتها في المادة مع الحفاظ على تقدمك.',
+  'lectureDeleteBody':
+      'ستُحذف «{name}». ستبقى أسئلتها في المادة مع الحفاظ على تقدمك.',
   'lectureDeleted': 'تم حذف المحاضرة',
   'lectureSaved': 'تم حفظ المحاضرة',
   'lectureMeta': '{questions} سؤالًا، {terms} مصطلحًا',
@@ -2080,7 +2389,8 @@ const Map<String, String> _ar = <String, String>{
   'examPrevious': 'السابق',
   'examFinish': 'إنهاء الامتحان',
   'examFinishTitle': 'إنهاء الامتحان؟',
-  'examFinishBody': 'أجبت عن {answered} من {total} سؤالًا. ستُحسب الأسئلة غير المجابة خاطئة.',
+  'examFinishBody':
+      'أجبت عن {answered} من {total} سؤالًا. ستُحسب الأسئلة غير المجابة خاطئة.',
   'examFinishConfirm': 'إنهاء',
   'examSetupTitle': 'امتحان مؤقت',
   'examSetupQuestions': 'عدد الأسئلة',
@@ -2238,13 +2548,15 @@ const Map<String, String> _ar = <String, String>{
   'toolsTitle': 'أدوات الدراسة',
   'subjectPickerTitle': 'اختر المادة',
   'subjectPickerAll': 'كل المواد',
-  'subjectPickerAllDesc': 'اجمع المحتوى من كل المواد؛ يحتفظ كل عنصر بمادته الأصلية.',
+  'subjectPickerAllDesc':
+      'اجمع المحتوى من كل المواد؛ يحتفظ كل عنصر بمادته الأصلية.',
   'homeToolsTitle': 'أدوات الدراسة',
   'toolSmartReview': 'المراجعة الذكية',
   'flashcardsManage': 'إدارة البطاقات',
   'flashcardsCustomTitle': 'بطاقاتي',
   'flashcardsCustomEmpty': 'لا توجد بطاقات مخصصة بعد.',
-  'flashcardsCustomEmptyBody': 'أنشئ بطاقاتك الخاصة بالوجه والظهر؛ ستظهر في التدريب مع حفظ تقدمك.',
+  'flashcardsCustomEmptyBody':
+      'أنشئ بطاقاتك الخاصة بالوجه والظهر؛ ستظهر في التدريب مع حفظ تقدمك.',
   'flashcardAdd': 'بطاقة جديدة',
   'flashcardEditTitle': 'تعديل البطاقة',
   'flashcardFrontLabel': 'الوجه (سؤال/مقدمة)',
@@ -2260,10 +2572,12 @@ const Map<String, String> _ar = <String, String>{
   'flashcardStatsLine': '{known} محفوظة · {unknown} للمراجعة',
   'flashcardAutoSection': 'من أسئلتك',
   'settingsJsonTools': 'إدارة JSON والبيانات',
-  'settingsJsonToolsDesc': 'حذف أسئلة عبر JSON، وتصدير/استيراد مادة، واستعادة النسخ الاحتياطية.',
+  'settingsJsonToolsDesc':
+      'حذف أسئلة عبر JSON، وتصدير/استيراد مادة، واستعادة النسخ الاحتياطية.',
   'jsonToolsTitle': 'إدارة JSON',
   'jsonDeleteTitle': 'حذف أسئلة عبر JSON',
-  'jsonDeleteDesc': 'الصق قائمة معرّفات دقيقة لمادة واحدة. ستُخفى الأسئلة مع الحفاظ على سجلها.',
+  'jsonDeleteDesc':
+      'الصق قائمة معرّفات دقيقة لمادة واحدة. ستُخفى الأسئلة مع الحفاظ على سجلها.',
   'jsonDeleteHint': '{"format":"KHIARATI_DELETE_V1","questionIds":["1","2"]}',
   'jsonDeleteValidate': 'معاينة الحذف',
   'jsonDeleteConfirm': 'حذف الأسئلة المحددة',
@@ -2275,12 +2589,15 @@ const Map<String, String> _ar = <String, String>{
   'jsonDeleteEmpty': 'لا توجد أسئلة صالحة للحذف.',
   'jsonDeleteDone': 'تم حذف {count} سؤالًا (مع الحفاظ على السجل)',
   'jsonDeleteConfirmTitle': 'حذف {count} سؤالًا؟',
-  'jsonDeleteConfirmBody': 'ستُخفى الأسئلة من الدراسة والقوائم. تُحفظ المحاولات والإحصاءات والسجل.',
+  'jsonDeleteConfirmBody':
+      'ستُخفى الأسئلة من الدراسة والقوائم. تُحفظ المحاولات والإحصاءات والسجل.',
   'jsonInvalidFormat': 'صيغة JSON غير صالحة.',
-  'jsonDeleteFormatError': 'يجب أن تكون الصيغة KHIARATI_DELETE_V1 مع قائمة questionIds.',
+  'jsonDeleteFormatError':
+      'يجب أن تكون الصيغة KHIARATI_DELETE_V1 مع قائمة questionIds.',
   'jsonDeleteChooseBank': 'اختر مادة أولًا.',
   'jsonExportTitle': 'تصدير مادة كـ JSON',
-  'jsonExportDesc': 'ينشئ مستند KHIARATI_BANK_V1 قابلًا للنقل وإعادة الاستيراد.',
+  'jsonExportDesc':
+      'ينشئ مستند KHIARATI_BANK_V1 قابلًا للنقل وإعادة الاستيراد.',
   'jsonExportAction': 'تصدير المادة',
   'jsonExportCopied': 'تم نسخ JSON المادة إلى الحافظة',
   'jsonImportTitle': 'استيراد JSON مادة',
@@ -2292,14 +2609,16 @@ const Map<String, String> _ar = <String, String>{
   'jsonImportExisting': 'أسئلة موجودة مطابقة: {count}',
   'jsonImportConflicts': 'معرّفات متعارضة (سيتم تجاوزها): {count}',
   'jsonImportInvalid': 'مدخلات غير صالحة: {count}',
-  'jsonImportDone': 'تم الاستيراد: {added} مضاف، {skipped} متجاوز، {conflicts} متعارض',
+  'jsonImportDone':
+      'تم الاستيراد: {added} مضاف، {skipped} متجاوز، {conflicts} متعارض',
   'jsonImportNothing': 'لا يوجد جديد للاستيراد.',
   'settingsRestorePreviewTitle': 'معاينة الاستعادة',
   'settingsRestoreMerge': 'استعادة (دمج آمن)',
   'settingsRestoreNewRows': 'سجلات جديدة: {count}',
   'settingsRestoreExisting': 'سجلات موجودة مطابقة: {count}',
   'settingsRestoreConflicts': 'سجلات متعارضة (سيتم تجاوزها): {count}',
-  'settingsRestoreReport': 'تمت استعادة {added} سجلًا جديدًا؛ تم تجاوز {existing} مطابق و{conflicts} متعارض.',
+  'settingsRestoreReport':
+      'تمت استعادة {added} سجلًا جديدًا؛ تم تجاوز {existing} مطابق و{conflicts} متعارض.',
   'settingsRestoreInvalid': 'النسخة الاحتياطية غير صالحة: {reason}',
   'settingsRestorePickFile': 'اختر ملف النسخة الاحتياطية',
   'settingsRestoreFileUnreadable': 'تعذرت قراءة الملف المحدد.',
@@ -2307,23 +2626,30 @@ const Map<String, String> _ar = <String, String>{
   'examNoHistory': 'لا توجد امتحانات سابقة بعد.',
   'settingsBackupFileSaved': 'تم حفظ ملف النسخة الاحتياطية',
   'aiExplain': 'اشرح بالذكاء الاصطناعي',
-  'aiGeneratedNotice': 'تم التوليد بواسطة الذكاء الاصطناعي — تحقق من المادة المصدر.',
-  'aiErrorModelNotFound': 'النموذج المحدد غير متاح لمفتاح API أو المشروع الحالي.',
-  'aiErrorPermissionDenied': 'تم رفض الإذن: قد لا تكون واجهة Generative Language API مفعّلة لهذا المشروع أو أن المفتاح مقيّد.',
-  'aiErrorUnsupportedModel': 'النموذج المحدد غير مدعوم في هذا التطبيق. اختر نموذجًا موثّقًا من الإعدادات.',
+  'aiGeneratedNotice':
+      'تم التوليد بواسطة الذكاء الاصطناعي — تحقق من المادة المصدر.',
+  'aiErrorModelNotFound':
+      'النموذج المحدد غير متاح لمفتاح API أو المشروع الحالي.',
+  'aiErrorPermissionDenied':
+      'تم رفض الإذن: قد لا تكون واجهة Generative Language API مفعّلة لهذا المشروع أو أن المفتاح مقيّد.',
+  'aiErrorUnsupportedModel':
+      'النموذج المحدد غير مدعوم في هذا التطبيق. اختر نموذجًا موثّقًا من الإعدادات.',
   'aiErrorMalformed': 'أعاد المزود استجابة غير صالحة.',
   'aiErrorBlocked': 'تم حظر الطلب أو الاستجابة بواسطة عوامل الأمان لدى المزود.',
   'aiErrorIncomplete': 'توقفت استجابة النموذج قبل اكتمالها.',
-  'aiErrorInvalidJsonSummary': 'الاستجابة ليست بنك أسئلة KQ2 صالحًا ({valid} صالح، {invalid} غير صالح).',
+  'aiErrorInvalidJsonSummary':
+      'الاستجابة ليست بنك أسئلة KQ2 صالحًا ({valid} صالح، {invalid} غير صالح).',
   'aiValidateKey': 'التحقق من مفتاح API',
   'aiTestModel': 'اختبار توليد النموذج المحدد',
   'aiKeyValidSuccess': 'مفتاح API صالح.',
   'aiKeyValidationFailed': 'فشل التحقق من مفتاح API: {reason}',
   'aiModelGenerationSuccess': 'ولّد النموذج المحدد استجابة صالحة.',
   'aiModelGenerationFailed': 'فشل اختبار توليد النموذج: {reason}',
-  'aiModelUnsupportedStored': 'النموذج المحفوظ غير مدعوم. اختر نموذجًا موثّقًا.',
+  'aiModelUnsupportedStored':
+      'النموذج المحفوظ غير مدعوم. اختر نموذجًا موثّقًا.',
   'aiGenerationTitle': 'توليد الأسئلة بالذكاء الاصطناعي',
-  'aiGenerationIntro': 'اختر مادة ونوع سؤال واحدًا وعددًا مخصصًا ومستوى صعوبة ولغة الإخراج. ينشئ التطبيق بنكًا خاصًا بهذا النوع داخل المادة تلقائيًا أو يعيد استخدامه.',
+  'aiGenerationIntro':
+      'اختر مادة ونوع سؤال واحدًا وعددًا مخصصًا ومستوى صعوبة ولغة الإخراج. ينشئ التطبيق بنكًا خاصًا بهذا النوع داخل المادة تلقائيًا أو يعيد استخدامه.',
   'aiMaterial': 'المادة الدراسية',
   'aiSelectMaterial': 'اختر مادة',
   'aiNewMaterial': 'مادة جديدة',
@@ -2338,7 +2664,8 @@ const Map<String, String> _ar = <String, String>{
   'aiTypeDefinitions': 'التعريفات والمصطلحات',
   'aiTypeUnderstanding': 'الفهم والتحليل',
   'aiQuestionCount': 'عدد الأسئلة',
-  'aiCountHint': 'أدخل أي عدد من {min} إلى {max}؛ تُولَّد الطلبات الكبيرة على دفعات.',
+  'aiCountHint':
+      'أدخل أي عدد من {min} إلى {max}؛ تُولَّد الطلبات الكبيرة على دفعات.',
   'aiCountInvalid': 'أدخل عددًا صالحًا للأسئلة',
   'aiDifficulty': 'مستوى الصعوبة',
   'aiOutputLanguage': 'لغة الإخراج',
@@ -2359,7 +2686,8 @@ const Map<String, String> _ar = <String, String>{
   'aiSettingsSummary': 'ملخص إعدادات التوليد',
   'aiStartGeneration': 'ابدأ التوليد',
   'aiGenerating': 'جارٍ التحضير…',
-  'aiGenerationAlreadyRunning': 'توجد عملية توليد قيد التنفيذ لهذه المادة وهذا النوع. تابعها من القائمة أعلاه.',
+  'aiGenerationAlreadyRunning':
+      'توجد عملية توليد قيد التنفيذ لهذه المادة وهذا النوع. تابعها من القائمة أعلاه.',
   'aiGenerationResumeTitle': 'عمليات غير مكتملة',
   'aiResumeProgress': 'حُفظ {generated} من {requested}',
   'aiResumeButton': 'متابعة',
@@ -2370,16 +2698,19 @@ const Map<String, String> _ar = <String, String>{
   'aiGenerationGenerated': 'المُولَّد',
   'aiGenerationBatches': 'الدفعات المكتملة',
   'aiGenerationModel': 'النموذج: {model}',
-  'aiGenerationDoNotClose': 'التوليد قيد التنفيذ. أبقِ هذه الشاشة مفتوحة؛ تُحفظ الدفعات الناجحة إذا فشلت العملية.',
+  'aiGenerationDoNotClose':
+      'التوليد قيد التنفيذ. أبقِ هذه الشاشة مفتوحة؛ تُحفظ الدفعات الناجحة إذا فشلت العملية.',
   'aiGenerationFailed': 'توقف التوليد',
   'aiGenerationRetry': 'إعادة المحاولة / المتابعة',
   'aiGenerationCompletedTitle': 'اكتمل التوليد',
   'aiGenerationCompletedBody': 'حُفظ {count} سؤالًا جديدًا في «{bank}».',
-  'aiGenerationPartialBody': 'حُفظ {generated} من {requested} سؤالًا مطلوبًا. لم يدعم المصدر المزيد من الأسئلة الفريدة.',
+  'aiGenerationPartialBody':
+      'حُفظ {generated} من {requested} سؤالًا مطلوبًا. لم يدعم المصدر المزيد من الأسئلة الفريدة.',
   'aiGenerationOpenBank': 'افتح البنك',
   'aiGenerationDuplicatesRejected': 'رُفض {count} مرشحًا مكررًا ولم يُحتسب.',
   'aiGenerationInvalidResponse': 'فشل التحقق من استجابة النموذج.',
-  'aiGenerationDuplicatesOnly': 'لم يمكن توليد أسئلة جديدة غير مكررة من هذا المصدر.',
+  'aiGenerationDuplicatesOnly':
+      'لم يمكن توليد أسئلة جديدة غير مكررة من هذا المصدر.',
   'aiGenerationMissingSource': 'مصدر الدراسة مفقود.',
   'aiGenerationSourceTooLarge': 'مصدر الدراسة كبير جدًا.',
   'aiGenerationInterrupted': 'قوطعت العملية قبل اكتمالها.',
@@ -2403,6 +2734,8 @@ const Map<String, String> _ar = <String, String>{
   'materialsTypeSummary': '{count} أنواع أسئلة',
   'materialsBanksTitle': 'بنوك الأسئلة',
   'materialsNoBanksTitle': 'لا توجد بنوك في هذه المادة بعد',
-  'materialsNoBanksBody': 'أنشئ بنكًا لنوع واحد أو ولّد بنكًا بالذكاء الاصطناعي.',
-  'materialsTypeBankExists': 'هذه المادة لديها بنك لهذا النوع من الأسئلة بالفعل.',
+  'materialsNoBanksBody':
+      'أنشئ بنكًا لنوع واحد أو ولّد بنكًا بالذكاء الاصطناعي.',
+  'materialsTypeBankExists':
+      'هذه المادة لديها بنك لهذا النوع من الأسئلة بالفعل.',
 };
