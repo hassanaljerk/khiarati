@@ -11,6 +11,7 @@ import 'package:khiarati/data/repositories/bank_repository.dart';
 import 'package:khiarati/domain/entities/ai_generation_operation.dart';
 import 'package:khiarati/domain/entities/ai_generation_progress.dart';
 import 'package:khiarati/domain/entities/ai_question_type.dart';
+import 'package:khiarati/domain/entities/material.dart';
 import 'package:khiarati/domain/entities/question_bank.dart';
 import 'package:khiarati/domain/entities/question_difficulty.dart';
 import 'package:khiarati/features/ai_generation/ai_generation_screen.dart';
@@ -73,7 +74,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: <Override>[appDatabaseProvider.overrideWithValue(database)],
+        overrides: [appDatabaseProvider.overrideWithValue(database)],
         child: localized(const AiGenerationScreen()),
       ),
     );
