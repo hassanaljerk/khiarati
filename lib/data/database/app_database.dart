@@ -491,8 +491,7 @@ $v6Columns        title TEXT NOT NULL,
         );
       }
       await db.execute(
-        'ALTER TABLE questions ADD COLUMN answer_text TEXT NOT NULL DEFAULT '
-        '',
+        "ALTER TABLE questions ADD COLUMN answer_text TEXT NOT NULL DEFAULT ''",
       );
       await db.execute(
         "ALTER TABLE questions ADD COLUMN accepted_answers TEXT NOT NULL "

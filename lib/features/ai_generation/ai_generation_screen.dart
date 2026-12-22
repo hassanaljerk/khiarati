@@ -19,7 +19,6 @@ import '../../domain/entities/material.dart';
 import '../../domain/entities/question_difficulty.dart';
 import '../../l10n/app_localizations.dart';
 import '../quiz/study_mode_text.dart';
-import 'generation_progress_screen.dart';
 
 /// Dedicated AI question generation settings screen. It is independent of the
 /// manual question-bank browsing flow and always generates into a bank under a
@@ -832,7 +831,7 @@ class _ChoiceButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    return StudyMaterial(
+    return Material(
       color: selected ? AppTheme.ink : scheme.surface,
       borderRadius: BorderRadius.circular(18),
       clipBehavior: Clip.antiAlias,
@@ -871,7 +870,7 @@ class _QuickPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    return StudyMaterial(
+    return Material(
       color: selected ? scheme.primary : scheme.surface,
       shape: const StadiumBorder(),
       clipBehavior: Clip.antiAlias,

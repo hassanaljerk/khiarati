@@ -286,13 +286,11 @@ class BankRepository {
     final DateTime stamp = now ?? DateTime.now();
     Future<int> insert(DatabaseExecutor ex) async {
       int? materialId = bank.materialId;
-      if (materialId == null) {
-        materialId = await createMaterial(
-          StudyMaterial(title: bank.title, description: bank.description),
-          now: stamp,
-          executor: ex,
-        );
-      }
+      materialId ??= await createMaterial(
+        StudyMaterial(title: bank.title, description: bank.description),
+        now: stamp,
+        executor: ex,
+      );
       return ex.insert('banks', <String, Object?>{
         'material_id': materialId,
         'title': bank.title.trim(),
