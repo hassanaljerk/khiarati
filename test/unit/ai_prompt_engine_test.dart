@@ -79,6 +79,38 @@ void main() {
     expect(prompt, isNot(contains('Explanation word count')));
   });
 
+  test('all three difficulty levels and both output languages are honored', () {
+    for (final QuestionDifficulty difficulty in <QuestionDifficulty>[
+      QuestionDifficulty.easy,
+      QuestionDifficulty.medium,
+      QuestionDifficulty.hard,
+    ]) {
+      for (final String language in <String>['ar', 'en']) {
+        final AiGenerationRequest request = AiGenerationRequest(
+          materialId: 1,
+          materialTitle: 'Biology',
+          questionType: AiQuestionType.understandingAnalysis,
+          questionCount: 17,
+          difficulty: difficulty,
+          outputLanguage: language,
+          lectureTitle: 'Lecture',
+          sourceKind: 'text',
+          sourceText: 'Content.',
+        );
+        final String prompt = engine.buildRequest(
+          request: request,
+          batchNumber: 1,
+          batchCount: 1,
+          batchSize: 17,
+          alreadyTested: const <String>[],
+        );
+        expect(prompt, contains('Difficulty: ${difficulty.name}'));
+        expect(prompt, contains('Output language: $language'));
+        expect(prompt, contains('Questions requested in this batch: 17'));
+      }
+    }
+  });
+
   test('schemas describe the type-specific fields', () {
     final Map<String, Object?> mcq =
         engine.responseSchema(AiQuestionType.multipleChoice);
