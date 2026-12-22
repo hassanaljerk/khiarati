@@ -174,8 +174,10 @@ void main() {
     expect(summary.unattempted, 1);
     expect(summary.inProgress, 1);
     expect(summary.masteryRate, closeTo(1 / 3, 0.0001));
-    expect(summary.initialMastery, 0);
-    expect(summary.progressBreakdown.overallPercent, closeTo(100 / 6, 0.0001));
+    // The mastered question was also answered correctly, so principle mastery
+    // counts it independently of full mastery (1 of 3).
+    expect(summary.initialMastery, 1);
+    expect(summary.progressBreakdown.overallPercent, closeTo(100 / 3, 0.0001));
     expect(summary.coverage, closeTo(2 / 3, 0.0001));
   });
 

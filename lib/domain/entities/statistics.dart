@@ -32,7 +32,8 @@ class GlobalStatistics {
   final int totalQuestions;
   final int masteredQuestions;
 
-  /// Questions answered correctly at least once but not yet mastered.
+  /// Questions answered correctly at least once (principle mastery),
+  /// independent of full mastery.
   final int initialMasteryQuestions;
 
   final int unmasteredQuestions;
@@ -43,8 +44,8 @@ class GlobalStatistics {
 
   int get remainingQuestions => unmasteredQuestions;
 
-  /// Segmented progress: dark completed mastery, light initial mastery, and
-  /// the arithmetic-average overall progress.
+  /// Two independent mastery indicators and their arithmetic-average combined
+  /// mastery score.
   ProgressBreakdown get progressBreakdown => ProgressBreakdown.fromCounts(
         total: totalQuestions,
         mastered: masteredQuestions,
@@ -55,14 +56,14 @@ class GlobalStatistics {
   double get accuracy =>
       totalAttempts == 0 ? 0 : correctAttempts / totalAttempts;
 
-  /// Mastered share of all questions, 0..1.
-  double get masteryRate => progressBreakdown.completedMasteryFraction;
+  /// Full mastery share of all questions, 0..1.
+  double get masteryRate => progressBreakdown.fullMasteryFraction;
 
-  /// Initial mastery share of all questions, 0..1.
-  double get initialMasteryRate => progressBreakdown.initialMasteryFraction;
+  /// Principle mastery share of all questions, 0..1.
+  double get initialMasteryRate => progressBreakdown.principleMasteryFraction;
 
-  /// Overall progress, 0..1: arithmetic average of the two mastery rates.
-  double get overallProgressRate => progressBreakdown.overallFraction;
+  /// Combined mastery, 0..1: arithmetic average of the two mastery rates.
+  double get overallProgressRate => progressBreakdown.combinedMasteryFraction;
 
   /// Exam readiness from mastery, coverage and accuracy.
   ReadinessMetrics get readiness => const ReadinessCalculator().compute(

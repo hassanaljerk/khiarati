@@ -39,7 +39,7 @@ class StatisticsRepository {
            WHERE s.is_mastered = 1) AS mastered,
         (SELECT COUNT(*) FROM question_stats s
            JOIN fq ON fq.id = s.question_id
-           WHERE s.is_mastered = 0 AND s.correct_attempts > 0) AS initial_mastery,
+           WHERE s.correct_attempts > 0) AS initial_mastery,
         (SELECT COUNT(*) FROM question_stats s
            JOIN fq ON fq.id = s.question_id
            WHERE s.total_attempts > 0) AS attempted,
@@ -154,7 +154,7 @@ class StatisticsRepository {
         GROUP_CONCAT(q.id) AS ids,
         COUNT(*) AS total,
         SUM(CASE WHEN s.is_mastered = 1 THEN 1 ELSE 0 END) AS mastered,
-        SUM(CASE WHEN s.is_mastered = 0 AND s.correct_attempts > 0
+        SUM(CASE WHEN s.correct_attempts > 0
                  THEN 1 ELSE 0 END) AS initial_mastery,
         COALESCE(SUM(s.incorrect_attempts), 0) AS incorrect,
         COALESCE(SUM(s.total_attempts), 0) AS attempts,

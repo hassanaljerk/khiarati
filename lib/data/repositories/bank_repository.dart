@@ -31,7 +31,7 @@ class BankRepository {
            WHERE q.bank_id = b.id AND q.is_deleted = 0 AND s.is_mastered = 1) AS mastered,
         (SELECT COUNT(*) FROM questions q
            JOIN question_stats s ON s.question_id = q.id
-           WHERE q.bank_id = b.id AND q.is_deleted = 0 AND s.is_mastered = 0
+           WHERE q.bank_id = b.id AND q.is_deleted = 0
              AND s.correct_attempts > 0) AS initial_mastery,
         (SELECT COUNT(*) FROM questions q
            JOIN question_stats s ON s.question_id = q.id

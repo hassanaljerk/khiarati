@@ -85,11 +85,8 @@ class StudyGroupRepository {
         final QuestionStats? s = stats[questionId];
         if (s == null) continue;
         if (s.totalAttempts > 0) attempted++;
-        if (s.isMastered) {
-          mastered++;
-        } else if (s.correctAttempts > 0) {
-          initialMastery++;
-        }
+        if (s.isMastered) mastered++;
+        if (s.correctAttempts > 0) initialMastery++;
       }
       return GroupSummary(
         group: group,

@@ -200,14 +200,18 @@ the hand-written trees:
   so recent correct answers do not keep reappearing without a learning reason;
   mastered last (excluded from Smart Retry, reachable via Mastered / Full
   Review). No history is modified by ordering.
-- **Progress model** (`ProgressBreakdown`): dark segment = completed mastery
-  (`mastered / total * 100`); light segment = initial mastery (answered
-  correctly at least once but not mastered, never counting mastered questions
-  again); unfilled = remaining. Overall progress = **arithmetic average**
-  `(completedPercent + initialPercent) / 2`, never the sum. Example: 45% and
-  25% → 35% overall, with bar segments 45% dark, 25% light, 30% unfilled. Empty
-  banks report 0 safely. Shown with `LearningProgressSummary` on home, bank
-  cards, bank header, statistics and group cards.
+- **Progress model** (`ProgressBreakdown`): **two independent mastery
+  indicators**. Dark = full mastery (`mastered / total * 100`). Light =
+  principle mastery (questions answered correctly at least once / total * 100,
+  including mastered questions — mastering never removes principle mastery).
+  Each is clamped independently against total; neither is computed by
+  subtracting from the other, and both can reach 100% together. Combined mastery
+  = **arithmetic average** `(fullPercent + principlePercent) / 2`, never the
+  sum. Example: principle 60%, full 80% → combined 70%. `remaining` means
+  questions not yet fully mastered (`total - mastered`). Empty banks report 0
+  safely. `LearningProgressSummary` renders two independent bars (historical
+  `SegmentedProgressBar` class name) on home, bank cards, bank header,
+  statistics and group cards.
 - Answer options are shuffled for display in every study session. The chosen
   answer is always stored in the bank's canonical option order, so browsing,
   stats and a later shuffle all point at the same option. The stored
@@ -286,14 +290,20 @@ the hand-written trees:
   `ImportService.saveGeneratedLecture` atomically creates the chapter (when
   needed), the lecture and its new questions in one transaction. Existing
   questions and history are never touched.
-- **AI (Gemini only):** each device user stores their own Gemini key in
-  `flutter_secure_storage` via `AiSettingsRepository`, never in shared
-  preferences, SQLite, logs, backups or source code. There is no OpenAI/Groq or
-  automatic provider switching; model default is `gemini-3.8-flash` chosen from
-  official docs (see `docs/ai-integration.md`) with documented alternatives in
-  Settings, plus **Test connection**. Secure storage is not absolute key
-  protection; the backend-proxy evaluation is documented and no backend was
-  created. The release manifest's INTERNET permission is added by
+- **AI (direct Gemini only):** the app
+  talks **directly** from the device to `generativelanguage.googleapis.com`;
+  there is no intermediate server/proxy and none should be added. Each device
+  user stores their own Gemini key in `flutter_secure_storage` via
+  `AiSettingsRepository`, never in shared preferences, SQLite, logs, backups or
+  source code; header-only key. No OpenAI/Groq or automatic provider switching.
+  Verified selectable models: `gemini-3.8-flash` (default),
+  `gemini-3.6-flash`, `gemini-3.5-flash-lite` — see
+  `docs/ai-integration.md`; removed/unsupported IDs are rejected with
+  `unsupportedModel`, never silently substituted. Settings has separate
+  **Validate API key** (GET /models) and **Test model generation** (minimal
+  exact-model generateContent) checks. Client-held keys can be extracted from a
+  device — documented security disclosure; practical protections only. The
+  release manifest's INTERNET permission is added by
   `tool/configure_android.mjs`. Optional "Explain with AI" shows a sheet and
   never silently overwrites content.
 

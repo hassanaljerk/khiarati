@@ -26,7 +26,8 @@ class GroupSummary {
   final int attempted;
   final int mastered;
 
-  /// Questions in the group answered correctly at least once but not mastered.
+  /// Questions in the group answered correctly at least once (principle
+  /// mastery), independent of full mastery.
   final int initialMastery;
 
   int get unattempted => (total - attempted).clamp(0, total);
@@ -34,22 +35,22 @@ class GroupSummary {
   /// Attempted at least once but not yet mastered.
   int get inProgress => (attempted - mastered).clamp(0, total);
 
-  /// Segmented progress: dark completed mastery, light initial mastery, and
-  /// the arithmetic-average overall progress.
+  /// Two independent mastery indicators and their arithmetic-average combined
+  /// mastery score.
   ProgressBreakdown get progressBreakdown => ProgressBreakdown.fromCounts(
         total: total,
         mastered: mastered,
         initialMastery: initialMastery,
       );
 
-  /// Mastered share of the group's questions, 0..1.
-  double get masteryRate => progressBreakdown.completedMasteryFraction;
+  /// Full mastery share of the group's questions, 0..1.
+  double get masteryRate => progressBreakdown.fullMasteryFraction;
 
-  /// Initial mastery share of the group's questions, 0..1.
-  double get initialMasteryRate => progressBreakdown.initialMasteryFraction;
+  /// Principle mastery share of the group's questions, 0..1.
+  double get initialMasteryRate => progressBreakdown.principleMasteryFraction;
 
-  /// Overall progress, 0..1: arithmetic average of the two mastery rates.
-  double get progress => progressBreakdown.overallFraction;
+  /// Combined mastery, 0..1: arithmetic average of the two mastery rates.
+  double get progress => progressBreakdown.combinedMasteryFraction;
 
   /// Share of the group reviewed at least once, 0..1.
   double get coverage => total == 0 ? 0 : attempted / total;

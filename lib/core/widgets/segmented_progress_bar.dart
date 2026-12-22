@@ -4,16 +4,16 @@ import '../../domain/entities/progress_breakdown.dart';
 import '../../l10n/app_localizations.dart';
 import '../utils/formatters.dart';
 
-/// One continuous horizontal progress bar split into two adjacent coloured
-/// segments:
+/// Two independent horizontal progress bars for the two independent mastery
+/// indicators (the class keeps its historical name for compatibility):
 ///
-/// * dark brand segment — completed mastery (`mastered / total`);
-/// * light brand segment — initial mastery (`initial / total`);
-/// * unfilled background — the remaining questions.
+/// * dark bar — full mastery (`mastered / total`);
+/// * light bar — principle mastery (`correct-at-least-once / total`).
 ///
-/// The segment widths are the real question distribution. The overall
-/// percentage is a separate arithmetic average shown above the bar by
-/// [LearningProgressSummary]; it never determines the filled width.
+/// Each bar has its own full-width track, so increasing one indicator never
+/// removes width from the other and both can reach 100% at the same time. The
+/// combined percentage shown above the bars by [LearningProgressSummary] is
+/// their arithmetic average.
 class SegmentedProgressBar extends StatelessWidget {
   const SegmentedProgressBar({
     super.key,
@@ -64,33 +64,52 @@ class SegmentedProgressBar extends StatelessWidget {
               width * breakdown.completedMasteryFraction * factor;
           final double initialWidth =
               width * breakdown.initialMasteryFraction * factor;
-          return SizedBox(
-            key: trackKey,
-            height: height,
-            width: double.infinity,
-            child: ClipRRect(
+          Widget track(
+              {required Key fillKey,
+              required double fillWidth,
+              required Color fillColor}) {
+            return ClipRRect(
               borderRadius: BorderRadius.circular(height),
-              child: ColoredBox(
-                color: track,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    SizedBox(
-                      key: completedKey,
-                      width: completedWidth,
-                      height: height,
-                      child: ColoredBox(color: completed),
-                    ),
-                    SizedBox(
-                      key: initialKey,
-                      width: initialWidth,
-                      height: height,
-                      child: ColoredBox(color: initial),
-                    ),
-                    const Expanded(child: SizedBox.expand()),
-                  ],
+              child: SizedBox(
+                height: height,
+                width: double.infinity,
+                child: ColoredBox(
+                  color: track,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      SizedBox(
+                        key: fillKey,
+                        width: fillWidth,
+                        height: height,
+                        child: ColoredBox(color: fillColor),
+                      ),
+                      const Expanded(child: SizedBox.expand()),
+                    ],
+                  ),
                 ),
               ),
+            );
+          }
+
+          return SizedBox(
+            key: trackKey,
+            width: double.infinity,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                track(
+                  fillKey: completedKey,
+                  fillWidth: completedWidth,
+                  fillColor: completed,
+                ),
+                const SizedBox(height: 4),
+                track(
+                  fillKey: initialKey,
+                  fillWidth: initialWidth,
+                  fillColor: initial,
+                ),
+              ],
             ),
           );
         },
@@ -109,10 +128,10 @@ class SegmentedProgressBar extends StatelessWidget {
   }
 }
 
-/// The complete learning-progress presentation: the overall percentage
-/// (arithmetic average of the two individual percentages) prominently above
-/// the segmented bar, and a compact legend with both individual percentages
-/// below it.
+/// The complete learning-progress presentation: the combined mastery
+/// percentage (arithmetic average of the two independent percentages)
+/// prominently above the two independent bars, and a compact legend with both
+/// individual percentages below them.
 class LearningProgressSummary extends StatelessWidget {
   const LearningProgressSummary({
     super.key,

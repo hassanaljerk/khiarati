@@ -37,6 +37,7 @@ import '../domain/entities/statistics.dart';
 import '../domain/entities/study_mode.dart';
 import '../domain/entities/study_plan.dart';
 import '../domain/entities/term.dart';
+import '../domain/services/generated_questions_parser.dart';
 import '../domain/services/import_models.dart';
 import '../domain/services/import_parser.dart';
 import '../domain/services/option_shuffler.dart';
@@ -181,6 +182,11 @@ final Provider<BankTransferService> bankTransferServiceProvider =
 
 final Provider<ImportParser> importParserProvider = Provider<ImportParser>(
   (Ref ref) => const ImportParser(),
+);
+
+final Provider<GeneratedQuestionsParser> generatedQuestionsParserProvider =
+    Provider<GeneratedQuestionsParser>(
+  (Ref ref) => const GeneratedQuestionsParser(),
 );
 
 final Provider<QuestionSelector> questionSelectorProvider =

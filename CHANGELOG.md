@@ -28,6 +28,13 @@ release tags (`vMAJOR.MINOR.PATCH`).
   KQ2 parser and mandatory review/edit/delete before atomic saving.
 - **Library migration:** Riverpod 3, go_router, freezed/build_runner,
   flutter_secure_storage, file_selector and http.
+- **Direct Gemini fixes and independent mastery:** confirmed direct
+  mobile-to-Gemini flow (no proxy), verified stable model list, separate API-key
+  validation and exact-model generation tests, KQ2 structured schema, UTF-8
+  Arabic handling, HTML-surface error handling, 10 MB PDF cap, thought-part
+  filtering and robust JSON extraction; full and principle mastery are now
+  independent indicators with arithmetic-average combined mastery and separate
+  progress bars.
 - **Unified specification pass:** Home study tools with subject/All Subjects
   picker, distinct stored True/False type, custom flashcards with own review
   stats, separate exam history, spaced-repetition ladder, Progress subject

@@ -62,6 +62,7 @@ class _AiExplainSheetState extends ConsumerState<_AiExplainSheet> {
   bool _loading = true;
   String? _text;
   String? _errorCode;
+  String? _detail;
   bool _needsKey = false;
 
   @override
@@ -74,6 +75,7 @@ class _AiExplainSheetState extends ConsumerState<_AiExplainSheet> {
     setState(() {
       _loading = true;
       _errorCode = null;
+      _detail = null;
       _needsKey = false;
       _text = null;
     });
@@ -110,6 +112,7 @@ class _AiExplainSheetState extends ConsumerState<_AiExplainSheet> {
       setState(() {
         _loading = false;
         _errorCode = error.code;
+        _detail = error.detail;
         _needsKey = error.code == 'missingKey';
       });
     } catch (_) {
@@ -184,7 +187,10 @@ class _AiExplainSheetState extends ConsumerState<_AiExplainSheet> {
                 ] else ...<Widget>[
                   Text(
                     l10n.uploadGenerationFailed(
-                      aiErrorReason(l10n, _errorCode ?? 'request'),
+                      aiFailureText(
+                        l10n,
+                        AiException(_errorCode ?? 'request', detail: _detail),
+                      ),
                     ),
                     style: TextStyle(color: scheme.error),
                   ),

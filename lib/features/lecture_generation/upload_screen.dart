@@ -38,7 +38,9 @@ class UploadScreen extends ConsumerStatefulWidget {
 }
 
 class _UploadScreenState extends ConsumerState<UploadScreen> {
-  static const int _maxPdfBytes = 20 * 1024 * 1024;
+  // Gemini inlineData must fit the request-size limit after base64 inflation,
+  // so keep the raw PDF safely below ~14 MB (10 MB raw ≈ 13.3 MB base64).
+  static const int _maxPdfBytes = 10 * 1024 * 1024;
 
   final TextEditingController _lectureTitle = TextEditingController();
   final List<int> _counts = const <int>[10, 20, 30];
@@ -195,9 +197,16 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
             pdfBytes: _pdfBytes,
             pdfFilename: _pdfName,
           );
-      final ImportPreview preview = ref.read(importParserProvider).parse(raw);
+      final ImportPreview preview =
+          ref.read(generatedQuestionsParserProvider).parse(raw);
       if (!preview.canImport) {
-        throw const AiException('invalidJson');
+        throw AiException(
+          'invalidJson',
+          detail: l10n.aiErrorInvalidJsonSummary(
+            preview.validCount,
+            preview.invalidCount,
+          ),
+        );
       }
       if (!mounted) return;
       setState(() => _generating = false);
@@ -222,7 +231,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
         _generating = false;
         _needsKey = error.code == 'missingKey';
         _error = l10n.uploadGenerationFailed(
-          aiErrorReason(l10n, error.code),
+          aiFailureText(l10n, error),
         );
       });
     } catch (_) {

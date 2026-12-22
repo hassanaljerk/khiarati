@@ -47,14 +47,17 @@ required after install.
 - **Smart revision & readiness** — a home dashboard with today's cross-subject
   Smart Review, exam readiness, mastery, weak topics and a 7-day chart.
 - **PDF lecture generation with your own Gemini key** — pick a PDF, choose
-  question count and difficulty; the app calls Gemini (default model
-  `gemini-3.8-flash`, documented alternatives in Settings; see
+  question count and difficulty; the app calls Gemini **directly from the
+  device** (no proxy/server; default `gemini-3.8-flash`, verified alternatives
+  `gemini-3.6-flash` and `gemini-3.5-flash-lite`; see
   `docs/ai-integration.md`) using a key stored per device user in
-  `flutter_secure_storage`, with a **Test connection** button and optional
-  **Explain with AI** answer explanations. Generated KQ2 questions must be
+  `flutter_secure_storage`. Settings has separate **Validate API key** and
+  **Test model generation** checks plus optional **Explain with AI**. Generated
+  KQ2 questions (validated against a JSON schema and the strict parser) must be
   reviewed, edited or deleted before saving into a lecture. Keys are never
-  hardcoded, logged, backed up or committed. Client-side keys are not absolute
-  protection; the backend-proxy evaluation is documented.
+  hardcoded, logged, backed up or committed. A client-held API key cannot be
+  guaranteed secret and may be extracted from the device; restrict keys in
+  Google Cloud where supported.
 - **Home study tools + All Subjects** — flashcards, error notebook, notes,
   bookmarks, True/False, terminology writing, timed exams, smart review and
   Progress are reachable from Home; each asks for a subject or **All Subjects**
@@ -97,11 +100,11 @@ required after install.
 - **Smart Review** — prioritises mistakes (repeated mistakes first), then new
   questions, then questions answered correctly but not yet mastered (least
   recently seen first), with mastered questions kept out of Smart Retry.
-- **Segmented progress** — one continuous bar: dark brand segment for completed
-  mastery, light brand segment for initial mastery, unfilled remainder. The
-  overall percentage is the arithmetic average of the two individual
-  percentages, shown above the bar with a compact legend below, on home, bank
-  cards, bank headers, statistics and study groups.
+- **Independent mastery indicators** — dark bar = full mastery, light bar =
+  principle mastery (answered correctly at least once, including mastered
+  questions). The two are fully independent (both can reach 100%; one never
+  subtracts from the other); the combined percentage is their arithmetic
+  average. Shown on home, subject cards/headers, statistics and study groups.
 - **Six review modes** — Smart Retry, Full Review, Wrong Answers Only, All
   Questions, Mastered, Needs Practice (wrong or never attempted; questions you
   always answer correctly are hidden) — with sequential or random order.

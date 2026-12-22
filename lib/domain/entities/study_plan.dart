@@ -28,11 +28,12 @@ class StudyPlan {
     return value;
   }
 
-  /// Questions answered correctly at least once but not yet mastered.
+  /// Questions answered correctly at least once (principle mastery). This is
+  /// independent of full mastery: mastering a question does not remove it.
   int get initialMastery {
     int value = 0;
     for (final QuestionStats stats in statsByQuestionId.values) {
-      if (!stats.isMastered && stats.correctAttempts > 0) value++;
+      if (stats.correctAttempts > 0) value++;
     }
     return value;
   }
@@ -43,8 +44,7 @@ class StudyPlan {
         initialMastery: initialMastery,
       );
 
-  /// Overall progress, 0..1: arithmetic average of completed and initial
-  /// mastery rates.
+  /// Combined mastery, 0..1: arithmetic average of full and principle rates.
   double get progress => progressBreakdown.overallFraction;
 
   int countFor(StudyMode mode) => counts[mode] ?? 0;

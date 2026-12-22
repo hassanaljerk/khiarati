@@ -312,6 +312,34 @@ verification is via `.github/workflows/android-release.yml` on `redesign-ui`
   (analyze, format, l10n sync, all tests, universal APK build); no tag, release
   or merge was created.
 
+## Phase 21 — Direct Gemini fixes and independent mastery (redesign-ui)
+
+- [x] Verified no intermediate Gemini server/proxy/backend exists; app calls
+  generativelanguage.googleapis.com directly; docs updated with the client-key
+  security disclosure and removal of the proxy recommendation.
+- [x] Verified current official Gemini model docs (2026-12-22); selectable list
+  reduced to verified stable Flash models `gemini-3.8-flash` (default),
+  `gemini-3.6-flash`, `gemini-3.5-flash-lite`; removed deprecated/unverified
+  IDs and reject stored unsupported models transparently (no silent fallback).
+- [x] Split connection checks into **Validate API key** (GET /models) and
+  **Test model generation** (minimal exact-model generateContent requiring
+  non-empty output); distinct error categories with sanitized provider detail.
+- [x] Fixed generation pipeline: KQ2 `responseJsonSchema` structured output,
+  omitted unsupported `temperature`, canonical `inlineData`/`mimeType`, UTF-8
+  Arabic request bytes, 10 MB raw PDF cap, thought-part filtering, block/
+  finish-reason handling, robust JSON extraction, transient-only retry, detailed
+  parse failure counts, direct review/save flow tests with mocked HTTP + real DB.
+- [x] Fixed mastery indicators: full mastery (dark) and principle mastery
+  (light, all questions with a correct attempt including mastered) are clamped
+  and calculated independently across bank/global/group/curriculum/lecture/
+  study-plan queries; never subtract from each other; both can reach 100%;
+  combined score is their arithmetic average; two independent progress bars.
+- [x] Added tests for required mastery table/independence, real-DB mastery
+  independence, Gemini request/key validation/model checks/error categories/
+  retry/Arabic encoding/JSON schema/parser/full generate-parse-save flow.
+- [x] Verified in GitHub Actions on the final head (analyze, format, l10n sync,
+  all tests, universal APK build).
+
 ## Known limitations / decisions needing future attention
 - **No local compile check.** Everything is validated by CI. If CI is
   unavailable, treat all Dart as unverified. CI currently runs Flutter 3.50.3.

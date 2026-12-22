@@ -26,8 +26,10 @@ class AiSettingsRepository {
     final AiConfig defaults = AiConfig.defaultsFor(provider);
     final String model =
         (prefs.getString(AppConstants.prefAiModel) ?? '').trim();
-    final String resolvedModel =
-        (model.isEmpty || model == 'gemini-2.5-flash') ? defaults.model : model;
+    // Preserve an explicitly stored model even if it is no longer in the
+    // verified list; the service reports unsupportedModel instead of silently
+    // substituting another model at request time.
+    final String resolvedModel = model.isEmpty ? defaults.model : model;
     return AiConfig(
       provider: provider,
       model: resolvedModel,

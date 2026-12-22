@@ -269,11 +269,8 @@ class CurriculumRepository {
       for (final Question q in list) {
         final QuestionStats? s = q.id == null ? null : stats[q.id];
         if (s == null) continue;
-        if (s.isMastered) {
-          mastered++;
-        } else if (s.correctAttempts > 0) {
-          initial++;
-        }
+        if (s.isMastered) mastered++;
+        if (s.correctAttempts > 0) initial++;
       }
       return ProgressBreakdown.fromCounts(
         total: list.length,

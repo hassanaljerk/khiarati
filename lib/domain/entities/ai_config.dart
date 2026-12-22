@@ -1,6 +1,5 @@
-/// Gemini is the only implemented AI provider for now. The enum and config
-/// keep the integration modular for a future provider without exposing a
-/// multi-provider interface today.
+/// Gemini is the only implemented AI provider. The enum keeps the mobile app
+/// ready for a future provider without exposing a multi-provider interface.
 enum AiProviderKind {
   gemini;
 
@@ -12,18 +11,64 @@ enum AiProviderKind {
   }
 }
 
-/// Documented Gemini models available for selection (see docs/ai-integration.md).
-/// The default is Gemini 3.8 Flash: a stable multimodal model that accepts PDF
-/// documents and balances Arabic/question quality with latency and cost.
+/// A verified Gemini model supported by this app's direct generateContent
+/// integration. Every entry below was checked against the official model pages
+/// on 2026-12-22: stable version, text output, PDF input and structured output
+/// support are all documented for these three Flash models.
+///
+/// Removed from the previous list because they are not part of this verified
+/// generateContent profile: `gemini-4-carbon`, `gemini-4-neon`,
+/// `gemini-helium` (paid/newer-generation options whose official structured
+/// output examples use the Interactions API) and the deprecated
+/// `gemini-2.5-flash`.
+class GeminiModelSpec {
+  const GeminiModelSpec({
+    required this.id,
+    required this.supportsPdf,
+    required this.supportsStructuredOutput,
+  });
+
+  final String id;
+  final bool supportsPdf;
+  final bool supportsStructuredOutput;
+}
+
+const List<GeminiModelSpec> kGeminiModels = <GeminiModelSpec>[
+  GeminiModelSpec(
+    id: 'gemini-3.8-flash',
+    supportsPdf: true,
+    supportsStructuredOutput: true,
+  ),
+  GeminiModelSpec(
+    id: 'gemini-3.6-flash',
+    supportsPdf: true,
+    supportsStructuredOutput: true,
+  ),
+  GeminiModelSpec(
+    id: 'gemini-3.5-flash-lite',
+    supportsPdf: true,
+    supportsStructuredOutput: true,
+  ),
+];
+
 const String kDefaultGeminiModel = 'gemini-3.8-flash';
+
 const List<String> kSupportedGeminiModels = <String>[
   'gemini-3.8-flash',
-  'gemini-3.5-flash-lite',
   'gemini-3.6-flash',
-  'gemini-4-carbon',
-  'gemini-4-neon',
-  'gemini-helium',
+  'gemini-3.5-flash-lite',
 ];
+
+/// Returns the verified capability profile for [id], or null when [id] is not
+/// one of the verified selectable models. No runtime request is ever silently
+/// redirected to a different model.
+GeminiModelSpec? geminiModelSpec(String id) {
+  final String wanted = id.trim();
+  for (final GeminiModelSpec spec in kGeminiModels) {
+    if (spec.id == wanted) return spec;
+  }
+  return null;
+}
 
 /// Non-secret Gemini configuration. The API key is never stored here: it lives
 /// in flutter_secure_storage, keyed per provider and per device user.
@@ -34,6 +79,8 @@ class AiConfig {
     required this.baseUrl,
   });
 
+  /// Direct mobile-to-Gemini endpoint. There is no proxy or intermediate
+  /// server in this request path.
   const AiConfig.gemini({this.model = kDefaultGeminiModel})
       : provider = AiProviderKind.gemini,
         baseUrl = 'https://generativelanguage.googleapis.com/v1beta';

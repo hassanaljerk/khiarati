@@ -91,11 +91,8 @@ class LectureScreen extends ConsumerWidget {
             final QuestionStats? stats =
                 q.id == null ? null : data.statsByQuestionId[q.id];
             if (stats == null) continue;
-            if (stats.isMastered) {
-              mastered++;
-            } else if (stats.correctAttempts > 0) {
-              initial++;
-            }
+            if (stats.isMastered) mastered++;
+            if (stats.correctAttempts > 0) initial++;
           }
           final ProgressBreakdown breakdown = ProgressBreakdown.fromCounts(
             total: questions.length,

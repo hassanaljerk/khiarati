@@ -1,99 +1,160 @@
-# Gemini AI integration, security and verification (2026-12-22)
+# Gemini AI integration, security and verification (updated 2026-12-22)
 
-## 1. Scope (PART 10 authority)
+## 1. Direct mobile-to-Gemini architecture (no intermediary server)
 
-- **Gemini is the only implemented AI provider.** The former OpenAI-compatible
-  option was removed; there is no OpenAI/Groq integration, no automatic provider
-  switching and no multi-provider management UI.
-- The lightweight `AiProviderKind`/`AiConfig`/`AiService` seam keeps the code
-  modular for a future provider without building one today.
-- Gemini is used for: PDF lecture → KQ2 question generation, a lightweight
-  connection test, and optional "Explain with AI" answer explanations (shown in
-  a sheet and never silently saved over stored content).
+- **There is no intermediate server, proxy, backend endpoint, Cloud Function,
+  Firebase AI Logic proxy or forwarding layer in the Gemini request flow.**
+  The repository has no AI backend at all. `AiService` sends requests directly
+  from the Flutter app to
+  `https://generativelanguage.googleapis.com/v1beta/...` over HTTPS.
+- This direct client-to-Gemini design is an explicit product decision. No
+  server or proxy was added, and none should be reintroduced.
+- Gemini is the only implemented AI provider. There is no OpenAI, Groq, or
+  automatic provider switching.
+- The app uses direct REST calls:
+  - Key validation: `GET /v1beta/models` with `x-goog-api-key`.
+  - Model generation / question generation / explanations:
+    `POST /v1beta/models/{selectedModel}:generateContent` with
+    `x-goog-api-key`, UTF-8 JSON body and direct `inlineData` PDF parts.
+- API keys are stored only in `flutter_secure_storage` per device user
+  (`khiarati.ai.api_key.gemini`), never in source, assets, Git, shared
+  preferences, SQLite, logs, backups or error messages. Keys travel only in the
+  `x-goog-api-key` header (never in URLs) and are redacted from sanitized error
+  details.
 
-## 2. Model selection (checked against official documentation)
+### Security disclosure (client-held API key)
 
-Source consulted on 2026-12-22: <https://ai.google.dev/gemini-api/docs/models>.
-That page currently lists Gemini 4 (Carbon/Neon/Helium), Gemini 3.8/3.6/3.5
-models and marks `gemini-2.5-flash` and `gemini-2.5-pro` as deprecated (requests
-route to replacement models such as `gemini-3.5-flash-lite` / `gemini-3.8-flash`).
+The user explicitly chose direct mobile-to-Gemini communication using their own
+API key. **An API key stored by or embedded in a client application cannot be
+guaranteed secret: it may be extracted from the device or app storage.** This is
+a residual risk of the direct architecture and is not solved by secure storage
+alone. Practical mitigations applied here:
+- the key is the student's own per-device key, not a shared key embedded in the
+  APK or committed to Git;
+- the key is kept out of source control, logs, error reports, backups and the
+  question database;
+- requests use HTTPS and the header-only key mechanism;
+- error details are sanitized and truncated;
+- students should restrict their key in Google Cloud/AI Studio where supported
+  (for example API restrictions, quotas, and not sharing keys).
+No hidden server was reintroduced to work around this limitation.
 
-**Default model: `gemini-3.8-flash`.** Reasons:
-- listed as **Stable** (production apps should use a specific stable model);
-- Flash family balances speed/latency with multimodal capabilities needed for
-  Arabic question generation, explanations and PDF document input;
-- stronger quality than the Lite tier for Arabic educational content while
-  cheaper/faster than the frontier Gemini 4 reasoning models.
+## 2. Verified selectable models and removed identifiers
 
-Settings also offers documented alternatives (stored as the student's choice):
-`gemini-3.5-flash-lite` (fastest/low-cost), `gemini-3.6-flash`,
-`gemini-4-carbon`, `gemini-4-neon`, `gemini-helium`. The previously stored
-`gemini-2.5-flash` value is transparently migrated to the new default. Structured
-output uses `generationConfig.responseMimeType = application/json` for KQ2
-generation (plain text mode omits it for explanations). The exact model code is
-visible in Settings so a future deprecation can be changed without a release.
+Checked against Google's official documentation on 2026-12-22:
+- <https://ai.google.dev/gemini-api/docs/models>
+- individual model pages for `gemini-3.8-flash`, `gemini-3.6-flash`,
+  `gemini-3.5-flash-lite`
+- <https://ai.google.dev/api/generate-content> and
+  <https://ai.google.dev/gemini-api/docs/structured-output>
 
-## 3. API key security
+Selectable models are now only the three documented **stable** Flash models that
+explicitly support text output, PDF input and structured outputs and match this
+app's `generateContent` integration:
 
-- Each device user enters their **own** key; it is stored in
-  `flutter_secure_storage` (`AiSettingsRepository`, key name
-  `khiarati.ai.api_key.gemini`), never in source, assets, Git, shared
-  preferences, SQLite, logs, backups or error messages.
-- Keys are sent only in the `x-goog-api-key` request header (never in URLs).
-- Error details are sanitised and truncated; the key is never included in
-  exceptions or UI.
-- **Limitation:** secure storage raises the extraction bar but cannot make a
-  client-held key impossible to extract from a device. It is the student's own
-  key (not a shared app key embedded in the APK), which limits blast radius.
+| Model code | Status | PDF input | Structured output | Notes |
+| --- | --- | --- | --- | --- |
+| `gemini-3.8-flash` (default) | Stable | Yes | Yes | Most intelligent Flash; updated Sep 2026 |
+| `gemini-3.6-flash` | Stable | Yes | Yes | Previous-generation Flash; updated Jul 2026 |
+| `gemini-3.5-flash-lite` | Stable | Yes | Yes | Low-latency/cost-effective Flash-Lite |
 
-## 4. Backend proxy evaluation
+Removed from the selectable list (not verified for this generateContent
+profile, paid/newer-generation API surface, or deprecated):
+- `gemini-4-carbon`, `gemini-4-neon`, `gemini-helium` — newer Gemini 4 models
+  whose official structured-output examples use the Interactions API; Carbon is
+  also not on the free tier. They are not silently substituted.
+- `gemini-2.5-flash` / `gemini-2.5-pro` — deprecated and no longer selectable
+  in AI Studio (requests are rerouted by Google to newer models).
+- Any invalid/incorrectly named identifiers are rejected before any network call
+  with an `unsupportedModel` error. If an old install has a removed model stored,
+  it is preserved as the stored value (not silently replaced) and the app asks
+  the user to choose a verified model in Settings.
 
-- The repository has **no backend**, no Supabase integration and no existing
-  server infrastructure. Creating a proxy would add a new hosted service,
-  ongoing operational cost and a deployment region that must itself reach
-  Gemini; it would also require authentication/abuse controls.
-- Decision: **do not create a backend in this phase.** Continue with a
-  per-student client key in secure storage and document the residual risk.
-  Preferred future direction: a controlled backend proxy holding a shared
-  provider key, with per-user authorization and quotas — only after explicit
-  approval of hosting/costs and regional reachability.
+## 3. Connection checks and generation pipeline fixes
 
-## 5. Regional availability and connectivity
+The previous single "Test connection" button had two problems:
+1. it only sent a probe with JSON response mode and accepted any non-empty
+   extracted text, without separating key authentication from actual selected
+   model generation or checking blocked/incomplete candidates;
+2. actual question generation relied on `responseMimeType` alone (no KQ2 JSON
+   schema), sent an unsupported `temperature` parameter to Gemini 3.6+/3.8
+   models, accepted thought parts from thinking models as output text, allowed
+   inline PDFs up to 20 MB raw (whose base64 exceeds Gemini's request limit),
+   and used a strict parser that failed on fenced/prose-wrapped model JSON.
 
-- Google Gemini availability, terms and free-tier conditions vary by country;
-  no regional-restriction or Syria/compliance verification was performed, and
-  no prohibited location workaround is used.
-- A backend proxy would not automatically guarantee access from any region; the
-  deployment region would have to be able to reach Gemini.
-- Release Android manifest receives `INTERNET` permission via
-  `tool/configure_android.mjs`; all calls are HTTPS.
+Fixes implemented:
+- **Check A — API key validation:** `AiService.validateApiKey` sends
+  `GET /v1beta/models` with the saved key. A Gemini key authorizes the Google
+  project, not a single model, so this check is model-independent. It reports
+  the actual sanitized provider error on failure.
+- **Check B — actual model generation test:** `AiService.testModelGeneration`
+  sends a minimal real text-generation request to the exact selected model with
+  the saved key, with no JSON response mode or unsupported parameters, and
+  succeeds only when a non-empty usable text response is returned.
+- The Settings UI now has two distinct buttons and two distinct status messages:
+  "Validate API key" and "Test model generation".
+- Error categories distinguish: missing key, invalid API key, permission/API not
+  enabled or restricted key, model not found, unsupported model, quota/rate
+  limit, network/timeout, server error, invalid request/unsupported parameters,
+  blocked prompt/response, cut-off (`MAX_TOKENS`) response, empty response and
+  malformed response. Sanitized provider details are shown for auth/permission
+  failures.
+- **Request parameters:** removed `temperature` (silently ignored by Gemini 3.6
+  Flash and newer per official docs); request uses standard camelCase
+  `inlineData` / `mimeType`; UTF-8 body bytes and `Content-Type:
+  application/json; charset=utf-8` preserve Arabic text; retry once only for
+  transient network/5xx errors (never for auth/model/request errors).
+- **Structured output:** question generation uses
+  `generationConfig.responseMimeType = application/json` plus
+  `responseJsonSchema` matching the exact KQ2 schema (f, n, l, q[i,t,o,a,e])
+  for models whose verified profile supports structured output. Plain-text
+  operations (connection probe, Explain with AI) omit `generationConfig`.
+- **Response parsing:** skips `thought: true` parts, checks
+  `promptFeedback.blockReason` and `finishReason`, rejects blocked/incomplete/
+  empty/malformed responses explicitly.
+- **JSON extraction & validation:** `GeneratedQuestionsParser` extracts the
+  first balanced JSON object even when wrapped in Markdown fences/prose, then
+  runs the strict KQ2 `ImportParser` (required fields, unique ids, unique
+  non-empty options, exact correct answer, explanation). Malformed output can
+  never enter the database.
+- **PDF size:** raw PDF limit lowered to 10 MB so base64-encoded inline data
+  plus prompt stays inside Gemini's request-size limit; the UI shows the limit.
+- **Review/save:** validated questions are still reviewed/edited/deleted by the
+  user before `ImportService.saveGeneratedLecture` saves them atomically into
+  the chosen subject/chapter/lecture. Failed generation preserves form state so
+  the user can retry.
+- **Explain with AI:** uses the same direct Gemini client with plain-text mode.
 
-## 6. Privacy, cost and reliability
+## 4. Regional availability, privacy, cost
 
+- Google Gemini availability, terms, rate limits and free-tier conditions vary
+  by country/account and were not verified for any specific region; no
+  prohibited location workaround is used.
 - Only the operation's prompt and (for PDF generation) the selected PDF are sent
-  to Gemini. No passwords, tokens, unrelated subjects, notes, history or keys
-  are uploaded. Provider-side retention/terms were not independently verified;
-  no stronger privacy claim is made.
-- Quotas/costs depend on the student's Google account; no billing, payments or
-  quota-management platform exists. The default model can be switched to a
-  cheaper documented model in Settings. Request timeouts (90 s), network errors,
-  invalid keys, quota/rate limits, server errors, empty/malformed responses and
-  oversized PDFs (>20 MB) are handled with localized messages; failed
-  generation keeps the form state so it can be retried safely.
-- Generated KQ2 JSON is validated with the strict `ImportParser` (required
-  fields, unique ids, options, exact correct answer, explanation) before the
-  review screen; malformed output cannot enter the database.
+  directly to Google. No passwords, tokens, unrelated subjects, notes, history or
+  keys are uploaded. Provider-side retention/terms were not independently
+  verified; no stronger privacy claim is made.
+- Quotas/costs depend on the student's Google account; there is no billing or
+  quota-management platform. The default `gemini-3.8-flash` can be switched to
+  `gemini-3.5-flash-lite` for lower cost.
+- The release Android manifest receives `INTERNET` permission via
+  `tool/configure_android.mjs`.
 
-## 7. Actual API verification status
+## 5. Actual API verification status
 
-- **Code-level verification only:** request builders (endpoint, header-only key,
-  PDF inline data, plain-text vs JSON mode), response extraction, validation,
-  key masking, prompt generation and configuration persistence are unit-tested.
-- **Live API verification was not performed** in this environment: no Gemini
-  credentials or authorised runtime region were available. An unauthenticated
-  HTTPS probe of `https://generativelanguage.googleapis.com/v1beta/models` from
-  the authoring Termux environment returned HTTP 403 `PERMISSION_DENIED`
-  (`ACCESS_DENIED` on the service), so even basic service permission could not
-  be confirmed from there. No claim is made that live authentication, Arabic
-  generation, quotas or connectivity work; the Settings "Test connection"
-  button lets a student verify their own key/model with a minimal request.
+- **Code-level verification (performed in CI tests):** request construction
+  (direct host, header-only key, UTF-8 Arabic prompt, PDF inline data, JSON
+  schema, no temperature), key validation request, exact-model generation
+  probe, response parsing (thought filtering, blocked/incomplete/empty/
+  malformed), error classification (invalid key, permission/API disabled,
+  model not found, quota, network, unsupported model), transient retry, JSON
+  extraction and full validate → generate Arabic questions → parse → save flow
+  against a mocked HTTP client and real test SQLite.
+- **Live Gemini API verification was NOT performed:** no valid Gemini API key
+  was available in this environment. An unauthenticated HTTPS probe of
+  `https://generativelanguage.googleapis.com/v1beta/models` from the authoring
+  Termux environment returned HTTP 403 `PERMISSION_DENIED`
+  (`ACCESS_DENIED` on the service), so live authentication, model generation,
+  Arabic generation, quotas and connectivity remain unverified in this
+  environment. The student-facing checks in Settings let a user verify their
+  own key and selected model directly.

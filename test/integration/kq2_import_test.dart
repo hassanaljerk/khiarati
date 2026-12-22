@@ -226,7 +226,8 @@ void main() {
     await answer(stored[0].id!, correct: true);
     await answer(stored[1].id!, correct: true);
     await answer(stored[1].id!, correct: true);
-    // q3: correct once, not mastered -> initial mastery (1/5 = 20%).
+    // q3: correct once, not mastered -> principle mastery (3/5 = 60%
+    // including the two mastered questions, which are independent).
     await answer(stored[2].id!, correct: true);
     // q4: wrong only -> counts neither mastery nor initial mastery.
     await answer(stored[3].id!, correct: false);
@@ -235,24 +236,24 @@ void main() {
     final overview = (await banks.overviews()).single;
     expect(overview.totalQuestions, 5);
     expect(overview.masteredQuestions, 2);
-    expect(overview.initialMasteryQuestions, 1);
+    expect(overview.initialMasteryQuestions, 3);
     expect(overview.attemptedQuestions, 4);
     expect(overview.progressBreakdown.completedMasteryPercent, 40);
-    expect(overview.progressBreakdown.initialMasteryPercent, 20);
-    expect(overview.progressBreakdown.overallPercent, 30);
-    expect(overview.progressBreakdown.remaining, 2);
-    expect(overview.progress, closeTo(0.30, 0.0001));
+    expect(overview.progressBreakdown.initialMasteryPercent, 60);
+    expect(overview.progressBreakdown.overallPercent, 50);
+    expect(overview.progressBreakdown.remaining, 3);
+    expect(overview.progress, closeTo(0.50, 0.0001));
 
     final GlobalStatistics global = (await statistics.snapshot()).global;
     expect(global.totalQuestions, 5);
     expect(global.masteredQuestions, 2);
-    expect(global.initialMasteryQuestions, 1);
+    expect(global.initialMasteryQuestions, 3);
     expect(global.unmasteredQuestions, 3);
     expect(global.unansweredQuestions, 1);
     expect(global.totalAttempts, 6);
     expect(global.correctAttempts, 5);
     expect(global.incorrectAttempts, 1);
-    expect(global.progressBreakdown.overallPercent, 30);
+    expect(global.progressBreakdown.overallPercent, 50);
 
     final int groupId =
         await groups.create(StudyGroup(bankId: report.bankId, name: 'G'));
@@ -266,11 +267,11 @@ void main() {
         (await groups.summariesForBank(report.bankId)).single;
     expect(summary.total, 4);
     expect(summary.mastered, 2);
-    expect(summary.initialMastery, 1);
+    expect(summary.initialMastery, 3);
     expect(summary.attempted, 4);
     expect(summary.progressBreakdown.completedMasteryPercent, 50);
-    expect(summary.progressBreakdown.initialMasteryPercent, 25);
-    expect(summary.progressBreakdown.overallPercent, 37.5);
+    expect(summary.progressBreakdown.initialMasteryPercent, 75);
+    expect(summary.progressBreakdown.overallPercent, 62.5);
   });
 
   test('backup and restore keep KQ2 banks and learning history', () async {
