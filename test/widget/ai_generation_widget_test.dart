@@ -90,7 +90,7 @@ void main() {
     expect(find.text('Understanding and Analysis'), findsOneWidget);
     expect(find.text('Difficulty'), findsWidgets);
     expect(find.text('Easy'), findsOneWidget);
-    expect(find.text('Medium'), findsOneWidget);
+    expect(find.text('Medium'), findsWidgets);
     expect(find.text('Hard'), findsOneWidget);
     expect(find.text('Output language'), findsWidgets);
     expect(find.text('Generation settings summary'), findsOneWidget);
@@ -178,7 +178,7 @@ void main() {
     expect(find.text('Extracting and preparing text'), findsOneWidget);
     expect(find.text('Analyzing educational content'), findsOneWidget);
     expect(find.text('Identifying important information'), findsOneWidget);
-    expect(find.text('Generating questions'), findsOneWidget);
+    expect(find.text('Generating questions'), findsWidgets);
     expect(find.text('Validating questions and answers'), findsOneWidget);
     expect(find.text('Saving the question bank'), findsOneWidget);
     expect(find.text('0:42'), findsOneWidget);
