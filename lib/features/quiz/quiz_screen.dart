@@ -1,27 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_page.dart';
+import '../../core/widgets/app_section.dart';
 import '../../core/widgets/bidi_text.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/explanation_card.dart';
 import '../../core/widgets/progress_bar.dart';
-import '../../core/widgets/section_header.dart';
+import '../../core/widgets/progress_ring.dart';
 import '../../core/widgets/stat_tile.dart';
 import '../../domain/entities/question.dart';
 import '../../domain/entities/question_difficulty.dart';
 import '../../domain/entities/study_mode.dart';
 import '../../domain/services/option_shuffler.dart';
 import '../../l10n/app_localizations.dart';
-import 'quiz_controller.dart';
 import '../ai/ai_explain_button.dart';
-import 'study_mode_text.dart';
 import '../../ui/motion/motion.dart';
+import 'quiz_controller.dart';
+import 'study_mode_text.dart';
 
-/// A distraction-free question-solving session.
+/// A distraction-free question-solving session in the approved design.
 class QuizScreen extends ConsumerStatefulWidget {
   const QuizScreen({
     super.key,
@@ -113,9 +118,6 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
             mode: widget.mode,
             randomOrder: widget.randomOrder,
           );
-      // Shuffle each question's options for this session only. The bank keeps
-      // its canonical order; the mapping lets the controller store the answer
-      // against the canonical option, so history survives the next shuffle.
       final List<ShuffledQuestion> shuffled =
           ref.read(optionShufflerProvider).shuffleAll(selected);
       final Map<int, List<int>> canonical = <int, List<int>>{
@@ -168,42 +170,44 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final AppPalette palette = AppPalette.of(context);
     final QuizController? controller = _controller;
 
     if (_loading) {
       return Scaffold(
-        appBar: AppBar(title: Text(widget.bankTitle)),
-        body: const Center(child: CircularProgressIndicator()),
+        backgroundColor: palette.ground,
+        body: const SafeArea(child: AppSkeletonList(rows: 3)),
       );
     }
 
     if (_error != null) {
-      return Scaffold(
-        appBar: AppBar(title: Text(widget.bankTitle)),
-        body: EmptyState(
-          icon: Icons.error_outline,
-          title: l10n.commonError,
-          body: l10n.errorUnexpected,
-          action: FilledButton(
-            onPressed: _retry,
-            child: Text(l10n.commonRetry),
+      return AppPage(
+        children: <Widget>[
+          AppHeader(title: widget.bankTitle),
+          EmptyState(
+            icon: LucideIcons.circleAlert,
+            title: l10n.commonError,
+            body: l10n.errorUnexpected,
+            action: AppButton(l10n.commonRetry, onPressed: _retry),
           ),
-        ),
+        ],
       );
     }
 
     if (controller == null || controller.length == 0) {
-      return Scaffold(
-        appBar: AppBar(title: Text(widget.bankTitle)),
-        body: EmptyState(
-          icon: Icons.done_all_rounded,
-          title: l10n.modeEmpty,
-          body: l10n.modeEmptyHint,
-          action: FilledButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(l10n.commonBack),
+      return AppPage(
+        children: <Widget>[
+          AppHeader(title: widget.bankTitle),
+          EmptyState(
+            icon: LucideIcons.circleCheck,
+            title: l10n.modeEmpty,
+            body: l10n.modeEmptyHint,
+            action: AppButton(
+              l10n.commonBack,
+              onPressed: () => Navigator.of(context).pop(),
+            ),
           ),
-        ),
+        ],
       );
     }
 
@@ -213,33 +217,28 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
         if (didPop) return;
         await _requestExit();
       },
-      child: Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            icon: const Icon(Icons.close),
-            onPressed: _requestExit,
-          ),
-          title: Text(
-            widget.bankTitle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        body: ListenableBuilder(
-          listenable: controller,
-          builder: (BuildContext context, Widget? child) {
-            if (controller.finished) {
-              return _ResultsView(
+      child: ListenableBuilder(
+        listenable: controller,
+        builder: (BuildContext context, Widget? child) {
+          if (controller.finished) {
+            return _ResultsView(
+              controller: controller,
+              onRetryMissed: controller.missedQuestions.isEmpty
+                  ? null
+                  : () => _retryMissed(controller),
+              onDone: () => Navigator.of(context).pop(),
+            );
+          }
+          return Scaffold(
+            backgroundColor: palette.ground,
+            body: SafeArea(
+              child: _QuizBody(
                 controller: controller,
-                onRetryMissed: controller.missedQuestions.isEmpty
-                    ? null
-                    : () => _retryMissed(controller),
-                onDone: () => Navigator.of(context).pop(),
-              );
-            }
-            return _QuizBody(controller: controller);
-          },
-        ),
+                onExit: _requestExit,
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -272,150 +271,155 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
 }
 
 class _QuizBody extends StatelessWidget {
-  const _QuizBody({required this.controller});
+  const _QuizBody({required this.controller, required this.onExit});
 
   final QuizController controller;
+  final VoidCallback onExit;
 
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final AppPalette palette = AppPalette.of(context);
     final Question question = controller.current;
-    final ColorScheme scheme = Theme.of(context).colorScheme;
 
-    return Column(
-      children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppTheme.pagePadding,
-            8,
-            AppTheme.pagePadding,
-            0,
-          ),
-          child: Column(
-            children: <Widget>[
-              Row(
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 640),
+        child: Column(
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 4, 20, 0),
+              child: Row(
                 children: <Widget>[
+                  IconButton(
+                    tooltip: l10n.commonClose,
+                    onPressed: onExit,
+                    icon: Icon(LucideIcons.x, color: palette.text),
+                  ),
+                  const SizedBox(width: 4),
                   Expanded(
-                    child: Text(
-                      l10n.quizQuestionOf(
-                        controller.index + 1,
-                        controller.length,
-                      ),
-                      style: Theme.of(context)
-                          .textTheme
-                          .labelLarge
-                          ?.copyWith(color: scheme.onSurfaceVariant),
-                    ),
-                  ),
-                  Text(
-                    l10n.quizAnswered(controller.answeredCount),
-                    style: Theme.of(context)
-                        .textTheme
-                        .labelSmall
-                        ?.copyWith(color: scheme.onSurfaceVariant),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              TweenAnimationBuilder<double>(
-                tween: Tween<double>(end: controller.progress),
-                duration: motionEnabled(context)
-                    ? MotionDurations.slow
-                    : Duration.zero,
-                curve: MotionCurves.move,
-                builder: (BuildContext context, double value, Widget? child) =>
-                    AppProgressBar(value: value, height: 6),
-              ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(
-              AppTheme.pagePadding,
-              20,
-              AppTheme.pagePadding,
-              16,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                if (question.topic.isNotEmpty ||
-                    question.difficulty != QuestionDifficulty.unspecified)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
+                    child: Column(
                       children: <Widget>[
-                        if (question.topic.isNotEmpty)
-                          _MetaChip(
-                            icon: Icons.sell_outlined,
-                            label: question.topic,
+                        Row(
+                          children: <Widget>[
+                            Expanded(
+                              child: Text(
+                                l10n.quizQuestionOf(
+                                  controller.index + 1,
+                                  controller.length,
+                                ),
+                                style: TextStyle(
+                                  color: palette.sub,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              l10n.quizAnswered(controller.answeredCount),
+                              style: TextStyle(
+                                color: palette.sub,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        TweenAnimationBuilder<double>(
+                          tween: Tween<double>(end: controller.progress),
+                          duration: motionEnabled(context)
+                              ? MotionDurations.slow
+                              : Duration.zero,
+                          curve: MotionCurves.move,
+                          builder: (BuildContext context, double value,
+                                  Widget? child) =>
+                              AppProgressBar(
+                            value: value,
+                            height: 6,
+                            color: palette.primary,
                           ),
-                        if (question.difficulty !=
-                            QuestionDifficulty.unspecified)
-                          _MetaChip(
-                            icon: Icons.speed_outlined,
-                            label: difficultyLabel(l10n, question.difficulty),
-                          ),
+                        ),
                       ],
                     ),
                   ),
-                // The question box is square-cornered and dark, unlike options.
-                Container(
-                  constraints: const BoxConstraints(minHeight: 150),
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? const Color(0xFF22424F)
-                        : AppTheme.ink,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: BidiText(
-                    question.text,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w700,
-                          height: 1.4,
+                ],
+              ),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    if (question.topic.isNotEmpty ||
+                        question.difficulty != QuestionDifficulty.unspecified)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: <Widget>[
+                            if (question.topic.isNotEmpty)
+                              _MetaChip(
+                                icon: LucideIcons.tag,
+                                label: question.topic,
+                              ),
+                            if (question.difficulty !=
+                                QuestionDifficulty.unspecified)
+                              _MetaChip(
+                                icon: LucideIcons.gauge,
+                                label:
+                                    difficultyLabel(l10n, question.difficulty),
+                              ),
+                          ],
                         ),
-                  ),
-                ).enter(context),
-                const SizedBox(height: 20),
-                for (int i = 0; i < question.options.length; i++)
-                  _OptionTile(
-                    index: i,
-                    text: question.options[i].text,
-                    selected: controller.selectedIndex == i,
-                    revealed: controller.revealed,
-                    correct: i == question.correctAnswerIndex,
-                    onTap: controller.canSelect
-                        ? () => controller.select(i)
-                        : null,
-                  ).enter(context, order: i + 1),
-                if (controller.revealed)
-                  _FeedbackPanel(controller: controller).enter(context),
-              ],
+                      ),
+                    Container(
+                      constraints: const BoxConstraints(minHeight: 180),
+                      alignment: Alignment.center,
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: palette.qBox,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: BidiText(
+                        question.text,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                          height: 1.5,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    for (int i = 0; i < question.options.length; i++)
+                      _OptionTile(
+                        index: i,
+                        text: question.options[i].text,
+                        selected: controller.selectedIndex == i,
+                        revealed: controller.revealed,
+                        correct: i == question.correctAnswerIndex,
+                        onTap: controller.canSelect
+                            ? () => controller.select(i)
+                            : null,
+                      ),
+                    if (controller.revealed)
+                      _FeedbackPanel(controller: controller),
+                  ],
+                ),
+              ),
             ),
-          ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+              child: SizedBox(
+                width: double.infinity,
+                child: _ActionButton(controller: controller),
+              ),
+            ),
+          ],
         ),
-        SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppTheme.pagePadding,
-              8,
-              AppTheme.pagePadding,
-              16,
-            ),
-            child: SizedBox(
-              width: double.infinity,
-              child: _ActionButton(controller: controller),
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
@@ -431,20 +435,14 @@ class _ActionButton extends StatelessWidget {
     if (!controller.revealed) {
       final bool enabled =
           controller.selectedIndex != null && !controller.submitting;
-      return FilledButton(
+      return AppButton(
+        controller.submitting ? l10n.commonLoading : l10n.quizSubmit,
         onPressed: enabled ? controller.submit : null,
-        child: controller.submitting
-            ? const SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : Text(l10n.quizSubmit),
       );
     }
-    return FilledButton(
+    return AppButton(
+      controller.isLast ? l10n.quizFinish : l10n.quizNext,
       onPressed: controller.next,
-      child: Text(controller.isLast ? l10n.quizFinish : l10n.quizNext),
     );
   }
 }
@@ -457,24 +455,21 @@ class _MetaChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppPalette palette = AppPalette.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(24),
+        color: palette.soft,
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Icon(icon, size: 14, color: scheme.onSurfaceVariant),
+          Icon(icon, size: 14, color: palette.sub),
           const SizedBox(width: 6),
           Text(
             label,
-            style: Theme.of(context)
-                .textTheme
-                .labelSmall
-                ?.copyWith(color: scheme.onSurfaceVariant),
+            style: TextStyle(color: palette.sub, fontSize: 12),
           ),
         ],
       ),
@@ -499,108 +494,70 @@ class _OptionTile extends StatelessWidget {
   final bool correct;
   final VoidCallback? onTap;
 
+  static const List<String> _arabicLetters = <String>[
+    'أ',
+    'ب',
+    'ج',
+    'د',
+    'هـ',
+    'و',
+  ];
+
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    Color background = scheme.surface;
-    Color foreground = scheme.onSurface;
-    IconData? trailingIcon;
-    Color? trailingColor;
-
-    if (revealed) {
-      if (correct) {
-        background = Color.alphaBlend(
-          AppTheme.success.withValues(alpha: 0.16),
-          scheme.surface,
-        );
-        trailingIcon = Icons.check_circle;
-        trailingColor = AppTheme.success;
-      } else if (selected) {
-        background = Color.alphaBlend(
-          scheme.errorContainer.withValues(alpha: 0.55),
-          scheme.surface,
-        );
-        trailingIcon = Icons.cancel;
-        trailingColor = scheme.error;
-      } else {
-        background = scheme.surface;
-        foreground = scheme.onSurface.withValues(alpha: 0.7);
-      }
-    } else if (selected) {
-      background = Color.alphaBlend(
-        scheme.primaryContainer.withValues(alpha: 0.7),
-        scheme.surface,
-      );
-    }
-
+    final AppPalette palette = AppPalette.of(context);
+    final bool right = revealed && correct;
+    final bool wrong = revealed && selected && !correct;
+    final bool picked = !revealed && selected;
+    final Color mark = right
+        ? palette.success
+        : wrong
+            ? palette.danger
+            : palette.primary;
+    final bool on = right || wrong || picked;
+    final bool arabic = Localizations.localeOf(context).languageCode == 'ar';
+    final String letter = arabic && index < _arabicLetters.length
+        ? _arabicLetters[index]
+        : String.fromCharCode(0x41 + index);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: PressScale(
-        child: Semantics(
-          button: onTap != null,
-          selected: selected,
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(40),
-              onTap: onTap,
-              child: AnimatedContainer(
-                duration: motionEnabled(context)
-                    ? MotionDurations.medium
-                    : Duration.zero,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: background,
-                  borderRadius: BorderRadius.circular(40),
-                  boxShadow: AppTheme.floatingShadow,
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Container(
-                      width: 30,
-                      height: 30,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: selected || (revealed && correct)
-                            ? scheme.primary.withValues(alpha: 0.16)
-                            : scheme.surface.withValues(alpha: 0.7),
-                      ),
-                      child: Text(
-                        String.fromCharCode(0x41 + index),
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          color: selected || (revealed && correct)
-                              ? scheme.primary
-                              : scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 3),
-                        child: BidiText(
-                          text,
-                          style: TextStyle(
-                            fontSize: 16,
-                            height: 1.4,
-                            color: foreground,
-                            fontWeight:
-                                selected ? FontWeight.w700 : FontWeight.w400,
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (trailingIcon != null) ...<Widget>[
-                      const SizedBox(width: 8),
-                      Icon(trailingIcon, color: trailingColor, size: 22),
-                    ],
-                  ],
+      child: Semantics(
+        selected: selected,
+        child: AppCard(
+          color: on ? palette.tint(mark) : null,
+          onTap: onTap,
+          child: Row(
+            children: <Widget>[
+              Text(
+                letter,
+                style: TextStyle(
+                  color: mark,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  height: 1.5,
                 ),
               ),
-            ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: BidiText(
+                  text,
+                  style: TextStyle(
+                    color: revealed && !right && !wrong
+                        ? palette.text.withValues(alpha: 0.7)
+                        : palette.text,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    height: 1.5,
+                  ),
+                ),
+              ),
+              if (right)
+                Icon(LucideIcons.check, color: palette.success, size: 20)
+              else if (wrong)
+                Icon(LucideIcons.x, color: palette.danger, size: 20)
+              else if (picked)
+                Icon(LucideIcons.circleDot, color: palette.primary, size: 20),
+            ],
           ),
         ),
       ),
@@ -616,41 +573,38 @@ class _FeedbackPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppPalette palette = AppPalette.of(context);
     final Question question = controller.current;
     final bool isCorrect =
         controller.selectedIndex == question.correctAnswerIndex;
-    final Color color = isCorrect ? AppTheme.success : scheme.error;
+    final Color color = isCorrect ? palette.success : palette.danger;
     final String? correctText = question.correctAnswerText;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Container(
-          margin: const EdgeInsets.only(top: 4, bottom: 4),
+        AppCard(
+          color: palette.tint(color),
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.10),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: color.withValues(alpha: 0.5)),
-          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Row(
                 children: <Widget>[
                   Icon(
-                    isCorrect ? Icons.check_circle : Icons.info_outline,
+                    isCorrect ? LucideIcons.circleCheck : LucideIcons.circleX,
                     color: color,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       isCorrect ? l10n.quizCorrect : l10n.quizIncorrect,
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleMedium
-                          ?.copyWith(color: color, fontWeight: FontWeight.w700),
+                      style: TextStyle(
+                        color: color,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        height: 1.5,
+                      ),
                     ),
                   ),
                 ],
@@ -659,7 +613,7 @@ class _FeedbackPanel extends StatelessWidget {
                 const SizedBox(height: 10),
                 BidiText(
                   l10n.quizCorrectAnswer(correctText),
-                  style: Theme.of(context).textTheme.bodyMedium,
+                  style: TextStyle(color: palette.text, height: 1.5),
                 ),
               ],
             ],
@@ -668,8 +622,9 @@ class _FeedbackPanel extends StatelessWidget {
         if (question.explanation.isNotEmpty)
           ExplanationCard(
             text: question.explanation,
-            margin: const EdgeInsets.only(top: 8, bottom: 8),
+            margin: const EdgeInsets.only(top: 12),
           ),
+        const SizedBox(height: 8),
         AiExplainButton(
           question: question,
           selectedIndex: controller.selectedIndex,
@@ -693,106 +648,69 @@ class _ResultsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppPalette palette = AppPalette.of(context);
     final double accuracy = controller.answeredCount == 0
         ? 0
         : controller.correctCount / controller.answeredCount;
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppTheme.pagePadding,
-        24,
-        AppTheme.pagePadding,
-        32,
-      ),
+    return AppPage(
+      bottom: AppButton(l10n.quizDone, onPressed: onDone),
       children: <Widget>[
+        AppHeader(title: l10n.quizResultsTitle, showBack: false),
+        const SizedBox(height: 24),
         Center(
-          child: Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: scheme.primaryContainer.withValues(alpha: 0.5),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              Icons.emoji_events_outlined,
-              size: 46,
-              color: scheme.primary,
-            ),
+          child: ProgressRing(
+            value: accuracy,
+            color: palette.primary,
+            size: 140,
+            textColor: palette.primary,
+            fontSize: 22,
           ),
         ),
-        const SizedBox(height: 20),
-        Text(
-          l10n.quizResultsTitle,
-          textAlign: TextAlign.center,
-          style: Theme.of(context)
-              .textTheme
-              .headlineSmall
-              ?.copyWith(fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
         Text(
           l10n.quizScore(controller.correctCount, controller.length),
           textAlign: TextAlign.center,
-          style: Theme.of(context)
-              .textTheme
-              .titleMedium
-              ?.copyWith(color: scheme.onSurfaceVariant),
+          style: TextStyle(color: palette.sub, fontSize: 15),
         ),
         const SizedBox(height: 24),
-        Row(
+        StatTileRow(
           children: <Widget>[
-            Expanded(
-              child: StatTile(
-                icon: Icons.percent_rounded,
-                label: l10n.quizAccuracy,
-                value: formatPercent(context, accuracy),
-                progress: accuracy,
-              ),
+            StatTile(
+              icon: LucideIcons.percent,
+              label: l10n.quizAccuracy,
+              value: formatPercent(context, accuracy),
+              progress: accuracy,
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: StatTile(
-                icon: Icons.verified_outlined,
-                label: l10n.quizMasteredNow,
-                value: '${controller.masteredNowCount}',
-                accent: AppTheme.success,
-              ),
+            StatTile(
+              icon: LucideIcons.circleCheck,
+              label: l10n.quizMasteredNow,
+              value: '${controller.masteredNowCount}',
+              accent: palette.success,
             ),
           ],
         ),
         const SizedBox(height: 12),
-        Row(
+        StatTileRow(
           children: <Widget>[
-            Expanded(
-              child: StatTile(
-                icon: Icons.school_outlined,
-                label: l10n.quizStillLearning,
-                value: '${controller.stillLearningCount}',
-              ),
+            StatTile(
+              icon: LucideIcons.bookOpen,
+              label: l10n.quizStillLearning,
+              value: '${controller.stillLearningCount}',
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: StatTile(
-                icon: Icons.check_circle_outline,
-                label: l10n.statsCorrect,
-                value: '${controller.correctCount}',
-              ),
+            StatTile(
+              icon: LucideIcons.checkCheck,
+              label: l10n.statsCorrect,
+              value: '${controller.correctCount}',
             ),
           ],
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 20),
         _AnswerReview(controller: controller),
-        const SizedBox(height: 28),
-        if (onRetryMissed != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: OutlinedButton.icon(
-              onPressed: onRetryMissed,
-              icon: const Icon(Icons.replay_rounded),
-              label: Text(l10n.quizRetryWrong),
-            ),
-          ),
-        FilledButton(onPressed: onDone, child: Text(l10n.quizDone)),
+        if (onRetryMissed != null) ...<Widget>[
+          const SizedBox(height: 20),
+          AppButton(l10n.quizRetryWrong, onPressed: onRetryMissed),
+        ],
       ],
     );
   }
@@ -817,8 +735,7 @@ class _AnswerReview extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        SectionHeader(title: l10n.quizReviewAnswers),
-        const SizedBox(height: 8),
+        AppSectionTitle(l10n.quizReviewAnswers),
         for (final QuizAnswerRecord record in records)
           if (byId[record.questionId] != null)
             _ReviewTile(question: byId[record.questionId]!, record: record),
@@ -835,43 +752,46 @@ class _ReviewTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    final Color color = record.correct ? AppTheme.success : scheme.error;
+    final AppPalette palette = AppPalette.of(context);
+    final Color color = record.correct ? palette.success : palette.danger;
 
-    return Card(
-      elevation: 0,
-      margin: const EdgeInsets.only(bottom: 8),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      color: scheme.surfaceContainerHighest.withValues(alpha: 0.3),
-      child: Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          leading: Icon(
-            record.correct ? Icons.check_circle : Icons.cancel,
-            color: color,
-          ),
-          title: BidiText(
-            question.text,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontWeight: FontWeight.w600),
-          ),
-          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-          expandedCrossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            for (int i = 0; i < question.options.length; i++)
-              _ReviewOption(
-                index: i,
-                text: question.options[i].text,
-                isCorrect: i == question.correctAnswerIndex,
-                isSelected: i == record.selectedIndex,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: AppCard(
+        padding: EdgeInsets.zero,
+        child: Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            leading: Icon(
+              record.correct ? LucideIcons.circleCheck : LucideIcons.circleX,
+              color: color,
+            ),
+            title: BidiText(
+              question.text,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: palette.text,
+                fontWeight: FontWeight.w600,
               ),
-            if (question.explanation.isNotEmpty)
-              ExplanationCard(
-                text: question.explanation,
-                margin: const EdgeInsets.only(top: 8),
-              ),
-          ],
+            ),
+            childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+            expandedCrossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              for (int i = 0; i < question.options.length; i++)
+                _ReviewOption(
+                  index: i,
+                  text: question.options[i].text,
+                  isCorrect: i == question.correctAnswerIndex,
+                  isSelected: i == record.selectedIndex,
+                ),
+              if (question.explanation.isNotEmpty)
+                ExplanationCard(
+                  text: question.explanation,
+                  margin: const EdgeInsets.only(top: 8),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -894,10 +814,10 @@ class _ReviewOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppPalette palette = AppPalette.of(context);
     final Color color = isCorrect
-        ? AppTheme.success
-        : (isSelected ? scheme.error : scheme.onSurfaceVariant);
+        ? palette.success
+        : (isSelected ? palette.danger : palette.sub);
     final String? tag = isCorrect
         ? l10n.browseCorrect
         : (isSelected ? l10n.quizYourAnswer : null);
@@ -921,9 +841,7 @@ class _ReviewOption extends StatelessWidget {
                 BidiText(
                   text,
                   style: TextStyle(
-                    color: isCorrect || isSelected
-                        ? scheme.onSurface
-                        : scheme.onSurfaceVariant,
+                    color: isCorrect || isSelected ? palette.text : palette.sub,
                   ),
                 ),
                 if (tag != null)
