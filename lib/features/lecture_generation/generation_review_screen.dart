@@ -3,7 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_palette.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_page.dart';
+import '../../core/widgets/app_section.dart';
 import '../../core/widgets/bidi_text.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/empty_state.dart';
@@ -50,180 +54,126 @@ class _GenerationReviewScreenState
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final AppPalette palette = AppPalette.of(context);
     if (_questions.isEmpty) {
-      return Scaffold(
-        appBar: AppBar(title: Text(l10n.reviewTitle)),
-        body: EmptyState(
-          icon: LucideIcons.listX,
-          title: l10n.reviewNoQuestionsTitle,
-          body: l10n.reviewNoQuestionsBody,
-          action: OutlinedButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(l10n.commonBack),
-          ),
-        ),
-      );
-    }
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    final ParsedQuestion question = _questions[_index];
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: 74,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            Text(
-              l10n.reviewTitle,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            Text(
-              l10n.reviewLectureSubtitle(widget.lectureTitle),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-            ),
-          ],
-        ),
-      ),
-      body: Column(
+      return AppPage(
         children: <Widget>[
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(
-                AppTheme.pagePadding,
-                8,
-                AppTheme.pagePadding,
-                16,
-              ),
-              children: <Widget>[
-                Text(
-                  l10n.reviewProviderLine(
-                    widget.providerLabel,
-                    _questions.length,
-                    widget.difficultyLabel,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: scheme.primary,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  l10n.reviewQuestionOf(_index + 1, _questions.length),
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Container(
-                  constraints: const BoxConstraints(minHeight: 150),
-                  padding: const EdgeInsets.all(20),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF22424F) : AppTheme.ink,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: BidiText(
-                    question.text,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      height: 1.4,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                for (int i = 0; i < question.options.length; i++)
-                  _ReviewOption(
-                    text: question.options[i],
-                    correct: i == question.correctAnswerIndex,
-                    correctTag: l10n.reviewCorrectTag,
-                  ),
-                if (question.explanation.isNotEmpty)
-                  Reveal(
-                    child: ExplanationCard(
-                      text: question.explanation,
-                      margin: const EdgeInsets.only(top: 4),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppTheme.pagePadding,
-                8,
-                AppTheme.pagePadding,
-                12,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  FilledButton(
-                    key: const ValueKey<String>('review-accept'),
-                    onPressed: _saving ? null : _acceptOrSave,
-                    child: _saving
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Text(
-                            _index >= _questions.length - 1
-                                ? l10n.reviewSave
-                                : l10n.reviewAccept,
-                          ),
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: TextButton(
-                          onPressed: _saving ? null : _edit,
-                          style: TextButton.styleFrom(
-                            backgroundColor: scheme.surface,
-                            foregroundColor: scheme.onSurface,
-                            minimumSize: const Size(64, 52),
-                          ),
-                          child: Text(l10n.reviewEdit),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: TextButton(
-                          onPressed: _saving ? null : _delete,
-                          style: TextButton.styleFrom(
-                            backgroundColor: scheme.surface,
-                            foregroundColor: AppTheme.danger,
-                            minimumSize: const Size(64, 52),
-                          ),
-                          child: Text(l10n.reviewDelete),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+          AppHeader(title: l10n.reviewTitle),
+          EmptyState(
+            icon: LucideIcons.listX,
+            title: l10n.reviewNoQuestionsTitle,
+            body: l10n.reviewNoQuestionsBody,
+            action: AppButton(
+              l10n.commonBack,
+              onPressed: () => Navigator.of(context).pop(),
             ),
           ),
         ],
+      );
+    }
+    final ParsedQuestion question = _questions[_index];
+
+    return AppPage(
+      bottom: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          AppButton(
+            _saving
+                ? l10n.aiGenerating
+                : (_index >= _questions.length - 1
+                    ? l10n.reviewSave
+                    : l10n.reviewAccept),
+            key: const ValueKey<String>('review-accept'),
+            onPressed: _saving ? null : _acceptOrSave,
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: AppButton(
+                  l10n.reviewEdit,
+                  color: palette.soft,
+                  foregroundColor: palette.text,
+                  onPressed: _saving ? null : _edit,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: AppButton(
+                  l10n.reviewDelete,
+                  color: palette.soft,
+                  foregroundColor: palette.danger,
+                  onPressed: _saving ? null : _delete,
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
+      children: <Widget>[
+        AppHeader(title: l10n.reviewTitle),
+        const SizedBox(height: 4),
+        Text(
+          l10n.reviewLectureSubtitle(widget.lectureTitle),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(color: palette.sub, fontSize: 13),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          l10n.reviewProviderLine(
+            widget.providerLabel,
+            _questions.length,
+            widget.difficultyLabel,
+          ),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: palette.primary,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          l10n.reviewQuestionOf(_index + 1, _questions.length),
+          style: TextStyle(fontSize: 13, color: palette.sub),
+        ),
+        const SizedBox(height: 12),
+        Container(
+          constraints: const BoxConstraints(minHeight: 160),
+          padding: const EdgeInsets.all(20),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: palette.qBox,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: BidiText(
+            question.text,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              height: 1.5,
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        for (int i = 0; i < question.options.length; i++)
+          _ReviewOption(
+            text: question.options[i],
+            correct: i == question.correctAnswerIndex,
+            correctTag: l10n.reviewCorrectTag,
+          ),
+        if (question.explanation.isNotEmpty)
+          Reveal(
+            child: ExplanationCard(
+              text: question.explanation,
+              margin: const EdgeInsets.only(top: 4),
+            ),
+          ),
+      ],
     );
   }
 
@@ -296,47 +246,34 @@ class _ReviewOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppPalette palette = AppPalette.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-        decoration: ShapeDecoration(
-          color: correct
-              ? Color.alphaBlend(
-                  AppTheme.success.withValues(alpha: 0.18),
-                  scheme.surface,
-                )
-              : scheme.surface,
-          shape: const StadiumBorder(),
-          shadows: AppTheme.floatingShadow,
-        ),
+      padding: const EdgeInsets.only(bottom: 12),
+      child: AppCard(
+        color: correct ? palette.tint(palette.success) : null,
         child: Row(
           children: <Widget>[
             Expanded(
               child: BidiText(
                 text,
                 style: TextStyle(
-                  fontSize: 15,
-                  color: scheme.onSurface,
-                  fontWeight: correct ? FontWeight.w700 : FontWeight.w400,
+                  fontSize: 16,
+                  color: palette.text,
+                  fontWeight: correct ? FontWeight.w600 : FontWeight.w400,
+                  height: 1.5,
                 ),
               ),
             ),
             if (correct) ...<Widget>[
               const SizedBox(width: 8),
-              const Icon(
-                LucideIcons.check,
-                size: 16,
-                color: AppTheme.success,
-              ),
+              Icon(LucideIcons.check, size: 18, color: palette.success),
               const SizedBox(width: 4),
               Text(
                 correctTag,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: AppTheme.success,
+                  color: palette.success,
                 ),
               ),
             ],

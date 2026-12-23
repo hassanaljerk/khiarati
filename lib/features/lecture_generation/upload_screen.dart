@@ -7,7 +7,11 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_palette.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_page.dart';
+import '../../core/widgets/app_section.dart';
 import '../../core/widgets/bidi_text.dart';
 import '../../data/services/ai_service.dart';
 import '../../domain/entities/ai_config.dart';
@@ -16,6 +20,7 @@ import '../../domain/entities/question_difficulty.dart';
 import '../../domain/services/import_models.dart';
 import '../../domain/services/lecture_generation_prompt.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ui/motion/motion.dart';
 import '../quiz/study_mode_text.dart';
 import '../settings/ai_settings_section.dart';
 import 'generation_review_screen.dart';
@@ -211,7 +216,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
       if (!mounted) return;
       setState(() => _generating = false);
       final bool? saved = await Navigator.of(context).push<bool>(
-        MaterialPageRoute<bool>(
+        AppPageRoute<bool>(
           builder: (_) => GenerationReviewScreen(
             bankId: widget.bankId,
             bankTitle: widget.bankTitle,
@@ -246,242 +251,188 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppPalette palette = AppPalette.of(context);
     final bool busy = _reading || _generating;
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.uploadTitle)),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppTheme.pagePadding,
-          8,
-          AppTheme.pagePadding,
-          24,
+    return AppPage(
+      bottom: SizedBox(
+        width: double.infinity,
+        child: AppButton(
+          _generating ? l10n.uploadGenerating : l10n.uploadGenerate,
+          key: const ValueKey<String>('upload-generate'),
+          onPressed: busy ? null : _generate,
         ),
-        children: <Widget>[
-          Text(
-            l10n.uploadSubtitle,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-          ),
-          const SizedBox(height: 12),
-          Material(
-            color: scheme.surface,
-            borderRadius: BorderRadius.circular(20),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: busy ? null : _pickPdf,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 30,
-                ),
-                child: Column(
-                  children: <Widget>[
-                    Icon(
-                      _pdfBytes == null
-                          ? LucideIcons.fileUp
-                          : LucideIcons.fileText,
-                      size: 32,
-                      color: scheme.primary,
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      _reading
-                          ? l10n.uploadReadingPdf
-                          : (_pdfBytes == null
-                              ? l10n.uploadPickPdf
-                              : l10n.uploadChangePdf),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                        color: scheme.primary,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      _pdfName ?? l10n.uploadNoPdf,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: scheme.onSurfaceVariant,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 18),
-          Text(
-            l10n.uploadLectureTitle,
-            style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 14),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            key: const ValueKey<String>('upload-lecture-title'),
-            controller: _lectureTitle,
-            textInputAction: TextInputAction.done,
-            decoration: InputDecoration(
-              hintText: l10n.uploadLectureTitle,
-              filled: true,
-              fillColor: scheme.surface,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(20),
-                borderSide: BorderSide.none,
-              ),
-            ),
-          ),
-          const SizedBox(height: 18),
-          Text(
-            l10n.uploadChapter,
-            style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 14),
-          ),
-          const SizedBox(height: 8),
-          if (_loadingChapters)
-            const LinearProgressIndicator(minHeight: 2)
-          else if (_chapters.isEmpty)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-              decoration: BoxDecoration(
-                color: scheme.surface,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(l10n.uploadChapterDefault),
-            )
-          else
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: BoxDecoration(
-                color: scheme.surface,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: DropdownButton<int>(
-                isExpanded: true,
-                value: _chapterId,
-                underline: const SizedBox.shrink(),
-                onChanged: busy
-                    ? null
-                    : (int? value) => setState(() => _chapterId = value),
-                items: <DropdownMenuItem<int>>[
-                  for (final Chapter chapter in _chapters)
-                    if (chapter.id != null)
-                      DropdownMenuItem<int>(
-                        value: chapter.id,
-                        child: Text(chapter.title),
-                      ),
-                ],
-              ),
-            ),
-          const SizedBox(height: 18),
-          Text(
-            l10n.uploadQuestionCount,
-            style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 14),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+      ),
+      children: <Widget>[
+        AppHeader(title: l10n.uploadTitle),
+        const SizedBox(height: 8),
+        Text(
+          l10n.uploadSubtitle,
+          style: TextStyle(color: palette.sub, fontSize: 14, height: 1.5),
+        ),
+        const SizedBox(height: 12),
+        AppCard(
+          onTap: busy ? null : _pickPdf,
+          child: Column(
             children: <Widget>[
-              for (final int count in _counts)
-                _PillChoice(
-                  label: '$count',
-                  selected: _questionCount == count,
-                  onTap: busy
-                      ? null
-                      : () => setState(() => _questionCount = count),
+              Icon(
+                _pdfBytes == null ? LucideIcons.fileUp : LucideIcons.fileText,
+                size: 32,
+                color: palette.primary,
+              ),
+              const SizedBox(height: 10),
+              Text(
+                _reading
+                    ? l10n.uploadReadingPdf
+                    : (_pdfBytes == null
+                        ? l10n.uploadPickPdf
+                        : l10n.uploadChangePdf),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: palette.primary,
                 ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                _pdfName ?? l10n.uploadNoPdf,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: palette.sub, fontSize: 13),
+              ),
             ],
           ),
-          const SizedBox(height: 18),
-          Text(
-            l10n.uploadDifficulty,
-            style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 14),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: <Widget>[
-              for (final QuestionDifficulty difficulty
-                  in const <QuestionDifficulty>[
-                QuestionDifficulty.easy,
-                QuestionDifficulty.medium,
-                QuestionDifficulty.hard,
-              ])
-                _PillChoice(
-                  label: difficultyLabel(l10n, difficulty),
-                  selected: _difficulty == difficulty,
-                  onTap: busy
-                      ? null
-                      : () => setState(() => _difficulty = difficulty),
-                ),
-            ],
-          ),
-          if (_error != null) ...<Widget>[
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: scheme.error.withValues(alpha: 0.10),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  BidiText(
-                    _error!,
-                    style: TextStyle(
-                      color: scheme.error,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  if (_needsKey) ...<Widget>[
-                    const SizedBox(height: 8),
-                    OutlinedButton(
-                      onPressed: () => context.push<void>('/settings'),
-                      child: Text(l10n.uploadOpenSettings),
-                    ),
-                  ],
-                ],
-              ),
+        ),
+        const SizedBox(height: 18),
+        Text(
+          l10n.uploadLectureTitle,
+          style: TextStyle(color: palette.sub, fontSize: 14),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          key: const ValueKey<String>('upload-lecture-title'),
+          controller: _lectureTitle,
+          textInputAction: TextInputAction.done,
+          style: TextStyle(color: palette.text, fontSize: 15),
+          decoration: InputDecoration(
+            hintText: l10n.uploadLectureTitle,
+            filled: true,
+            fillColor: palette.surface,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: BorderSide.none,
             ),
+          ),
+        ),
+        const SizedBox(height: 18),
+        Text(
+          l10n.uploadChapter,
+          style: TextStyle(color: palette.sub, fontSize: 14),
+        ),
+        const SizedBox(height: 8),
+        if (_loadingChapters)
+          const AppSkeleton(height: 48)
+        else if (_chapters.isEmpty)
+          AppCard(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Text(
+              l10n.uploadChapterDefault,
+              style: TextStyle(color: palette.text),
+            ),
+          )
+        else
+          AppCard(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+            child: DropdownButton<int>(
+              isExpanded: true,
+              value: _chapterId,
+              underline: const SizedBox.shrink(),
+              dropdownColor: palette.surface,
+              onChanged: busy
+                  ? null
+                  : (int? value) => setState(() => _chapterId = value),
+              items: <DropdownMenuItem<int>>[
+                for (final Chapter chapter in _chapters)
+                  if (chapter.id != null)
+                    DropdownMenuItem<int>(
+                      value: chapter.id,
+                      child: Text(chapter.title),
+                    ),
+              ],
+            ),
+          ),
+        const SizedBox(height: 18),
+        Text(
+          l10n.uploadQuestionCount,
+          style: TextStyle(color: palette.sub, fontSize: 14),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: <Widget>[
+            for (final int count in _counts)
+              _PillChoice(
+                label: '$count',
+                selected: _questionCount == count,
+                onTap:
+                    busy ? null : () => setState(() => _questionCount = count),
+              ),
           ],
-        ],
-      ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppTheme.pagePadding,
-            8,
-            AppTheme.pagePadding,
-            12,
-          ),
-          child: SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              key: const ValueKey<String>('upload-generate'),
-              onPressed: busy ? null : _generate,
-              child: _generating
-                  ? Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: <Widget>[
-                        const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                        const SizedBox(width: 10),
-                        Flexible(child: Text(l10n.uploadGenerating)),
-                      ],
-                    )
-                  : Text(l10n.uploadGenerate),
+        ),
+        const SizedBox(height: 18),
+        Text(
+          l10n.uploadDifficulty,
+          style: TextStyle(color: palette.sub, fontSize: 14),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: <Widget>[
+            for (final QuestionDifficulty difficulty
+                in const <QuestionDifficulty>[
+              QuestionDifficulty.easy,
+              QuestionDifficulty.medium,
+              QuestionDifficulty.hard,
+            ])
+              _PillChoice(
+                label: difficultyLabel(l10n, difficulty),
+                selected: _difficulty == difficulty,
+                onTap: busy
+                    ? null
+                    : () => setState(() => _difficulty = difficulty),
+              ),
+          ],
+        ),
+        if (_error != null) ...<Widget>[
+          const SizedBox(height: 16),
+          AppCard(
+            color: palette.tint(palette.danger),
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                BidiText(
+                  _error!,
+                  style: TextStyle(
+                    color: palette.danger,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                if (_needsKey) ...<Widget>[
+                  const SizedBox(height: 8),
+                  AppButton(
+                    l10n.uploadOpenSettings,
+                    color: palette.soft,
+                    foregroundColor: palette.primary,
+                    onPressed: () => context.push<void>('/settings'),
+                  ),
+                ],
+              ],
             ),
           ),
-        ),
-      ),
+        ],
+      ],
     );
   }
 }
@@ -499,12 +450,11 @@ class _PillChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppPalette palette = AppPalette.of(context);
     return DecoratedBox(
       decoration: ShapeDecoration(
-        color: selected ? AppTheme.ink : scheme.surface,
+        color: selected ? palette.primary : palette.surface,
         shape: const StadiumBorder(),
-        shadows: AppTheme.floatingShadow,
       ),
       child: Material(
         color: Colors.transparent,
@@ -519,7 +469,7 @@ class _PillChoice extends StatelessWidget {
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
-                color: selected ? Colors.white : scheme.onSurface,
+                color: selected ? palette.onPrimary : palette.text,
               ),
             ),
           ),
