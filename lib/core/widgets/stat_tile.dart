@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 
-/// A compact metric card: icon with its name beside it, and a big value below.
-///
-/// Built to never overflow: the value scales down for long numbers and the
-/// name ellipsizes across up to two lines instead of spilling out of the card.
-/// Lay several of them out with [StatTileRow] so a wrapped label or a large
-/// system text size grows the row instead of clipping the text.
+import '../theme/app_palette.dart';
+import 'app_card.dart';
+
+/// A compact metric card in the approved design: icon with its name, and a
+/// big value below. Scales down long values so it never overflows.
 class StatTile extends StatelessWidget {
   const StatTile({
     super.key,
@@ -20,100 +19,78 @@ class StatTile extends StatelessWidget {
   final String value;
   final IconData icon;
   final Color? accent;
-
-  /// When set, a slim progress bar is shown below the value so every
-  /// percentage tile pairs the number with a bar.
   final double? progress;
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    final Color color = accent ?? scheme.primary;
-    // A soft tint of the brand teal so the cards stay cool and coordinated in
-    // both themes, instead of the warmer neutral surface container.
-    final Color surface = Color.alphaBlend(
-      scheme.primary.withValues(
-        alpha: scheme.brightness == Brightness.dark ? 0.12 : 0.06,
-      ),
-      scheme.surfaceContainerLow,
-    );
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
-        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.5)),
-      ),
-      color: surface,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.14),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(icon, color: color, size: 20),
+    final AppPalette palette = AppPalette.of(context);
+    final Color color = accent ?? palette.primary;
+    return AppCard(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: palette.tint(color),
+                  shape: BoxShape.circle,
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    label,
-                    maxLines: 2,
-                    softWrap: true,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          height: 1.15,
-                          color: scheme.onSurface,
-                        ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: AlignmentDirectional.centerStart,
-              child: Text(
-                value,
-                maxLines: 1,
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: scheme.onSurface,
-                    ),
+                child: Icon(icon, color: color, size: 20),
               ),
-            ),
-            if (progress != null) ...<Widget>[
-              const SizedBox(height: 10),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(3),
-                child: LinearProgressIndicator(
-                  value: progress!.clamp(0, 1),
-                  minHeight: 5,
-                  color: color,
-                  backgroundColor: color.withValues(alpha: 0.16),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 2,
+                  softWrap: true,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: palette.text,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    height: 1.2,
+                  ),
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 12),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: 26,
+                fontWeight: FontWeight.w800,
+                color: palette.text,
+              ),
+            ),
+          ),
+          if (progress != null) ...<Widget>[
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(3),
+              child: LinearProgressIndicator(
+                value: progress!.clamp(0, 1),
+                minHeight: 5,
+                color: color,
+                backgroundColor: color.withValues(alpha: 0.16),
+              ),
+            ),
           ],
-        ),
+        ],
       ),
     );
   }
 }
 
-/// A row of two or more [StatTile]s stretched to equal height.
-///
-/// [IntrinsicHeight] lets the taller card (a wrapped label or a large system
-/// text size) define the row height, so the value and label can never spill out
-/// of their container. Use it instead of a fixed-aspect grid.
+/// A row of [StatTile]s stretched to equal height.
 class StatTileRow extends StatelessWidget {
   const StatTileRow({super.key, required this.children});
 

@@ -4,7 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_palette.dart';
+import '../../core/widgets/app_button.dart';
 import '../../core/widgets/bidi_text.dart';
 import '../../data/services/ai_service.dart';
 import '../../domain/entities/ai_config.dart';
@@ -127,13 +128,13 @@ class _AiExplainSheetState extends ConsumerState<_AiExplainSheet> {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppPalette palette = AppPalette.of(context);
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.fromLTRB(
-          AppTheme.pagePadding,
+          20,
           0,
-          AppTheme.pagePadding,
+          20,
           16 + MediaQuery.viewInsetsOf(context).bottom,
         ),
         child: ConstrainedBox(
@@ -147,14 +148,16 @@ class _AiExplainSheetState extends ConsumerState<_AiExplainSheet> {
               children: <Widget>[
                 Row(
                   children: <Widget>[
-                    Icon(LucideIcons.sparkles, color: scheme.primary),
+                    Icon(LucideIcons.sparkles, color: palette.primary),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         l10n.aiExplain,
-                        style: const TextStyle(
-                          fontSize: 17,
+                        style: TextStyle(
+                          color: palette.text,
+                          fontSize: 18,
                           fontWeight: FontWeight.w700,
+                          height: 1.5,
                         ),
                       ),
                     ),
@@ -162,9 +165,13 @@ class _AiExplainSheetState extends ConsumerState<_AiExplainSheet> {
                 ),
                 const SizedBox(height: 14),
                 if (_loading)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 28),
-                    child: Center(child: CircularProgressIndicator()),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 28),
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        color: palette.primary,
+                      ),
+                    ),
                   )
                 else if (_text != null) ...<Widget>[
                   SelectableText(
@@ -173,16 +180,13 @@ class _AiExplainSheetState extends ConsumerState<_AiExplainSheet> {
                     style: TextStyle(
                       fontSize: 15,
                       height: 1.6,
-                      color: scheme.onSurface,
+                      color: palette.text,
                     ),
                   ),
                   const SizedBox(height: 12),
                   Text(
                     l10n.aiGeneratedNotice,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: scheme.onSurfaceVariant,
-                    ),
+                    style: TextStyle(fontSize: 12, color: palette.sub),
                   ),
                 ] else ...<Widget>[
                   Text(
@@ -192,23 +196,27 @@ class _AiExplainSheetState extends ConsumerState<_AiExplainSheet> {
                         AiException(_errorCode ?? 'request', detail: _detail),
                       ),
                     ),
-                    style: TextStyle(color: scheme.error),
+                    style: TextStyle(color: palette.danger),
                   ),
                   if (_needsKey) ...<Widget>[
                     const SizedBox(height: 10),
-                    OutlinedButton(
+                    AppButton(
+                      l10n.uploadOpenSettings,
+                      color: palette.soft,
+                      foregroundColor: palette.primary,
                       onPressed: () {
                         Navigator.of(context).pop();
                         context.push<void>('/settings');
                       },
-                      child: Text(l10n.uploadOpenSettings),
                     ),
                   ],
                 ],
                 const SizedBox(height: 14),
-                OutlinedButton(
+                AppButton(
+                  l10n.commonClose,
+                  color: palette.soft,
+                  foregroundColor: palette.text,
                   onPressed: () => Navigator.of(context).pop(),
-                  child: Text(l10n.commonClose),
                 ),
               ],
             ),
