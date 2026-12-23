@@ -842,6 +842,19 @@ class AppLocalizations {
   String get workspaceOpenBanks => _strings['workspaceOpenBanks']!;
   String get workspaceExport => _strings['workspaceExport']!;
   String get workspaceExportCopied => _strings['workspaceExportCopied']!;
+  String get workspaceTabOverview => _strings['workspaceTabOverview']!;
+  String get workspaceTabSources => _strings['workspaceTabSources']!;
+  String get workspaceTabTools => _strings['workspaceTabTools']!;
+  String get workspaceTabGroups => _strings['workspaceTabGroups']!;
+  String get workspaceTabAssistant => _strings['workspaceTabAssistant']!;
+  String get workspaceTabProgress => _strings['workspaceTabProgress']!;
+  String get workspaceToolSubtitle => _strings['workspaceToolSubtitle']!;
+  String workspaceContextLine(Object material, Object source) => _strings['workspaceContextLine']!.replaceAll('{material}', material.toString()).replaceAll('{source}', source.toString());
+  String get workspaceSourceTextType => _strings['workspaceSourceTextType']!;
+  String get workspaceSourcePdfType => _strings['workspaceSourcePdfType']!;
+  String get workspaceAssistantWhat => _strings['workspaceAssistantWhat']!;
+  String get workspaceAssistantGenerateQuestions => _strings['workspaceAssistantGenerateQuestions']!;
+  String get workspaceAssistantGenerateFlashcards => _strings['workspaceAssistantGenerateFlashcards']!;
   String get answerPracticeTitle => _strings['answerPracticeTitle']!;
   String get answerAddQuestion => _strings['answerAddQuestion']!;
   String get answerEditQuestion => _strings['answerEditQuestion']!;
@@ -1691,6 +1704,19 @@ const Map<String, String> _en = <String, String>{
   'workspaceOpenBanks': 'Manage banks',
   'workspaceExport': 'Export workspace',
   'workspaceExportCopied': 'Workspace JSON copied to clipboard',
+  'workspaceTabOverview': 'Overview',
+  'workspaceTabSources': 'Sources',
+  'workspaceTabTools': 'Tools',
+  'workspaceTabGroups': 'Groups',
+  'workspaceTabAssistant': 'Assistant',
+  'workspaceTabProgress': 'Progress',
+  'workspaceToolSubtitle': 'Generate with AI',
+  'workspaceContextLine': 'Material: {material}. Context: {source}.',
+  'workspaceSourceTextType': 'Written text',
+  'workspaceSourcePdfType': 'PDF file',
+  'workspaceAssistantWhat': 'What do you want to do?',
+  'workspaceAssistantGenerateQuestions': 'Generate questions',
+  'workspaceAssistantGenerateFlashcards': 'Generate flashcards',
   'answerPracticeTitle': 'Practice answers',
   'answerAddQuestion': 'Add question',
   'answerEditQuestion': 'Edit question',
@@ -2492,7 +2518,7 @@ const Map<String, String> _ar = <String, String>{
   'aiStageGenerating': 'توليد الأسئلة',
   'aiStageValidating': 'التحقق من الأسئلة والإجابات',
   'aiStageSaving': 'حفظ بنك الأسئلة',
-  'materialsTitle': 'المواد الدراسية',
+  'materialsTitle': 'المواد',
   'materialsCount': '{count} مادة',
   'materialsSearchHint': 'ابحث في المواد',
   'materialsEmptyTitle': 'لا توجد مواد بعد',
@@ -2523,6 +2549,19 @@ const Map<String, String> _ar = <String, String>{
   'workspaceOpenBanks': 'إدارة البنوك',
   'workspaceExport': 'تصدير مساحة العمل',
   'workspaceExportCopied': 'نُسخ JSON الخاص بمساحة العمل إلى الحافظة',
+  'workspaceTabOverview': 'نظرة عامة',
+  'workspaceTabSources': 'المصادر',
+  'workspaceTabTools': 'الأدوات',
+  'workspaceTabGroups': 'المجموعات',
+  'workspaceTabAssistant': 'المساعد',
+  'workspaceTabProgress': 'التقدم',
+  'workspaceToolSubtitle': 'توليد بالذكاء الاصطناعي',
+  'workspaceContextLine': 'المادة: {material}. السياق: {source}.',
+  'workspaceSourceTextType': 'نص مكتوب',
+  'workspaceSourcePdfType': 'ملف PDF',
+  'workspaceAssistantWhat': 'ماذا تريد؟',
+  'workspaceAssistantGenerateQuestions': 'ولّد أسئلة',
+  'workspaceAssistantGenerateFlashcards': 'أنشئ بطاقات',
   'answerPracticeTitle': 'تدريب الإجابات',
   'answerAddQuestion': 'إضافة سؤال',
   'answerEditQuestion': 'تعديل السؤال',

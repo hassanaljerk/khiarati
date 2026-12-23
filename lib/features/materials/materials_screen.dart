@@ -3,16 +3,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_palette.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_page.dart';
+import '../../core/widgets/app_section.dart';
+import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/progress_ring.dart';
 import '../../domain/entities/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/motion/motion.dart';
 import '../workspace/workspace_screen.dart';
 
-/// Materials are the highest level of the library. Students browse materials
-/// first, then open the single-type question banks inside each material.
+/// Materials are the highest level of the library. Students browse the
+/// coloured material cards, then open the workspace for one material.
 class MaterialsScreen extends ConsumerStatefulWidget {
   const MaterialsScreen({super.key});
 
@@ -28,144 +34,122 @@ class _MaterialsScreenState extends ConsumerState<MaterialsScreen> {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final AsyncValue<List<MaterialOverview>> materials =
         ref.watch(materialsProvider);
-    return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(l10n.materialsTitle),
-            Text(
-              l10n.materialsCount(materials.value?.length ?? 0),
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+    return AppPage(
+      bottomSafe: false,
+      onRefresh: () async {
+        ref.invalidate(materialsProvider);
+        try {
+          await ref.read(materialsProvider.future);
+        } catch (_) {
+          // Rendered by the error branch.
+        }
+      },
+      bottom: AppButton(l10n.aiNewMaterial, onPressed: _createMaterial),
+      children: <Widget>[
+        AppHeader(title: l10n.materialsTitle),
+        const SizedBox(height: 16),
+        AppTextField(
+          l10n.materialsSearchHint,
+          onChanged: (String value) => setState(() => _query = value),
+        ),
+        const SizedBox(height: 16),
+        ...materials.when(
+          loading: () => <Widget>[
+            const AppSkeleton(height: 140),
+            const SizedBox(height: 12),
+            const AppSkeleton(height: 140),
+          ],
+          error: (Object error, StackTrace stack) => <Widget>[
+            EmptyState(
+              icon: LucideIcons.circleAlert,
+              title: l10n.commonError,
+              body: l10n.errorUnexpected,
+              action: AppButton(
+                l10n.commonRetry,
+                onPressed: () => ref.invalidate(materialsProvider),
+              ),
             ),
           ],
-        ),
-      ),
-      body: materials.when(
-        loading: () => const AppSkeletonList(rows: 4),
-        error: (Object error, StackTrace stack) => EmptyState(
-          icon: LucideIcons.circleAlert,
-          title: l10n.commonError,
-          body: l10n.errorUnexpected,
-          action: FilledButton(
-            onPressed: () => ref.invalidate(materialsProvider),
-            child: Text(l10n.commonRetry),
-          ),
-        ),
-        data: (List<MaterialOverview> all) {
-          if (all.isEmpty) {
-            return EmptyState(
-              icon: LucideIcons.library,
-              title: l10n.materialsEmptyTitle,
-              body: l10n.materialsEmptyBody,
-              action: FilledButton.icon(
-                onPressed: _createMaterial,
-                icon: const Icon(LucideIcons.plus, size: 18),
-                label: Text(l10n.aiNewMaterial),
-              ),
-            );
-          }
-          final String q = _query.trim().toLowerCase();
-          final List<MaterialOverview> visible = q.isEmpty
-              ? all
-              : all
-                  .where(
-                    (MaterialOverview m) =>
-                        m.material.title.toLowerCase().contains(q),
-                  )
-                  .toList();
-          return Column(
-            children: <Widget>[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppTheme.pagePadding,
-                  8,
-                  AppTheme.pagePadding,
-                  4,
-                ),
-                child: TextField(
-                  onChanged: (String value) => setState(() => _query = value),
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(LucideIcons.search, size: 20),
-                    hintText: l10n.materialsSearchHint,
+          data: (List<MaterialOverview> all) {
+            if (all.isEmpty) {
+              return <Widget>[
+                EmptyState(
+                  icon: LucideIcons.library,
+                  title: l10n.materialsEmptyTitle,
+                  body: l10n.materialsEmptyBody,
+                  action: AppButton(
+                    l10n.aiNewMaterial,
+                    onPressed: _createMaterial,
                   ),
                 ),
-              ),
-              Expanded(
-                child: visible.isEmpty
-                    ? EmptyState(
-                        icon: LucideIcons.searchX,
-                        title: l10n.banksNoResults,
-                        body: l10n.materialsSearchHint,
-                      )
-                    : RefreshIndicator(
-                        onRefresh: () async {
-                          ref.invalidate(materialsProvider);
-                          try {
-                            await ref.read(materialsProvider.future);
-                          } catch (_) {
-                            // Rendered by the error branch.
-                          }
-                        },
-                        child: ListView.builder(
-                          padding: const EdgeInsets.fromLTRB(
-                            AppTheme.pagePadding,
-                            8,
-                            AppTheme.pagePadding,
-                            16,
-                          ),
-                          itemCount: visible.length,
-                          itemBuilder: (BuildContext context, int index) =>
-                              StaggeredEntrance(
-                            index: index,
-                            child: PressScale(
-                              child: _MaterialCard(
-                                overview: visible[index],
-                                onOpen: () {
-                                  final MaterialOverview overview =
-                                      visible[index];
-                                  Navigator.of(context).push<void>(
-                                    AppPageRoute<void>(
-                                      builder: (_) => WorkspaceScreen(
-                                        materialId: overview.material.id ?? 0,
-                                        initialTitle: overview.material.title,
-                                      ),
-                                    ),
-                                  );
-                                },
-                                onRename: () => _renameMaterial(visible[index]),
+              ];
+            }
+            final String q = _query.trim().toLowerCase();
+            final List<MaterialOverview> visible = q.isEmpty
+                ? all
+                : all
+                    .where(
+                      (MaterialOverview m) =>
+                          m.material.title.toLowerCase().contains(q),
+                    )
+                    .toList();
+            if (visible.isEmpty) {
+              return <Widget>[
+                EmptyState(
+                  icon: LucideIcons.searchX,
+                  title: l10n.banksNoResults,
+                  body: l10n.materialsSearchHint,
+                ),
+              ];
+            }
+            return <Widget>[
+              LayoutBuilder(
+                builder: (BuildContext context, BoxConstraints box) {
+                  final double width = box.maxWidth < 320
+                      ? box.maxWidth
+                      : (box.maxWidth - 12) / 2;
+                  return Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: <Widget>[
+                      for (int i = 0; i < visible.length; i++)
+                        SizedBox(
+                          width: width,
+                          child: Reveal(
+                            order: i,
+                            child: _MaterialCard(
+                              overview: visible[i],
+                              color: AppPalette.materialColor(
+                                visible[i].material.id ?? i,
                               ),
+                              onOpen: () => _open(visible[i]),
+                              onRename: () => _renameMaterial(visible[i]),
                             ),
                           ),
                         ),
-                      ),
+                    ],
+                  );
+                },
               ),
-            ],
-          );
-        },
-      ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppTheme.pagePadding,
-            8,
-            AppTheme.pagePadding,
-            12,
-          ),
-          child: SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: _createMaterial,
-              icon: const Icon(LucideIcons.plus, size: 18),
-              label: Text(l10n.aiNewMaterial),
-            ),
-          ),
+            ];
+          },
+        ),
+      ],
+    );
+  }
+
+  Future<void> _open(MaterialOverview overview) async {
+    final int? id = overview.material.id;
+    if (id == null) return;
+    await Navigator.of(context).push<void>(
+      AppPageRoute<void>(
+        builder: (_) => WorkspaceScreen(
+          materialId: id,
+          initialTitle: overview.material.title,
         ),
       ),
     );
+    ref.invalidate(materialsProvider);
   }
 
   Future<void> _createMaterial() async {
@@ -253,79 +237,66 @@ class _MaterialsScreenState extends ConsumerState<MaterialsScreen> {
 class _MaterialCard extends StatelessWidget {
   const _MaterialCard({
     required this.overview,
+    required this.color,
     required this.onOpen,
     required this.onRename,
   });
 
   final MaterialOverview overview;
+  final Color color;
   final VoidCallback onOpen;
   final VoidCallback onRename;
 
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(22),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onOpen,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Text(
-                        overview.material.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    PopupMenuButton<String>(
-                      onSelected: (String value) {
-                        if (value == 'rename') onRename();
-                      },
-                      itemBuilder: (BuildContext context) =>
-                          <PopupMenuEntry<String>>[
-                        PopupMenuItem<String>(
-                          value: 'rename',
-                          child: Text(l10n.banksRename),
-                        ),
-                      ],
-                    ),
-                  ],
+    return AppCard(
+      color: color,
+      onTap: onOpen,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              ProgressRing(
+                value: overview.progress,
+                color: Colors.white,
+                size: 56,
+                textColor: Colors.white,
+              ),
+              const Spacer(),
+              PopupMenuButton<String>(
+                padding: EdgeInsets.zero,
+                icon: const Icon(
+                  LucideIcons.moreVertical,
+                  color: Colors.white,
+                  size: 20,
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  '${l10n.materialsBankCount(overview.bankCount)} · '
-                  '${l10n.banksQuestionCount(overview.totalQuestions)}',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: scheme.onSurfaceVariant,
+                onSelected: (String value) {
+                  if (value == 'rename') onRename();
+                },
+                itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
+                  PopupMenuItem<String>(
+                    value: 'rename',
+                    child: Text(l10n.banksRename),
                   ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  l10n.materialsTypeSummary(overview.questionTypes.length),
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 32),
+          Text(
+            overview.material.title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              height: 1.5,
             ),
           ),
-        ),
+        ],
       ),
     );
   }
