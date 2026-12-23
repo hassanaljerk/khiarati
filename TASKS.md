@@ -424,16 +424,17 @@ verification is via `.github/workflows/android-release.yml` on `redesign-ui`
 
 ## Phase 24 — v2 subject flow, first-launch key screen, 3-per-batch stop/resume
 
-- [ ] First-launch Gemini key screen when no saved key exists; opens
+- [x] First-launch Gemini key screen when no saved key exists; opens
   https://aistudio.google.com/app/apikey with url_launcher; key stored only in
   flutter_secure_storage; one-time flag means it never reappears after saving;
   key remains editable in Settings.
-- [ ] v2 design flow on real app components/database: Home -> subjects ->
+- [x] v2 design flow on real app components/database: Home -> subjects ->
   sources -> type grid -> setup -> progress; subject icons, multi-source
   ownership and subject-scoped statistics; existing workspace/features kept.
-- [ ] Real incremental generation capped at 3 questions per request with each
+- [x] Real incremental generation capped at 3 questions per request with each
   batch saved transactionally, graceful stop/pause and resume; default Gemini
   model name unchanged.
-- [ ] Schema v9 additive migration (sources, material icon, bank target count)
+- [x] Schema v9 additive migration (sources, material icon, bank target count)
   with legacy source copy-forward, backup/restore updated, and tests updated.
-- [ ] CI green verification (to be ticked after the GitHub Actions run).
+- [x] CI green verification: run `51383559911` (format, l10n sync, analyze,
+  all tests, universal APK built); no merge to `main`, tag or release.
