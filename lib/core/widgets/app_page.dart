@@ -28,10 +28,13 @@ class AppPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = AppPalette.of(context);
-    Widget list = ListView(
+    Widget list = SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: padding,
-      children: children,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
     );
     if (onRefresh != null) {
       list = RefreshIndicator(
