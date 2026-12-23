@@ -43,6 +43,28 @@ release tags (`vMAJOR.MINOR.PATCH`).
   preview/merge/rollback, and Gemini-only model selection documented from
   official docs (`gemini-3.8-flash` default; OpenAI-compatible removed).
 
+## [1.0.0] - 2026-12-24
+
+### Added
+- **First official 1.0.0 release** of the redesigned Khiarati application on
+  the approved custom design system: materials → sources → question types →
+  setup → progress flow, dedicated workspace, seven AI question types plus
+  flashcards, direct Gemini generation with reliability/backoff, large PDF
+  files via the Gemini Files API, duplicate prevention, resume/restart,
+  enriched statistics and weak-topic practice.
+- **First-launch Gemini key screen**, editable later in Settings, with the key
+  kept only in secure storage and an explicit security disclosure.
+- **Versioned, verified release pipeline** with APK ZIP/EOCD validation,
+  manifest/DEX/package/version checks, zipalign, signature verification, and
+  artifact + release-asset round-trip SHA-256 verification.
+
+### Fixed
+- APK delivery clarity: workflow artifacts are ZIP bundles of the APK; the
+  GitHub Release asset is the directly installable `khiarati-v1.0.0.apk` and
+  is checksum-verified after upload. Version code continues from 3000 to 3001
+  so 1.0.0 installs as an update over previous releases signed with the same
+  key.
+
 ## [0.6.2] - 2026-12-12
 
 ### Fixed
