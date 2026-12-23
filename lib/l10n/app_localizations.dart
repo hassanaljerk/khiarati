@@ -682,6 +682,25 @@ class AppLocalizations {
   String get settingsJsonTools => _strings['settingsJsonTools']!;
   String get settingsJsonToolsDesc => _strings['settingsJsonToolsDesc']!;
   String get jsonToolsTitle => _strings['jsonToolsTitle']!;
+  String get jsonSectionInput => _strings['jsonSectionInput']!;
+  String get jsonSectionOutput => _strings['jsonSectionOutput']!;
+  String get jsonSectionMaintenance => _strings['jsonSectionMaintenance']!;
+  String get jsonHubPasteTitle => _strings['jsonHubPasteTitle']!;
+  String get jsonHubPasteSubtitle => _strings['jsonHubPasteSubtitle']!;
+  String get jsonHubImportFileTitle => _strings['jsonHubImportFileTitle']!;
+  String get jsonHubImportFileSubtitle => _strings['jsonHubImportFileSubtitle']!;
+  String get jsonHubCopyTemplateTitle => _strings['jsonHubCopyTemplateTitle']!;
+  String get jsonHubCopyTemplateSubtitle => _strings['jsonHubCopyTemplateSubtitle']!;
+  String get jsonHubBankContentTitle => _strings['jsonHubBankContentTitle']!;
+  String get jsonHubBankContentSubtitle => _strings['jsonHubBankContentSubtitle']!;
+  String get jsonHubExportFileTitle => _strings['jsonHubExportFileTitle']!;
+  String get jsonHubExportFileSubtitle => _strings['jsonHubExportFileSubtitle']!;
+  String get jsonHubDeleteCodesTitle => _strings['jsonHubDeleteCodesTitle']!;
+  String get jsonHubDeleteCodesSubtitle => _strings['jsonHubDeleteCodesSubtitle']!;
+  String get jsonHubTemplateCopied => _strings['jsonHubTemplateCopied']!;
+  String get jsonHubExportFileSaved => _strings['jsonHubExportFileSaved']!;
+  String get jsonHubImportFileUnreadable => _strings['jsonHubImportFileUnreadable']!;
+  String get jsonHubChooseBank => _strings['jsonHubChooseBank']!;
   String get jsonDeleteTitle => _strings['jsonDeleteTitle']!;
   String get jsonDeleteDesc => _strings['jsonDeleteDesc']!;
   String get jsonDeleteHint => _strings['jsonDeleteHint']!;
@@ -1544,7 +1563,26 @@ const Map<String, String> _en = <String, String>{
   'flashcardAutoSection': 'From your questions',
   'settingsJsonTools': 'JSON & data management',
   'settingsJsonToolsDesc': 'Delete questions by JSON, export/import a subject, and restore backups.',
-  'jsonToolsTitle': 'JSON management',
+  'jsonToolsTitle': 'Data & JSON',
+  'jsonSectionInput': 'Content input',
+  'jsonSectionOutput': 'Content output',
+  'jsonSectionMaintenance': 'Maintenance',
+  'jsonHubPasteTitle': 'Paste JSON',
+  'jsonHubPasteSubtitle': 'Validate and preview before saving',
+  'jsonHubImportFileTitle': 'Import file',
+  'jsonHubImportFileSubtitle': 'Add without replacing existing content',
+  'jsonHubCopyTemplateTitle': 'Copy empty template',
+  'jsonHubCopyTemplateSubtitle': 'Fields and structure only',
+  'jsonHubBankContentTitle': 'Copy all bank content',
+  'jsonHubBankContentSubtitle': 'All questions as JSON',
+  'jsonHubExportFileTitle': 'Export file',
+  'jsonHubExportFileSubtitle': 'Save the bank as a JSON file',
+  'jsonHubDeleteCodesTitle': 'Delete by codes',
+  'jsonHubDeleteCodesSubtitle': 'Preview then confirm',
+  'jsonHubTemplateCopied': 'Template copied to clipboard',
+  'jsonHubExportFileSaved': 'File saved',
+  'jsonHubImportFileUnreadable': 'Could not read the selected file.',
+  'jsonHubChooseBank': 'Choose a subject',
   'jsonDeleteTitle': 'Delete questions by JSON',
   'jsonDeleteDesc': 'Paste an exact identifier list for one subject. Questions are hidden without deleting their history.',
   'jsonDeleteHint': '{"format":"KHIARATI_DELETE_V1","questionIds":["1","2"]}',
@@ -2390,7 +2428,26 @@ const Map<String, String> _ar = <String, String>{
   'flashcardAutoSection': 'من أسئلتك',
   'settingsJsonTools': 'إدارة JSON والبيانات',
   'settingsJsonToolsDesc': 'حذف أسئلة عبر JSON، وتصدير/استيراد مادة، واستعادة النسخ الاحتياطية.',
-  'jsonToolsTitle': 'إدارة JSON',
+  'jsonToolsTitle': 'البيانات وJSON',
+  'jsonSectionInput': 'إدخال المحتوى',
+  'jsonSectionOutput': 'إخراج المحتوى',
+  'jsonSectionMaintenance': 'الصيانة',
+  'jsonHubPasteTitle': 'لصق JSON',
+  'jsonHubPasteSubtitle': 'تحقق ومعاينة قبل الحفظ',
+  'jsonHubImportFileTitle': 'استيراد ملف',
+  'jsonHubImportFileSubtitle': 'إضافة دون حذف الموجود',
+  'jsonHubCopyTemplateTitle': 'نسخ القالب الفارغ',
+  'jsonHubCopyTemplateSubtitle': 'الحقول والبنية فقط',
+  'jsonHubBankContentTitle': 'نسخ كل محتوى البنك',
+  'jsonHubBankContentSubtitle': 'جميع الأسئلة بصيغة JSON',
+  'jsonHubExportFileTitle': 'تصدير ملف',
+  'jsonHubExportFileSubtitle': 'حفظ البنك كملف JSON',
+  'jsonHubDeleteCodesTitle': 'حذف بالرموز',
+  'jsonHubDeleteCodesSubtitle': 'معاينة ثم تأكيد',
+  'jsonHubTemplateCopied': 'نُسخ القالب إلى الحافظة',
+  'jsonHubExportFileSaved': 'حُفظ الملف',
+  'jsonHubImportFileUnreadable': 'تعذرت قراءة الملف المختار.',
+  'jsonHubChooseBank': 'اختر المادة',
   'jsonDeleteTitle': 'حذف أسئلة عبر JSON',
   'jsonDeleteDesc': 'الصق قائمة معرّفات دقيقة لمادة واحدة. ستُخفى الأسئلة مع الحفاظ على سجلها.',
   'jsonDeleteHint': '{"format":"KHIARATI_DELETE_V1","questionIds":["1","2"]}',
