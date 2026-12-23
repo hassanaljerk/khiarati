@@ -6,7 +6,11 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_palette.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_page.dart';
+import '../../core/widgets/app_section.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../domain/entities/ai_config.dart';
 import '../../domain/entities/ai_generation_operation.dart';
@@ -148,26 +152,36 @@ class _GenerationProgressScreenState
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppPalette palette = AppPalette.of(context);
     if (_loading) {
       return Scaffold(
-        appBar: AppBar(title: Text(l10n.aiGenerationProgressTitle)),
-        body: const Center(child: CircularProgressIndicator()),
+        backgroundColor: palette.ground,
+        body: const SafeArea(child: AppSkeletonList(rows: 3)),
       );
     }
     final AiGenerationOperation? operation = _operation;
     if (operation == null) {
-      return Scaffold(
-        appBar: AppBar(title: Text(l10n.aiGenerationProgressTitle)),
-        body: EmptyState(
-          icon: LucideIcons.circleAlert,
-          title: l10n.aiGenerationMissingTitle,
-          body: l10n.aiGenerationMissingBody,
-          action: OutlinedButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(l10n.commonBack),
+      return AppPage(
+        children: <Widget>[
+          AppHeader(
+            title: l10n.aiGenerationProgressTitle,
+            actions: <Widget>[
+              IconButton(
+                onPressed: () => Navigator.of(context).pop(),
+                icon: Icon(LucideIcons.x, color: palette.text),
+              ),
+            ],
           ),
-        ),
+          EmptyState(
+            icon: LucideIcons.circleAlert,
+            title: l10n.aiGenerationMissingTitle,
+            body: l10n.aiGenerationMissingBody,
+            action: AppButton(
+              l10n.commonBack,
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+          ),
+        ],
       );
     }
 
@@ -182,172 +196,162 @@ class _GenerationProgressScreenState
         ? AiGenerationStage.pipeline.length
         : operation.stage.indexInPipeline;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.aiGenerationProgressTitle),
-        leading: IconButton(
-          icon: const Icon(LucideIcons.x),
-          onPressed: _running ? null : () => Navigator.of(context).pop(),
+    Widget? bottom;
+    if (failed || _fatalError != null) {
+      bottom = SizedBox(
+        width: double.infinity,
+        child: AppButton(
+          l10n.aiGenerationRetry,
+          onPressed: _running ? null : () => _retry(operation),
         ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppTheme.pagePadding,
-          12,
-          AppTheme.pagePadding,
-          32,
+      );
+    } else if (completed && operation.bankId != null) {
+      bottom = SizedBox(
+        width: double.infinity,
+        child: AppButton(
+          l10n.aiGenerationOpenBank,
+          onPressed: () => context.push<void>(
+            operation.isFlashcards
+                ? '/flashcards-collection/${operation.bankId}'
+                : '/bank/${operation.bankId}',
+            extra: operation.bankTitle,
+          ),
         ),
-        children: <Widget>[
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: scheme.surface,
-              borderRadius: BorderRadius.circular(24),
+      );
+    }
+
+    return AppPage(
+      bottom: bottom,
+      children: <Widget>[
+        AppHeader(
+          title: l10n.aiGenerationProgressTitle,
+          actions: <Widget>[
+            IconButton(
+              onPressed: _running ? null : () => Navigator.of(context).pop(),
+              icon: Icon(LucideIcons.x, color: palette.text),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  operation.materialTitle,
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleLarge
-                      ?.copyWith(fontWeight: FontWeight.w700),
+          ],
+        ),
+        const SizedBox(height: 8),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                operation.materialTitle,
+                style: TextStyle(
+                  color: palette.text,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  height: 1.5,
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  '${operation.isFlashcards ? l10n.aiTypeFlashcards : operation.questionType.englishLabel} · '
-                  '${operation.difficulty.name} · '
-                  '${operation.outputLanguage}',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: scheme.onSurfaceVariant,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '${operation.isFlashcards ? l10n.aiTypeFlashcards : operation.questionType.englishLabel} · '
+                '${operation.difficulty.name} · '
+                '${operation.outputLanguage}',
+                style: TextStyle(fontSize: 13, color: palette.sub),
+              ),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 18,
+                runSpacing: 12,
+                children: <Widget>[
+                  _Metric(
+                    label: l10n.aiGenerationElapsed,
+                    value: _formatDuration(elapsed),
                   ),
-                ),
-                const SizedBox(height: 16),
-                Wrap(
-                  spacing: 18,
-                  runSpacing: 12,
-                  children: <Widget>[
-                    _Metric(
-                      label: l10n.aiGenerationElapsed,
-                      value: _formatDuration(elapsed),
-                    ),
-                    _Metric(
-                      label: l10n.aiGenerationRequested,
-                      value: '${operation.requestedCount}',
-                    ),
-                    _Metric(
-                      label: l10n.aiGenerationGenerated,
-                      value: '${operation.generatedCount}',
-                    ),
-                    _Metric(
-                      label: l10n.aiGenerationBatches,
-                      value: '${operation.completedBatches}',
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  l10n.aiGenerationModel(operation.model),
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: scheme.onSurfaceVariant,
+                  _Metric(
+                    label: l10n.aiGenerationRequested,
+                    value: '${operation.requestedCount}',
                   ),
-                ),
-              ],
+                  _Metric(
+                    label: l10n.aiGenerationGenerated,
+                    value: '${operation.generatedCount}',
+                  ),
+                  _Metric(
+                    label: l10n.aiGenerationBatches,
+                    value: '${operation.completedBatches}',
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                l10n.aiGenerationModel(operation.model),
+                style: TextStyle(fontSize: 12, color: palette.sub),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        for (int i = 0; i < AiGenerationStage.pipeline.length; i++)
+          Reveal(
+            order: i,
+            child: _StageTile(
+              label: _stageLabel(l10n, AiGenerationStage.pipeline[i]),
+              state: _stageState(
+                index: i,
+                activeIndex: activeIndex,
+                failed: failed,
+                completed: completed,
+              ),
+              isLast: i == AiGenerationStage.pipeline.length - 1,
             ),
           ),
-          const SizedBox(height: 18),
-          for (int i = 0; i < AiGenerationStage.pipeline.length; i++)
-            Reveal(
-              order: i,
-              child: _StageTile(
-                label: _stageLabel(
-                  l10n,
-                  AiGenerationStage.pipeline[i],
-                ),
-                state: _stageState(
-                  index: i,
-                  activeIndex: activeIndex,
-                  failed: failed,
-                  completed: completed,
-                ),
-                isLast: i == AiGenerationStage.pipeline.length - 1,
-              ),
-            ),
-          if (_fatalError != null) ...<Widget>[
-            const SizedBox(height: 14),
-            _MessageCard(
-              icon: LucideIcons.circleAlert,
-              color: scheme.error,
-              title: l10n.aiGenerationFailed,
-              body: _fatalError == 'missingKey'
-                  ? l10n.aiGenerationMissingKey
-                  : _fatalError!,
-            ),
-          ] else if (failed) ...<Widget>[
-            const SizedBox(height: 14),
-            _MessageCard(
-              icon: LucideIcons.circleAlert,
-              color: scheme.error,
-              title: l10n.aiGenerationFailed,
-              body: _errorText(l10n, operation),
-            ),
-          ] else if (completed) ...<Widget>[
-            const SizedBox(height: 14),
-            _MessageCard(
-              icon: LucideIcons.circleCheck,
-              color: AppTheme.success,
-              title: l10n.aiGenerationCompletedTitle,
-              body: operation.generatedCount < operation.requestedCount
-                  ? l10n.aiGenerationPartialBody(
-                      operation.generatedCount,
-                      operation.requestedCount,
-                    )
-                  : l10n.aiGenerationCompletedBody(
-                      operation.bankTitle,
-                      operation.generatedCount,
-                    ),
-            ),
-          ],
-          if (operation.rejectedDuplicates > 0) ...<Widget>[
-            const SizedBox(height: 10),
-            Text(
-              l10n.aiGenerationDuplicatesRejected(
-                operation.rejectedDuplicates,
-              ),
-              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-            ),
-          ],
-          const SizedBox(height: 18),
-          if (failed || _fatalError != null)
-            FilledButton.icon(
-              onPressed: _running ? null : () => _retry(operation),
-              icon: const Icon(LucideIcons.refreshCw, size: 18),
-              label: Text(l10n.aiGenerationRetry),
-            )
-          else if (completed && operation.bankId != null)
-            FilledButton.icon(
-              onPressed: () => context.push<void>(
-                operation.isFlashcards
-                    ? '/flashcards-collection/${operation.bankId}'
-                    : '/bank/${operation.bankId}',
-                extra: operation.bankTitle,
-              ),
-              icon: const Icon(LucideIcons.library, size: 18),
-              label: Text(l10n.aiGenerationOpenBank),
-            )
-          else if (_running)
-            Center(
-              child: Text(
-                l10n.aiGenerationDoNotClose,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: scheme.onSurfaceVariant),
-              ),
-            ),
+        if (_fatalError != null) ...<Widget>[
+          const SizedBox(height: 14),
+          _MessageCard(
+            icon: LucideIcons.circleAlert,
+            color: palette.danger,
+            title: l10n.aiGenerationFailed,
+            body: _fatalError == 'missingKey'
+                ? l10n.aiGenerationMissingKey
+                : _fatalError!,
+          ),
+        ] else if (failed) ...<Widget>[
+          const SizedBox(height: 14),
+          _MessageCard(
+            icon: LucideIcons.circleAlert,
+            color: palette.danger,
+            title: l10n.aiGenerationFailed,
+            body: _errorText(l10n, operation),
+          ),
+        ] else if (completed) ...<Widget>[
+          const SizedBox(height: 14),
+          _MessageCard(
+            icon: LucideIcons.circleCheck,
+            color: palette.success,
+            title: l10n.aiGenerationCompletedTitle,
+            body: operation.generatedCount < operation.requestedCount
+                ? l10n.aiGenerationPartialBody(
+                    operation.generatedCount,
+                    operation.requestedCount,
+                  )
+                : l10n.aiGenerationCompletedBody(
+                    operation.bankTitle,
+                    operation.generatedCount,
+                  ),
+          ),
         ],
-      ),
+        if (operation.rejectedDuplicates > 0) ...<Widget>[
+          const SizedBox(height: 10),
+          Text(
+            l10n.aiGenerationDuplicatesRejected(
+              operation.rejectedDuplicates,
+            ),
+            style: TextStyle(fontSize: 12, color: palette.sub),
+          ),
+        ],
+        if (_running) ...<Widget>[
+          const SizedBox(height: 16),
+          Text(
+            l10n.aiGenerationDoNotClose,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: palette.sub),
+          ),
+        ],
+      ],
     );
   }
 
@@ -483,16 +487,16 @@ class _StageTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppPalette palette = AppPalette.of(context);
     final Color color;
     final Widget icon;
     switch (state) {
       case _StageState.completed:
-        color = AppTheme.success;
+        color = palette.success;
         icon = Icon(LucideIcons.check, size: 16, color: color);
         break;
       case _StageState.active:
-        color = scheme.primary;
+        color = palette.primary;
         icon = SizedBox(
           width: 16,
           height: 16,
@@ -500,11 +504,11 @@ class _StageTile extends StatelessWidget {
         );
         break;
       case _StageState.failed:
-        color = scheme.error;
+        color = palette.danger;
         icon = Icon(LucideIcons.x, size: 16, color: color);
         break;
       case _StageState.pending:
-        color = scheme.onSurfaceVariant;
+        color = palette.sub;
         icon = Icon(LucideIcons.circle, size: 16, color: color);
         break;
     }
@@ -534,9 +538,8 @@ class _StageTile extends StatelessWidget {
                   fontWeight: state == _StageState.active
                       ? FontWeight.w700
                       : FontWeight.w500,
-                  color: state == _StageState.pending
-                      ? scheme.onSurfaceVariant
-                      : scheme.onSurface,
+                  color:
+                      state == _StageState.pending ? palette.sub : palette.text,
                 ),
               ),
             ),
@@ -555,7 +558,7 @@ class _Metric extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppPalette palette = AppPalette.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -565,12 +568,12 @@ class _Metric extends StatelessWidget {
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w700,
-            color: scheme.onSurface,
+            color: palette.text,
           ),
         ),
         Text(
           label,
-          style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+          style: TextStyle(fontSize: 12, color: palette.sub),
         ),
       ],
     );
@@ -592,12 +595,10 @@ class _MessageCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final AppPalette palette = AppPalette.of(context);
+    return AppCard(
+      color: palette.tint(color),
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(20),
-      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -617,7 +618,11 @@ class _MessageCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   body,
-                  style: const TextStyle(fontSize: 13, height: 1.4),
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.4,
+                    color: palette.text,
+                  ),
                 ),
               ],
             ),

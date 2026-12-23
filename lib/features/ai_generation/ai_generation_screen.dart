@@ -9,7 +9,11 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
 import '../../core/constants/app_constants.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_palette.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_page.dart';
+import '../../core/widgets/app_section.dart';
 import '../../core/widgets/bidi_text.dart';
 import '../../data/services/ai_generation_service.dart';
 import '../../domain/entities/ai_config.dart';
@@ -117,170 +121,341 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
     final AsyncValue<List<AiGenerationOperation>> incomplete =
         ref.watch(incompleteAiOperationsProvider);
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.aiGenerationTitle)),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppTheme.pagePadding,
-          10,
-          AppTheme.pagePadding,
-          32,
+    final AppPalette palette = AppPalette.of(context);
+    return AppPage(
+      bottom: SizedBox(
+        width: double.infinity,
+        child: AppButton(
+          _busy ? l10n.aiGenerating : l10n.aiStartGeneration,
+          key: const ValueKey<String>('ai-start-generation'),
+          onPressed: _busy ? null : _start,
         ),
-        children: <Widget>[
-          Text(
-            l10n.aiGenerationIntro,
-            style: TextStyle(color: scheme.onSurfaceVariant, height: 1.5),
-          ),
-          const SizedBox(height: 16),
-          incomplete.when(
-            data: (List<AiGenerationOperation> operations) => operations.isEmpty
-                ? const SizedBox.shrink()
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        l10n.aiGenerationResumeTitle,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      for (final AiGenerationOperation operation in operations)
-                        Reveal(
-                          child: _ResumeCard(
-                            operation: operation,
-                            onResume: () => _openProgress(operation.id),
-                          ),
-                        ),
-                      const SizedBox(height: 12),
-                    ],
-                  ),
-            loading: () => const SizedBox.shrink(),
-            error: (Object error, StackTrace stack) => const SizedBox.shrink(),
-          ),
-          _Section(
-            title: l10n.aiMaterial,
-            child: materials.when(
-              loading: () => const LinearProgressIndicator(minHeight: 2),
-              error: (Object error, StackTrace stack) => _FieldError(
-                text: l10n.errorUnexpected,
-              ),
-              data: (List<MaterialOverview> all) {
-                if (all.isEmpty) {
-                  return _EmptyMaterialField(
-                    hint: l10n.aiNewMaterialHint,
-                    onPressed: _createMaterial,
-                  );
-                }
-                return Row(
+      ),
+      children: <Widget>[
+        AppHeader(title: l10n.aiGenerationTitle),
+        const SizedBox(height: 8),
+        Text(
+          l10n.aiGenerationIntro,
+          style: TextStyle(color: palette.sub, height: 1.5),
+        ),
+        const SizedBox(height: 16),
+        incomplete.when(
+          data: (List<AiGenerationOperation> operations) => operations.isEmpty
+              ? const SizedBox.shrink()
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Expanded(
-                      child: _DropdownSurface(
-                        child: DropdownButton<int>(
-                          isExpanded: true,
-                          value: _materialId ??
-                              (all.length == 1 ? all.first.material.id : null),
-                          hint: Text(l10n.aiSelectMaterial),
-                          underline: const SizedBox.shrink(),
-                          onChanged: _busy
-                              ? null
-                              : (int? value) =>
-                                  setState(() => _materialId = value),
-                          items: <DropdownMenuItem<int>>[
-                            for (final MaterialOverview item in all)
-                              if (item.material.id != null)
-                                DropdownMenuItem<int>(
-                                  value: item.material.id,
-                                  child: Text(
-                                    item.material.title,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                          ],
-                        ),
+                    Text(
+                      l10n.aiGenerationResumeTitle,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    IconButton(
-                      tooltip: l10n.aiNewMaterial,
-                      onPressed: _busy ? null : _createMaterial,
-                      icon: const Icon(LucideIcons.plus),
-                    ),
+                    const SizedBox(height: 8),
+                    for (final AiGenerationOperation operation in operations)
+                      Reveal(
+                        child: _ResumeCard(
+                          operation: operation,
+                          onResume: () => _openProgress(operation.id),
+                        ),
+                      ),
+                    const SizedBox(height: 12),
                   ],
-                );
-              },
+                ),
+          loading: () => const SizedBox.shrink(),
+          error: (Object error, StackTrace stack) => const SizedBox.shrink(),
+        ),
+        _Section(
+          title: l10n.aiMaterial,
+          child: materials.when(
+            loading: () => const LinearProgressIndicator(minHeight: 2),
+            error: (Object error, StackTrace stack) => _FieldError(
+              text: l10n.errorUnexpected,
             ),
-          ),
-          _Section(
-            title: l10n.aiQuestionType,
-            child: Column(
-              children: <Widget>[
-                for (final AiQuestionType type in AiQuestionType.values)
-                  _ChoiceRow(
-                    label: _typeLabel(l10n, type),
-                    selected: !_flashcards && _type == type,
-                    onTap: _busy
-                        ? null
-                        : () => setState(() {
-                              _flashcards = false;
-                              _type = type;
-                            }),
+            data: (List<MaterialOverview> all) {
+              if (all.isEmpty) {
+                return _EmptyMaterialField(
+                  hint: l10n.aiNewMaterialHint,
+                  onPressed: _createMaterial,
+                );
+              }
+              return Row(
+                children: <Widget>[
+                  Expanded(
+                    child: _DropdownSurface(
+                      child: DropdownButton<int>(
+                        isExpanded: true,
+                        value: _materialId ??
+                            (all.length == 1 ? all.first.material.id : null),
+                        hint: Text(l10n.aiSelectMaterial),
+                        underline: const SizedBox.shrink(),
+                        onChanged: _busy
+                            ? null
+                            : (int? value) =>
+                                setState(() => _materialId = value),
+                        items: <DropdownMenuItem<int>>[
+                          for (final MaterialOverview item in all)
+                            if (item.material.id != null)
+                              DropdownMenuItem<int>(
+                                value: item.material.id,
+                                child: Text(
+                                  item.material.title,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                        ],
+                      ),
+                    ),
                   ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    tooltip: l10n.aiNewMaterial,
+                    onPressed: _busy ? null : _createMaterial,
+                    icon: const Icon(LucideIcons.plus),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+        _Section(
+          title: l10n.aiQuestionType,
+          child: Column(
+            children: <Widget>[
+              for (final AiQuestionType type in AiQuestionType.values)
                 _ChoiceRow(
-                  label: l10n.aiTypeFlashcards,
-                  selected: _flashcards,
-                  onTap:
-                      _busy ? null : () => setState(() => _flashcards = true),
+                  label: _typeLabel(l10n, type),
+                  selected: !_flashcards && _type == type,
+                  onTap: _busy
+                      ? null
+                      : () => setState(() {
+                            _flashcards = false;
+                            _type = type;
+                          }),
+                ),
+              _ChoiceRow(
+                label: l10n.aiTypeFlashcards,
+                selected: _flashcards,
+                onTap: _busy ? null : () => setState(() => _flashcards = true),
+              ),
+            ],
+          ),
+        ),
+        if (_type == AiQuestionType.translationWriting)
+          _Section(
+            title: l10n.aiTranslationDirection,
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: _LanguageChoice(
+                    label: l10n.aiSourceLanguage,
+                    value: _sourceLanguage,
+                    onChanged: _busy
+                        ? null
+                        : (String? value) => setState(
+                              () => _sourceLanguage = value ?? 'ar',
+                            ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                const Icon(LucideIcons.arrowLeft, size: 18),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _LanguageChoice(
+                    label: l10n.aiTargetLanguage,
+                    value: _targetLanguage,
+                    onChanged: _busy
+                        ? null
+                        : (String? value) => setState(
+                              () => _targetLanguage = value ?? 'en',
+                            ),
+                  ),
                 ),
               ],
             ),
           ),
-          if (_type == AiQuestionType.translationWriting)
-            _Section(
-              title: l10n.aiTranslationDirection,
-              child: Row(
+        _Section(
+          title: l10n.aiQuestionCount,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              TextField(
+                key: const ValueKey<String>('ai-question-count'),
+                controller: _count,
+                keyboardType: TextInputType.number,
+                enabled: !_busy,
+                decoration: InputDecoration(
+                  hintText: '20',
+                  filled: true,
+                  fillColor: scheme.surface,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: <Widget>[
+                  for (final int value in _quickCounts)
+                    _QuickPill(
+                      label: '$value',
+                      selected: _count.text.trim() == '$value',
+                      onTap: _busy
+                          ? null
+                          : () => setState(() => _count.text = '$value'),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                l10n.aiCountHint(
+                  AppConstants.aiMinQuestionCount,
+                  AppConstants.aiMaxQuestionCount,
+                ),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+        _Section(
+          title: l10n.aiDifficulty,
+          child: Row(
+            children: <Widget>[
+              for (final QuestionDifficulty difficulty
+                  in const <QuestionDifficulty>[
+                QuestionDifficulty.easy,
+                QuestionDifficulty.medium,
+                QuestionDifficulty.hard,
+              ])
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: _ChoiceButton(
+                      label: difficultyLabel(l10n, difficulty),
+                      selected: _difficulty == difficulty,
+                      onTap: _busy
+                          ? null
+                          : () => setState(() => _difficulty = difficulty),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        _Section(
+          title: l10n.aiOutputLanguage,
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: _ChoiceButton(
+                  label: l10n.settingsLanguageArabic,
+                  selected: _outputLanguage == 'ar',
+                  onTap: _busy
+                      ? null
+                      : () => setState(() => _outputLanguage = 'ar'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _ChoiceButton(
+                  label: l10n.settingsLanguageEnglish,
+                  selected: _outputLanguage == 'en',
+                  onTap: _busy
+                      ? null
+                      : () => setState(() => _outputLanguage = 'en'),
+                ),
+              ),
+            ],
+          ),
+        ),
+        _Section(
+          title: l10n.aiStudySource,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Row(
                 children: <Widget>[
                   Expanded(
-                    child: _LanguageChoice(
-                      label: l10n.aiSourceLanguage,
-                      value: _sourceLanguage,
-                      onChanged: _busy
-                          ? null
-                          : (String? value) => setState(
-                                () => _sourceLanguage = value ?? 'ar',
-                              ),
+                    child: _ChoiceButton(
+                      label: l10n.aiSourcePdf,
+                      selected: _pdfMode,
+                      onTap:
+                          _busy ? null : () => setState(() => _pdfMode = true),
                     ),
                   ),
                   const SizedBox(width: 10),
-                  const Icon(LucideIcons.arrowLeft, size: 18),
-                  const SizedBox(width: 10),
                   Expanded(
-                    child: _LanguageChoice(
-                      label: l10n.aiTargetLanguage,
-                      value: _targetLanguage,
-                      onChanged: _busy
-                          ? null
-                          : (String? value) => setState(
-                                () => _targetLanguage = value ?? 'en',
-                              ),
+                    child: _ChoiceButton(
+                      label: l10n.aiSourceText,
+                      selected: !_pdfMode,
+                      onTap:
+                          _busy ? null : () => setState(() => _pdfMode = false),
                     ),
                   ),
                 ],
               ),
-            ),
-          _Section(
-            title: l10n.aiQuestionCount,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
+              const SizedBox(height: 10),
+              if (_pdfMode)
+                Material(
+                  color: scheme.surface,
+                  borderRadius: BorderRadius.circular(20),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: _busy ? null : _pickPdf,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 22,
+                      ),
+                      child: Column(
+                        children: <Widget>[
+                          Icon(
+                            _pdfBytes == null
+                                ? LucideIcons.fileUp
+                                : LucideIcons.fileText,
+                            color: scheme.primary,
+                            size: 28,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            _pdfName ?? l10n.aiPickPdf,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: scheme.primary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            l10n.aiPdfLimit(
+                              AppConstants.aiMaxPdfBytes ~/ (1024 * 1024),
+                            ),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                )
+              else
                 TextField(
-                  key: const ValueKey<String>('ai-question-count'),
-                  controller: _count,
-                  keyboardType: TextInputType.number,
+                  key: const ValueKey<String>('ai-source-text'),
+                  controller: _sourceText,
                   enabled: !_busy,
+                  minLines: 6,
+                  maxLines: 12,
                   decoration: InputDecoration(
-                    hintText: '20',
+                    hintText: l10n.aiPasteContent,
                     filled: true,
                     fillColor: scheme.surface,
                     border: OutlineInputBorder(
@@ -289,245 +464,45 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: <Widget>[
-                    for (final int value in _quickCounts)
-                      _QuickPill(
-                        label: '$value',
-                        selected: _count.text.trim() == '$value',
-                        onTap: _busy
-                            ? null
-                            : () => setState(() => _count.text = '$value'),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  l10n.aiCountHint(
-                    AppConstants.aiMinQuestionCount,
-                    AppConstants.aiMaxQuestionCount,
-                  ),
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
+            ],
           ),
-          _Section(
-            title: l10n.aiDifficulty,
-            child: Row(
-              children: <Widget>[
-                for (final QuestionDifficulty difficulty
-                    in const <QuestionDifficulty>[
-                  QuestionDifficulty.easy,
-                  QuestionDifficulty.medium,
-                  QuestionDifficulty.hard,
-                ])
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: _ChoiceButton(
-                        label: difficultyLabel(l10n, difficulty),
-                        selected: _difficulty == difficulty,
-                        onTap: _busy
-                            ? null
-                            : () => setState(() => _difficulty = difficulty),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          _Section(
-            title: l10n.aiOutputLanguage,
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: _ChoiceButton(
-                    label: l10n.settingsLanguageArabic,
-                    selected: _outputLanguage == 'ar',
-                    onTap: _busy
-                        ? null
-                        : () => setState(() => _outputLanguage = 'ar'),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _ChoiceButton(
-                    label: l10n.settingsLanguageEnglish,
-                    selected: _outputLanguage == 'en',
-                    onTap: _busy
-                        ? null
-                        : () => setState(() => _outputLanguage = 'en'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          _Section(
-            title: l10n.aiStudySource,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: _ChoiceButton(
-                        label: l10n.aiSourcePdf,
-                        selected: _pdfMode,
-                        onTap: _busy
-                            ? null
-                            : () => setState(() => _pdfMode = true),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _ChoiceButton(
-                        label: l10n.aiSourceText,
-                        selected: !_pdfMode,
-                        onTap: _busy
-                            ? null
-                            : () => setState(() => _pdfMode = false),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                if (_pdfMode)
-                  Material(
-                    color: scheme.surface,
-                    borderRadius: BorderRadius.circular(20),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: _busy ? null : _pickPdf,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 18,
-                          vertical: 22,
-                        ),
-                        child: Column(
-                          children: <Widget>[
-                            Icon(
-                              _pdfBytes == null
-                                  ? LucideIcons.fileUp
-                                  : LucideIcons.fileText,
-                              color: scheme.primary,
-                              size: 28,
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              _pdfName ?? l10n.aiPickPdf,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: scheme.primary,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              l10n.aiPdfLimit(
-                                AppConstants.aiMaxPdfBytes ~/ (1024 * 1024),
-                              ),
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: scheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  )
-                else
-                  TextField(
-                    key: const ValueKey<String>('ai-source-text'),
-                    controller: _sourceText,
-                    enabled: !_busy,
-                    minLines: 6,
-                    maxLines: 12,
-                    decoration: InputDecoration(
-                      hintText: l10n.aiPasteContent,
-                      filled: true,
-                      fillColor: scheme.surface,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(18),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          _Section(
-            title: l10n.aiLectureTitle,
-            child: TextField(
-              key: const ValueKey<String>('ai-lecture-title'),
-              controller: _lectureTitle,
-              enabled: !_busy,
-              decoration: InputDecoration(
-                hintText: l10n.aiLectureTitleHint,
-                filled: true,
-                fillColor: scheme.surface,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(18),
-                  borderSide: BorderSide.none,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Reveal(
-            order: 5,
-            child: _SummaryCard(
-              materialTitle: _selectedMaterialTitle(materials.value),
-              typeLabel:
-                  _flashcards ? l10n.aiTypeFlashcards : _typeLabel(l10n, _type),
-              count: int.tryParse(_count.text.trim()) ?? 0,
-              difficulty: difficultyLabel(l10n, _difficulty),
-              outputLanguage: _outputLanguage == 'ar'
-                  ? l10n.settingsLanguageArabic
-                  : l10n.settingsLanguageEnglish,
-            ),
-          ),
-          if (_error != null) ...<Widget>[
-            const SizedBox(height: 12),
-            _FieldError(text: _error!),
-          ],
-        ],
-      ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppTheme.pagePadding,
-            8,
-            AppTheme.pagePadding,
-            12,
-          ),
-          child: SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              key: const ValueKey<String>('ai-start-generation'),
-              onPressed: _busy ? null : _start,
-              icon: _busy
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(LucideIcons.sparkles, size: 18),
-              label: Text(
-                _busy ? l10n.aiGenerating : l10n.aiStartGeneration,
+        ),
+        _Section(
+          title: l10n.aiLectureTitle,
+          child: TextField(
+            key: const ValueKey<String>('ai-lecture-title'),
+            controller: _lectureTitle,
+            enabled: !_busy,
+            decoration: InputDecoration(
+              hintText: l10n.aiLectureTitleHint,
+              filled: true,
+              fillColor: scheme.surface,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(18),
+                borderSide: BorderSide.none,
               ),
             ),
           ),
         ),
-      ),
+        const SizedBox(height: 8),
+        Reveal(
+          order: 5,
+          child: _SummaryCard(
+            materialTitle: _selectedMaterialTitle(materials.value),
+            typeLabel:
+                _flashcards ? l10n.aiTypeFlashcards : _typeLabel(l10n, _type),
+            count: int.tryParse(_count.text.trim()) ?? 0,
+            difficulty: difficultyLabel(l10n, _difficulty),
+            outputLanguage: _outputLanguage == 'ar'
+                ? l10n.settingsLanguageArabic
+                : l10n.settingsLanguageEnglish,
+          ),
+        ),
+        if (_error != null) ...<Widget>[
+          const SizedBox(height: 12),
+          _FieldError(text: _error!),
+        ],
+      ],
     );
   }
 
@@ -777,6 +752,7 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppPalette palette = AppPalette.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 18),
       child: Column(
@@ -784,7 +760,12 @@ class _Section extends StatelessWidget {
         children: <Widget>[
           Text(
             title,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+            style: TextStyle(
+              color: palette.text,
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              height: 1.5,
+            ),
           ),
           const SizedBox(height: 8),
           child,
@@ -801,11 +782,12 @@ class _DropdownSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppPalette palette = AppPalette.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(18),
+        color: palette.surface,
+        borderRadius: BorderRadius.circular(16),
       ),
       child: child,
     );
@@ -820,10 +802,12 @@ class _EmptyMaterialField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return OutlinedButton.icon(
+    final AppPalette palette = AppPalette.of(context);
+    return AppButton(
+      hint,
+      color: palette.soft,
+      foregroundColor: palette.primary,
       onPressed: onPressed,
-      icon: const Icon(LucideIcons.plus, size: 18),
-      label: Text(hint, textAlign: TextAlign.center),
     );
   }
 }
@@ -841,33 +825,31 @@ class _ChoiceRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppPalette palette = AppPalette.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        color: selected ? AppTheme.ink : scheme.surface,
-        borderRadius: BorderRadius.circular(18),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: Text(
-                    label,
-                    style: TextStyle(
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                      color: selected ? Colors.white : scheme.onSurface,
-                    ),
-                  ),
+      child: AppCard(
+        color: selected ? palette.tint(palette.primary) : null,
+        onTap: onTap,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: palette.text,
+                  height: 1.5,
                 ),
-                if (selected)
-                  const Icon(LucideIcons.check, size: 18, color: Colors.white),
-              ],
+              ),
             ),
-          ),
+            Icon(
+              selected ? LucideIcons.circleDot : LucideIcons.circle,
+              size: 20,
+              color: palette.primary,
+            ),
+          ],
         ),
       ),
     );
@@ -887,10 +869,10 @@ class _ChoiceButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppPalette palette = AppPalette.of(context);
     return Material(
-      color: selected ? AppTheme.ink : scheme.surface,
-      borderRadius: BorderRadius.circular(18),
+      color: selected ? palette.primary : palette.surface,
+      borderRadius: BorderRadius.circular(999),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -904,7 +886,7 @@ class _ChoiceButton extends StatelessWidget {
             style: TextStyle(
               fontSize: 13,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-              color: selected ? Colors.white : scheme.onSurface,
+              color: selected ? palette.onPrimary : palette.text,
             ),
           ),
         ),
@@ -926,9 +908,9 @@ class _QuickPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppPalette palette = AppPalette.of(context);
     return Material(
-      color: selected ? scheme.primary : scheme.surface,
+      color: selected ? palette.primary : palette.surface,
       shape: const StadiumBorder(),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -938,7 +920,7 @@ class _QuickPill extends StatelessWidget {
           child: Text(
             label,
             style: TextStyle(
-              color: selected ? Colors.white : scheme.onSurface,
+              color: selected ? palette.onPrimary : palette.text,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -961,27 +943,26 @@ class _LanguageChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppPalette palette = AppPalette.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Text(
           label,
-          style: TextStyle(
-            fontSize: 12,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
+          style: TextStyle(fontSize: 12, color: palette.sub),
         ),
         const SizedBox(height: 4),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
+            color: palette.surface,
             borderRadius: BorderRadius.circular(16),
           ),
           child: DropdownButton<String>(
             isExpanded: true,
             value: value,
             underline: const SizedBox.shrink(),
+            dropdownColor: palette.surface,
             onChanged: onChanged,
             items: const <DropdownMenuItem<String>>[
               DropdownMenuItem<String>(value: 'ar', child: Text('العربية')),
@@ -1012,19 +993,20 @@ class _SummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Container(
+    final AppPalette palette = AppPalette.of(context);
+    return AppCard(
+      color: palette.tint(palette.primary),
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: scheme.primaryContainer.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(24),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
             l10n.aiSettingsSummary,
-            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+            style: TextStyle(
+              color: palette.text,
+              fontWeight: FontWeight.w700,
+              fontSize: 15,
+            ),
           ),
           const SizedBox(height: 10),
           _SummaryLine(label: l10n.aiMaterial, value: materialTitle ?? '—'),
@@ -1035,7 +1017,6 @@ class _SummaryCard extends StatelessWidget {
             label: l10n.aiOutputLanguage,
             value: outputLanguage,
           ),
-          if (typeLabel.isNotEmpty) const SizedBox(height: 2),
         ],
       ),
     );
@@ -1050,7 +1031,7 @@ class _SummaryLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppPalette palette = AppPalette.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Row(
@@ -1058,14 +1039,18 @@ class _SummaryLine extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+              style: TextStyle(fontSize: 13, color: palette.sub),
             ),
           ),
           Flexible(
             child: Text(
               value,
               textAlign: TextAlign.end,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: palette.text,
+              ),
             ),
           ),
         ],
@@ -1081,17 +1066,13 @@ class _FieldError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Container(
-      width: double.infinity,
+    final AppPalette palette = AppPalette.of(context);
+    return AppCard(
+      color: palette.tint(palette.danger),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: scheme.error.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(16),
-      ),
       child: BidiText(
         text,
-        style: TextStyle(color: scheme.error, fontWeight: FontWeight.w600),
+        style: TextStyle(color: palette.danger, fontWeight: FontWeight.w600),
       ),
     );
   }
@@ -1106,47 +1087,43 @@ class _ResumeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  '${operation.materialTitle} · '
-                  '${operation.questionType.englishLabel}',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
+    final AppPalette palette = AppPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: AppCard(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    '${operation.materialTitle} · '
+                    '${operation.questionType.englishLabel}',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                      color: palette.text,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  l10n.aiResumeProgress(
-                    operation.generatedCount,
-                    operation.requestedCount,
+                  const SizedBox(height: 2),
+                  Text(
+                    l10n.aiResumeProgress(
+                      operation.generatedCount,
+                      operation.requestedCount,
+                    ),
+                    style: TextStyle(fontSize: 12, color: palette.sub),
                   ),
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          TextButton(
-            onPressed: onResume,
-            child: Text(l10n.aiResumeButton),
-          ),
-        ],
+            TextButton(
+              onPressed: onResume,
+              child: Text(l10n.aiResumeButton),
+            ),
+          ],
+        ),
       ),
     );
   }
