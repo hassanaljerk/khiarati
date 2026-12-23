@@ -20,6 +20,7 @@ import '../../domain/entities/material.dart';
 import '../../domain/entities/question_difficulty.dart';
 import '../../l10n/app_localizations.dart';
 import '../quiz/study_mode_text.dart';
+import '../../ui/motion/motion.dart';
 
 /// Dedicated AI question generation settings screen. It is independent of the
 /// manual question-bank browsing flow and always generates into a bank under a
@@ -146,9 +147,11 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
                       ),
                       const SizedBox(height: 8),
                       for (final AiGenerationOperation operation in operations)
-                        _ResumeCard(
-                          operation: operation,
-                          onResume: () => _openProgress(operation.id),
+                        Reveal(
+                          child: _ResumeCard(
+                            operation: operation,
+                            onResume: () => _openProgress(operation.id),
+                          ),
                         ),
                       const SizedBox(height: 12),
                     ],
@@ -478,15 +481,18 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          _SummaryCard(
-            materialTitle: _selectedMaterialTitle(materials.value),
-            typeLabel:
-                _flashcards ? l10n.aiTypeFlashcards : _typeLabel(l10n, _type),
-            count: int.tryParse(_count.text.trim()) ?? 0,
-            difficulty: difficultyLabel(l10n, _difficulty),
-            outputLanguage: _outputLanguage == 'ar'
-                ? l10n.settingsLanguageArabic
-                : l10n.settingsLanguageEnglish,
+          Reveal(
+            order: 5,
+            child: _SummaryCard(
+              materialTitle: _selectedMaterialTitle(materials.value),
+              typeLabel:
+                  _flashcards ? l10n.aiTypeFlashcards : _typeLabel(l10n, _type),
+              count: int.tryParse(_count.text.trim()) ?? 0,
+              difficulty: difficultyLabel(l10n, _difficulty),
+              outputLanguage: _outputLanguage == 'ar'
+                  ? l10n.settingsLanguageArabic
+                  : l10n.settingsLanguageEnglish,
+            ),
           ),
           if (_error != null) ...<Widget>[
             const SizedBox(height: 12),

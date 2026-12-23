@@ -10,6 +10,7 @@ import '../../core/widgets/empty_state.dart';
 import '../../domain/entities/note.dart';
 import '../../domain/entities/question_bank.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ui/motion/motion.dart';
 
 class _NoteEntry {
   const _NoteEntry(this.note, this.bankTitle);
@@ -66,7 +67,7 @@ class NotesScreen extends ConsumerWidget {
         ),
       ),
       body: all.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const AppSkeletonList(),
         error: (Object error, StackTrace stack) => EmptyState(
           icon: LucideIcons.circleAlert,
           title: l10n.commonError,

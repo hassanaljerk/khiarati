@@ -21,6 +21,7 @@ import '../data_management/json_management_screen.dart';
 import '../onboarding/onboarding_screen.dart';
 import '../quiz/study_mode_text.dart';
 import 'ai_settings_section.dart';
+import '../../ui/motion/motion.dart';
 
 /// AI provider/key, language, theme, learning rules, backup/restore and about.
 class SettingsScreen extends ConsumerWidget {

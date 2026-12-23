@@ -10,6 +10,7 @@ import '../../core/widgets/explanation_card.dart';
 import '../../domain/entities/question.dart';
 import '../../domain/entities/question_type.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ui/motion/motion.dart';
 
 String normalizeAnswer(String value) {
   return value
@@ -86,7 +87,7 @@ class _AnswerPracticeScreenState extends ConsumerState<AnswerPracticeScreen> {
     if (_loading) {
       return Scaffold(
         appBar: AppBar(title: Text(widget.bankTitle)),
-        body: const Center(child: CircularProgressIndicator()),
+        body: const AppSkeletonList(),
       );
     }
     if (_items.isEmpty) {

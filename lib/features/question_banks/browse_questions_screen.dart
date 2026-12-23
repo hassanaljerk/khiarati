@@ -14,6 +14,7 @@ import '../../domain/entities/study_plan.dart';
 import '../../l10n/app_localizations.dart';
 import '../ai/ai_explain_button.dart';
 import '../quiz/study_mode_text.dart';
+import '../../ui/motion/motion.dart';
 
 /// A read-only list of every question in a bank, with the correct answer,
 /// explanations and the student's current status. Useful for revision before
@@ -63,7 +64,7 @@ class _BrowseQuestionsScreenState extends ConsumerState<BrowseQuestionsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(widget.title ?? l10n.browseTitle)),
       body: plan.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const AppSkeletonList(),
         error: (Object error, StackTrace stack) => EmptyState(
           icon: Icons.error_outline,
           title: l10n.commonError,
@@ -124,17 +125,20 @@ class _BrowseQuestionsScreenState extends ConsumerState<BrowseQuestionsScreen> {
                         itemCount: visible.length,
                         itemBuilder: (BuildContext context, int index) {
                           final Question question = visible[index];
-                          return _QuestionCard(
-                            number: source.indexOf(question) + 1,
-                            question: question,
-                            stats: question.id == null
-                                ? null
-                                : data.statsByQuestionId[question.id],
-                            bookmarked: question.id != null &&
-                                bookmarked.contains(question.id),
-                            onToggleBookmark: question.id == null
-                                ? null
-                                : () => _toggleBookmark(question.id!),
+                          return Reveal(
+                            order: index,
+                            child: _QuestionCard(
+                              number: source.indexOf(question) + 1,
+                              question: question,
+                              stats: question.id == null
+                                  ? null
+                                  : data.statsByQuestionId[question.id],
+                              bookmarked: question.id != null &&
+                                  bookmarked.contains(question.id),
+                              onToggleBookmark: question.id == null
+                                  ? null
+                                  : () => _toggleBookmark(question.id!),
+                            ),
                           );
                         },
                       ),

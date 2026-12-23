@@ -29,6 +29,7 @@ import '../study_tools/answer_bank_screen.dart';
 import 'browse_questions_screen.dart';
 import 'lecture_screen.dart';
 import 'study_groups_section.dart';
+import '../../ui/motion/motion.dart';
 
 /// A subject's overview: chapters > lectures, study modes, groups and tools.
 class BankStudyScreen extends ConsumerWidget {
@@ -92,7 +93,7 @@ class BankStudyScreen extends ConsumerWidget {
         ],
       ),
       body: plan.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const AppSkeletonList(),
         error: (Object error, StackTrace stack) => EmptyState(
           icon: LucideIcons.circleAlert,
           title: l10n.commonError,

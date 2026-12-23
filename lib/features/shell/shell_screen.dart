@@ -7,6 +7,7 @@ import '../home/home_screen.dart';
 import '../materials/materials_screen.dart';
 import '../settings/settings_screen.dart';
 import '../statistics/statistics_screen.dart';
+import '../../ui/motion/motion.dart';
 
 /// The four top-level destinations. Detail screens (quiz, import, bank study
 /// picker) are pushed on top of this shell.

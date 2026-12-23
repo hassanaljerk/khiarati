@@ -7,6 +7,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../domain/entities/bank_overview.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ui/motion/motion.dart';
 
 /// The chosen scope for a study tool. [bankId] is null for All Subjects.
 class SubjectChoice {
@@ -55,7 +56,7 @@ class SubjectPickerScreen extends ConsumerWidget {
         ),
       ),
       body: banks.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const AppSkeletonList(),
         error: (Object error, StackTrace stack) => EmptyState(
           icon: LucideIcons.circleAlert,
           title: l10n.commonError,

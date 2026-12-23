@@ -26,6 +26,7 @@ import '../question_banks/bank_study_screen.dart';
 import '../study_tools/answer_bank_screen.dart';
 import '../study_tools/flashcard_manager_screen.dart';
 import '../study_tools/flashcards_screen.dart';
+import '../../ui/motion/motion.dart';
 
 /// Source-centered study workspace. A material is the workspace: its study
 /// source, AI assistant actions, single-type question banks and flashcard
@@ -64,7 +65,7 @@ class WorkspaceScreen extends ConsumerWidget {
         ],
       ),
       body: materials.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const AppSkeletonList(),
         error: (Object error, StackTrace stack) => EmptyState(
           icon: LucideIcons.circleAlert,
           title: l10n.commonError,
@@ -117,10 +118,12 @@ class WorkspaceScreen extends ConsumerWidget {
                 32,
               ),
               children: <Widget>[
-                _SourceCard(
-                  material: material,
-                  onPickText: () => _setTextSource(context, ref, material),
-                  onPickPdf: () => _pickPdfSource(context, ref, material),
+                Reveal(
+                  child: _SourceCard(
+                    material: material,
+                    onPickText: () => _setTextSource(context, ref, material),
+                    onPickPdf: () => _pickPdfSource(context, ref, material),
+                  ),
                 ),
                 const SizedBox(height: 16),
                 _AssistantCard(
@@ -147,11 +150,16 @@ class WorkspaceScreen extends ConsumerWidget {
                     onAction: () => _openBankManager(context, ref),
                   )
                 else
-                  for (final BankOverview bank in questionBanks)
-                    _BankCard(
-                      bank: bank,
-                      typeLabel: _typeLabel(l10n, bank.questionType),
-                      onOpen: () => _openBank(context, bank),
+                  for (int i = 0; i < questionBanks.length; i++)
+                    Reveal(
+                      order: i,
+                      press: true,
+                      child: _BankCard(
+                        bank: questionBanks[i],
+                        typeLabel:
+                            _typeLabel(l10n, questionBanks[i].questionType),
+                        onOpen: () => _openBank(context, questionBanks[i]),
+                      ),
                     ),
                 const SizedBox(height: 20),
                 _SectionTitle(
@@ -168,11 +176,17 @@ class WorkspaceScreen extends ConsumerWidget {
                         _createFlashcardCollection(context, ref, material),
                   )
                 else
-                  for (final BankOverview bank in flashcardBanks)
-                    _FlashcardCollectionCard(
-                      bank: bank,
-                      onStudy: () => _openFlashcards(context, bank),
-                      onManage: () => _manageFlashcards(context, ref, bank),
+                  for (int i = 0; i < flashcardBanks.length; i++)
+                    Reveal(
+                      order: i,
+                      press: true,
+                      child: _FlashcardCollectionCard(
+                        bank: flashcardBanks[i],
+                        onStudy: () =>
+                            _openFlashcards(context, flashcardBanks[i]),
+                        onManage: () =>
+                            _manageFlashcards(context, ref, flashcardBanks[i]),
+                      ),
                     ),
                 const SizedBox(height: 20),
                 _SectionTitle(title: l10n.workspaceReviewTools),

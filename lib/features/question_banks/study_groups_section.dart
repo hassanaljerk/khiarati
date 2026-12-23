@@ -12,6 +12,7 @@ import '../../l10n/app_localizations.dart';
 import '../quiz/quiz_screen.dart';
 import 'group_editor_screen.dart';
 import 'group_style.dart';
+import '../../ui/motion/motion.dart';
 
 /// The "Study Groups" block shown inside a bank's study screen. Lists the
 /// bank's groups as cards and offers create / edit / reorder / delete / study.
@@ -66,15 +67,19 @@ class StudyGroupsSection extends ConsumerWidget {
             return Column(
               children: <Widget>[
                 for (int i = 0; i < groups.length; i++)
-                  _GroupCard(
-                    summary: groups[i],
-                    canMoveUp: i > 0,
-                    canMoveDown: i < groups.length - 1,
-                    onStudy: () => _study(context, ref, groups[i]),
-                    onEdit: () => _openEditor(context, ref, groups[i]),
-                    onDelete: () => _delete(context, ref, groups[i]),
-                    onMoveUp: () => _move(ref, groups, i, -1),
-                    onMoveDown: () => _move(ref, groups, i, 1),
+                  Reveal(
+                    order: i,
+                    press: true,
+                    child: _GroupCard(
+                      summary: groups[i],
+                      canMoveUp: i > 0,
+                      canMoveDown: i < groups.length - 1,
+                      onStudy: () => _study(context, ref, groups[i]),
+                      onEdit: () => _openEditor(context, ref, groups[i]),
+                      onDelete: () => _delete(context, ref, groups[i]),
+                      onMoveUp: () => _move(ref, groups, i, -1),
+                      onMoveDown: () => _move(ref, groups, i, 1),
+                    ),
                   ),
               ],
             );

@@ -15,6 +15,7 @@ import '../../l10n/app_localizations.dart';
 import 'browse_questions_screen.dart';
 import 'group_style.dart';
 import 'question_picker_screen.dart';
+import '../../ui/motion/motion.dart';
 
 /// Creates or edits a study group and manages the questions it contains.
 class GroupEditorScreen extends ConsumerStatefulWidget {

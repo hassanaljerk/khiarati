@@ -11,6 +11,7 @@ import '../../domain/entities/study_mode.dart';
 import '../../domain/entities/study_plan.dart';
 import '../../l10n/app_localizations.dart';
 import '../quiz/quiz_screen.dart';
+import '../../ui/motion/motion.dart';
 
 /// Bookmarked questions of one subject or All Subjects. Favorites reference the
 /// original questions; removing a bookmark never deletes the question/history.
@@ -39,7 +40,7 @@ class BookmarksScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.bookmarksTitle)),
       body: plan.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const AppSkeletonList(),
         error: (Object error, StackTrace stack) => EmptyState(
           icon: LucideIcons.circleAlert,
           title: l10n.commonError,

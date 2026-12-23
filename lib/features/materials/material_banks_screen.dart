@@ -11,6 +11,7 @@ import '../../core/widgets/segmented_progress_bar.dart';
 import '../../domain/entities/ai_question_type.dart';
 import '../../domain/entities/bank_overview.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ui/motion/motion.dart';
 
 /// The single-type question banks that belong to one material.
 class MaterialBanksScreen extends ConsumerWidget {
@@ -44,7 +45,7 @@ class MaterialBanksScreen extends ConsumerWidget {
         ),
       ),
       body: banks.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const AppSkeletonList(),
         error: (Object error, StackTrace stack) => EmptyState(
           icon: LucideIcons.circleAlert,
           title: l10n.commonError,
@@ -78,16 +79,20 @@ class MaterialBanksScreen extends ConsumerWidget {
               24,
             ),
             children: <Widget>[
-              for (final BankOverview bank in all)
-                _BankTypeCard(
-                  bank: bank,
-                  typeLabel: _typeLabel(l10n, bank.questionType),
-                  onOpen: () => context.push<void>(
-                    '/bank/${bank.bankId}',
-                    extra: bank.title,
+              for (int i = 0; i < all.length; i++)
+                Reveal(
+                  order: i,
+                  press: true,
+                  child: _BankTypeCard(
+                    bank: all[i],
+                    typeLabel: _typeLabel(l10n, all[i].questionType),
+                    onOpen: () => context.push<void>(
+                      '/bank/${all[i].bankId}',
+                      extra: all[i].title,
+                    ),
+                    onRename: () => _renameBank(context, ref, all[i]),
+                    onDelete: () => _deleteBank(context, ref, all[i]),
                   ),
-                  onRename: () => _renameBank(context, ref, bank),
-                  onDelete: () => _deleteBank(context, ref, bank),
                 ),
             ],
           );

@@ -11,6 +11,7 @@ import '../../domain/entities/question_bank.dart';
 import '../../domain/entities/term.dart';
 import '../../l10n/app_localizations.dart';
 import 'terms_practice_screen.dart';
+import '../../ui/motion/motion.dart';
 
 /// Bilingual terminology of one subject: add, edit, delete and launch the
 /// writing practice (per-letter green/red by position).
@@ -67,7 +68,7 @@ class TermsScreen extends ConsumerWidget {
         ],
       ),
       body: termViews.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const AppSkeletonList(),
         error: (Object error, StackTrace stack) => EmptyState(
           icon: LucideIcons.circleAlert,
           title: l10n.commonError,

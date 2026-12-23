@@ -15,6 +15,7 @@ import '../../domain/entities/question_type.dart';
 import '../../domain/services/smart_review.dart';
 import '../../l10n/app_localizations.dart';
 import 'flashcard_manager_screen.dart';
+import '../../ui/motion/motion.dart';
 
 class _CardItem {
   const _CardItem({
@@ -176,7 +177,7 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
     if (_loading) {
       return Scaffold(
         appBar: _appBar(l10n),
-        body: const Center(child: CircularProgressIndicator()),
+        body: const AppSkeletonList(),
       );
     }
     if (_error != null) {

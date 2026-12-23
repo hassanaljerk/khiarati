@@ -12,6 +12,7 @@ import '../../domain/entities/study_mode.dart';
 import '../../domain/entities/study_plan.dart';
 import '../../l10n/app_localizations.dart';
 import '../quiz/quiz_screen.dart';
+import '../../ui/motion/motion.dart';
 
 /// Every question the student has missed at least once, ordered by mistakes.
 /// Works for one subject or All Subjects; practice opens the shared quiz and
@@ -39,7 +40,7 @@ class ErrorNotebookScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.errorsTitle)),
       body: plan.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const AppSkeletonList(),
         error: (Object error, StackTrace stack) => EmptyState(
           icon: LucideIcons.circleAlert,
           title: l10n.commonError,

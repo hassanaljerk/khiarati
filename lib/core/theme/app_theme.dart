@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../ui/motion/app_page_transitions.dart';
+
 /// Khiarati's visual identity, without Material 3.
 ///
 /// Surfaces are flat and borderless. Only the bottom bar and answer options
@@ -55,6 +57,12 @@ class AppTheme {
 
     return ThemeData(
       useMaterial3: false,
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: <TargetPlatform, PageTransitionsBuilder>{
+          TargetPlatform.android: AppPageTransitions(),
+          TargetPlatform.iOS: AppPageTransitions(),
+        },
+      ),
       brightness: brightness,
       colorScheme: scheme,
       primaryColor: scheme.primary,

@@ -10,6 +10,7 @@ import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/segmented_progress_bar.dart';
 import '../../domain/entities/bank_overview.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ui/motion/motion.dart';
 
 /// The library of subjects (question banks) with search, sort, create, rename
 /// and delete. Each subject opens the chapter > lecture screen.
@@ -134,7 +135,7 @@ class _BanksScreenState extends ConsumerState<BanksScreen> {
           ),
           Expanded(
             child: banks.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const AppSkeletonList(),
               error: (Object error, StackTrace stack) => EmptyState(
                 icon: LucideIcons.circleAlert,
                 title: l10n.commonError,
@@ -190,11 +191,15 @@ class _BanksScreenState extends ConsumerState<BanksScreen> {
                       16,
                     ),
                     itemCount: visible.length,
-                    itemBuilder: (BuildContext context, int index) => _BankCard(
-                      bank: visible[index],
-                      onOpen: () => _openBank(visible[index]),
-                      onRename: () => _renameBank(visible[index]),
-                      onDelete: () => _deleteBank(visible[index]),
+                    itemBuilder: (BuildContext context, int index) => Reveal(
+                      order: index,
+                      press: true,
+                      child: _BankCard(
+                        bank: visible[index],
+                        onOpen: () => _openBank(visible[index]),
+                        onRename: () => _renameBank(visible[index]),
+                        onDelete: () => _deleteBank(visible[index]),
+                      ),
                     ),
                   ),
                 );

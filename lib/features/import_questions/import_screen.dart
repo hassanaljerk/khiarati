@@ -17,6 +17,7 @@ import '../../domain/services/import_parser.dart';
 import '../../l10n/app_localizations.dart';
 import '../prompts/prompt_screen.dart';
 import '../question_banks/group_editor_screen.dart';
+import '../../ui/motion/motion.dart';
 
 /// Parses on a background isolate when possible. The parser is pure and the
 /// result is plain data, so a failure to send it across isolates falls back to

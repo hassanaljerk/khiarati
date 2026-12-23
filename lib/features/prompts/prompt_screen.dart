@@ -7,6 +7,7 @@ import '../../core/widgets/section_header.dart';
 import '../../domain/services/import_examples.dart';
 import '../../domain/services/question_prompt.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ui/motion/motion.dart';
 
 /// Shows the complete KQ2 question-generation prompt.
 ///

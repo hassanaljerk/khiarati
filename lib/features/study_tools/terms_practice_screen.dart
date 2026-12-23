@@ -8,6 +8,7 @@ import '../../core/widgets/progress_bar.dart';
 import '../../domain/entities/term.dart';
 import '../../domain/services/term_spelling.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ui/motion/motion.dart';
 
 /// Terminology writing practice: the student writes the English term for an
 /// Arabic prompt (or vice versa), then sees per-letter green/red boxes by

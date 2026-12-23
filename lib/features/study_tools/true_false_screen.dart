@@ -14,6 +14,7 @@ import '../../domain/entities/question_bank.dart';
 import '../../domain/entities/question_type.dart';
 import '../../l10n/app_localizations.dart';
 import 'true_false_manager_screen.dart';
+import '../../ui/motion/motion.dart';
 
 /// Dedicated True/False practice over stored True/False question types (not a
 /// restyled multiple-choice question). Answers are recorded through the shared
@@ -81,7 +82,7 @@ class _TrueFalseScreenState extends ConsumerState<TrueFalseScreen> {
     if (_loading) {
       return Scaffold(
         appBar: _appBar(l10n),
-        body: const Center(child: CircularProgressIndicator()),
+        body: const AppSkeletonList(),
       );
     }
     if (_error != null) {

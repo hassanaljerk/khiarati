@@ -7,6 +7,7 @@ import '../../core/widgets/bidi_text.dart';
 import '../../domain/entities/question.dart';
 import '../../domain/entities/study_plan.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ui/motion/motion.dart';
 
 /// Multi-select picker used to add questions from a bank into a study group.
 ///
@@ -78,7 +79,7 @@ class _QuestionPickerScreenState extends ConsumerState<QuestionPickerScreen> {
         ],
       ),
       body: plan.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const AppSkeletonList(),
         error: (Object error, StackTrace stack) =>
             Center(child: Text(l10n.errorUnexpected)),
         data: (StudyPlan data) {

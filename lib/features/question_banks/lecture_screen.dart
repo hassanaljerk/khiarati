@@ -16,6 +16,7 @@ import '../../domain/entities/study_plan.dart';
 import '../../l10n/app_localizations.dart';
 import '../quiz/quiz_screen.dart';
 import 'question_picker_screen.dart';
+import '../../ui/motion/motion.dart';
 
 /// One lecture: its linked questions, progress and study action. Questions stay
 /// in the subject and keep their learning history when linked/unlinked.
@@ -71,7 +72,7 @@ class LectureScreen extends ConsumerWidget {
         ],
       ),
       body: plan.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const AppSkeletonList(),
         error: (Object error, StackTrace stack) => EmptyState(
           icon: LucideIcons.circleAlert,
           title: l10n.commonError,

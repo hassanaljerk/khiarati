@@ -10,6 +10,7 @@ import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/explanation_card.dart';
 import '../../domain/services/import_models.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ui/motion/motion.dart';
 
 /// Review-before-saving for AI-generated questions: the student walks through
 /// each question, edits or deletes it, and only accepted questions are saved
@@ -153,9 +154,11 @@ class _GenerationReviewScreenState
                     correctTag: l10n.reviewCorrectTag,
                   ),
                 if (question.explanation.isNotEmpty)
-                  ExplanationCard(
-                    text: question.explanation,
-                    margin: const EdgeInsets.only(top: 4),
+                  Reveal(
+                    child: ExplanationCard(
+                      text: question.explanation,
+                      margin: const EdgeInsets.only(top: 4),
+                    ),
                   ),
               ],
             ),

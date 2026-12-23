@@ -19,6 +19,8 @@ import '../../l10n/app_localizations.dart';
 import 'quiz_controller.dart';
 import '../ai/ai_explain_button.dart';
 import 'study_mode_text.dart';
+import '../../ui/motion/motion.dart';
+import '../../ui/motion/quiz_motion.dart';
 
 /// A distraction-free question-solving session.
 class QuizScreen extends ConsumerStatefulWidget {
@@ -316,7 +318,15 @@ class _QuizBody extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 8),
-              AppProgressBar(value: controller.progress, height: 6),
+              TweenAnimationBuilder<double>(
+                tween: Tween<double>(end: controller.progress),
+                duration: motionEnabled(context)
+                    ? MotionDurations.slow
+                    : Duration.zero,
+                curve: MotionCurves.move,
+                builder: (BuildContext context, double value, Widget? child) =>
+                    AppProgressBar(value: value, height: 6),
+              ),
             ],
           ),
         ),
@@ -372,7 +382,7 @@ class _QuizBody extends StatelessWidget {
                           height: 1.4,
                         ),
                   ),
-                ),
+                ).enter(context),
                 const SizedBox(height: 20),
                 for (int i = 0; i < question.options.length; i++)
                   _OptionTile(
@@ -384,8 +394,9 @@ class _QuizBody extends StatelessWidget {
                     onTap: controller.canSelect
                         ? () => controller.select(i)
                         : null,
-                  ),
-                if (controller.revealed) _FeedbackPanel(controller: controller),
+                  ).enter(context, order: i + 1),
+                if (controller.revealed)
+                  _FeedbackPanel(controller: controller).enter(context),
               ],
             ),
           ),
@@ -525,66 +536,70 @@ class _OptionTile extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: Semantics(
-        button: onTap != null,
-        selected: selected,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(40),
-            onTap: onTap,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: background,
-                borderRadius: BorderRadius.circular(40),
-                boxShadow: AppTheme.floatingShadow,
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Container(
-                    width: 30,
-                    height: 30,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: selected || (revealed && correct)
-                          ? scheme.primary.withValues(alpha: 0.16)
-                          : scheme.surface.withValues(alpha: 0.7),
-                    ),
-                    child: Text(
-                      String.fromCharCode(0x41 + index),
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
+      child: PressScale(
+        child: Semantics(
+          button: onTap != null,
+          selected: selected,
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(40),
+              onTap: onTap,
+              child: AnimatedContainer(
+                duration: motionEnabled(context)
+                    ? MotionDurations.medium
+                    : Duration.zero,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: background,
+                  borderRadius: BorderRadius.circular(40),
+                  boxShadow: AppTheme.floatingShadow,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Container(
+                      width: 30,
+                      height: 30,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
                         color: selected || (revealed && correct)
-                            ? scheme.primary
-                            : scheme.onSurfaceVariant,
+                            ? scheme.primary.withValues(alpha: 0.16)
+                            : scheme.surface.withValues(alpha: 0.7),
                       ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 3),
-                      child: BidiText(
-                        text,
+                      child: Text(
+                        String.fromCharCode(0x41 + index),
                         style: TextStyle(
-                          fontSize: 16,
-                          height: 1.4,
-                          color: foreground,
-                          fontWeight:
-                              selected ? FontWeight.w700 : FontWeight.w400,
+                          fontWeight: FontWeight.w700,
+                          color: selected || (revealed && correct)
+                              ? scheme.primary
+                              : scheme.onSurfaceVariant,
                         ),
                       ),
                     ),
-                  ),
-                  if (trailingIcon != null) ...<Widget>[
-                    const SizedBox(width: 8),
-                    Icon(trailingIcon, color: trailingColor, size: 22),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 3),
+                        child: BidiText(
+                          text,
+                          style: TextStyle(
+                            fontSize: 16,
+                            height: 1.4,
+                            color: foreground,
+                            fontWeight:
+                                selected ? FontWeight.w700 : FontWeight.w400,
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (trailingIcon != null) ...<Widget>[
+                      const SizedBox(width: 8),
+                      Icon(trailingIcon, color: trailingColor, size: 22),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),

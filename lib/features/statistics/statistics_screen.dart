@@ -18,6 +18,7 @@ import '../../domain/entities/study_mode.dart';
 import '../../l10n/app_localizations.dart';
 import '../quiz/quiz_screen.dart';
 import '../subjects/subject_picker_screen.dart';
+import '../../ui/motion/motion.dart';
 
 /// Progress dashboard: readiness, mastery, 7-day activity, weak topics and the
 /// detailed statistics. Every number is measured from stored rows.
@@ -76,7 +77,7 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
         ),
       ),
       body: snapshot.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const AppSkeletonList(),
         error: (Object error, StackTrace stack) => EmptyState(
           icon: LucideIcons.circleAlert,
           title: l10n.commonError,

@@ -12,6 +12,7 @@ import '../../domain/entities/ai_config.dart';
 import '../../domain/entities/ai_generation_operation.dart';
 import '../../domain/entities/ai_generation_progress.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ui/motion/motion.dart';
 
 /// Full-screen, honest AI generation progress.
 ///
@@ -259,18 +260,21 @@ class _GenerationProgressScreenState
           ),
           const SizedBox(height: 18),
           for (int i = 0; i < AiGenerationStage.pipeline.length; i++)
-            _StageTile(
-              label: _stageLabel(
-                l10n,
-                AiGenerationStage.pipeline[i],
+            Reveal(
+              order: i,
+              child: _StageTile(
+                label: _stageLabel(
+                  l10n,
+                  AiGenerationStage.pipeline[i],
+                ),
+                state: _stageState(
+                  index: i,
+                  activeIndex: activeIndex,
+                  failed: failed,
+                  completed: completed,
+                ),
+                isLast: i == AiGenerationStage.pipeline.length - 1,
               ),
-              state: _stageState(
-                index: i,
-                activeIndex: activeIndex,
-                failed: failed,
-                completed: completed,
-              ),
-              isLast: i == AiGenerationStage.pipeline.length - 1,
             ),
           if (_fatalError != null) ...<Widget>[
             const SizedBox(height: 14),

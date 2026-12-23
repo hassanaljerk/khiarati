@@ -11,6 +11,7 @@ import '../../domain/entities/question.dart';
 import '../../domain/services/exam_scorer.dart';
 import '../../l10n/app_localizations.dart';
 import '../question_banks/browse_questions_screen.dart';
+import '../../ui/motion/motion.dart';
 
 /// Exam results: overall score, topic-by-topic accuracy (each with a bar) and
 /// a one-tap review of every wrong answer.
@@ -115,8 +116,11 @@ class ExamResultScreen extends StatelessWidget {
                   ?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 10),
-            for (final ExamTopicResult topic in result.byTopic)
-              _TopicRow(topic: topic),
+            for (int i = 0; i < result.byTopic.length; i++)
+              Reveal(
+                order: i,
+                child: _TopicRow(topic: result.byTopic[i]),
+              ),
           ],
         ],
       ),
@@ -334,7 +338,10 @@ class _ExamWrongReviewScreen extends StatelessWidget {
                     ),
                   if (item.question.explanation.isNotEmpty) ...<Widget>[
                     const SizedBox(height: 8),
-                    ExplanationCard(text: item.question.explanation),
+                    Reveal(
+                      order: 1,
+                      child: ExplanationCard(text: item.question.explanation),
+                    ),
                   ],
                 ],
               ),
