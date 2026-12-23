@@ -64,6 +64,26 @@ final Provider<AppSettings> bootstrapSettingsProvider = Provider<AppSettings>(
   (Ref ref) => const AppSettings(),
 );
 
+/// Overridden in `main()` after checking secure storage and the one-time setup
+/// preference. Defaults to false so widget tests keep rendering the shell.
+final Provider<bool> bootstrapNeedsKeySetupProvider = Provider<bool>(
+  (Ref ref) => false,
+);
+
+final NotifierProvider<KeySetupController, bool> keySetupRequiredProvider =
+    NotifierProvider<KeySetupController, bool>(KeySetupController.new);
+
+/// Tracks whether the one-time first-launch Gemini key screen is still due.
+class KeySetupController extends Notifier<bool> {
+  @override
+  bool build() => ref.watch(bootstrapNeedsKeySetupProvider);
+
+  Future<void> complete() async {
+    await ref.read(aiSettingsRepositoryProvider).markKeySetupDone();
+    state = false;
+  }
+}
+
 final Provider<AiSettingsRepository> aiSettingsRepositoryProvider =
     Provider<AiSettingsRepository>((Ref ref) => AiSettingsRepository());
 
@@ -114,6 +134,18 @@ final FutureProvider<List<MaterialOverview>> materialsProvider =
     FutureProvider<List<MaterialOverview>>(
   (Ref ref) => ref.watch(bankRepositoryProvider).materials(),
 );
+
+/// All study sources that belong to one subject (material).
+final sourcesProvider = FutureProvider.family<List<SubjectSource>, int>(
+  (Ref ref, int materialId) =>
+      ref.watch(bankRepositoryProvider).sourcesForMaterial(materialId),
+);
+
+/// Aggregate answer totals for one subject (material).
+final materialTotalsProvider =
+    FutureProvider.family<GlobalStatistics, int>((Ref ref, int materialId) {
+  return ref.watch(statisticsRepositoryProvider).materialTotals(materialId);
+});
 
 final materialBanksProvider = FutureProvider.family<List<BankOverview>, int>(
   (Ref ref, int materialId) =>

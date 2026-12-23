@@ -19,6 +19,7 @@ class BankOverview {
     required this.updatedAt,
     this.chapterCount = 0,
     this.lectureCount = 0,
+    this.targetCount = 0,
   });
 
   final int bankId;
@@ -41,6 +42,12 @@ class BankOverview {
   final DateTime updatedAt;
   final int chapterCount;
   final int lectureCount;
+
+  /// Requested generation target stored with the bank (0 for legacy/manual
+  /// banks, which are treated as complete).
+  final int targetCount;
+
+  bool get isIncomplete => targetCount > 0 && totalQuestions < targetCount;
 
   int get remainingQuestions =>
       (totalQuestions - masteredQuestions).clamp(0, totalQuestions);

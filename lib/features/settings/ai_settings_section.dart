@@ -197,6 +197,7 @@ class _AiSettingsSectionState extends ConsumerState<AiSettingsSection> {
       return;
     }
     await repo.saveApiKey(provider, action.key);
+    await repo.markKeySetupDone();
     ref.invalidate(aiApiKeyProvider(provider));
     if (!mounted) return;
     setState(() {

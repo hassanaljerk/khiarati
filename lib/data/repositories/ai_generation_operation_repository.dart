@@ -34,11 +34,35 @@ class AiGenerationOperationRepository {
     );
   }
 
+  /// Updates the bank title shown by the progress screen after the student
+  /// names a bank in the v2 setup step.
+  Future<void> updateBankTitle(String id, String bankTitle) async {
+    await _db.update(
+      'ai_generation_operations',
+      <String, Object?>{'bank_title': bankTitle.trim()},
+      where: 'id = ?',
+      whereArgs: <Object?>[id],
+    );
+  }
+
   Future<AiGenerationOperation?> byId(String id) async {
     final List<Map<String, Object?>> rows = await _db.query(
       'ai_generation_operations',
       where: 'id = ?',
       whereArgs: <Object?>[id],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : _fromRow(rows.first);
+  }
+
+  /// The newest operation recorded for one bank, used when the student opens
+  /// an incomplete bank from home to stop/resume its generation.
+  Future<AiGenerationOperation?> latestForBank(int bankId) async {
+    final List<Map<String, Object?>> rows = await _db.query(
+      'ai_generation_operations',
+      where: 'bank_id = ?',
+      whereArgs: <Object?>[bankId],
+      orderBy: 'updated_at DESC, created_at DESC',
       limit: 1,
     );
     return rows.isEmpty ? null : _fromRow(rows.first);

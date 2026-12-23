@@ -116,7 +116,7 @@ Rules:
 ## 4. Database rules
 
 - SQLite via `sqflite`. Schema lives in `data/database/app_database.dart`;
-  current schema is **version 7** (there is no Supabase/backend/auth).
+  current schema is **version 9** (there is no Supabase/backend/auth).
 - Foreign keys are ON; children cascade only from a deleted bank/question (or
   explicit deletion of an organizational row). A deleted chapter/lecture keeps
   its questions and their learning history (`questions.lecture_id` becomes
@@ -140,12 +140,16 @@ Rules:
   with a per-bank partial unique index) and `ai_generation_operations`.
   Migration gives every existing bank its own material with the same title;
   questions, options, stats, attempts and all other rows are untouched.
+- **v9 (additive):** `materials.icon` (chosen subject icon), `banks.target_count`
+  (requested generation count for incomplete-bank detection) and `sources`
+  (multiple text/PDF sources owned by a subject via `material_id`). Legacy
+  material source fields are copied into `sources`; all questions/history stay.
 - **JSON deletion is soft delete only** (`is_deleted = 1`, exact `external_id`
   inside one selected subject, explicit confirmation). Active queries filter
   `is_deleted = 0`; history/attempts/links stay. Exams never call
   `LearningRepository.recordAnswer`.
-- `BackupService` exports schemaVersion 2 with all 17 tables in parent-before-
-  child order (materials first) plus non-secret preferences. Restore is merge-oriented: new rows
+- `BackupService` exports schemaVersion 2 with all 18 tables in parent-before-
+  child order (materials first, then sources) plus non-secret preferences. Restore is merge-oriented: new rows
   inserted, identical skipped, conflicts reported/skipped, one transaction with
   rollback on failure; legacy V1 backups remain accepted. Never include AI keys.
 - **Study groups** are two tables: `study_groups` (per bank) and
@@ -311,8 +315,13 @@ the hand-written trees:
   deduplicates with `QuestionDeduplicator` against the batch, all banks under
   the material and previous sessions, saves incrementally per batch inside a
   transaction, and records real stages/counts/model in
-  `ai_generation_operations` (resume/retry, no fake timers, duplicate-request
-  guard). Auto-creates/reuses the single-type bank under the material. Answer-
+  `ai_generation_operations` (resume/retry, graceful stop -> paused and resume,
+  at most 3 questions per request via `AppConstants.aiBatchSize = 3`, no fake
+  timers, duplicate-request guard). The v2 subject flow lives in
+  `features/subjects/`; the one-time first-launch Gemini key screen appears
+  when no key is saved, opens
+  `https://aistudio.google.com/app/apikey` via `url_launcher`, stores only in
+  `flutter_secure_storage`, and never returns after saving. Auto-creates/reuses the single-type bank under the material. Answer-
   based types are stored (with `answer_text`) and excluded from MCQ practice.
   Materials are browsed first (Materials screen → material banks → bank).
   See `docs/ai-generation.md`.

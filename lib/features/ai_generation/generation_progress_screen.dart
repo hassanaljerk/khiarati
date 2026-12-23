@@ -12,13 +12,14 @@ import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_page.dart';
 import '../../core/widgets/app_section.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/progress_bar.dart';
 import '../../domain/entities/ai_config.dart';
 import '../../domain/entities/ai_generation_operation.dart';
 import '../../domain/entities/ai_generation_progress.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/motion/motion.dart';
 
-/// Full-screen, honest AI generation progress.
+/// Full-screen, honest AI generation progress with graceful stop and resume.
 ///
 /// Every stage, count and batch shown here comes from a persisted operation
 /// event emitted after real work (source preparation, Gemini call, validation,
@@ -29,10 +30,15 @@ class GenerationProgressScreen extends ConsumerStatefulWidget {
     super.key,
     required this.operationId,
     this.autoStart = true,
+    this.returnToRoot = false,
   });
 
   final String operationId;
   final bool autoStart;
+
+  /// When true (the v2 subject flow), the completion button returns to the app
+  /// shell; when false the screen keeps the historical route behaviour.
+  final bool returnToRoot;
 
   @override
   ConsumerState<GenerationProgressScreen> createState() =>
@@ -44,8 +50,12 @@ class _GenerationProgressScreenState
   AiGenerationOperation? _operation;
   bool _loading = true;
   bool _running = false;
+  bool _stopping = false;
   String? _fatalError;
   Timer? _ticker;
+  final List<String> _log = <String>[];
+  int _lastGenerated = 0;
+  String? _lastStage;
 
   @override
   void initState() {
@@ -70,6 +80,16 @@ class _GenerationProgressScreenState
     setState(() {
       _operation = operation;
       _loading = false;
+      _lastGenerated = operation?.generatedCount ?? 0;
+      _lastStage = operation?.stage.name;
+      if (operation != null && operation.generatedCount > 0) {
+        _log.add(
+          AppLocalizations.of(context).aiResumeProgress(
+            operation.generatedCount,
+            operation.requestedCount,
+          ),
+        );
+      }
     });
     if (operation == null) return;
     if (widget.autoStart && operation.status == AiGenerationStatus.running) {
@@ -84,6 +104,7 @@ class _GenerationProgressScreenState
     if (_running) return;
     setState(() {
       _running = true;
+      _stopping = false;
       _fatalError = null;
     });
     try {
@@ -95,6 +116,7 @@ class _GenerationProgressScreenState
         if (!mounted) return;
         setState(() {
           _running = false;
+          _stopping = false;
           _fatalError = 'missingKey';
         });
         return;
@@ -113,15 +135,23 @@ class _GenerationProgressScreenState
                 onUpdate: _onUpdate,
               );
       if (!mounted) return;
+      final AppLocalizations l10n = AppLocalizations.of(context);
       setState(() {
         _operation = result;
         _running = false;
+        _stopping = false;
+        if (result.status == AiGenerationStatus.paused) {
+          _log.add(l10n.aiGenerationStoppedTitle);
+        } else if (result.status == AiGenerationStatus.completed) {
+          _log.add(l10n.aiGenerationCompletedTitle);
+        }
       });
       _invalidateAfterCompletion(result);
     } catch (error) {
       if (!mounted) return;
       setState(() {
         _running = false;
+        _stopping = false;
         _fatalError = '$error';
       });
     }
@@ -129,24 +159,48 @@ class _GenerationProgressScreenState
 
   void _onUpdate(AiGenerationOperation operation) {
     if (!mounted) return;
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    if (operation.generatedCount > _lastGenerated) {
+      final int added = operation.generatedCount - _lastGenerated;
+      _log.add(
+        l10n.v2GenerationBatchLog(
+          added,
+          operation.generatedCount,
+          operation.requestedCount,
+        ),
+      );
+    }
+    _lastGenerated = operation.generatedCount;
+    if (operation.stage.name != _lastStage) {
+      _lastStage = operation.stage.name;
+      final String label = _stageLabel(l10n, operation.stage);
+      if (label.isNotEmpty) _log.add(label);
+    }
     setState(() => _operation = operation);
   }
 
+  void _stop() {
+    final AiGenerationOperation? operation = _operation;
+    if (operation == null || _stopping) return;
+    ref.read(aiGenerationServiceProvider).requestStop(operation.id);
+    setState(() => _stopping = true);
+  }
+
   void _invalidateAfterCompletion(AiGenerationOperation operation) {
-    if (operation.status != AiGenerationStatus.completed) return;
     ref.invalidate(materialsProvider);
     ref.invalidate(banksControllerProvider);
+    ref.invalidate(incompleteAiOperationsProvider);
+    ref.invalidate(materialBanksProvider(operation.materialId));
+    final int? bankId = operation.bankId;
+    if (bankId != null) {
+      ref.invalidate(bankByIdProvider(bankId));
+      ref.invalidate(studyPlanProvider(bankId));
+      ref.invalidate(curriculumProvider(bankId));
+    }
+    if (operation.status != AiGenerationStatus.completed) return;
     ref.invalidate(statisticsProvider);
     ref.invalidate(statisticsForBankProvider);
     ref.invalidate(dailyReviewProvider);
-    ref.invalidate(incompleteAiOperationsProvider);
-    final int? bankId = operation.bankId;
-    if (bankId != null) {
-      ref.invalidate(studyPlanProvider(bankId));
-      ref.invalidate(curriculumProvider(bankId));
-      ref.invalidate(bankByIdProvider(bankId));
-      ref.invalidate(materialBanksProvider(operation.materialId));
-    }
   }
 
   @override
@@ -191,32 +245,91 @@ class _GenerationProgressScreenState
     final Duration elapsed =
         end.isBefore(started) ? Duration.zero : end.difference(started);
     final bool failed = operation.status == AiGenerationStatus.failed;
+    final bool paused = operation.status == AiGenerationStatus.paused;
     final bool completed = operation.status == AiGenerationStatus.completed;
     final int activeIndex = completed
         ? AiGenerationStage.pipeline.length
         : operation.stage.indexInPipeline;
+    final double progress = completed
+        ? 1.0
+        : (operation.requestedCount <= 0
+            ? 0.0
+            : (operation.generatedCount / operation.requestedCount)
+                .clamp(0.0, 1.0)
+                .toDouble());
+    final String headerTitle = widget.returnToRoot
+        ? (completed ? l10n.v2GenerationCompleteTitle : l10n.v2GenerationTitle)
+        : l10n.aiGenerationProgressTitle;
 
     Widget? bottom;
-    if (failed || _fatalError != null) {
+    if (_running) {
+      bottom = SizedBox(
+        width: double.infinity,
+        child: AppButton(
+          _stopping ? l10n.aiGenerationStopping : l10n.v2Stop,
+          key: const ValueKey<String>('generation-stop'),
+          color: palette.soft,
+          foregroundColor: palette.danger,
+          onPressed: _stopping ? null : _stop,
+        ),
+      );
+    } else if (operation.status == AiGenerationStatus.running) {
+      bottom = SizedBox(
+        width: double.infinity,
+        child: AppButton(
+          l10n.v2Resume,
+          key: const ValueKey<String>('generation-resume'),
+          onPressed: () => _retry(operation),
+        ),
+      );
+    } else if (failed || _fatalError != null) {
       bottom = SizedBox(
         width: double.infinity,
         child: AppButton(
           l10n.aiGenerationRetry,
-          onPressed: _running ? null : () => _retry(operation),
+          onPressed: () => _retry(operation),
         ),
       );
-    } else if (completed && operation.bankId != null) {
+    } else if (paused) {
       bottom = SizedBox(
         width: double.infinity,
         child: AppButton(
-          l10n.aiGenerationOpenBank,
-          onPressed: () => context.push<void>(
-            operation.isFlashcards
-                ? '/flashcards-collection/${operation.bankId}'
-                : '/bank/${operation.bankId}',
-            extra: operation.bankTitle,
-          ),
+          l10n.v2Resume,
+          key: const ValueKey<String>('generation-resume'),
+          onPressed: () => _retry(operation),
         ),
+      );
+    } else if (completed && operation.bankId != null) {
+      bottom = Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          if (widget.returnToRoot) ...<Widget>[
+            SizedBox(
+              width: double.infinity,
+              child: AppButton(
+                l10n.v2Done,
+                key: const ValueKey<String>('generation-done'),
+                onPressed: () => Navigator.of(context)
+                    .popUntil((Route<dynamic> r) => r.isFirst),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+          SizedBox(
+            width: double.infinity,
+            child: AppButton(
+              l10n.aiGenerationOpenBank,
+              color: widget.returnToRoot ? palette.soft : null,
+              foregroundColor: widget.returnToRoot ? palette.primary : null,
+              onPressed: () => context.push<void>(
+                operation.isFlashcards
+                    ? '/flashcards-collection/${operation.bankId}'
+                    : '/bank/${operation.bankId}',
+                extra: operation.bankTitle,
+              ),
+            ),
+          ),
+        ],
       );
     }
 
@@ -224,7 +337,7 @@ class _GenerationProgressScreenState
       bottom: bottom,
       children: <Widget>[
         AppHeader(
-          title: l10n.aiGenerationProgressTitle,
+          title: headerTitle,
           actions: <Widget>[
             IconButton(
               onPressed: _running ? null : () => Navigator.of(context).pop(),
@@ -246,11 +359,28 @@ class _GenerationProgressScreenState
                   height: 1.5,
                 ),
               ),
+              if (operation.bankTitle.isNotEmpty &&
+                  operation.bankTitle != operation.materialTitle)
+                Text(
+                  operation.bankTitle,
+                  style: TextStyle(fontSize: 13, color: palette.sub),
+                ),
               const SizedBox(height: 4),
               Text(
                 '${operation.isFlashcards ? l10n.aiTypeFlashcards : operation.questionType.englishLabel} · '
                 '${operation.difficulty.name} · '
                 '${operation.outputLanguage}',
+                style: TextStyle(fontSize: 13, color: palette.sub),
+              ),
+              const SizedBox(height: 14),
+              AppProgressBar(
+                  value: progress, height: 10, color: palette.primary),
+              const SizedBox(height: 8),
+              Text(
+                l10n.v2GenerationProgressOf(
+                  operation.generatedCount,
+                  operation.requestedCount,
+                ),
                 style: TextStyle(fontSize: 13, color: palette.sub),
               ),
               const SizedBox(height: 16),
@@ -284,6 +414,29 @@ class _GenerationProgressScreenState
             ],
           ),
         ),
+        if (_log.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 12),
+          AppCard(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              children: <Widget>[
+                for (final String line in _log.reversed.take(8))
+                  ListTile(
+                    dense: true,
+                    leading: Icon(
+                      LucideIcons.check,
+                      size: 18,
+                      color: palette.primary,
+                    ),
+                    title: Text(
+                      line,
+                      style: TextStyle(fontSize: 13, color: palette.text),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: 18),
         for (int i = 0; i < AiGenerationStage.pipeline.length; i++)
           Reveal(
@@ -295,6 +448,7 @@ class _GenerationProgressScreenState
                 activeIndex: activeIndex,
                 failed: failed,
                 completed: completed,
+                paused: paused,
               ),
               isLast: i == AiGenerationStage.pipeline.length - 1,
             ),
@@ -316,6 +470,14 @@ class _GenerationProgressScreenState
             color: palette.danger,
             title: l10n.aiGenerationFailed,
             body: _errorText(l10n, operation),
+          ),
+        ] else if (paused) ...<Widget>[
+          const SizedBox(height: 14),
+          _MessageCard(
+            icon: LucideIcons.circle,
+            color: palette.primary,
+            title: l10n.aiGenerationStoppedTitle,
+            body: l10n.aiGenerationStoppedBody,
           ),
         ] else if (completed) ...<Widget>[
           const SizedBox(height: 14),
@@ -371,11 +533,14 @@ class _GenerationProgressScreenState
     required int activeIndex,
     required bool failed,
     required bool completed,
+    required bool paused,
   }) {
     if (completed) return _StageState.completed;
     if (index < activeIndex) return _StageState.completed;
     if (index == activeIndex) {
-      return failed ? _StageState.failed : _StageState.active;
+      if (failed) return _StageState.failed;
+      if (paused) return _StageState.pending;
+      return _StageState.active;
     }
     return _StageState.pending;
   }

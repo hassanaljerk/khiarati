@@ -41,6 +41,8 @@ dependencies:
   flutter_secure_storage: ^10.3.4
   # Picking PDF lecture material and backup JSON files on device.
   file_selector: ^1.1.0
+  # Opens the Google AI Studio key page from the first-launch key screen.
+  url_launcher: ^6.3.0
 
 dev_dependencies:
   flutter_test:

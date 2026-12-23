@@ -47,6 +47,7 @@ class AppDatabase {
 
   static Future<void> _onCreate(Database db, int version) async {
     await _createCoreTables(db);
+    await _createSubjectSourceTable(db);
     await _createAiGenerationTables(db);
     await _createStudyGroupTables(db);
     await _createCurriculumTables(db);
@@ -65,6 +66,7 @@ class AppDatabase {
         source_text TEXT NOT NULL DEFAULT '',
         source_file_name TEXT NOT NULL DEFAULT '',
         source_file_path TEXT NOT NULL DEFAULT '',
+        icon TEXT NOT NULL DEFAULT '',
         created_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL
       )
@@ -79,6 +81,7 @@ class AppDatabase {
         language TEXT NOT NULL DEFAULT 'en',
         question_type TEXT NOT NULL DEFAULT 'multipleChoice',
         resource_kind TEXT NOT NULL DEFAULT 'questions',
+        target_count INTEGER NOT NULL DEFAULT 0,
         created_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL
       )
@@ -159,6 +162,28 @@ class AppDatabase {
     );
     await db
         .execute('CREATE INDEX idx_attempts_time ON attempts(attempted_at)');
+  }
+
+  /// Multiple study sources (text and PDF) that belong to one subject
+  /// (material). Existing single-source material columns are copied here when
+  /// the v9 migration runs, and remain for backward-compatible readers.
+  static Future<void> _createSubjectSourceTable(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE sources (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        material_id INTEGER NOT NULL REFERENCES materials(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL DEFAULT 'text',
+        title TEXT NOT NULL DEFAULT '',
+        text TEXT NOT NULL DEFAULT '',
+        file_name TEXT NOT NULL DEFAULT '',
+        file_path TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX idx_sources_material ON sources(material_id)',
+    );
   }
 
   /// Study groups are organizational collections of a bank's questions. A
@@ -559,6 +584,48 @@ $v6Columns        title TEXT NOT NULL,
         'ALTER TABLE ai_generation_operations ADD COLUMN resource_kind '
         "TEXT NOT NULL DEFAULT 'questions'",
       );
+    }
+    if (oldVersion < 9) {
+      // v9 adds subject icons, per-bank generation targets and a dedicated
+      // multi-source table belonging to each subject. Existing legacy source
+      // fields are copied forward into source rows; questions and history are
+      // untouched.
+      await db.execute(
+        "ALTER TABLE materials ADD COLUMN icon TEXT NOT NULL DEFAULT ''",
+      );
+      await db.execute(
+        'ALTER TABLE banks ADD COLUMN target_count INTEGER NOT NULL DEFAULT 0',
+      );
+      await _createSubjectSourceTable(db);
+      final List<Map<String, Object?>> legacy =
+          await db.query('materials', orderBy: 'id ASC');
+      for (final Map<String, Object?> material in legacy) {
+        final String kind = (material['source_kind'] as String?) ?? '';
+        final String text = (material['source_text'] as String?) ?? '';
+        final String fileName = (material['source_file_name'] as String?) ?? '';
+        final String filePath = (material['source_file_path'] as String?) ?? '';
+        final bool hasText = text.trim().isNotEmpty;
+        final bool hasFile =
+            fileName.trim().isNotEmpty || filePath.trim().isNotEmpty;
+        if (!hasText && !hasFile) continue;
+        final String resolvedKind = kind == 'pdf' ? 'pdf' : 'text';
+        final String title = resolvedKind == 'pdf'
+            ? (fileName.trim().isEmpty ? 'PDF' : fileName.trim())
+            : 'Text source';
+        final int stamp = (material['updated_at'] as int?) ??
+            (material['created_at'] as int?) ??
+            0;
+        await db.insert('sources', <String, Object?>{
+          'material_id': material['id'],
+          'kind': resolvedKind,
+          'title': title,
+          'text': resolvedKind == 'text' ? text : '',
+          'file_name': fileName,
+          'file_path': filePath,
+          'created_at': (material['created_at'] as int?) ?? stamp,
+          'updated_at': stamp,
+        });
+      }
     }
   }
 }

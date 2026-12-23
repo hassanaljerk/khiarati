@@ -38,9 +38,11 @@ class BankRepository {
         m.source_text AS source_text,
         m.source_file_name AS source_file_name,
         m.source_file_path AS source_file_path,
+        m.icon AS icon,
         m.created_at AS created_at,
         m.updated_at AS updated_at,
         (SELECT COUNT(*) FROM banks b WHERE b.material_id = m.id) AS bank_count,
+        (SELECT COUNT(*) FROM sources s WHERE s.material_id = m.id) AS source_count,
         (SELECT COUNT(*) FROM questions q
            JOIN banks b ON b.id = q.bank_id
            WHERE b.material_id = m.id AND q.is_deleted = 0) AS total,
@@ -87,6 +89,7 @@ class BankRepository {
           sourceText: (row['source_text'] as String?) ?? '',
           sourceFileName: (row['source_file_name'] as String?) ?? '',
           sourceFilePath: (row['source_file_path'] as String?) ?? '',
+          icon: (row['icon'] as String?) ?? '',
           createdAt: _date(row['created_at']),
           updatedAt: _date(row['updated_at']),
         ),
@@ -97,6 +100,7 @@ class BankRepository {
         questionTypes: typesByMaterial[id] ?? const <AiQuestionType>{},
         updatedAt:
             _date(row['updated_at']) ?? DateTime.fromMillisecondsSinceEpoch(0),
+        sourceCount: (row['source_count'] as int?) ?? 0,
       );
     }).toList(growable: false);
   }
@@ -131,18 +135,106 @@ class BankRepository {
     String filePath = '',
     DateTime? now,
   }) async {
-    await _db.update(
-      'materials',
-      <String, Object?>{
-        'source_kind': kind,
-        'source_text': text,
-        'source_file_name': fileName,
-        'source_file_path': filePath,
-        'updated_at': (now ?? DateTime.now()).millisecondsSinceEpoch,
-      },
+    final DateTime stamp = now ?? DateTime.now();
+    await _db.transaction((Transaction txn) async {
+      await txn.update(
+        'materials',
+        <String, Object?>{
+          'source_kind': kind,
+          'source_text': text,
+          'source_file_name': fileName,
+          'source_file_path': filePath,
+          'updated_at': stamp.millisecondsSinceEpoch,
+        },
+        where: 'id = ?',
+        whereArgs: <Object?>[id],
+      );
+      final List<Map<String, Object?>> existing = await txn.query(
+        'sources',
+        where: 'material_id = ?',
+        whereArgs: <Object?>[id],
+        orderBy: 'id ASC',
+        limit: 1,
+      );
+      final String resolvedKind = kind == 'pdf' ? 'pdf' : 'text';
+      final String title = resolvedKind == 'pdf'
+          ? (fileName.trim().isEmpty ? 'PDF' : fileName.trim())
+          : 'Text source';
+      final String content = resolvedKind == 'text' ? text : '';
+      if (existing.isEmpty) {
+        await txn.insert('sources', <String, Object?>{
+          'material_id': id,
+          'kind': resolvedKind,
+          'title': title,
+          'text': content,
+          'file_name': resolvedKind == 'pdf' ? fileName : '',
+          'file_path': resolvedKind == 'pdf' ? filePath : '',
+          'created_at': stamp.millisecondsSinceEpoch,
+          'updated_at': stamp.millisecondsSinceEpoch,
+        });
+      } else {
+        await txn.update(
+          'sources',
+          <String, Object?>{
+            'kind': resolvedKind,
+            'text': content,
+            'file_name': resolvedKind == 'pdf' ? fileName : '',
+            'file_path': resolvedKind == 'pdf' ? filePath : '',
+            'updated_at': stamp.millisecondsSinceEpoch,
+          },
+          where: 'id = ?',
+          whereArgs: <Object?>[existing.first['id']],
+        );
+      }
+    });
+  }
+
+  /// Study sources that belong to one subject, oldest first.
+  Future<List<SubjectSource>> sourcesForMaterial(int materialId) async {
+    final List<Map<String, Object?>> rows = await _db.query(
+      'sources',
+      where: 'material_id = ?',
+      whereArgs: <Object?>[materialId],
+      orderBy: 'created_at ASC, id ASC',
+    );
+    return rows.map(_sourceFromRow).toList(growable: false);
+  }
+
+  Future<SubjectSource?> sourceById(int id) async {
+    final List<Map<String, Object?>> rows = await _db.query(
+      'sources',
       where: 'id = ?',
       whereArgs: <Object?>[id],
+      limit: 1,
     );
+    return rows.isEmpty ? null : _sourceFromRow(rows.first);
+  }
+
+  Future<int> addSource(
+    SubjectSource source, {
+    DateTime? now,
+    DatabaseExecutor? executor,
+  }) async {
+    final DatabaseExecutor ex = executor ?? _db;
+    final DateTime stamp = now ?? DateTime.now();
+    final int id = await ex.insert('sources', <String, Object?>{
+      'material_id': source.materialId,
+      'kind': source.isPdf ? 'pdf' : 'text',
+      'title': source.title.trim().isEmpty
+          ? (source.isPdf ? 'PDF' : 'Text source')
+          : source.title.trim(),
+      'text': source.isPdf ? '' : source.text,
+      'file_name': source.isPdf ? source.fileName : '',
+      'file_path': source.isPdf ? source.filePath : '',
+      'created_at': stamp.millisecondsSinceEpoch,
+      'updated_at': stamp.millisecondsSinceEpoch,
+    });
+    await touchMaterial(source.materialId, now: stamp, executor: ex);
+    return id;
+  }
+
+  Future<void> deleteSource(int id) async {
+    await _db.delete('sources', where: 'id = ?', whereArgs: <Object?>[id]);
   }
 
   Future<int> createMaterial(
@@ -155,6 +247,7 @@ class BankRepository {
     return ex.insert('materials', <String, Object?>{
       'title': material.title.trim(),
       'description': material.description.trim(),
+      'icon': material.icon.trim(),
       'created_at': stamp.millisecondsSinceEpoch,
       'updated_at': stamp.millisecondsSinceEpoch,
     });
@@ -212,6 +305,7 @@ class BankRepository {
         b.question_type AS question_type,
         b.resource_kind AS resource_kind,
         b.material_id AS material_id,
+        b.target_count AS target_count,
         COALESCE(m.title, b.title) AS material_title,
         b.updated_at AS updated_at,
         (SELECT COUNT(*) FROM questions q WHERE q.bank_id = b.id AND q.is_deleted = 0) AS total,
@@ -249,6 +343,7 @@ class BankRepository {
         attemptedQuestions: (row['attempted'] as int?) ?? 0,
         chapterCount: (row['chapters'] as int?) ?? 0,
         lectureCount: (row['lectures'] as int?) ?? 0,
+        targetCount: (row['target_count'] as int?) ?? 0,
         updatedAt: DateTime.fromMillisecondsSinceEpoch(
           (row['updated_at'] as int?) ?? 0,
         ),
@@ -342,6 +437,7 @@ class BankRepository {
         'language': bank.language,
         'question_type': bank.questionType.name,
         'resource_kind': bank.resourceKind,
+        'target_count': bank.targetCount,
         'created_at': stamp.millisecondsSinceEpoch,
         'updated_at': stamp.millisecondsSinceEpoch,
       });
@@ -372,6 +468,22 @@ class BankRepository {
       'banks',
       <String, Object?>{
         'question_type': type.name,
+        'updated_at': (now ?? DateTime.now()).millisecondsSinceEpoch,
+      },
+      where: 'id = ?',
+      whereArgs: <Object?>[id],
+    );
+  }
+
+  Future<void> updateTargetCount(
+    int id,
+    int targetCount, {
+    DateTime? now,
+  }) async {
+    await _db.update(
+      'banks',
+      <String, Object?>{
+        'target_count': targetCount < 0 ? 0 : targetCount,
         'updated_at': (now ?? DateTime.now()).millisecondsSinceEpoch,
       },
       where: 'id = ?',
@@ -410,6 +522,7 @@ class BankRepository {
       sourceText: (row['source_text'] as String?) ?? '',
       sourceFileName: (row['source_file_name'] as String?) ?? '',
       sourceFilePath: (row['source_file_path'] as String?) ?? '',
+      icon: (row['icon'] as String?) ?? '',
       createdAt: _date(row['created_at']),
       updatedAt: _date(row['updated_at']),
     );
@@ -424,6 +537,21 @@ class BankRepository {
       resourceKind: (row['resource_kind'] as String?) ?? 'questions',
       description: (row['description'] as String?) ?? '',
       language: (row['language'] as String?) ?? 'en',
+      targetCount: (row['target_count'] as int?) ?? 0,
+      createdAt: _date(row['created_at']),
+      updatedAt: _date(row['updated_at']),
+    );
+  }
+
+  SubjectSource _sourceFromRow(Map<String, Object?> row) {
+    return SubjectSource(
+      id: row['id'] as int?,
+      materialId: (row['material_id'] as int?) ?? 0,
+      title: (row['title'] as String?) ?? '',
+      kind: (row['kind'] as String?) ?? 'text',
+      text: (row['text'] as String?) ?? '',
+      fileName: (row['file_name'] as String?) ?? '',
+      filePath: (row['file_path'] as String?) ?? '',
       createdAt: _date(row['created_at']),
       updatedAt: _date(row['updated_at']),
     );

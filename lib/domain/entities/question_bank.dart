@@ -14,6 +14,7 @@ class QuestionBank {
     this.resourceKind = 'questions',
     this.description = '',
     this.language = 'en',
+    this.targetCount = 0,
     this.createdAt,
     this.updatedAt,
   });
@@ -34,6 +35,10 @@ class QuestionBank {
 
   final String description;
   final String language;
+
+  /// How many items the student asked to generate. When the bank contains
+  /// fewer items than this target it is still incomplete and can be resumed.
+  final int targetCount;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -54,6 +59,7 @@ class QuestionBank {
     String? resourceKind,
     String? description,
     String? language,
+    int? targetCount,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -65,6 +71,7 @@ class QuestionBank {
       resourceKind: resourceKind ?? this.resourceKind,
       description: description ?? this.description,
       language: language ?? this.language,
+      targetCount: targetCount ?? this.targetCount,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

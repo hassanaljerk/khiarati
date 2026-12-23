@@ -78,4 +78,21 @@ class AiSettingsRepository {
   Future<void> deleteApiKey(AiProviderKind provider) async {
     await _storage.delete(key: _keyName(provider));
   }
+
+  /// Whether the one-time first-launch key screen has already been completed.
+  /// Stored outside the secure key value so the screen never returns after the
+  /// student saves (or later removes) their key in Settings.
+  Future<bool> isKeySetupDone() async {
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      return prefs.getBool(AppConstants.prefGeminiKeySetupDone) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> markKeySetupDone() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(AppConstants.prefGeminiKeySetupDone, true);
+  }
 }

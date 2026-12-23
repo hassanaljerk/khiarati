@@ -42,7 +42,7 @@ class AppConstants {
   static const String databaseName = 'khiarati.db';
 
   /// Current schema version. Bump only together with an onUpgrade migration.
-  static const int databaseVersion = 8;
+  static const int databaseVersion = 9;
 
   /// Preferences keys (shared_preferences).
   static const String prefLanguage = 'khiarati.language';
@@ -55,11 +55,12 @@ class AppConstants {
   static const String prefAiModel = 'khiarati.ai.model';
   static const String prefAiBaseUrl = 'khiarati.ai.base_url';
   static const String prefAiFallbackModel = 'khiarati.ai.fallback_model';
+  static const String prefGeminiKeySetupDone = 'khiarati.ai.key_setup_done';
 
   /// Optional free-text limits for AI generation.
   static const int aiMinQuestionCount = 1;
   static const int aiMaxQuestionCount = 500;
-  static const int aiBatchSize = 20;
+  static const int aiBatchSize = 3;
 
   /// Maximum raw PDF bytes sent inline to Gemini.
   static const int aiMaxPdfBytes = 100 * 1024 * 1024;

@@ -86,6 +86,19 @@ class AiGenerationService {
   final DateTime Function() _clock;
   final Random _random;
 
+  /// Operation ids that the student asked to stop. The active run loop checks
+  /// this at every boundary between real work, keeps already-saved batches and
+  /// ends with status [AiGenerationStatus.paused] so it can be resumed later.
+  final Set<String> _stopRequests = <String>{};
+
+  /// Requests a graceful stop after the current in-flight request finishes.
+  /// Already saved batches are never rolled back or deleted.
+  void requestStop(String operationId) {
+    _stopRequests.add(operationId);
+  }
+
+  bool _consumeStop(String operationId) => _stopRequests.remove(operationId);
+
   Future<AiGenerationOperation> prepare(
     AiGenerationRequest request, {
     required AiConfig config,
@@ -247,6 +260,21 @@ class AiGenerationService {
       onUpdate?.call(current);
     }
 
+    _stopRequests.remove(current.id);
+    Future<AiGenerationOperation> pause() async {
+      current = current.copyWith(
+        status: AiGenerationStatus.paused,
+        stage: current.stage,
+        updatedAt: _clock(),
+        finishedAt: _clock(),
+        errorCode: '',
+        errorDetail: '',
+      );
+      await _operations.update(current);
+      onUpdate?.call(current);
+      return current;
+    }
+
     try {
       if (current.bankId == null) {
         throw const AiGenerationException('bankMissing');
@@ -346,6 +374,7 @@ class AiGenerationService {
       if (chunks.length > maxBatches) maxBatches = chunks.length;
 
       while (generated < current.requestedCount && attempts < maxBatches) {
+        if (_consumeStop(current.id)) return pause();
         attempts++;
         final int remaining = current.requestedCount - generated;
         final int batchSize = min(AppConstants.aiBatchSize, remaining);
@@ -410,9 +439,11 @@ class AiGenerationService {
           raw = output.text;
           usedModel = output.model;
         } on AiException catch (error) {
+          if (_consumeStop(current.id)) return pause();
           await fail(error.code, error.detail ?? '');
           return current;
         }
+        if (_consumeStop(current.id)) return pause();
         if (usedModel != current.model) {
           current = current.copyWith(model: usedModel);
           await _operations.update(current);
@@ -477,6 +508,7 @@ class AiGenerationService {
           continue;
         }
 
+        if (_consumeStop(current.id)) return pause();
         await stage(AiGenerationStage.savingBank);
         final int toSave = min(accepted.length, remaining);
         final List<AiGeneratedQuestion> saving =

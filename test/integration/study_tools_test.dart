@@ -100,7 +100,7 @@ void main() {
   });
 
   test('database version is current and bookmarks survive restart', () async {
-    expect(AppConstants.databaseVersion, 8);
+    expect(AppConstants.databaseVersion, 9);
     final int bankId = await banks.create(const QuestionBank(title: 'Chem'));
     final int q1 = await questions.insert(
       Question(

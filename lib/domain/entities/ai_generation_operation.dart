@@ -4,6 +4,7 @@ import 'question_difficulty.dart';
 
 enum AiGenerationStatus {
   running,
+  paused,
   completed,
   failed;
 
@@ -90,6 +91,8 @@ class AiGenerationOperation {
   final DateTime? finishedAt;
 
   bool get isRunning => status == AiGenerationStatus.running;
+
+  bool get isPaused => status == AiGenerationStatus.paused;
 
   bool get isFinished => status != AiGenerationStatus.running;
 

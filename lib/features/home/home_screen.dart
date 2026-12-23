@@ -14,7 +14,9 @@ import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/progress_bar.dart';
 import '../../core/widgets/segmented_progress_bar.dart';
+import '../../core/widgets/app_tile.dart';
 import '../../core/widgets/stat_tile.dart';
+import '../../domain/entities/ai_generation_operation.dart';
 import '../../domain/entities/bank_overview.dart';
 import '../../domain/entities/daily_review.dart';
 import '../../domain/entities/material.dart';
@@ -22,6 +24,7 @@ import '../../domain/entities/statistics.dart';
 import '../../domain/entities/study_mode.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/motion/motion.dart';
+import '../ai_generation/generation_progress_screen.dart';
 import '../exam/exam_setup_screen.dart';
 import '../question_banks/bank_study_screen.dart';
 import '../quiz/quiz_screen.dart';
@@ -31,7 +34,10 @@ import '../study_tools/flashcards_screen.dart';
 import '../study_tools/notes_screen.dart';
 import '../study_tools/terms_screen.dart';
 import '../study_tools/true_false_screen.dart';
+import '../subjects/choose_subject_screen.dart';
+import '../subjects/new_subject_screen.dart';
 import '../subjects/subject_picker_screen.dart';
+import '../subjects/subject_widgets.dart';
 import '../workspace/workspace_screen.dart';
 
 /// The dashboard: the continue card, today's review and tools, materials,
@@ -79,8 +85,20 @@ class HomeScreen extends ConsumerWidget {
             ? snapshot.banks.first
             : null;
 
+    final BankOverview? lastBank =
+        snapshot.banks.isEmpty ? null : snapshot.banks.first;
+    final List<BankOverview> incompleteBanks = snapshot.banks
+        .where((BankOverview bank) => bank.isIncomplete)
+        .toList(growable: false)
+        .reversed
+        .toList(growable: false);
     return AppPage(
       bottomSafe: false,
+      bottom: AppButton(
+        l10n.v2GenerateQuestions,
+        key: const ValueKey<String>('home-generate-questions'),
+        onPressed: () => _startGenerationFlow(context, ref),
+      ),
       onRefresh: () async {
         _refresh(ref);
         try {
@@ -143,7 +161,34 @@ class HomeScreen extends ConsumerWidget {
             ],
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
+        if (lastBank == null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: AppTile(
+              icon: LucideIcons.sparkles,
+              title: l10n.v2HomeStartTitle,
+              info: l10n.v2HomeStartBody,
+              color: const Color(0xFF0F766E),
+              onTap: () => _startGenerationFlow(context, ref),
+            ),
+          )
+        else ...<Widget>[
+          AppSectionTitle(l10n.v2HomeLastWorked),
+          SubjectBankTile(
+            bank: lastBank,
+            onTap: () => _openV2Bank(context, ref, lastBank),
+          ),
+          if (incompleteBanks.isNotEmpty) ...<Widget>[
+            AppSectionTitle(l10n.v2HomeIncomplete),
+            for (final BankOverview bank in incompleteBanks)
+              SubjectBankTile(
+                bank: bank,
+                onTap: () => _openV2Bank(context, ref, bank),
+              ),
+          ],
+        ],
+        const SizedBox(height: 12),
         StaggeredEntrance(
           index: 1,
           child: _HeroCard(
@@ -285,6 +330,46 @@ class HomeScreen extends ConsumerWidget {
     ref.invalidate(statisticsForBankProvider);
     ref.invalidate(dailyReviewProvider);
     ref.invalidate(materialsProvider);
+  }
+
+  Future<void> _startGenerationFlow(BuildContext context, WidgetRef ref) async {
+    final List<MaterialOverview>? all = ref.read(materialsProvider).value;
+    if (all == null || all.isEmpty) {
+      await Navigator.of(context).push<void>(
+        AppPageRoute<void>(builder: (_) => const NewSubjectScreen()),
+      );
+    } else {
+      await Navigator.of(context).push<void>(
+        AppPageRoute<void>(builder: (_) => const ChooseSubjectScreen()),
+      );
+    }
+    _refresh(ref);
+  }
+
+  Future<void> _openV2Bank(
+    BuildContext context,
+    WidgetRef ref,
+    BankOverview bank,
+  ) async {
+    if (bank.isIncomplete) {
+      final AiGenerationOperation? operation = await ref
+          .read(aiGenerationOperationRepositoryProvider)
+          .latestForBank(bank.bankId);
+      if (operation != null && context.mounted) {
+        await Navigator.of(context).push<void>(
+          AppPageRoute<void>(
+            builder: (_) => GenerationProgressScreen(
+              operationId: operation.id,
+              returnToRoot: true,
+            ),
+          ),
+        );
+        _refresh(ref);
+        return;
+      }
+    }
+    if (!context.mounted) return;
+    await _openBank(context, ref, bank);
   }
 
   Future<void> _openImport(BuildContext context, WidgetRef ref) async {

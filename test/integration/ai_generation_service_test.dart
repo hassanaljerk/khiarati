@@ -281,12 +281,12 @@ void main() {
     );
     expect(done.status, AiGenerationStatus.completed);
     expect(done.generatedCount, 25);
-    expect(done.completedBatches, 2);
+    expect(done.completedBatches, 9);
     expect(done.requestedCount, 25);
     expect(done.model, config.model);
-    expect(prompts.length, 2);
-    expect(prompts.first, contains('Questions requested in this batch: 20'));
-    expect(prompts.last, contains('Questions requested in this batch: 5'));
+    expect(prompts.length, 9);
+    expect(prompts.first, contains('Questions requested in this batch: 3'));
+    expect(prompts.last, contains('Questions requested in this batch: 1'));
     expect(stages, contains(AiGenerationStage.generatingQuestions));
     expect(stages, contains(AiGenerationStage.validatingQuestions));
     expect(stages, contains(AiGenerationStage.savingBank));
@@ -294,7 +294,7 @@ void main() {
     expect((await questions.getByBank(done.bankId!)).length, 25);
     final AiGenerationOperation? stored = await operations.byId(done.id);
     expect(stored!.generatedCount, 25);
-    expect(stored.completedBatches, 2);
+    expect(stored.completedBatches, 9);
   });
 
   test('duplicate prevention works within a batch, across sessions and banks',
@@ -467,7 +467,7 @@ void main() {
       MockClient((http.Request req) async {
         final String prompt = _promptOf(req);
         final int size = _batchSizeOf(prompt);
-        if (failSecond && counter >= 20) {
+        if (failSecond && counter >= 6) {
           return http.Response('server unavailable', 503);
         }
         return _gemini(
@@ -486,9 +486,9 @@ void main() {
     );
     expect(failed.status, AiGenerationStatus.failed);
     expect(failed.errorCode, 'server');
-    expect(failed.generatedCount, 20);
-    expect(failed.completedBatches, 1);
-    expect((await questions.getByBank(failed.bankId!)).length, 20);
+    expect(failed.generatedCount, 6);
+    expect(failed.completedBatches, 2);
+    expect((await questions.getByBank(failed.bankId!)).length, 6);
 
     failSecond = false;
     final AiGenerationOperation resumed = await service.resume(
@@ -508,6 +508,54 @@ void main() {
       stored.map((Question q) => q.text).toSet().length,
       25,
     );
+  });
+
+  test('stop pauses after a saved batch and resume completes incrementally',
+      () async {
+    int counter = 0;
+    final List<String> prompts = <String>[];
+    final AiGenerationService service = serviceWith(
+      MockClient((http.Request req) async {
+        final String prompt = _promptOf(req);
+        prompts.add(prompt);
+        final int size = _batchSizeOf(prompt);
+        return _gemini(
+          _batchJson(<Map<String, Object?>>[
+            for (int i = 0; i < size; i++) _mcq(++counter),
+          ]),
+        );
+      }),
+    );
+    final AiGenerationOperation prepared =
+        await service.prepare(request(count: 10), config: config);
+    final AiGenerationOperation paused = await service.run(
+      operation: prepared,
+      config: config,
+      apiKey: 'test-key',
+      onUpdate: (AiGenerationOperation op) {
+        if (op.completedBatches == 1 &&
+            op.status == AiGenerationStatus.running) {
+          service.requestStop(op.id);
+        }
+      },
+    );
+    expect(paused.status, AiGenerationStatus.paused);
+    expect(paused.generatedCount, 3);
+    expect(paused.completedBatches, 1);
+    expect((await questions.getByBank(paused.bankId!)).length, 3);
+    expect(prompts.first, contains('Questions requested in this batch: 3'));
+
+    final AiGenerationOperation resumed = await service.resume(
+      operationId: paused.id,
+      config: config,
+      apiKey: 'test-key',
+    );
+    expect(resumed.status, AiGenerationStatus.completed);
+    expect(resumed.generatedCount, 10);
+    expect((await questions.getByBank(resumed.bankId!)).length, 10);
+    final List<int> batchSizes = prompts.map(_batchSizeOf).toList();
+    expect(batchSizes.every((int size) => size <= 3), isTrue);
+    expect(batchSizes.fold<int>(0, (int sum, int size) => sum + size), 10);
   });
 
   test('network timeout is reported as a failed operation, not endless loading',

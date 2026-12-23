@@ -263,10 +263,14 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
   ) {
     switch (_tab) {
       case 1:
+        final List<SubjectSource> subjectSources =
+            ref.watch(sourcesProvider(material.id ?? 0)).value ??
+                const <SubjectSource>[];
         return <Widget>[
           _SourceCard(
             material: material,
             palette: palette,
+            sources: subjectSources,
             onPickText: () => _setTextSource(context, ref, material),
             onPickPdf: () => _pickPdfSource(context, ref, material),
           ),
@@ -800,12 +804,14 @@ class _SourceCard extends StatelessWidget {
   const _SourceCard({
     required this.material,
     required this.palette,
+    required this.sources,
     required this.onPickText,
     required this.onPickPdf,
   });
 
   final StudyMaterial material;
   final AppPalette palette;
+  final List<SubjectSource> sources;
   final VoidCallback onPickText;
   final VoidCallback onPickPdf;
 
@@ -847,17 +853,69 @@ class _SourceCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
-              Text(
-                preview,
-                maxLines: hasText ? 8 : 3,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 13,
-                  height: 1.5,
-                  color: hasText ? palette.text : palette.sub,
+              if (sources.isNotEmpty) ...<Widget>[
+                const SizedBox(height: 10),
+                for (final SubjectSource source in sources)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Icon(
+                          source.isPdf
+                              ? LucideIcons.fileUp
+                              : LucideIcons.fileText,
+                          size: 18,
+                          color: palette.primary,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(
+                                source.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: palette.text,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              if (!source.isPdf &&
+                                  source.text.trim().isNotEmpty)
+                                Text(
+                                  source.text.trim().length > 500
+                                      ? '${source.text.trim().substring(0, 500)}…'
+                                      : source.text.trim(),
+                                  maxLines: 8,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    height: 1.5,
+                                    color: palette.text,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ] else ...<Widget>[
+                const SizedBox(height: 10),
+                Text(
+                  preview,
+                  maxLines: hasText ? 8 : 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.5,
+                    color: hasText ? palette.text : palette.sub,
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),

@@ -271,10 +271,10 @@ void main() {
     );
     try {
       final Database db = migrated.db;
-      expect(AppConstants.databaseVersion, 8);
+      expect(AppConstants.databaseVersion, 9);
       final List<Map<String, Object?>> versionRows =
           await db.rawQuery('PRAGMA user_version');
-      expect(versionRows.first.values.first, 8);
+      expect(versionRows.first.values.first, 9);
 
       final BankRepository migratedBanks = BankRepository(migrated);
       final QuestionRepository migratedQuestions = QuestionRepository(migrated);

@@ -31,6 +31,7 @@ class BackupService {
   /// Parent-before-child order used for export, insert and restore.
   static const List<String> _tables = <String>[
     'materials',
+    'sources',
     'banks',
     'chapters',
     'lectures',
@@ -51,6 +52,7 @@ class BackupService {
 
   static const Map<String, List<String>> _primaryKeys = <String, List<String>>{
     'materials': <String>['id'],
+    'sources': <String>['id'],
     'banks': <String>['id'],
     'chapters': <String>['id'],
     'lectures': <String>['id'],

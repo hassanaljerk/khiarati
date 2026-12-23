@@ -93,6 +93,52 @@ class StatisticsRepository {
     );
   }
 
+  /// Aggregate figures for one subject (material) across all of its banks.
+  Future<GlobalStatistics> materialTotals(int materialId) async {
+    final List<Map<String, Object?>> rows = await _appDatabase.db.rawQuery('''
+      WITH fq AS (
+        SELECT q.id AS id
+        FROM questions q
+        JOIN banks b ON b.id = q.bank_id
+        WHERE q.is_deleted = 0 AND b.material_id = ?
+      )
+      SELECT
+        (SELECT COUNT(*) FROM banks WHERE material_id = ?) AS banks,
+        (SELECT COUNT(*) FROM fq) AS total,
+        (SELECT COUNT(*) FROM question_stats s
+           JOIN fq ON fq.id = s.question_id
+           WHERE s.is_mastered = 1) AS mastered,
+        (SELECT COUNT(*) FROM question_stats s
+           JOIN fq ON fq.id = s.question_id
+           WHERE s.correct_attempts > 0) AS initial_mastery,
+        (SELECT COUNT(*) FROM question_stats s
+           JOIN fq ON fq.id = s.question_id
+           WHERE s.total_attempts > 0) AS attempted,
+        (SELECT COALESCE(SUM(s.total_attempts), 0) FROM question_stats s
+           JOIN fq ON fq.id = s.question_id) AS attempts,
+        (SELECT COALESCE(SUM(s.correct_attempts), 0) FROM question_stats s
+           JOIN fq ON fq.id = s.question_id) AS correct,
+        (SELECT COALESCE(SUM(s.incorrect_attempts), 0) FROM question_stats s
+           JOIN fq ON fq.id = s.question_id) AS incorrect
+    ''', <Object?>[materialId, materialId]);
+    final Map<String, Object?> g =
+        rows.isEmpty ? const <String, Object?>{} : rows.first;
+    final int total = (g['total'] as int?) ?? 0;
+    final int mastered = (g['mastered'] as int?) ?? 0;
+    final int attempted = (g['attempted'] as int?) ?? 0;
+    return GlobalStatistics(
+      totalBanks: (g['banks'] as int?) ?? 0,
+      totalQuestions: total,
+      masteredQuestions: mastered,
+      initialMasteryQuestions: (g['initial_mastery'] as int?) ?? 0,
+      unmasteredQuestions: (total - mastered).clamp(0, total),
+      unansweredQuestions: (total - attempted).clamp(0, total),
+      totalAttempts: (g['attempts'] as int?) ?? 0,
+      correctAttempts: (g['correct'] as int?) ?? 0,
+      incorrectAttempts: (g['incorrect'] as int?) ?? 0,
+    );
+  }
+
   Future<List<DailyActivity>> _recentActivity(
     DateTime now,
     int recentDays, {

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/theme/app_theme.dart';
 import '../l10n/app_localizations.dart';
+import '../features/onboarding/key_setup_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
 import '../features/shell/shell_screen.dart';
 import 'providers.dart';
@@ -42,6 +43,9 @@ class KhiaratiApp extends ConsumerWidget {
         return const Locale('en');
       },
       builder: (BuildContext context, Widget? child) {
+        if (ref.watch(keySetupRequiredProvider)) {
+          return const KeySetupScreen();
+        }
         if (settings.showOnboarding) {
           return OnboardingScreen(
             onDone: () => ref

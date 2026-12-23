@@ -894,6 +894,82 @@ class AppLocalizations {
   String get answerShow => _strings['answerShow']!;
   String answerAcceptedPrefix(Object answers) => _strings['answerAcceptedPrefix']!.replaceAll('{answers}', answers.toString());
   String answerSessionDone(Object correct, Object total) => _strings['answerSessionDone']!.replaceAll('{correct}', correct.toString()).replaceAll('{total}', total.toString());
+  String get keySetupTitle => _strings['keySetupTitle']!;
+  String get keySetupHint => _strings['keySetupHint']!;
+  String get keySetupStepsTitle => _strings['keySetupStepsTitle']!;
+  String get keySetupStepsBody => _strings['keySetupStepsBody']!;
+  String get keySetupOpenStudio => _strings['keySetupOpenStudio']!;
+  String get keySetupKeyLabel => _strings['keySetupKeyLabel']!;
+  String get keySetupPaste => _strings['keySetupPaste']!;
+  String get keySetupSave => _strings['keySetupSave']!;
+  String get keySetupRequired => _strings['keySetupRequired']!;
+  String get keySetupUrlError => _strings['keySetupUrlError']!;
+  String get v2GenerateQuestions => _strings['v2GenerateQuestions']!;
+  String get v2HomeStartTitle => _strings['v2HomeStartTitle']!;
+  String get v2HomeStartBody => _strings['v2HomeStartBody']!;
+  String get v2HomeLastWorked => _strings['v2HomeLastWorked']!;
+  String get v2HomeIncomplete => _strings['v2HomeIncomplete']!;
+  String v2BankIncomplete(Object made, Object target) => _strings['v2BankIncomplete']!.replaceAll('{made}', made.toString()).replaceAll('{target}', target.toString());
+  String v2BankUntested(Object count) => _strings['v2BankUntested']!.replaceAll('{count}', count.toString());
+  String v2BankMastery(Object percent) => _strings['v2BankMastery']!.replaceAll('{percent}', percent.toString());
+  String v2SubjectsCount(Object count) => _strings['v2SubjectsCount']!.replaceAll('{count}', count.toString());
+  String v2BanksStored(Object count) => _strings['v2BanksStored']!.replaceAll('{count}', count.toString());
+  String v2SubjectTileInfo(Object banks, Object sources) => _strings['v2SubjectTileInfo']!.replaceAll('{banks}', banks.toString()).replaceAll('{sources}', sources.toString());
+  String v2SubjectInfoSource(Object sources) => _strings['v2SubjectInfoSource']!.replaceAll('{sources}', sources.toString());
+  String get v2NewSubject => _strings['v2NewSubject']!;
+  String get v2NewSubjectTitle => _strings['v2NewSubjectTitle']!;
+  String v2StepOf(Object step, Object total) => _strings['v2StepOf']!.replaceAll('{step}', step.toString()).replaceAll('{total}', total.toString());
+  String get v2SubjectNameHint => _strings['v2SubjectNameHint']!;
+  String get v2Next => _strings['v2Next']!;
+  String get v2SourcesTitle => _strings['v2SourcesTitle']!;
+  String get v2SourcesHint => _strings['v2SourcesHint']!;
+  String get v2ImportSource => _strings['v2ImportSource']!;
+  String get v2ImportSourceSubtitle => _strings['v2ImportSourceSubtitle']!;
+  String get v2AddSource => _strings['v2AddSource']!;
+  String get v2NoSources => _strings['v2NoSources']!;
+  String get v2SourceTextTitle => _strings['v2SourceTextTitle']!;
+  String get v2SourceTitleLabel => _strings['v2SourceTitleLabel']!;
+  String get v2SourceTextLabel => _strings['v2SourceTextLabel']!;
+  String get v2SourceTextHint => _strings['v2SourceTextHint']!;
+  String get v2SourceContentRequired => _strings['v2SourceContentRequired']!;
+  String get v2SourcePdfOnlyOne => _strings['v2SourcePdfOnlyOne']!;
+  String get v2SourceFileMissing => _strings['v2SourceFileMissing']!;
+  String get v2WhatGenerate => _strings['v2WhatGenerate']!;
+  String get v2GenerateAction => _strings['v2GenerateAction']!;
+  String get v2ChooseSubject => _strings['v2ChooseSubject']!;
+  String get v2BankName => _strings['v2BankName']!;
+  String get v2BankNameRequired => _strings['v2BankNameRequired']!;
+  String get v2Count => _strings['v2Count']!;
+  String get v2Difficulty => _strings['v2Difficulty']!;
+  String get v2Easy => _strings['v2Easy']!;
+  String get v2Medium => _strings['v2Medium']!;
+  String get v2Hard => _strings['v2Hard']!;
+  String get v2StartGeneration => _strings['v2StartGeneration']!;
+  String v2SelectedSources(Object count) => _strings['v2SelectedSources']!.replaceAll('{count}', count.toString());
+  String get v2SubjectQuestions => _strings['v2SubjectQuestions']!;
+  String v2KindBankCount(Object count) => _strings['v2KindBankCount']!.replaceAll('{count}', count.toString());
+  String get v2OtherOptions => _strings['v2OtherOptions']!;
+  String get v2SubjectStats => _strings['v2SubjectStats']!;
+  String get v2OpenWorkspace => _strings['v2OpenWorkspace']!;
+  String get v2NoBankYet => _strings['v2NoBankYet']!;
+  String get v2CreateFirstBank => _strings['v2CreateFirstBank']!;
+  String get v2CreateNew => _strings['v2CreateNew']!;
+  String get v2StatsSubjectAccuracy => _strings['v2StatsSubjectAccuracy']!;
+  String get v2StatsCorrect => _strings['v2StatsCorrect']!;
+  String get v2StatsWrong => _strings['v2StatsWrong']!;
+  String get v2StatsSaved => _strings['v2StatsSaved']!;
+  String get v2GenerationTitle => _strings['v2GenerationTitle']!;
+  String get v2GenerationCompleteTitle => _strings['v2GenerationCompleteTitle']!;
+  String get v2Stop => _strings['v2Stop']!;
+  String get v2Resume => _strings['v2Resume']!;
+  String get v2Done => _strings['v2Done']!;
+  String v2GenerationBatchLog(Object count, Object generated, Object requested) => _strings['v2GenerationBatchLog']!.replaceAll('{count}', count.toString()).replaceAll('{generated}', generated.toString()).replaceAll('{requested}', requested.toString());
+  String v2GenerationProgressOf(Object generated, Object target) => _strings['v2GenerationProgressOf']!.replaceAll('{generated}', generated.toString()).replaceAll('{target}', target.toString());
+  String get aiGenerationStop => _strings['aiGenerationStop']!;
+  String get aiGenerationStoppedTitle => _strings['aiGenerationStoppedTitle']!;
+  String get aiGenerationStoppedBody => _strings['aiGenerationStoppedBody']!;
+  String get aiGenerationStopping => _strings['aiGenerationStopping']!;
+  String get aiGenerationPausedStatus => _strings['aiGenerationPausedStatus']!;
 }
 
 class _AppLocalizationsDelegate
@@ -1778,6 +1854,82 @@ const Map<String, String> _en = <String, String>{
   'answerShow': 'Show answer',
   'answerAcceptedPrefix': 'Also accepted: {answers}',
   'answerSessionDone': '{correct} of {total} correct',
+  'keySetupTitle': 'Gemini key',
+  'keySetupHint': 'Needed once to generate questions',
+  'keySetupStepsTitle': 'Three steps',
+  'keySetupStepsBody': 'Open the link, create a key and copy it, then come back and paste it',
+  'keySetupOpenStudio': 'Create a key from Google AI Studio',
+  'keySetupKeyLabel': 'Key',
+  'keySetupPaste': 'Paste from clipboard',
+  'keySetupSave': 'Save key',
+  'keySetupRequired': 'Enter the Gemini key first',
+  'keySetupUrlError': 'Could not open the link: aistudio.google.com/apikey',
+  'v2GenerateQuestions': 'Generate questions',
+  'v2HomeStartTitle': 'Start your first bank',
+  'v2HomeStartBody': 'Name the subject, add a source, choose the type',
+  'v2HomeLastWorked': 'Last worked on',
+  'v2HomeIncomplete': 'Incomplete',
+  'v2BankIncomplete': 'Incomplete: {made} of {target}',
+  'v2BankUntested': '{count} items, not tested yet',
+  'v2BankMastery': 'Mastery {percent}%',
+  'v2SubjectsCount': '{count} subjects',
+  'v2BanksStored': '{count} saved banks',
+  'v2SubjectTileInfo': '{banks} banks, {sources} sources',
+  'v2SubjectInfoSource': '{sources} sources',
+  'v2NewSubject': 'New subject',
+  'v2NewSubjectTitle': 'Subject name',
+  'v2StepOf': 'Step {step} of {total}',
+  'v2SubjectNameHint': 'For example: General Chemistry',
+  'v2Next': 'Next',
+  'v2SourcesTitle': 'Sources',
+  'v2SourcesHint': 'Choose one or more sources',
+  'v2ImportSource': 'Import source',
+  'v2ImportSourceSubtitle': 'PDF or text',
+  'v2AddSource': 'Add source',
+  'v2NoSources': 'No sources yet',
+  'v2SourceTextTitle': 'Add text source',
+  'v2SourceTitleLabel': 'Source title',
+  'v2SourceTextLabel': 'Source text',
+  'v2SourceTextHint': 'Paste the study content here',
+  'v2SourceContentRequired': 'Enter source text',
+  'v2SourcePdfOnlyOne': 'Choose only one PDF source for this operation',
+  'v2SourceFileMissing': 'Could not read the selected PDF file',
+  'v2WhatGenerate': 'What do you want to generate?',
+  'v2GenerateAction': 'Generate',
+  'v2ChooseSubject': 'For which subject?',
+  'v2BankName': 'Bank name',
+  'v2BankNameRequired': 'Enter a bank name',
+  'v2Count': 'Count',
+  'v2Difficulty': 'Difficulty',
+  'v2Easy': 'Easy',
+  'v2Medium': 'Medium',
+  'v2Hard': 'Hard',
+  'v2StartGeneration': 'Start generation',
+  'v2SelectedSources': 'Selected sources: {count}',
+  'v2SubjectQuestions': 'Questions',
+  'v2KindBankCount': '{count} banks',
+  'v2OtherOptions': 'More options',
+  'v2SubjectStats': 'Subject statistics',
+  'v2OpenWorkspace': 'Subject tools and management',
+  'v2NoBankYet': 'No bank yet',
+  'v2CreateFirstBank': 'Create the first bank from your sources',
+  'v2CreateNew': 'Create new',
+  'v2StatsSubjectAccuracy': 'Accuracy',
+  'v2StatsCorrect': 'Correct answers',
+  'v2StatsWrong': 'Wrong answers',
+  'v2StatsSaved': 'Saved questions',
+  'v2GenerationTitle': 'Generating',
+  'v2GenerationCompleteTitle': 'Bank complete',
+  'v2Stop': 'Stop',
+  'v2Resume': 'Resume',
+  'v2Done': 'Done',
+  'v2GenerationBatchLog': 'Generated and saved {count} ({generated} of {requested})',
+  'v2GenerationProgressOf': '{generated} of {target}',
+  'aiGenerationStop': 'Stop generation',
+  'aiGenerationStoppedTitle': 'Generation stopped',
+  'aiGenerationStoppedBody': 'Saved batches are kept. Tap Resume to continue where you left off.',
+  'aiGenerationStopping': 'Stopping…',
+  'aiGenerationPausedStatus': 'Paused',
 };
 
 const Map<String, String> _ar = <String, String>{
@@ -2645,4 +2797,80 @@ const Map<String, String> _ar = <String, String>{
   'answerShow': 'اعرض الإجابة',
   'answerAcceptedPrefix': 'تُقبل أيضًا: {answers}',
   'answerSessionDone': '{correct} من {total} صحيحة',
+  'keySetupTitle': 'مفتاح Gemini',
+  'keySetupHint': 'تحتاجه مرة واحدة لتوليد الأسئلة',
+  'keySetupStepsTitle': 'ثلاث خطوات',
+  'keySetupStepsBody': 'افتح الرابط، أنشئ مفتاحاً وانسخه، ثم ارجع والصقه',
+  'keySetupOpenStudio': 'إنشاء مفتاح من Google AI Studio',
+  'keySetupKeyLabel': 'المفتاح',
+  'keySetupPaste': 'لصق من الحافظة',
+  'keySetupSave': 'حفظ المفتاح',
+  'keySetupRequired': 'أدخل مفتاح Gemini أولًا',
+  'keySetupUrlError': 'تعذر فتح الرابط: aistudio.google.com/apikey',
+  'v2GenerateQuestions': 'توليد أسئلة',
+  'v2HomeStartTitle': 'ابدأ أول بنك',
+  'v2HomeStartBody': 'سمِّ المادة، أضف مصدراً، اختر النوع',
+  'v2HomeLastWorked': 'آخر ما عملت عليه',
+  'v2HomeIncomplete': 'غير المكتملة',
+  'v2BankIncomplete': 'غير مكتمل: {made} من {target}',
+  'v2BankUntested': '{count} عنصر، لم يُختبر',
+  'v2BankMastery': 'الإتقان {percent}%',
+  'v2SubjectsCount': '{count} مادة',
+  'v2BanksStored': '{count} بنك محفوظ',
+  'v2SubjectTileInfo': '{banks} بنك، {sources} مصدر',
+  'v2SubjectInfoSource': '{sources} مصدر',
+  'v2NewSubject': 'مادة جديدة',
+  'v2NewSubjectTitle': 'اسم المادة',
+  'v2StepOf': 'الخطوة {step} من {total}',
+  'v2SubjectNameHint': 'مثلاً: الكيمياء العامة',
+  'v2Next': 'التالي',
+  'v2SourcesTitle': 'المصادر',
+  'v2SourcesHint': 'اختر مصدراً أو أكثر',
+  'v2ImportSource': 'استيراد مصدر',
+  'v2ImportSourceSubtitle': 'PDF أو نص',
+  'v2AddSource': 'إضافة مصدر',
+  'v2NoSources': 'لا توجد مصادر بعد',
+  'v2SourceTextTitle': 'إضافة مصدر نصي',
+  'v2SourceTitleLabel': 'عنوان المصدر',
+  'v2SourceTextLabel': 'نص المصدر',
+  'v2SourceTextHint': 'الصق محتوى المادة هنا',
+  'v2SourceContentRequired': 'أدخل نص المصدر',
+  'v2SourcePdfOnlyOne': 'اختر مصدر PDF واحدًا فقط لهذه العملية',
+  'v2SourceFileMissing': 'تعذر قراءة ملف PDF المحدد',
+  'v2WhatGenerate': 'ماذا تريد أن تولّد؟',
+  'v2GenerateAction': 'توليد',
+  'v2ChooseSubject': 'لأي مادة؟',
+  'v2BankName': 'اسم البنك',
+  'v2BankNameRequired': 'أدخل اسم البنك',
+  'v2Count': 'العدد',
+  'v2Difficulty': 'الصعوبة',
+  'v2Easy': 'سهل',
+  'v2Medium': 'متوسط',
+  'v2Hard': 'صعب',
+  'v2StartGeneration': 'ابدأ التوليد',
+  'v2SelectedSources': 'المصادر المختارة: {count}',
+  'v2SubjectQuestions': 'الأسئلة',
+  'v2KindBankCount': '{count} بنك',
+  'v2OtherOptions': 'خيارات أخرى',
+  'v2SubjectStats': 'إحصاءات المادة',
+  'v2OpenWorkspace': 'أدوات المادة وإدارتها',
+  'v2NoBankYet': 'لا يوجد بنك بعد',
+  'v2CreateFirstBank': 'أنشئ أول بنك من مصادرك',
+  'v2CreateNew': 'إنشاء جديد',
+  'v2StatsSubjectAccuracy': 'الدقة',
+  'v2StatsCorrect': 'إجابات صحيحة',
+  'v2StatsWrong': 'إجابات خاطئة',
+  'v2StatsSaved': 'أسئلة محفوظة',
+  'v2GenerationTitle': 'التوليد',
+  'v2GenerationCompleteTitle': 'اكتمل البنك',
+  'v2Stop': 'إيقاف',
+  'v2Resume': 'أكمل',
+  'v2Done': 'تم',
+  'v2GenerationBatchLog': 'ولّدت {count} وحفظتها ({generated} من {requested})',
+  'v2GenerationProgressOf': '{generated} من {target}',
+  'aiGenerationStop': 'إيقاف التوليد',
+  'aiGenerationStoppedTitle': 'تم إيقاف التوليد',
+  'aiGenerationStoppedBody': 'حُفظت الدفعات السابقة. اضغط «أكمل» لمتابعة التوليد من حيث توقف.',
+  'aiGenerationStopping': 'جارٍ الإيقاف…',
+  'aiGenerationPausedStatus': 'متوقف مؤقتًا',
 };
