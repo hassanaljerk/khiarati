@@ -3,7 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_palette.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_page.dart';
+import '../../core/widgets/app_section.dart';
+import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../domain/entities/bank_overview.dart';
 import '../../l10n/app_localizations.dart';
@@ -19,162 +23,112 @@ class SubjectChoice {
   bool get isAll => bankId == null;
 }
 
-/// Subject-selection screen used before entering a feature that needs subject
-/// context. All Subjects is an additional choice inside this same screen, not a
-/// separate navigation system or a database merge.
-class SubjectPickerScreen extends ConsumerWidget {
+/// Subject-selection screen from the approved design: search field, then a
+/// row per subject, with All Subjects as the first choice.
+class SubjectPickerScreen extends ConsumerStatefulWidget {
   const SubjectPickerScreen({super.key, required this.featureTitle});
 
   final String featureTitle;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SubjectPickerScreen> createState() =>
+      _SubjectPickerScreenState();
+}
+
+class _SubjectPickerScreenState extends ConsumerState<SubjectPickerScreen> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final AppPalette palette = AppPalette.of(context);
     final AsyncValue<List<BankOverview>> banks =
         ref.watch(banksControllerProvider);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              l10n.subjectPickerTitle,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            Text(
-              featureTitle,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
+    return AppPage(
+      children: <Widget>[
+        AppHeader(title: l10n.subjectPickerTitle),
+        const SizedBox(height: 12),
+        AppTextField(
+          l10n.commonSearch,
+          onChanged: (String value) => setState(() => _query = value),
+        ),
+        const SizedBox(height: 12),
+        ...banks.when(
+          loading: () => <Widget>[
+            const AppSkeleton(height: 72),
+            const SizedBox(height: 12),
+            const AppSkeleton(height: 72),
+          ],
+          error: (Object error, StackTrace stack) => <Widget>[
+            EmptyState(
+              icon: LucideIcons.circleAlert,
+              title: l10n.commonError,
+              body: l10n.errorUnexpected,
+              action: AppButton(
+                l10n.commonRetry,
+                onPressed: () => ref.invalidate(banksControllerProvider),
+              ),
             ),
           ],
-        ),
-      ),
-      body: banks.when(
-        loading: () => const AppSkeletonList(),
-        error: (Object error, StackTrace stack) => EmptyState(
-          icon: LucideIcons.circleAlert,
-          title: l10n.commonError,
-          body: l10n.errorUnexpected,
-          action: FilledButton(
-            onPressed: () => ref.invalidate(banksControllerProvider),
-            child: Text(l10n.commonRetry),
-          ),
-        ),
-        data: (List<BankOverview> all) {
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(
-              AppTheme.pagePadding,
-              12,
-              AppTheme.pagePadding,
-              32,
-            ),
-            children: <Widget>[
-              _ChoiceCard(
-                icon: LucideIcons.layers,
-                title: l10n.subjectPickerAll,
-                subtitle: l10n.subjectPickerAllDesc,
-                onTap: () => Navigator.of(context).pop(
-                  SubjectChoice(bankId: null, title: l10n.subjectPickerAll),
+          data: (List<BankOverview> all) {
+            final String q = _query.trim().toLowerCase();
+            final bool showAll =
+                q.isEmpty || l10n.subjectPickerAll.toLowerCase().contains(q);
+            final List<BankOverview> visible = q.isEmpty
+                ? all
+                : all
+                    .where(
+                      (BankOverview bank) =>
+                          bank.title.toLowerCase().contains(q),
+                    )
+                    .toList();
+            if (!showAll && visible.isEmpty) {
+              return <Widget>[
+                const SizedBox(height: 24),
+                Text(
+                  l10n.banksEmptyBody,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: palette.sub),
                 ),
-              ),
-              for (final BankOverview bank in all)
-                _ChoiceCard(
-                  icon: LucideIcons.library,
+              ];
+            }
+            return <Widget>[
+              if (showAll)
+                AppActionRow(
+                  icon: LucideIcons.layers,
+                  title: l10n.subjectPickerAll,
+                  subtitle: l10n.subjectPickerAllDesc,
+                  onTap: () => Navigator.of(context).pop(
+                    SubjectChoice(
+                      bankId: null,
+                      title: l10n.subjectPickerAll,
+                    ),
+                  ),
+                ),
+              for (final BankOverview bank in visible)
+                AppActionRow(
+                  icon: LucideIcons.bookOpen,
                   title: bank.title,
                   subtitle:
-                      '${l10n.subjectChaptersLectures(bank.chapterCount, bank.lectureCount)} · ${l10n.banksQuestionCount(bank.totalQuestions)}',
+                      '${l10n.subjectChaptersLectures(bank.chapterCount, bank.lectureCount)} · '
+                      '${l10n.banksQuestionCount(bank.totalQuestions)}',
                   onTap: () => Navigator.of(context).pop(
                     SubjectChoice(bankId: bank.bankId, title: bank.title),
                   ),
                 ),
-              if (all.isEmpty) ...<Widget>[
+              if (all.isEmpty && showAll) ...<Widget>[
                 const SizedBox(height: 20),
                 Text(
                   l10n.banksEmptyBody,
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: scheme.onSurfaceVariant),
+                  style: TextStyle(color: palette.sub),
                 ),
               ],
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _ChoiceCard extends StatelessWidget {
-  const _ChoiceCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(20),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 14, 14),
-            child: Row(
-              children: <Widget>[
-                Icon(icon, size: 22, color: scheme.primary),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Icon(
-                  Directionality.of(context) == TextDirection.rtl
-                      ? LucideIcons.chevronLeft
-                      : LucideIcons.chevronRight,
-                  size: 20,
-                  color: scheme.onSurfaceVariant,
-                ),
-              ],
-            ),
-          ),
+            ];
+          },
         ),
-      ),
+      ],
     );
   }
 }
@@ -185,7 +139,7 @@ Future<SubjectChoice?> showSubjectPicker(
   required String featureTitle,
 }) {
   return Navigator.of(context).push<SubjectChoice>(
-    MaterialPageRoute<SubjectChoice>(
+    AppPageRoute<SubjectChoice>(
       builder: (_) => SubjectPickerScreen(featureTitle: featureTitle),
     ),
   );
