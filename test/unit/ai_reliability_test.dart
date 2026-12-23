@@ -307,7 +307,9 @@ void main() {
     expect(chunks.first.length, lessThanOrEqualTo(500));
     // Adjacent chunks overlap by preserving trailing context.
     expect(
-        chunks[0].substring(chunks[0].length - 20), chunks[1].substring(0, 20));
+      chunks[0].substring(chunks[0].length - 50),
+      chunks[1].substring(0, 50),
+    );
   });
 
   test('flashcard prompt, schema and parser validate card batches', () {

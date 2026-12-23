@@ -587,7 +587,11 @@ void main() {
       config: config,
       apiKey: 'test-key',
     );
-    expect(done.status, AiGenerationStatus.completed);
+    expect(
+      done.status,
+      AiGenerationStatus.completed,
+      reason: '${done.errorCode}: ${done.errorDetail}',
+    );
     expect(done.generatedCount, 2);
     final List<FlashcardView> cards =
         await FlashcardRepository(database).allForBank(done.bankId!);
