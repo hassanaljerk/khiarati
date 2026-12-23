@@ -83,6 +83,10 @@ class StatisticsRepository {
       weakLimit,
       bankId: bankId,
     );
+    final List<PerformanceBreakdown> subjectBreakdown =
+        await _groupedBreakdown(byMaterial: true, bankId: bankId);
+    final List<PerformanceBreakdown> questionTypeBreakdown =
+        await _groupedBreakdown(byMaterial: false, bankId: bankId);
 
     return StatisticsSnapshot(
       global: global,
@@ -90,6 +94,8 @@ class StatisticsRepository {
       recentActivity: activity,
       weakQuestions: weak,
       weakTopics: weakTopics,
+      subjectBreakdown: subjectBreakdown,
+      questionTypeBreakdown: questionTypeBreakdown,
     );
   }
 
@@ -137,6 +143,54 @@ class StatisticsRepository {
       correctAttempts: (g['correct'] as int?) ?? 0,
       incorrectAttempts: (g['incorrect'] as int?) ?? 0,
     );
+  }
+
+  Future<List<PerformanceBreakdown>> _groupedBreakdown({
+    required bool byMaterial,
+    int? bankId,
+  }) async {
+    final String keyExpr = byMaterial ? 'b.material_id' : 'b.question_type';
+    final String labelExpr = byMaterial
+        ? "COALESCE(NULLIF(TRIM(m.title), ''), b.title)"
+        : 'b.question_type';
+    final List<Map<String, Object?>> rows = await _appDatabase.db.rawQuery(
+      '''
+      SELECT
+        $labelExpr AS label,
+        COUNT(DISTINCT q.id) AS total,
+        COUNT(DISTINCT CASE WHEN s.total_attempts > 0 THEN q.id END)
+            AS attempted,
+        COALESCE(SUM(CASE WHEN s.is_mastered = 1 THEN 1 ELSE 0 END), 0)
+            AS mastered,
+        COALESCE(SUM(CASE WHEN s.correct_attempts > 0 THEN 1 ELSE 0 END), 0)
+            AS initial_mastery,
+        COALESCE(SUM(s.total_attempts), 0) AS attempts,
+        COALESCE(SUM(s.correct_attempts), 0) AS correct,
+        COALESCE(SUM(s.incorrect_attempts), 0) AS incorrect
+      FROM questions q
+      JOIN banks b ON b.id = q.bank_id
+      LEFT JOIN materials m ON m.id = b.material_id
+      LEFT JOIN question_stats s ON s.question_id = q.id
+      WHERE q.is_deleted = 0 AND (? IS NULL OR b.id = ?)
+      GROUP BY $keyExpr, $labelExpr
+      ORDER BY total DESC, label ASC
+    ''',
+      <Object?>[bankId, bankId],
+    );
+    return rows
+        .map(
+          (Map<String, Object?> row) => PerformanceBreakdown(
+            label: (row['label'] as String?) ?? '',
+            totalQuestions: (row['total'] as int?) ?? 0,
+            attemptedQuestions: (row['attempted'] as int?) ?? 0,
+            masteredQuestions: (row['mastered'] as int?) ?? 0,
+            initialMasteryQuestions: (row['initial_mastery'] as int?) ?? 0,
+            totalAttempts: (row['attempts'] as int?) ?? 0,
+            correctAttempts: (row['correct'] as int?) ?? 0,
+            incorrectAttempts: (row['incorrect'] as int?) ?? 0,
+          ),
+        )
+        .toList(growable: false);
   }
 
   Future<List<DailyActivity>> _recentActivity(

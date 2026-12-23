@@ -5,22 +5,22 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../app/providers.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_fab.dart';
 import '../../core/widgets/app_page.dart';
 import '../../core/widgets/app_section.dart';
 import '../../core/widgets/app_text_field.dart';
-import '../../core/widgets/app_tile.dart';
+import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/material_card.dart';
 import '../../domain/entities/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/motion/motion.dart';
-import '../subjects/choose_subject_screen.dart';
 import '../subjects/new_subject_screen.dart';
-import '../subjects/subject_style.dart';
 import '../subjects/subject_view_screen.dart';
 
-/// The Subjects tab from the v2 design: summary tile, subject cards and a
-/// "New subject" action. All subjects and their sources/questions come from
-/// the real database.
+/// Materials are the primary navigation experience: rich cards with source,
+/// bank and question counts, progress and last activity, plus a compact FAB
+/// for creating a new material.
 class MaterialsScreen extends ConsumerStatefulWidget {
   const MaterialsScreen({super.key});
 
@@ -39,6 +39,11 @@ class _MaterialsScreenState extends ConsumerState<MaterialsScreen> {
         ref.watch(materialsProvider);
     return AppPage(
       bottomSafe: false,
+      floatingActionButton: AppFab(
+        key: const ValueKey<String>('subjects-new'),
+        label: l10n.v2NewSubject,
+        onPressed: _createSubject,
+      ),
       onRefresh: () async {
         ref.invalidate(materialsProvider);
         try {
@@ -47,13 +52,13 @@ class _MaterialsScreenState extends ConsumerState<MaterialsScreen> {
           // Rendered by the error branch.
         }
       },
-      bottom: AppButton(
-        l10n.v2NewSubject,
-        key: const ValueKey<String>('subjects-new'),
-        onPressed: _createSubject,
-      ),
       children: <Widget>[
         AppHeader(title: l10n.banksTitle),
+        const SizedBox(height: 8),
+        Text(
+          l10n.materialsEmptyBody,
+          style: TextStyle(color: palette.sub, fontSize: 13, height: 1.5),
+        ),
         const SizedBox(height: 12),
         AppTextField(
           l10n.materialsSearchHint,
@@ -62,9 +67,9 @@ class _MaterialsScreenState extends ConsumerState<MaterialsScreen> {
         const SizedBox(height: 16),
         ...materials.when(
           loading: () => <Widget>[
-            const AppSkeleton(height: 120),
+            const AppSkeleton(height: 150),
             const SizedBox(height: 12),
-            const AppSkeleton(height: 120),
+            const AppSkeleton(height: 150),
           ],
           error: (Object error, StackTrace stack) => <Widget>[
             EmptyState(
@@ -78,10 +83,6 @@ class _MaterialsScreenState extends ConsumerState<MaterialsScreen> {
             ),
           ],
           data: (List<MaterialOverview> all) {
-            final int totalBanks = all.fold<int>(
-              0,
-              (int sum, MaterialOverview item) => sum + item.bankCount,
-            );
             final String q = _query.trim().toLowerCase();
             final List<MaterialOverview> visible = q.isEmpty
                 ? all
@@ -91,74 +92,40 @@ class _MaterialsScreenState extends ConsumerState<MaterialsScreen> {
                           m.material.title.toLowerCase().contains(q),
                     )
                     .toList();
+            if (all.isEmpty) {
+              return <Widget>[
+                EmptyState(
+                  icon: LucideIcons.library,
+                  title: l10n.materialsEmptyTitle,
+                  body: l10n.materialsEmptyBody,
+                  action: AppButton(
+                    l10n.v2NewSubject,
+                    key: const ValueKey<String>('subjects-empty-create'),
+                    onPressed: _createSubject,
+                  ),
+                ),
+              ];
+            }
+            if (visible.isEmpty) {
+              return <Widget>[
+                EmptyState(
+                  icon: LucideIcons.searchX,
+                  title: l10n.banksNoResults,
+                  body: l10n.materialsSearchHint,
+                ),
+              ];
+            }
             return <Widget>[
-              AppTile(
-                icon: LucideIcons.library,
-                title: l10n.v2SubjectsCount(all.length),
-                info: l10n.v2BanksStored(totalBanks),
-                color: palette.qBox,
-                onTap: _createSubject,
+              Text(
+                l10n.v2SubjectsCount(all.length),
+                style: TextStyle(
+                  color: palette.sub,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-              if (all.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Text(
-                    l10n.materialsEmptyBody,
-                    style: TextStyle(color: palette.sub, fontSize: 13),
-                  ),
-                )
-              else if (visible.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Text(
-                    l10n.banksNoResults,
-                    style: TextStyle(color: palette.sub, fontSize: 13),
-                  ),
-                )
-              else
-                LayoutBuilder(
-                  builder: (BuildContext context, BoxConstraints box) {
-                    final double width = box.maxWidth < 320
-                        ? box.maxWidth
-                        : (box.maxWidth - 12) / 2;
-                    return Wrap(
-                      spacing: 12,
-                      runSpacing: 12,
-                      children: <Widget>[
-                        for (int i = 0; i < visible.length; i++)
-                          SizedBox(
-                            width: width,
-                            child: Reveal(
-                              order: i,
-                              child: AppTile(
-                                icon: subjectIconData(
-                                  visible[i].material.icon,
-                                ),
-                                title: visible[i].material.title,
-                                info: l10n.v2SubjectTileInfo(
-                                  visible[i].bankCount,
-                                  visible[i].sourceCount,
-                                ),
-                                color: AppPalette.subjectColor,
-                                onTap: () => _open(visible[i]),
-                              ),
-                            ),
-                          ),
-                      ],
-                    );
-                  },
-                ),
-              if (all.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: AppTile(
-                    icon: LucideIcons.sparkles,
-                    title: l10n.v2GenerateQuestions,
-                    info: l10n.v2HomeStartBody,
-                    color: const Color(0xFF0F766E),
-                    onTap: _startFlow,
-                  ),
-                ),
+              const SizedBox(height: 10),
+              ..._materialList(visible),
             ];
           },
         ),
@@ -166,21 +133,30 @@ class _MaterialsScreenState extends ConsumerState<MaterialsScreen> {
     );
   }
 
+  List<Widget> _materialList(List<MaterialOverview> visible) {
+    return <Widget>[
+      for (int i = 0; i < visible.length; i++)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Reveal(
+            order: i,
+            child: MaterialCard(
+              overview: visible[i],
+              accent: AppPalette.materialColor(
+                visible[i].material.id ?? i,
+              ),
+              onTap: () => _open(visible[i]),
+              onRename: () => _rename(visible[i]),
+              onDelete: () => _delete(visible[i]),
+            ),
+          ),
+        ),
+    ];
+  }
+
   Future<void> _createSubject() async {
     await Navigator.of(context).push<void>(
       AppPageRoute<void>(builder: (_) => const NewSubjectScreen()),
-    );
-    ref.invalidate(materialsProvider);
-  }
-
-  Future<void> _startFlow() async {
-    final List<MaterialOverview>? all = ref.read(materialsProvider).value;
-    if (all == null || all.isEmpty) {
-      await _createSubject();
-      return;
-    }
-    await Navigator.of(context).push<void>(
-      AppPageRoute<void>(builder: (_) => const ChooseSubjectScreen()),
     );
     ref.invalidate(materialsProvider);
   }
@@ -197,5 +173,63 @@ class _MaterialsScreenState extends ConsumerState<MaterialsScreen> {
       ),
     );
     ref.invalidate(materialsProvider);
+    ref.invalidate(banksControllerProvider);
+  }
+
+  Future<void> _rename(MaterialOverview overview) async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final int? id = overview.material.id;
+    if (id == null) return;
+    final TextEditingController controller =
+        TextEditingController(text: overview.material.title);
+    final String? title = await showDialog<String>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: Text(l10n.materialsRenameTitle),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: InputDecoration(labelText: l10n.aiMaterial),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () {
+              final String value = controller.text.trim();
+              if (value.isEmpty) return;
+              Navigator.of(dialogContext).pop(value);
+            },
+            child: Text(l10n.commonSave),
+          ),
+        ],
+      ),
+    );
+    if (title == null || !mounted) return;
+    await ref.read(bankRepositoryProvider).renameMaterial(id, title);
+    ref.invalidate(materialsProvider);
+  }
+
+  Future<void> _delete(MaterialOverview overview) async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final int? id = overview.material.id;
+    if (id == null) return;
+    final bool confirmed = await showConfirmDialog(
+      context,
+      title: l10n.materialDeleteTitle,
+      message: l10n.materialDeleteBody(overview.material.title),
+      confirmLabel: l10n.commonDelete,
+    );
+    if (!confirmed || !mounted) return;
+    await ref.read(bankRepositoryProvider).deleteMaterial(id);
+    ref.invalidate(materialsProvider);
+    ref.invalidate(banksControllerProvider);
+    ref.invalidate(statisticsProvider);
+    ref.invalidate(statisticsForBankProvider);
+    ref.invalidate(dailyReviewProvider);
+    if (!mounted) return;
+    showAppSnack(context, l10n.materialDeleted);
   }
 }

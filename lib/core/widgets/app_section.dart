@@ -111,11 +111,13 @@ class AppHeader extends StatelessWidget {
     required this.title,
     this.actions = const <Widget>[],
     this.showBack,
+    this.leading,
   });
 
   final String title;
   final List<Widget> actions;
   final bool? showBack;
+  final Widget? leading;
 
   @override
   Widget build(BuildContext context) {
@@ -124,6 +126,10 @@ class AppHeader extends StatelessWidget {
     final bool rtl = Directionality.of(context) == TextDirection.rtl;
     return Row(
       children: <Widget>[
+        if (leading != null) ...<Widget>[
+          leading!,
+          const SizedBox(width: 10),
+        ],
         if (canPop)
           IconButton(
             tooltip: MaterialLocalizations.of(context).backButtonTooltip,

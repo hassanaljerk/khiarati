@@ -10,22 +10,21 @@ import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_page.dart';
 import '../../core/widgets/app_section.dart';
-import '../../core/widgets/bidi_text.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/progress_bar.dart';
 import '../../core/widgets/progress_ring.dart';
-import '../../core/widgets/segmented_progress_bar.dart';
 import '../../core/widgets/stat_tile.dart';
-import '../../domain/entities/bank_overview.dart';
+import '../../domain/entities/ai_question_type.dart';
+import '../../domain/entities/exam_record.dart';
 import '../../domain/entities/statistics.dart';
-import '../../domain/entities/study_mode.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/motion/motion.dart';
-import '../quiz/quiz_screen.dart';
 import '../subjects/subject_picker_screen.dart';
+import '../subjects/subject_style.dart';
 
-/// Progress dashboard in the approved design: a large progress ring, the
-/// 7-day activity card, and the full detailed statistics.
+/// Strictly statistics and performance analytics. Weak topics and weak
+/// questions live in materials and banks; no management or recommendation lists
+/// appear here.
 class StatisticsScreen extends ConsumerStatefulWidget {
   const StatisticsScreen({super.key});
 
@@ -41,7 +40,7 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final SubjectChoice? choice = await showSubjectPicker(
       context,
-      featureTitle: l10n.statsTitle,
+      featureTitle: l10n.statsScopeLabel,
     );
     if (choice == null || !mounted) return;
     setState(() {
@@ -56,6 +55,8 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
     final AppPalette palette = AppPalette.of(context);
     final AsyncValue<StatisticsSnapshot> snapshot =
         ref.watch(statisticsForBankProvider(_bankId));
+    final List<ExamRecord> exams =
+        ref.watch(recentExamsProvider(null)).value ?? const <ExamRecord>[];
 
     return snapshot.when(
       loading: () => Scaffold(
@@ -78,12 +79,18 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
         ],
       ),
       data: (StatisticsSnapshot data) {
+        final List<ExamRecord> scopedExams = _bankId == null
+            ? exams
+            : exams
+                .where((ExamRecord exam) => exam.bankId == _bankId)
+                .toList(growable: false);
         return AppPage(
           bottomSafe: false,
           onRefresh: () async {
             ref.invalidate(statisticsProvider);
             ref.invalidate(statisticsForBankProvider);
             ref.invalidate(dailyReviewProvider);
+            ref.invalidate(recentExamsProvider);
             try {
               await ref.read(statisticsProvider.future);
             } catch (_) {
@@ -92,33 +99,14 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
           },
           children: <Widget>[
             AppHeader(title: l10n.statsTitle),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             AppActionRow(
               icon: LucideIcons.layers,
-              title: _bankId == null ? l10n.subjectPickerAll : _bankTitle,
-              subtitle: l10n.progressTitle,
+              title: _bankId == null ? l10n.statsScopeAllMaterials : _bankTitle,
+              subtitle: l10n.statsScopeLabel,
               onTap: _pickScope,
             ),
-            const SizedBox(height: 8),
-            Center(
-              child: ProgressRing(
-                value: data.global.overallProgressRate,
-                color: palette.primary,
-                size: 140,
-                textColor: palette.primary,
-                fontSize: 22,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              l10n.homeOverallProgress,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: palette.sub, fontSize: 13),
-            ),
-            AppSectionTitle(l10n.statsRecentActivity),
-            _ActivityChart(days: data.recentActivity),
-            if (data.global.totalQuestions == 0) ...<Widget>[
-              const SizedBox(height: 20),
+            if (data.global.totalQuestions == 0)
               EmptyState(
                 icon: LucideIcons.chartColumn,
                 title: l10n.statsEmptyTitle,
@@ -127,43 +115,53 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
                   l10n.commonRetry,
                   onPressed: () => ref.invalidate(statisticsProvider),
                 ),
+              )
+            else ...<Widget>[
+              AppSectionTitle(l10n.statsOverallSummary),
+              StaggeredEntrance(
+                index: 0,
+                child: _OverallSummaryCard(global: data.global),
               ),
-            ] else ...<Widget>[
               const SizedBox(height: 12),
-              _PercentCard(
-                title: l10n.homeReadinessTitle,
-                subtitle: l10n.homeAllSubjects,
-                fraction: data.global.readiness.readiness,
+              _SummaryMetrics(global: data.global),
+              AppSectionTitle(l10n.statsPerformanceBySubject),
+              StaggeredEntrance(
+                index: 1,
+                child: _BreakdownSection(
+                  rows: data.subjectBreakdown,
+                  labelFor: (String label) => label,
+                ),
               ),
-              const SizedBox(height: 12),
-              _PercentCard(
-                title: l10n.progressMasteryTitle,
-                subtitle: l10n.progressMasterySubtitle,
-                fraction:
-                    data.global.progressBreakdown.completedMasteryFraction,
+              AppSectionTitle(l10n.statsPerformanceByType),
+              StaggeredEntrance(
+                index: 2,
+                child: _BreakdownSection(
+                  rows: data.questionTypeBreakdown,
+                  labelFor: (String label) {
+                    final AiQuestionType type = AiQuestionType.fromName(label);
+                    return subjectKindLabelFor(
+                      context,
+                      l10n,
+                      SubjectKind.fromAiType(type),
+                    );
+                  },
+                ),
               ),
-              AppSectionTitle(l10n.homeWeakTopics),
-              if (data.weakTopics.isEmpty)
-                _HintCard(text: l10n.progressWeakTopicsEmpty)
-              else
-                for (final WeakTopic topic in data.weakTopics)
-                  _WeakTopicRow(bankId: topic.bankId, topic: topic),
-              AppSectionTitle(l10n.progressMoreStats),
-              _GlobalProgressCard(global: data.global),
-              const SizedBox(height: 12),
-              _MetricGrid(global: data.global),
-              AppSectionTitle(l10n.statsPerBank),
-              if (data.banks.isEmpty)
-                _HintCard(text: l10n.statsEmptyBankHint)
-              else
-                for (final BankOverview bank in data.banks)
-                  _BankProgressRow(bank: bank),
-              AppSectionTitle(l10n.statsMostWrong),
-              if (data.weakQuestions.isEmpty)
-                _HintCard(text: l10n.statsNoWeak)
-              else
-                for (final WeakQuestion weak in data.weakQuestions)
-                  _WeakQuestionRow(weak: weak),
+              AppSectionTitle(l10n.statsRecentActivity),
+              StaggeredEntrance(
+                index: 3,
+                child: _ActivityChart(days: data.recentActivity),
+              ),
+              AppSectionTitle(l10n.statsTrends),
+              StaggeredEntrance(
+                index: 4,
+                child: _TrendCard(days: data.recentActivity),
+              ),
+              AppSectionTitle(l10n.statsStudyHistory),
+              StaggeredEntrance(
+                index: 5,
+                child: _StudyHistory(exams: scopedExams),
+              ),
             ],
           ],
         );
@@ -172,66 +170,57 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
   }
 }
 
-class _PercentCard extends StatelessWidget {
-  const _PercentCard({
-    required this.title,
-    required this.subtitle,
-    required this.fraction,
-  });
+class _OverallSummaryCard extends StatelessWidget {
+  const _OverallSummaryCard({required this.global});
 
-  final String title;
-  final String subtitle;
-  final double fraction;
+  final GlobalStatistics global;
 
   @override
   Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
     final AppPalette palette = AppPalette.of(context);
     return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.all(18),
+      child: Row(
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      title,
-                      style: TextStyle(
-                        color: palette.text,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        height: 1.5,
-                      ),
-                    ),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        color: palette.sub,
-                        fontSize: 13,
-                        height: 1.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
-              Text(
-                formatPercent(context, fraction),
-                style: TextStyle(
-                  color: palette.primary,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          AppProgressBar(
-            value: fraction,
-            height: 6,
+          ProgressRing(
+            value: global.overallProgressRate,
             color: palette.primary,
+            size: 108,
+            textColor: palette.primary,
+            fontSize: 18,
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  l10n.homeOverallProgress,
+                  style: TextStyle(
+                    color: palette.text,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  l10n.statsQuestionsAnswered(
+                    global.totalQuestions,
+                    global.totalQuestions - global.unansweredQuestions,
+                  ),
+                  style: TextStyle(color: palette.sub, fontSize: 13),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  l10n.statsAttemptsLine(
+                    global.correctAttempts,
+                    global.incorrectAttempts,
+                  ),
+                  style: TextStyle(color: palette.sub, fontSize: 13),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -239,26 +228,8 @@ class _PercentCard extends StatelessWidget {
   }
 }
 
-class _GlobalProgressCard extends StatelessWidget {
-  const _GlobalProgressCard({required this.global});
-
-  final GlobalStatistics global;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    return AppCard(
-      child: LearningProgressSummary(
-        breakdown: global.progressBreakdown,
-        title: l10n.homeOverallProgress,
-        height: 8,
-      ),
-    );
-  }
-}
-
-class _MetricGrid extends StatelessWidget {
-  const _MetricGrid({required this.global});
+class _SummaryMetrics extends StatelessWidget {
+  const _SummaryMetrics({required this.global});
 
   final GlobalStatistics global;
 
@@ -277,51 +248,36 @@ class _MetricGrid extends StatelessWidget {
             ),
             StatTile(
               icon: LucideIcons.circleCheck,
-              label: l10n.statsMastered,
+              label: l10n.statsCompletedQuestions,
               value: '${global.masteredQuestions}',
               accent: palette.success,
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         StatTileRow(
           children: <Widget>[
-            StatTile(
-              icon: LucideIcons.clock,
-              label: l10n.statsUnmastered,
-              value: '${global.unmasteredQuestions}',
-            ),
-            StatTile(
-              icon: LucideIcons.circleAlert,
-              label: l10n.statsUnanswered,
-              value: '${global.unansweredQuestions}',
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        StatTileRow(
-          children: <Widget>[
-            StatTile(
-              icon: LucideIcons.clipboardList,
-              label: l10n.statsTotalAttempts,
-              value: '${global.totalAttempts}',
-            ),
             StatTile(
               icon: LucideIcons.check,
               label: l10n.statsCorrect,
               value: '${global.correctAttempts}',
               accent: palette.success,
             ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        StatTileRow(
-          children: <Widget>[
             StatTile(
               icon: LucideIcons.x,
               label: l10n.statsIncorrect,
               value: '${global.incorrectAttempts}',
               accent: palette.danger,
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        StatTileRow(
+          children: <Widget>[
+            StatTile(
+              icon: LucideIcons.clipboardList,
+              label: l10n.statsTotalAttempts,
+              value: '${global.totalAttempts}',
             ),
             StatTile(
               icon: LucideIcons.target,
@@ -331,6 +287,80 @@ class _MetricGrid extends StatelessWidget {
             ),
           ],
         ),
+      ],
+    );
+  }
+}
+
+class _BreakdownSection extends StatelessWidget {
+  const _BreakdownSection({required this.rows, required this.labelFor});
+
+  final List<PerformanceBreakdown> rows;
+  final String Function(String label) labelFor;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final AppPalette palette = AppPalette.of(context);
+    if (rows.isEmpty) {
+      return AppCard(
+        child: Text(
+          l10n.statsNoPerformanceData,
+          style: TextStyle(color: palette.sub, fontSize: 13),
+        ),
+      );
+    }
+    return Column(
+      children: <Widget>[
+        for (final PerformanceBreakdown row in rows)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: AppCard(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          labelFor(row.label),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: palette.text,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        formatPercent(context, row.accuracy),
+                        style: TextStyle(
+                          color: masteryColor(row.progress),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${l10n.statsQuestionsAnswered(row.attemptedQuestions, row.totalQuestions)} · '
+                    '${l10n.statsAttemptsLine(row.correctAttempts, row.incorrectAttempts)}',
+                    style: TextStyle(color: palette.sub, fontSize: 12),
+                  ),
+                  const SizedBox(height: 8),
+                  AppProgressBar(
+                    value: row.accuracy,
+                    height: 6,
+                    color: masteryColor(row.progress),
+                  ),
+                ],
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -346,17 +376,14 @@ class _ActivityChart extends StatelessWidget {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final AppPalette palette = AppPalette.of(context);
     final String locale = Localizations.localeOf(context).toLanguageTag();
-
     if (days.isEmpty) {
       return _HintCard(text: l10n.statsEmptyBody);
     }
-
     int maxAttempts = 1;
     for (final DailyActivity day in days) {
       if (day.attempts > maxAttempts) maxAttempts = day.attempts;
     }
     final DailyActivity today = days.last;
-
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -390,11 +417,11 @@ class _ActivityChart extends StatelessWidget {
                     children: <Widget>[
                       Text(
                         '${day.attempts}',
-                        style: TextStyle(color: palette.sub, fontSize: 13),
+                        style: TextStyle(color: palette.sub, fontSize: 12),
                       ),
                       const SizedBox(height: 4),
                       Container(
-                        height: 4 + (day.attempts / maxAttempts) * 66,
+                        height: 4 + (day.attempts / maxAttempts) * 60,
                         margin: const EdgeInsets.symmetric(horizontal: 4),
                         decoration: BoxDecoration(
                           color: day.attempts == 0
@@ -422,211 +449,151 @@ class _ActivityChart extends StatelessWidget {
   }
 }
 
-class _WeakTopicRow extends ConsumerWidget {
-  const _WeakTopicRow({required this.bankId, required this.topic});
+class _TrendCard extends StatelessWidget {
+  const _TrendCard({required this.days});
 
-  final int bankId;
-  final WeakTopic topic;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final AppPalette palette = AppPalette.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: AppCard(
-        onTap: topic.questionIds.isEmpty ? null : () => _practice(context, ref),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                Icon(
-                  LucideIcons.triangleAlert,
-                  size: 20,
-                  color: palette.primary,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        topic.topic,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: palette.text,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          height: 1.5,
-                        ),
-                      ),
-                      Text(
-                        '${topic.bankTitle} · ${l10n.progressWeakTopicMeta(topic.incorrectAttempts)}',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: palette.sub,
-                          fontSize: 13,
-                          height: 1.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Text(
-                  formatPercent(context, topic.accuracy),
-                  style: TextStyle(
-                    color: palette.primary,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            AppProgressBar(
-              value: topic.accuracy,
-              height: 6,
-              color: palette.primary,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Future<void> _practice(BuildContext context, WidgetRef ref) async {
-    await Navigator.of(context).push<void>(
-      AppPageRoute<void>(
-        builder: (_) => QuizScreen(
-          bankId: bankId,
-          bankTitle: topic.topic,
-          mode: StudyMode.wrongOnly,
-          randomOrder: ref.read(settingsControllerProvider).randomOrder,
-          restrictToQuestionIds: topic.questionIds,
-        ),
-      ),
-    );
-    ref.invalidate(statisticsProvider);
-    ref.invalidate(statisticsForBankProvider);
-    ref.invalidate(dailyReviewProvider);
-    ref.invalidate(banksControllerProvider);
-  }
-}
-
-class _BankProgressRow extends StatelessWidget {
-  const _BankProgressRow({required this.bank});
-
-  final BankOverview bank;
+  final List<DailyActivity> days;
 
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final AppPalette palette = AppPalette.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: AppCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: Text(
-                    bank.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: palette.text,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      height: 1.5,
+    int attempts = 0;
+    int correct = 0;
+    for (final DailyActivity day in days) {
+      attempts += day.attempts;
+      correct += day.correct;
+    }
+    if (attempts == 0) {
+      return _HintCard(text: l10n.statsNoPerformanceData);
+    }
+    final int half = days.length ~/ 2;
+    int earlyAttempts = 0;
+    int earlyCorrect = 0;
+    int lateAttempts = 0;
+    int lateCorrect = 0;
+    for (int i = 0; i < days.length; i++) {
+      if (i < half) {
+        earlyAttempts += days[i].attempts;
+        earlyCorrect += days[i].correct;
+      } else {
+        lateAttempts += days[i].attempts;
+        lateCorrect += days[i].correct;
+      }
+    }
+    final double earlyAccuracy =
+        earlyAttempts == 0 ? 0 : earlyCorrect / earlyAttempts;
+    final double lateAccuracy =
+        lateAttempts == 0 ? 0 : lateCorrect / lateAttempts;
+    final String trendText;
+    if (lateAttempts == 0) {
+      trendText = l10n.statsTrendStable;
+    } else if (lateAccuracy > earlyAccuracy + 0.05) {
+      trendText = l10n.statsTrendImproving;
+    } else if (lateAccuracy < earlyAccuracy - 0.05) {
+      trendText = l10n.statsTrendNeedsWork;
+    } else {
+      trendText = l10n.statsTrendStable;
+    }
+    final double accuracy = correct / attempts;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Icon(LucideIcons.gauge, color: palette.primary, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  l10n.statsRecentAttempts(
+                    attempts,
+                    formatPercent(context, accuracy),
+                  ),
+                  style: TextStyle(
+                    color: palette.text,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            trendText,
+            style: TextStyle(color: palette.sub, fontSize: 13),
+          ),
+          const SizedBox(height: 8),
+          AppProgressBar(
+            value: accuracy,
+            height: 6,
+            color: masteryColor(accuracy),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StudyHistory extends StatelessWidget {
+  const _StudyHistory({required this.exams});
+
+  final List<ExamRecord> exams;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final AppPalette palette = AppPalette.of(context);
+    if (exams.isEmpty) {
+      return _HintCard(text: l10n.statsNoHistory);
+    }
+    return Column(
+      children: <Widget>[
+        for (final ExamRecord exam in exams.take(10))
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: AppCard(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: <Widget>[
+                  Icon(LucideIcons.timer, color: palette.primary, size: 20),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          exam.bankTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: palette.text,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Text(
+                          '${formatShortDate(context, exam.finishedAt)} · '
+                          '${l10n.statsExamMeta(exam.totalQuestions, l10n.statsMinutes((exam.durationSeconds / 60).ceil()))}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: palette.sub, fontSize: 12),
+                        ),
+                      ],
                     ),
                   ),
-                ),
-                Text(
-                  formatPercent(context, bank.progress),
-                  style: TextStyle(
-                    color: palette.primary,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
+                  const SizedBox(width: 8),
+                  Text(
+                    formatPercent(context, exam.accuracy),
+                    style: TextStyle(
+                      color: masteryColor(exam.accuracy),
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            LearningProgressSummary(
-              breakdown: bank.progressBreakdown,
-              height: 6,
-              showLegend: false,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              l10n.statsBankLine(bank.masteredQuestions, bank.totalQuestions),
-              style: TextStyle(color: palette.sub, fontSize: 12),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _WeakQuestionRow extends StatelessWidget {
-  const _WeakQuestionRow({required this.weak});
-
-  final WeakQuestion weak;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final AppPalette palette = AppPalette.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: AppCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            BidiText(
-              weak.questionText,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: palette.text,
-                fontWeight: FontWeight.w600,
-                height: 1.5,
+                ],
               ),
             ),
-            const SizedBox(height: 6),
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: Text(
-                    weak.bankTitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: palette.sub, fontSize: 12),
-                  ),
-                ),
-                Text(
-                  l10n.statsWeakLine(
-                    weak.incorrectAttempts,
-                    weak.totalAttempts,
-                  ),
-                  style: TextStyle(
-                    color: palette.danger,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
+          ),
+      ],
     );
   }
 }
