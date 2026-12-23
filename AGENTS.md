@@ -84,12 +84,16 @@ Rules:
 3. Repositories own all SQL. Widgets and controllers never write SQL.
 4. Dependencies are wired in `app/providers.dart`. `appDatabaseProvider` and
    `bootstrapSettingsProvider` are overridden in `main()` and in tests.
-5. The visual system (`core/theme/app_theme.dart`) follows the approved
-   redesign mockups in `docs/design/*.dc.html`: **no Material 3**, RTL first,
-   borderless flat surfaces, light and dark palettes, IBM Plex Sans Arabic and
-   Lucide icons. Only the bottom navigation bar, answer options and subject
-   tool tiles float. The question box is dark with radius 8; options are
-   capsules. Every percentage is paired with a progress bar, in both themes.
+5. The visual system (`core/theme/app_theme.dart`,
+   `core/theme/app_palette.dart`, `core/widgets/app_*.dart`) follows
+   `docs/design/khiarati_all.dart.txt`, the sole approved visual design; where
+   it conflicts with the older `docs/design/*.dc.html` files, follow
+   `khiarati_all`. The old files are kept for history until removed explicitly.
+   **No Material 3**, RTL first, borderless flat surfaces, light and dark
+   palettes, IBM Plex Sans Arabic and Lucide icons. Only the bottom navigation
+   bar, answer options and subject tool tiles float. The question box is dark
+   with radius 8; options are capsules. Every percentage is paired with a
+   progress bar, in both themes.
 6. The welcome tour is `features/onboarding/onboarding_screen.dart`. `main()`
    loads `AppSettings.showOnboarding` from the inverse of the
    `khiarati.onboarding_done` preference, so a missing preference (fresh

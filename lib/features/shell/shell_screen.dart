@@ -37,8 +37,8 @@ class _ShellScreenState extends State<ShellScreen> {
         onSelected: (int index) => setState(() => _index = index),
         items: <(IconData, String)>[
           (LucideIcons.house, l10n.navHome),
-          (LucideIcons.library, l10n.navBanks),
-          (LucideIcons.chartLine, l10n.navStatistics),
+          (LucideIcons.bookOpen, l10n.navBanks),
+          (LucideIcons.chartColumn, l10n.navStatistics),
           (LucideIcons.settings, l10n.navSettings),
         ],
       ),

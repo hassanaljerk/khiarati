@@ -76,6 +76,16 @@ class AppLocalizations {
   String get homeNoRecent => _strings['homeNoRecent']!;
   String get homeSeeAll => _strings['homeSeeAll']!;
   String get homeContinue => _strings['homeContinue']!;
+  String get homeWelcomeSubtitle => _strings['homeWelcomeSubtitle']!;
+  String get homeContinueStudy => _strings['homeContinueStudy']!;
+  String get homeTodaySection => _strings['homeTodaySection']!;
+  String get homeDailyReview => _strings['homeDailyReview']!;
+  String homeDueCount(Object count) => _strings['homeDueCount']!.replaceAll('{count}', count.toString());
+  String get homeErrorNotebookSubtitle => _strings['homeErrorNotebookSubtitle']!;
+  String get homeAiGenerateSubtitle => _strings['homeAiGenerateSubtitle']!;
+  String get homeImportSubtitle => _strings['homeImportSubtitle']!;
+  String get homeMySubjectsSection => _strings['homeMySubjectsSection']!;
+  String get homeRecentBanksSection => _strings['homeRecentBanksSection']!;
   String get modeTitle => _strings['modeTitle']!;
   String get modeSmartRetry => _strings['modeSmartRetry']!;
   String get modeSmartRetryDesc => _strings['modeSmartRetryDesc']!;
@@ -897,7 +907,7 @@ const Map<String, String> _en = <String, String>{
   'commonAvailable': 'Available: {count}',
   'navHome': 'Home',
   'navBanks': 'Materials',
-  'navStatistics': 'Progress',
+  'navStatistics': 'Statistics',
   'navSettings': 'Settings',
   'homeWelcomeBack': 'Welcome back',
   'homeGreeting': 'Keep your learning streak going.',
@@ -915,6 +925,16 @@ const Map<String, String> _en = <String, String>{
   'homeNoRecent': 'No recent activity yet',
   'homeSeeAll': 'See all',
   'homeContinue': 'Continue',
+  'homeWelcomeSubtitle': 'Welcome back, let\'s pick up where you left off',
+  'homeContinueStudy': 'Continue studying',
+  'homeTodaySection': 'Today',
+  'homeDailyReview': 'Daily review',
+  'homeDueCount': '{count} questions due',
+  'homeErrorNotebookSubtitle': 'Review your past mistakes',
+  'homeAiGenerateSubtitle': 'Create questions from your sources',
+  'homeImportSubtitle': 'Paste JSON or import from a file',
+  'homeMySubjectsSection': 'My subjects',
+  'homeRecentBanksSection': 'Your recent banks',
   'modeTitle': 'Choose a study mode',
   'modeSmartRetry': 'Smart Retry',
   'modeSmartRetryDesc': 'Mistakes first, then new, then not yet mastered',
@@ -1719,7 +1739,7 @@ const Map<String, String> _ar = <String, String>{
   'commonAvailable': 'المتاح: {count}',
   'navHome': 'الرئيسية',
   'navBanks': 'المواد',
-  'navStatistics': 'التقدم',
+  'navStatistics': 'الإحصاءات',
   'navSettings': 'الإعدادات',
   'homeWelcomeBack': 'أهلًا بعودتك',
   'homeGreeting': 'واصل تقدّمك في التعلّم.',
@@ -1737,6 +1757,16 @@ const Map<String, String> _ar = <String, String>{
   'homeNoRecent': 'لا يوجد نشاط حديث بعد',
   'homeSeeAll': 'عرض الكل',
   'homeContinue': 'متابعة',
+  'homeWelcomeSubtitle': 'أهلًا بك، لنكمل من حيث توقفت',
+  'homeContinueStudy': 'متابعة الدراسة',
+  'homeTodaySection': 'اليوم',
+  'homeDailyReview': 'المراجعة اليومية',
+  'homeDueCount': '{count} أسئلة مستحقة',
+  'homeErrorNotebookSubtitle': 'راجع أخطاءك السابقة',
+  'homeAiGenerateSubtitle': 'أنشئ أسئلة من مصادرك',
+  'homeImportSubtitle': 'الصق JSON أو استورد من ملف',
+  'homeMySubjectsSection': 'موادي',
+  'homeRecentBanksSection': 'بنوكك الأخيرة',
   'modeTitle': 'اختر نمط الدراسة',
   'modeSmartRetry': 'المراجعة الذكية',
   'modeSmartRetryDesc': 'الأخطاء أولًا، ثم الجديدة، ثم غير المتقنة',

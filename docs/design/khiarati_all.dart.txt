@@ -1,0 +1,1116 @@
+// خياراتي: معاينة تصميم كاملة في ملف واحد. كل البيانات أمثلة للعرض.
+// الحزمة المطلوبة: lucide_icons_flutter
+import 'dart:math';
+import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+void main() => runApp(MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(useMaterial3: false, fontFamily: 'IBMPlexSansArabic'),
+      darkTheme: ThemeData(
+          useMaterial3: false,
+          brightness: Brightness.dark,
+          fontFamily: 'IBMPlexSansArabic'),
+      builder: (_, c) => Directionality(textDirection: TextDirection.rtl, child: c!),
+      home: const Shell(),
+    ));
+
+// ───────── الألوان ─────────
+class K {
+  final bool d;
+  K(BuildContext c) : d = Theme.of(c).brightness == Brightness.dark;
+  Color get ground => Color(d ? 0xFF0C1C23 : 0xFFEEF3F4);
+  Color get surface => Color(d ? 0xFF16303B : 0xFFFFFFFF);
+  Color get soft => Color(d ? 0xFF1D3A46 : 0xFFE4EDEE);
+  Color get qBox => Color(d ? 0xFF22424F : 0xFF102A35);
+  Color get text => Color(d ? 0xFFE8F1F2 : 0xFF102A35);
+  Color get sub => Color(d ? 0xFFA9C0C6 : 0xFF4C646E);
+  Color get primary => Color(d ? 0xFF5ECABB : 0xFF0F766E);
+  Color get onPrimary => Color(d ? 0xFF102A35 : 0xFFFFFFFF);
+  Color get success => Color(d ? 0xFF4ADE80 : 0xFF15803D);
+  Color get danger => Color(d ? 0xFFF87171 : 0xFFB91C1C);
+  Color tint(Color c) => Color.alphaBlend(c.withValues(alpha: d ? .18 : .12), surface);
+}
+
+const subjectColor = Color(0xFF3F51A3);
+
+TextStyle ts(Color c, double s, [FontWeight w = FontWeight.w400]) =>
+    TextStyle(color: c, fontSize: s, fontWeight: w, height: 1.5);
+
+// ───────── المكوّنات ─────────
+class KPage extends StatelessWidget {
+  final List<Widget> children;
+  final Widget? bottom;
+  const KPage({super.key, required this.children, this.bottom});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: K(context).ground,
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: Column(children: [
+                Expanded(
+                    child: ListView(
+                        padding: const EdgeInsets.all(20), children: children)),
+                if (bottom != null)
+                  Padding(padding: const EdgeInsets.all(16), child: bottom),
+              ]),
+            ),
+          ),
+        ),
+      );
+}
+
+class KCard extends StatefulWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final Color? color;
+  const KCard({super.key, required this.child, this.onTap, this.color});
+  @override
+  State<KCard> createState() => _KCardState();
+}
+
+class _KCardState extends State<KCard> {
+  bool down = false;
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: widget.onTap != null,
+        child: GestureDetector(
+          onTap: widget.onTap,
+          onTapDown: (_) => setState(() => down = widget.onTap != null),
+          onTapUp: (_) => setState(() => down = false),
+          onTapCancel: () => setState(() => down = false),
+          child: AnimatedScale(
+            scale: down ? .97 : 1,
+            duration: const Duration(milliseconds: 120),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                  color: widget.color ?? K(context).surface,
+                  borderRadius: BorderRadius.circular(20)),
+              child: widget.child,
+            ),
+          ),
+        ),
+      );
+}
+
+class KButton extends StatelessWidget {
+  final String label;
+  final VoidCallback? onTap;
+  const KButton(this.label, {super.key, this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    final k = K(context);
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 52),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+              color: onTap == null ? k.soft : k.primary,
+              borderRadius: BorderRadius.circular(999)),
+          child: Text(label,
+              style: ts(onTap == null ? k.sub : k.onPrimary, 16, FontWeight.w600)),
+        ),
+      ),
+    );
+  }
+}
+
+Widget section(BuildContext c, String t) => Padding(
+    padding: const EdgeInsets.only(top: 24, bottom: 12),
+    child: Text(t, style: ts(K(c).text, 18, FontWeight.w700)));
+
+Widget ring(double v, Color c, {double size = 56}) => SizedBox.square(
+      dimension: size,
+      child: CustomPaint(
+        painter: Ring(v, c),
+        child: Center(child: Text('${(v * 100).round()}%', style: ts(c, 13, FontWeight.w700))),
+      ),
+    );
+
+class Ring extends CustomPainter {
+  final double v;
+  final Color c;
+  Ring(this.v, this.c);
+  @override
+  void paint(Canvas canvas, Size s) {
+    final p = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 5
+      ..strokeCap = StrokeCap.round
+      ..color = c.withValues(alpha: .25);
+    final r = (Offset.zero & s).deflate(3);
+    canvas.drawArc(r, 0, 6.283, false, p);
+    canvas.drawArc(r, -1.571, 6.283 * v, false, p..color = c);
+  }
+
+  @override
+  bool shouldRepaint(Ring o) => o.v != v || o.c != c;
+}
+
+Widget row(BuildContext c, IconData i, String title, String subtitle, [VoidCallback? tap]) =>
+    Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: KCard(
+        onTap: tap,
+        child: Row(children: [
+          Icon(i, size: 20, color: K(c).primary),
+          const SizedBox(width: 12),
+          Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: ts(K(c).text, 16, FontWeight.w600)),
+            Text(subtitle, style: ts(K(c).sub, 13)),
+          ])),
+        ]),
+      ),
+    );
+
+void go(BuildContext c, Widget w) =>
+    Navigator.push(c, MaterialPageRoute(builder: (_) => w));
+
+// ───────── الهيكل وشريط التنقل ─────────
+class Shell extends StatefulWidget {
+  const Shell({super.key});
+  @override
+  State<Shell> createState() => _ShellState();
+}
+
+class _ShellState extends State<Shell> {
+  int i = 0;
+  static const tabs = [
+    (LucideIcons.house, 'الرئيسية'),
+    (LucideIcons.bookOpen, 'المواد'),
+    (LucideIcons.chartColumn, 'الإحصاءات'),
+    (LucideIcons.settings, 'الإعدادات'),
+  ];
+  @override
+  Widget build(BuildContext context) {
+    final k = K(context);
+    return Scaffold(
+      backgroundColor: k.ground,
+      body: IndexedStack(index: i, children: [
+        const Home(),
+        const Materials(),
+        const Stats(),
+        const Settings(),
+      ]),
+      bottomNavigationBar: SafeArea(
+        child: Container(
+          margin: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(color: k.surface, borderRadius: BorderRadius.circular(999)),
+          child: Row(children: [
+            for (var n = 0; n < tabs.length; n++)
+              Expanded(
+                flex: n == i ? 2 : 1,
+                child: Semantics(
+                  button: true,
+                  selected: n == i,
+                  label: tabs[n].$2,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => setState(() => i = n),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 220),
+                      height: 48,
+                      decoration: BoxDecoration(
+                          color: n == i ? k.primary : k.surface,
+                          borderRadius: BorderRadius.circular(999)),
+                      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        Icon(tabs[n].$1, size: 20, color: n == i ? k.onPrimary : k.sub),
+                        if (n == i) ...[
+                          const SizedBox(width: 6),
+                          Flexible(
+                              child: Text(tabs[n].$2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: ts(k.onPrimary, 13, FontWeight.w600))),
+                        ],
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+// ───────── الرئيسية ─────────
+class Home extends StatelessWidget {
+  const Home({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final k = K(context);
+    return KPage(children: [
+      Text('خياراتي', style: ts(k.text, 28, FontWeight.w700)),
+      Text('أهلاً بك، لنكمل من حيث توقفت', style: ts(k.sub, 15)),
+      const SizedBox(height: 20),
+      KCard(
+        color: subjectColor,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('الكيمياء العامة', style: ts(Colors.white, 22, FontWeight.w700)),
+          Text('الفصل الأول، 12 من 30 سؤالاً', style: ts(Colors.white, 13)),
+          const SizedBox(height: 16),
+          KButton('متابعة الدراسة', onTap: () => go(context, const Workspace())),
+        ]),
+      ),
+      section(context, 'اليوم'),
+      row(context, LucideIcons.layoutGrid, 'كل الشاشات', 'معرض المعاينة',
+          () => go(context, const AllScreens())),
+      row(context, LucideIcons.calendarCheck, 'المراجعة اليومية', '8 أسئلة مستحقة'),
+      row(context, LucideIcons.bookX, 'دفتر الأخطاء', '5 أسئلة'),
+      section(context, 'موادي'),
+      row(context, LucideIcons.flaskConical, 'الكيمياء العامة', 'بنكان، 60 سؤالاً',
+          () => go(context, const Workspace())),
+    ]);
+  }
+}
+
+// ───────── مساحة المادة ─────────
+class Workspace extends StatefulWidget {
+  const Workspace({super.key});
+  @override
+  State<Workspace> createState() => _WorkspaceState();
+}
+
+class _WorkspaceState extends State<Workspace> {
+  int tab = 0;
+  static const tabs = ['نظرة عامة', 'المصادر', 'الأدوات', 'المجموعات', 'المساعد', 'التقدم'];
+  static const tools = [
+    (LucideIcons.listChecks, 'اختيار من متعدد'),
+    (LucideIcons.circleCheck, 'صح وخطأ'),
+    (LucideIcons.layers, 'البطاقات'),
+    (LucideIcons.textCursorInput, 'املأ الفراغ'),
+    (LucideIcons.messagesSquare, 'سؤال وجواب'),
+    (LucideIcons.languages, 'كتابة إنكليزية'),
+    (LucideIcons.bookA, 'التعاريف'),
+    (LucideIcons.brain, 'الفهم والتحليل'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final k = K(context);
+    return KPage(children: [
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: IconButton(
+          tooltip: 'رجوع',
+          onPressed: () => Navigator.pop(context),
+          icon: Icon(LucideIcons.arrowRight, color: k.text),
+        ),
+      ),
+      Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(color: subjectColor, borderRadius: BorderRadius.circular(28)),
+        child: Row(children: [
+          Expanded(child: Text('الكيمياء العامة', style: ts(Colors.white, 28, FontWeight.w700))),
+          ring(.4, Colors.white, size: 72),
+        ]),
+      ),
+      const SizedBox(height: 16),
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(children: [
+          for (var n = 0; n < tabs.length; n++)
+            GestureDetector(
+              onTap: () => setState(() => tab = n),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                constraints: const BoxConstraints(minHeight: 48),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(
+                    color: n == tab ? subjectColor : k.ground,
+                    borderRadius: BorderRadius.circular(999)),
+                child: Text(tabs[n], style: ts(n == tab ? Colors.white : k.sub, 13, FontWeight.w600)),
+              ),
+            ),
+        ]),
+      ),
+      const SizedBox(height: 16),
+      if (tab == 0) ...[
+        row(context, LucideIcons.sparkles, 'اسأل المساعد', 'قريباً'),
+        row(context, LucideIcons.listChecks, 'متابعة الاختبار', 'الفصل الأول',
+            () => go(context, const Quiz())),
+      ] else if (tab == 2)
+        LayoutBuilder(
+          builder: (_, box) => Wrap(spacing: 12, runSpacing: 12, children: [
+            for (var n = 0; n < tools.length; n++)
+              SizedBox(
+                width: (box.maxWidth - 12) / 2,
+                child: KCard(
+                  onTap: () => go(context, toolScreens[n]),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Icon(tools[n].$1, color: k.primary),
+                    const SizedBox(height: 16),
+                    Text(tools[n].$2, style: ts(k.text, 16, FontWeight.w600)),
+                    Text('فتح المعاينة', style: ts(k.sub, 13)),
+                  ]),
+                ),
+              ),
+          ]),
+        )
+      else
+        row(context, LucideIcons.folderOpen, 'فتح ${tabs[tab]}', 'معاينة', () => go(context, const [
+          Sources(), Groups(), Assistant(), Stats()
+        ][const [1, 3, 4, 5].indexOf(tab)])),
+    ]);
+  }
+}
+
+// ───────── الاختبار ─────────
+class Quiz extends StatefulWidget {
+  const Quiz({super.key});
+  @override
+  State<Quiz> createState() => _QuizState();
+}
+
+class _QuizState extends State<Quiz> {
+  int? picked;
+  bool checked = false;
+  static const options = ['البروتون', 'النيوترون', 'الإلكترون', 'الفوتون'];
+  static const correct = 2;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = K(context);
+    return KPage(
+      bottom: KButton(
+        checked ? 'إنهاء' : 'تحقّق',
+        onTap: picked == null
+            ? null
+            : () => checked ? Navigator.pop(context) : setState(() => checked = true),
+      ),
+      children: [
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: IconButton(
+            tooltip: 'إغلاق',
+            onPressed: () => Navigator.pop(context),
+            icon: Icon(LucideIcons.x, color: k.text),
+          ),
+        ),
+        Container(
+          constraints: const BoxConstraints(minHeight: 180),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(color: k.qBox, borderRadius: BorderRadius.circular(8)),
+          child: Text('أي جسيم يحمل شحنة سالبة؟',
+              textAlign: TextAlign.center, style: ts(Colors.white, 18, FontWeight.w600)),
+        ),
+        const SizedBox(height: 20),
+        for (var n = 0; n < options.length; n++) option(k, n),
+      ],
+    );
+  }
+
+  Widget option(K k, int n) {
+    final right = checked && n == correct;
+    final wrong = checked && n == picked && n != correct;
+    final mark = right ? k.success : wrong ? k.danger : k.primary;
+    final on = right || wrong || (!checked && n == picked);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: KCard(
+        color: on ? k.tint(mark) : null,
+        onTap: checked ? null : () => setState(() => picked = n),
+        child: Row(children: [
+          Text(['أ', 'ب', 'ج', 'د'][n], style: ts(mark, 16, FontWeight.w700)),
+          const SizedBox(width: 16),
+          Expanded(child: Text(options[n], style: ts(k.text, 16, FontWeight.w600))),
+          if (right) Icon(LucideIcons.check, color: k.success),
+          if (wrong) Icon(LucideIcons.x, color: k.danger),
+          if (!checked && n == picked) Icon(LucideIcons.circleDot, color: k.primary),
+        ]),
+      ),
+    );
+  }
+}
+Widget header(BuildContext c, String title) => Row(children: [
+      if (Navigator.canPop(c))
+        IconButton(
+            tooltip: 'رجوع',
+            onPressed: () => Navigator.pop(c),
+            icon: Icon(LucideIcons.arrowRight, color: K(c).text)),
+      Expanded(child: Text(title, style: ts(K(c).text, 28, FontWeight.w700))),
+    ]);
+
+class Materials extends StatelessWidget {
+  const Materials({super.key});
+  @override
+  Widget build(BuildContext context) {
+    const data = [
+      ('الكيمياء العامة', Color(0xFF3F51A3), .4),
+      ('الأحياء', Color(0xFF0F766E), .7),
+      ('الفيزياء', Color(0xFFA4522D), .2),
+    ];
+    return KPage(bottom: KButton('إضافة مادة', onTap: () => go(context, const Editor('مادة جديدة', ['اسم المادة']))), children: [
+      header(context, 'المواد'),
+      const SizedBox(height: 16),
+      LayoutBuilder(
+        builder: (_, box) => Wrap(spacing: 12, runSpacing: 12, children: [
+          for (final m in data)
+            SizedBox(
+              width: box.maxWidth < 320 ? box.maxWidth : (box.maxWidth - 12) / 2,
+              child: KCard(
+                onTap: () => go(context, const Workspace()),
+                color: m.$2,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  ring(m.$3, Colors.white),
+                  const SizedBox(height: 32),
+                  Text(m.$1, style: ts(Colors.white, 18, FontWeight.w700)),
+                ]),
+              ),
+            ),
+        ]),
+      ),
+    ]);
+  }
+}
+
+class Sources extends StatefulWidget {
+  const Sources({super.key});
+  @override
+  State<Sources> createState() => _SourcesState();
+}
+
+class _SourcesState extends State<Sources> {
+  final picked = <int>{};
+  static const data = [
+    (LucideIcons.fileText, 'المحاضرة 1.pdf', 'جاهز'),
+    (LucideIcons.fileText, 'المحاضرة 2.pdf', 'اكتملت معالجة جزء منه فقط'),
+    (LucideIcons.type, 'ملخصي', 'نص مكتوب، جاهز'),
+  ];
+  @override
+  Widget build(BuildContext context) => KPage(
+        bottom: KButton(picked.isEmpty ? 'إضافة مصدر' : 'توليد من ${picked.length}',
+            onTap: () {}),
+        children: [
+          header(context, 'المصادر'),
+          row(context, LucideIcons.listChecks, 'تحديد الكل', '${picked.length} من ${data.length}',
+              () => setState(() => picked.length == data.length
+                  ? picked.clear()
+                  : picked.addAll([0, 1, 2]))),
+          for (var n = 0; n < data.length; n++)
+            row(context, picked.contains(n) ? LucideIcons.circleCheck : data[n].$1,
+                data[n].$2, data[n].$3,
+                () => setState(() => picked.contains(n) ? picked.remove(n) : picked.add(n))),
+        ],
+      );
+}
+
+class TrueFalse extends StatefulWidget {
+  const TrueFalse({super.key});
+  @override
+  State<TrueFalse> createState() => _TrueFalseState();
+}
+
+class _TrueFalseState extends State<TrueFalse> {
+  bool? answer;
+  Widget choice(bool v) {
+    final k = K(context);
+    final shown = answer != null && (v || answer == v); // الإجابة الصحيحة: صح
+    final c = v ? k.success : k.danger;
+    return Expanded(
+      child: KCard(
+        color: shown ? k.tint(c) : null,
+        onTap: answer == null ? () => setState(() => answer = v) : null,
+        child: SizedBox(
+          height: 100,
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(v ? LucideIcons.check : LucideIcons.x, color: c, size: 32),
+            Text(v ? 'صح' : 'خطأ', style: ts(k.text, 16, FontWeight.w600)),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => KPage(children: [
+        header(context, 'صح وخطأ'),
+        const SizedBox(height: 20),
+        KCard(
+            child: SizedBox(
+                height: 200,
+                child: Center(
+                    child: Text('الإلكترون يحمل شحنة سالبة.',
+                        textAlign: TextAlign.center,
+                        style: ts(K(context).text, 18, FontWeight.w600))))),
+        const SizedBox(height: 12),
+        Row(children: [choice(true), const SizedBox(width: 12), choice(false)]),
+        if (answer != null)
+          Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: Text(answer! ? 'إجابة صحيحة.' : 'إجابة خاطئة، العبارة صحيحة.',
+                  style: ts(K(context).text, 15))),
+      ]);
+}
+
+class Flashcards extends StatefulWidget {
+  const Flashcards({super.key});
+  @override
+  State<Flashcards> createState() => _FlashcardsState();
+}
+
+class _FlashcardsState extends State<Flashcards> {
+  bool back = false;
+  @override
+  Widget build(BuildContext context) {
+    final still = MediaQuery.disableAnimationsOf(context);
+    return KPage(
+      bottom: KButton(back ? 'عرض الوجه' : 'قلب البطاقة',
+          onTap: () => setState(() => back = !back)),
+      children: [
+        header(context, 'البطاقات'),
+        const SizedBox(height: 24),
+        GestureDetector(
+          onTap: () => setState(() => back = !back),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(end: back ? 1 : 0),
+            duration: Duration(milliseconds: still ? 0 : 360),
+            curve: Curves.easeInOutCubic,
+            builder: (_, v, __) {
+              final second = v > .5;
+              return Transform(
+                alignment: Alignment.center,
+                transform: Matrix4.identity()
+                  ..setEntry(3, 2, .001)
+                  ..rotateY((second ? v - 1 : v) * pi),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 320),
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                      color: K(context).qBox, borderRadius: BorderRadius.circular(20)),
+                  child: Text(second ? 'أصغر وحدة من العنصر تحمل خصائصه' : 'الذرة',
+                      textAlign: TextAlign.center,
+                      style: ts(Colors.white, second ? 18 : 32, FontWeight.w700)),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class JsonHub extends StatefulWidget {
+  const JsonHub({super.key});
+  @override
+  State<JsonHub> createState() => _JsonHubState();
+}
+
+class _JsonHubState extends State<JsonHub> {
+  String note = '';
+  void demo(String op) => setState(() => note = '$op: معاينة فقط، لم يُنفَّذ شيء.');
+
+  Future<void> confirmDelete() async {
+    final ok = await showGeneralDialog<bool>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'إلغاء',
+      pageBuilder: (c, _, __) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Material(
+            type: MaterialType.transparency,
+            child: KCard(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text('حذف سؤالين؟\nQ-014 و Q-022. لا يوجد: Q-099',
+                    textAlign: TextAlign.center, style: ts(K(c).text, 16)),
+                const SizedBox(height: 16),
+                KButton('إلغاء', onTap: () => Navigator.pop(c, false)),
+                const SizedBox(height: 8),
+                GestureDetector(
+                  onTap: () => Navigator.pop(c, true),
+                  child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Text('حذف', style: ts(K(c).danger, 16, FontWeight.w700))),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+    if (ok == true && mounted) demo('الحذف');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Widget op(IconData i, String t, String s, [VoidCallback? f]) =>
+        row(context, i, t, s, f ?? () => demo(t));
+    return KPage(children: [
+      header(context, 'البيانات وJSON'),
+      if (note.isNotEmpty) Text(note, style: ts(K(context).primary, 13)),
+      section(context, 'إدخال المحتوى'),
+      op(LucideIcons.braces, 'لصق JSON', 'تحقق ومعاينة قبل الحفظ'),
+      op(LucideIcons.fileUp, 'استيراد ملف', 'إضافة دون حذف الموجود'),
+      op(LucideIcons.hash, 'إضافة بالرموز', 'أدخل رموز الأسئلة'),
+      section(context, 'إخراج المحتوى'),
+      op(LucideIcons.copy, 'نسخ القالب الفارغ', 'الحقول والبنية فقط'),
+      op(LucideIcons.clipboardCopy, 'نسخ كل محتوى البنك', 'جميع الأسئلة بصيغة JSON'),
+      op(LucideIcons.download, 'تصدير ملف', 'حفظ البنك كملف JSON'),
+      section(context, 'الصيانة'),
+      op(LucideIcons.archive, 'نسخة احتياطية', 'بيانات التطبيق'),
+      op(LucideIcons.archiveRestore, 'استعادة', 'فحص الملف قبل التطبيق'),
+      op(LucideIcons.trash2, 'حذف بالرموز', 'معاينة ثم تأكيد', confirmDelete),
+    ]);
+  }
+}
+
+class Assistant extends StatelessWidget {
+  const Assistant({super.key});
+  @override
+  Widget build(BuildContext context) => KPage(
+        bottom: const KButton('المحادثة الحرة قريباً'),
+        children: [
+          header(context, 'المساعد'),
+          Text('المادة: الكيمياء العامة. السياق: كل المصادر.',
+              style: ts(K(context).sub, 13)),
+          section(context, 'ماذا تريد؟'),
+          row(context, LucideIcons.lightbulb, 'اشرح لي موضوعاً', 'من مصادر المادة'),
+          row(context, LucideIcons.fileText, 'لخّص محاضرة', 'اختر المصدر أولاً'),
+          row(context, LucideIcons.listChecks, 'ولّد أسئلة', 'تراجعها قبل الحفظ'),
+          row(context, LucideIcons.rotateCcw, 'راجع نقاط ضعفي', 'من سجل إجاباتك'),
+        ],
+      );
+}
+
+class Stats extends StatelessWidget {
+  const Stats({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final k = K(context);
+    return KPage(children: [
+      header(context, 'الإحصاءات'),
+      const SizedBox(height: 16),
+      Center(child: ring(.62, k.primary, size: 140)),
+      section(context, 'آخر 7 أيام'),
+      KCard(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          for (final v in [4, 9, 0, 12, 7, 15, 6])
+            Expanded(
+              child: Column(children: [
+                Text('$v', style: ts(k.sub, 13)),
+                Container(
+                    height: 4 + v * 6.0,
+                    margin: const EdgeInsets.symmetric(horizontal: 4),
+                    decoration: BoxDecoration(
+                        color: k.primary, borderRadius: BorderRadius.circular(8))),
+              ]),
+            ),
+        ]),
+      ),
+      section(context, 'تحتاج مراجعة'),
+      row(context, LucideIcons.triangleAlert, 'بنية الذرة', '5 أخطاء'),
+    ]);
+  }
+}
+
+class Settings extends StatelessWidget {
+  const Settings({super.key});
+  @override
+  Widget build(BuildContext context) => KPage(children: [
+        header(context, 'الإعدادات'),
+        section(context, 'المظهر واللغة'),
+        row(context, LucideIcons.moon, 'المظهر', 'حسب النظام'),
+        row(context, LucideIcons.globe, 'اللغة', 'العربية'),
+        section(context, 'الذكاء الاصطناعي'),
+        row(context, LucideIcons.keyRound, 'مفتاح Gemini', '••••••••'),
+        section(context, 'البيانات'),
+        row(context, LucideIcons.archive, 'النسخ والاستعادة', 'إدارة بياناتك',
+            () => go(context, const JsonHub())),
+      ]);
+}
+class AllScreens extends StatelessWidget {
+  const AllScreens({super.key});
+  @override
+  Widget build(BuildContext context) {
+    const screens = <String, Widget>{
+      'التعريف الأول': Onboarding(),
+      'اختيار المادة': SubjectPicker(),
+      'محرر السؤال': Editor('سؤال جديد', ['نص السؤال', 'الإجابة الصحيحة', 'الشرح']),
+      'معاينة الاستيراد': ImportPreview(),
+      'توليد المحتوى': Generate(),
+      'تفاصيل المجموعة': GroupDetail(),
+      'اختيار من متعدد': Quiz(),
+      'صح وخطأ': TrueFalse(),
+      'البطاقات': Flashcards(),
+      'المصادر': Sources(),
+      'البيانات وJSON': JsonHub(),
+      'المساعد': Assistant(),
+      'املأ الفراغ': Blank(),
+      'سؤال وجواب': Written('سؤال وجواب', 'لماذا الذرة متعادلة كهربائياً؟',
+          'لأن عدد البروتونات يساوي عدد الإلكترونات.'),
+      'الكتابة الإنكليزية': Written('الكتابة الإنكليزية', 'ترجم: الماء مركّب.',
+          'Water is a compound.', english: true),
+      'التعاريف': Written('التعاريف', 'النظير', 'ذرات للعنصر نفسه تختلف بعدد النيوترونات.'),
+      'الفهم والتحليل': Written('الفهم والتحليل', 'حلّل أثر زيادة الشحنة النووية على نصف قطر الذرة.',
+          'يزداد جذب الإلكترونات فيصغر نصف القطر ضمن الدور الواحد.',
+          criteria: ['ذكرت قوة الجذب', 'ربطتها بنصف القطر']),
+      'المجموعات': Groups(),
+      'الامتحان': Exam(),
+      'مراجعة المحتوى المولَّد': Review(),
+      'دفتر الأخطاء': Simple('دفتر الأخطاء', LucideIcons.bookX, 'لا أخطاء للمراجعة بعد'),
+      'المحفوظات': Simple('المحفوظات', LucideIcons.bookmark, 'احفظ سؤالاً ليظهر هنا'),
+      'الملاحظات': Simple('الملاحظات', LucideIcons.notebookPen, 'اكتب أول ملاحظة'),
+    };
+    return KPage(children: [
+      header(context, 'كل الشاشات'),
+      for (final e in screens.entries)
+        row(context, LucideIcons.smartphone, e.key, 'فتح', () => go(context, e.value)),
+    ]);
+  }
+}
+
+class KField extends StatelessWidget {
+  final String hint;
+  final int lines;
+  final bool ltr;
+  final ValueChanged<String>? onChanged;
+  const KField(this.hint, {super.key, this.lines = 1, this.ltr = false, this.onChanged});
+  @override
+  Widget build(BuildContext context) => TextField(
+        maxLines: lines,
+        onChanged: onChanged,
+        textDirection: ltr ? TextDirection.ltr : TextDirection.rtl,
+        style: ts(K(context).text, 15),
+        decoration: InputDecoration(
+          hintText: hint,
+          hintStyle: ts(K(context).sub, 15),
+          filled: true,
+          fillColor: K(context).surface,
+          enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+          focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: BorderSide(color: K(context).primary, width: 2)),
+        ),
+      );
+}
+
+Widget prompt(BuildContext c, String text) => Container(
+    constraints: const BoxConstraints(minHeight: 160),
+    alignment: Alignment.center,
+    margin: const EdgeInsets.symmetric(vertical: 16),
+    padding: const EdgeInsets.all(20),
+    decoration: BoxDecoration(color: K(c).qBox, borderRadius: BorderRadius.circular(8)),
+    child: Text(text, textAlign: TextAlign.center, style: ts(Colors.white, 18, FontWeight.w600)));
+
+class Onboarding extends StatefulWidget {
+  const Onboarding({super.key});
+  @override
+  State<Onboarding> createState() => _OnboardingState();
+}
+
+class _OnboardingState extends State<Onboarding> {
+  int page = 0;
+  static const pages = [
+    (LucideIcons.bookOpen, 'لكل مادة مساحتها', 'مصادرك ومجموعاتك وتقدمك في مكان واحد.'),
+    (LucideIcons.layers, 'ادرس بطريقتك', 'اختبارات وبطاقات وكتابة.'),
+    (LucideIcons.rotateCcw, 'راجع ما يلزمك', 'أخطاؤك تعود إليك لتتقنها.'),
+  ];
+  @override
+  Widget build(BuildContext context) {
+    final k = K(context);
+    final p = pages[page];
+    return KPage(
+      bottom: KButton(page == 2 ? 'ابدأ' : 'التالي',
+          onTap: () => page == 2 ? Navigator.pop(context) : setState(() => page++)),
+      children: [
+        header(context, ''),
+        const SizedBox(height: 48),
+        Icon(p.$1, size: 120, color: k.primary),
+        const SizedBox(height: 32),
+        Text(p.$2, textAlign: TextAlign.center, style: ts(k.text, 28, FontWeight.w700)),
+        Text(p.$3, textAlign: TextAlign.center, style: ts(k.sub, 15)),
+        const SizedBox(height: 24),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          for (var n = 0; n < 3; n++)
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              width: n == page ? 24 : 8,
+              height: 8,
+              margin: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                  color: n == page ? k.primary : k.soft,
+                  borderRadius: BorderRadius.circular(999)),
+            ),
+        ]),
+      ],
+    );
+  }
+}
+
+class Blank extends StatefulWidget {
+  const Blank({super.key});
+  @override
+  State<Blank> createState() => _BlankState();
+}
+
+class _BlankState extends State<Blank> {
+  String input = '';
+  bool done = false;
+  @override
+  Widget build(BuildContext context) => KPage(
+        bottom: KButton('تحقّق',
+            onTap: input.trim().isEmpty ? null : () => setState(() => done = true)),
+        children: [
+          header(context, 'املأ الفراغ'),
+          prompt(context, 'يحمل ${done ? input : 'ــــــ'} شحنة موجبة.'),
+          KField('اكتب الكلمة', onChanged: (v) => setState(() {
+                input = v;
+                done = false;
+              })),
+          if (done)
+            Text(input.trim() == 'البروتون' ? 'إجابة صحيحة' : 'الإجابة المقبولة: البروتون',
+                style: ts(K(context).text, 15, FontWeight.w600)),
+        ],
+      );
+}
+
+/// هيكل للأدوات الكتابية: تقييم ذاتي دون تصحيح آلي.
+class Written extends StatefulWidget {
+  final String title, question, model;
+  final bool english;
+  final List<String> criteria;
+  const Written(this.title, this.question, this.model,
+      {super.key, this.english = false, this.criteria = const []});
+  @override
+  State<Written> createState() => _WrittenState();
+}
+
+class _WrittenState extends State<Written> {
+  bool shown = false;
+  final met = <String>{};
+  @override
+  Widget build(BuildContext context) => KPage(
+        bottom: KButton(shown ? 'إخفاء النموذج' : 'عرض الإجابة النموذجية',
+            onTap: () => setState(() => shown = !shown)),
+        children: [
+          header(context, widget.title),
+          prompt(context, widget.question),
+          KField(widget.english ? 'Write your answer' : 'اكتب إجابتك',
+              lines: widget.criteria.isEmpty ? 3 : 8, ltr: widget.english),
+          if (shown) ...[
+            section(context, 'الإجابة النموذجية'),
+            KCard(
+                child: Text(widget.model,
+                    textDirection: widget.english ? TextDirection.ltr : null,
+                    style: ts(K(context).text, 15))),
+            const SizedBox(height: 12),
+            for (final c in widget.criteria)
+              row(context, met.contains(c) ? LucideIcons.squareCheck : LucideIcons.square, c,
+                  'قيّم نفسك',
+                  () => setState(() => met.contains(c) ? met.remove(c) : met.add(c))),
+          ],
+        ],
+      );
+}
+
+class Groups extends StatelessWidget {
+  const Groups({super.key});
+  @override
+  Widget build(BuildContext context) => KPage(
+        bottom: const KButton('إنشاء مجموعة (معاينة)'),
+        children: [
+          header(context, 'المجموعات'),
+          row(context, LucideIcons.folder, 'الفصل الأول', '30 سؤالاً',
+              () => go(context, const GroupDetail())),
+          row(context, LucideIcons.folder, 'الفصل الثاني', '30 سؤالاً'),
+          Text('إزالة سؤال من مجموعة لا تحذفه من البنك.', style: ts(K(context).sub, 13)),
+        ],
+      );
+}
+
+class Exam extends StatefulWidget {
+  const Exam({super.key});
+  @override
+  State<Exam> createState() => _ExamState();
+}
+
+class _ExamState extends State<Exam> {
+  static const qs = ['الإلكترون سالب الشحنة.', 'النيوترون موجب الشحنة.', 'للبروتون كتلة.'];
+  static const key = [true, false, true];
+  final answers = <int, bool>{};
+  int i = 0;
+  bool done = false;
+  @override
+  Widget build(BuildContext context) {
+    final k = K(context);
+    if (done) {
+      final score = answers.entries.where((e) => key[e.key] == e.value).length;
+      return KPage(bottom: KButton('تم', onTap: () => Navigator.pop(context)), children: [
+        header(context, 'النتيجة'),
+        const SizedBox(height: 24),
+        Center(child: ring(score / qs.length, k.primary, size: 160)),
+        section(context, 'مراجعة'),
+        for (var n = 0; n < qs.length; n++)
+          row(context, answers[n] == key[n] ? LucideIcons.check : LucideIcons.x, qs[n],
+              'الصحيح: ${key[n] ? 'صح' : 'خطأ'}'),
+      ]);
+    }
+    final left = qs.length - answers.length;
+    return KPage(
+      bottom: KButton(
+          i < qs.length - 1 ? 'التالي' : left == 0 ? 'تسليم' : 'تسليم، بقي $left دون إجابة',
+          onTap: () => setState(() => i < qs.length - 1 ? i++ : done = true)),
+      children: [
+        header(context, 'سؤال ${i + 1} من ${qs.length}'),
+        prompt(context, qs[i]),
+        for (final v in [true, false])
+          row(context, answers[i] == v ? LucideIcons.circleDot : LucideIcons.circle,
+              v ? 'صح' : 'خطأ', '', () => setState(() => answers[i] = v)),
+        if (i > 0) row(context, LucideIcons.arrowRight, 'السابق', '', () => setState(() => i--)),
+      ],
+    );
+  }
+}
+
+class Review extends StatefulWidget {
+  const Review({super.key});
+  @override
+  State<Review> createState() => _ReviewState();
+}
+
+class _ReviewState extends State<Review> {
+  final picked = <int>{0, 1};
+  @override
+  Widget build(BuildContext context) => KPage(
+        bottom: KButton('حفظ المحدد (${picked.length})، معاينة',
+            onTap: picked.isEmpty ? null : () {}),
+        children: [
+          header(context, 'راجع قبل الحفظ'),
+          for (final (n, q) in ['ما العدد الذري؟', 'ما العدد الكتلي؟'].indexed)
+            row(context, picked.contains(n) ? LucideIcons.squareCheck : LucideIcons.square, q,
+                'المصدر: المحاضرة 1',
+                () => setState(() => picked.contains(n) ? picked.remove(n) : picked.add(n))),
+        ],
+      );
+}
+
+class Simple extends StatelessWidget {
+  final String title, message;
+  final IconData icon;
+  const Simple(this.title, this.icon, this.message, {super.key});
+  @override
+  Widget build(BuildContext context) => KPage(children: [
+        header(context, title),
+        const SizedBox(height: 80),
+        Icon(icon, size: 64, color: K(context).primary),
+        const SizedBox(height: 16),
+        Text(message, textAlign: TextAlign.center, style: ts(K(context).text, 16)),
+      ]);
+}
+
+const toolScreens = <Widget>[
+  Quiz(), TrueFalse(), Flashcards(), Blank(),
+  Written('سؤال وجواب', 'لماذا الذرة متعادلة؟', 'تساوي البروتونات والإلكترونات.'),
+  Written('الكتابة الإنكليزية', 'ترجم: الماء مركّب.', 'Water is a compound.', english: true),
+  Written('التعاريف', 'النظير', 'ذرات للعنصر نفسه تختلف بعدد النيوترونات.'),
+  Written('الفهم والتحليل', 'حلّل أثر زيادة الشحنة النووية.', 'يزداد الجذب فيصغر نصف القطر.',
+      criteria: ['ذكرت قوة الجذب', 'ربطتها بنصف القطر']),
+];
+
+class SubjectPicker extends StatefulWidget {
+  const SubjectPicker({super.key});
+  @override
+  State<SubjectPicker> createState() => _SubjectPickerState();
+}
+
+class _SubjectPickerState extends State<SubjectPicker> {
+  String query = '', current = 'كل المواد';
+  @override
+  Widget build(BuildContext context) => KPage(children: [
+        header(context, 'اختر المادة'),
+        KField('بحث', onChanged: (v) => setState(() => query = v)),
+        const SizedBox(height: 12),
+        for (final s in ['كل المواد', 'الكيمياء العامة', 'الأحياء'].where((s) => s.contains(query)))
+          row(context, s == current ? LucideIcons.check : LucideIcons.book, s, '',
+              () => setState(() => current = s)),
+      ]);
+}
+
+class Editor extends StatelessWidget {
+  final String title;
+  final List<String> fields;
+  const Editor(this.title, this.fields, {super.key});
+  @override
+  Widget build(BuildContext context) => KPage(
+        bottom: const KButton('حفظ (غير مفعّل في المعاينة)'),
+        children: [
+          header(context, title),
+          for (final f in fields)
+            Padding(padding: const EdgeInsets.only(top: 12), child: KField(f, lines: 2)),
+        ],
+      );
+}
+
+class ImportPreview extends StatelessWidget {
+  const ImportPreview({super.key});
+  @override
+  Widget build(BuildContext context) => KPage(
+        bottom: const KButton('صحّح الأخطاء قبل الإضافة'),
+        children: [
+          header(context, 'معاينة الاستيراد'),
+          row(context, LucideIcons.plus, 'للإضافة', '12'),
+          row(context, LucideIcons.copy, 'مكرر', '2'),
+          row(context, LucideIcons.triangleAlert, 'غير صالح', 'العنصر 7: الإجابة الصحيحة مفقودة'),
+        ],
+      );
+}
+
+class Generate extends StatefulWidget {
+  const Generate({super.key});
+  @override
+  State<Generate> createState() => _GenerateState();
+}
+
+class _GenerateState extends State<Generate> {
+  int count = 10;
+  bool running = false;
+  @override
+  Widget build(BuildContext context) => KPage(
+        bottom: KButton(running ? 'إلغاء' : 'توليد (محاكاة)',
+            onTap: () => setState(() => running = !running)),
+        children: [
+          header(context, 'توليد المحتوى'),
+          if (running) ...[
+            prompt(context, 'جارٍ التوليد… (محاكاة، لا يوجد اتصال)'),
+            row(context, LucideIcons.eye, 'معاينة شاشة المراجعة', '',
+                () => go(context, const Review())),
+          ] else ...[
+            row(context, LucideIcons.fileText, 'المصدر', 'كل المصادر'),
+            section(context, 'العدد'),
+            for (final n in [10, 20, 30])
+              row(context, n == count ? LucideIcons.circleDot : LucideIcons.circle, '$n', '',
+                  () => setState(() => count = n)),
+          ],
+        ],
+      );
+}
+
+class GroupDetail extends StatelessWidget {
+  const GroupDetail({super.key});
+  @override
+  Widget build(BuildContext context) => KPage(
+        bottom: KButton('تدريب', onTap: () => go(context, const Quiz())),
+        children: [
+          header(context, 'الفصل الأول'),
+          row(context, LucideIcons.plus, 'إضافة سؤال', 'إلى هذه المجموعة',
+              () => go(context, const Editor('سؤال جديد', ['نص السؤال', 'الإجابة']))),
+          row(context, LucideIcons.listChecks, 'أي جسيم يحمل شحنة سالبة؟', 'اختيار من متعدد'),
+        ],
+      );
+}

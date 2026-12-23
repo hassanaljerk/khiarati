@@ -36,6 +36,8 @@ class AppTheme {
     final Color ground = Color(isDark ? 0xFF0C1C23 : 0xFFEEF3F4);
     final Color card = Color(isDark ? 0xFF16303B : 0xFFFFFFFF);
     final Color text = isDark ? const Color(0xFFE8F1F2) : ink;
+    final Color sub = Color(isDark ? 0xFFA9C0C6 : 0xFF4C646E);
+    final Color danger = Color(isDark ? 0xFFF87171 : 0xFFB91C1C);
     final ColorScheme scheme = ColorScheme.fromSeed(
       seedColor: seed,
       brightness: brightness,
@@ -45,6 +47,9 @@ class AppTheme {
       tertiary: accent,
       surface: card,
       onSurface: text,
+      onSurfaceVariant: sub,
+      error: danger,
+      onError: isDark ? ink : Colors.white,
     );
     const StadiumBorder pill = StadiumBorder();
     const ButtonStyle button = ButtonStyle(

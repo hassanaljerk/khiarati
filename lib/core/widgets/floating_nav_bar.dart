@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_theme.dart';
+import '../../ui/motion/motion_tokens.dart';
+import '../theme/app_palette.dart';
 
-/// The capsule-shaped bottom bar that floats above the page.
+/// The capsule-shaped bottom bar from the approved design: the selected tab
+/// expands to show its icon and label, while the other tabs show only icons.
 class FloatingNavBar extends StatelessWidget {
   const FloatingNavBar({
     required this.items,
@@ -17,53 +19,68 @@ class FloatingNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppPalette palette = AppPalette.of(context);
     return SafeArea(
-      minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      minimum: const EdgeInsets.all(16),
       child: Container(
         padding: const EdgeInsets.all(6),
-        decoration: ShapeDecoration(
-          color: scheme.surface,
-          shape: const StadiumBorder(),
-          shadows: AppTheme.floatingShadow,
+        decoration: BoxDecoration(
+          color: palette.surface,
+          borderRadius: BorderRadius.circular(999),
         ),
         child: Row(
           children: <Widget>[
             for (int i = 0; i < items.length; i++)
-              Expanded(child: _item(scheme, i)),
+              Expanded(
+                flex: i == selectedIndex ? 2 : 1,
+                child: _item(context, palette, i),
+              ),
           ],
         ),
       ),
     );
   }
 
-  Widget _item(ColorScheme scheme, int i) {
+  Widget _item(BuildContext context, AppPalette palette, int i) {
     final bool active = i == selectedIndex;
-    final Color color = active ? scheme.surface : scheme.onSurface;
+    final Color background = active ? palette.primary : palette.surface;
+    final Color foreground = active ? palette.onPrimary : palette.sub;
     return Semantics(
       button: true,
       selected: active,
-      child: Material(
-        color: active ? scheme.onSurface : Colors.transparent,
-        shape: const StadiumBorder(),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: () => onSelected(i),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Icon(items[i].$1, size: 22, color: color),
-                const SizedBox(height: 2),
-                Text(
-                  items[i].$2,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12, color: color),
+      label: items[i].$2,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => onSelected(i),
+        child: AnimatedContainer(
+          duration:
+              motionEnabled(context) ? MotionDurations.medium : Duration.zero,
+          height: 48,
+          decoration: BoxDecoration(
+            color: background,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              Icon(items[i].$1, size: 20, color: foreground),
+              if (active) ...<Widget>[
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    items[i].$2,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: foreground,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      height: 1.5,
+                    ),
+                  ),
                 ),
               ],
-            ),
+            ],
           ),
         ),
       ),
