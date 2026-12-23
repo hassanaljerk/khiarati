@@ -3,7 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_palette.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_page.dart';
+import '../../core/widgets/app_section.dart';
 import '../../core/widgets/bidi_text.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/empty_state.dart';
@@ -11,10 +15,11 @@ import '../../domain/entities/question.dart';
 import '../../domain/entities/question_bank.dart';
 import '../../domain/entities/question_type.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ui/motion/motion.dart';
 import 'true_false_screen.dart';
 
-/// Manage the distinct True/False question type of a subject (or all
-/// subjects): create, edit, delete (soft, keeping history) and start practice.
+/// Manage the distinct True/False question type of a subject in the approved
+/// design: create, edit, soft-delete and start practice.
 class TrueFalseManagerScreen extends ConsumerStatefulWidget {
   const TrueFalseManagerScreen({
     super.key,
@@ -82,142 +87,69 @@ class _TrueFalseManagerScreenState
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.tfManagerTitle),
-        actions: <Widget>[
-          IconButton(
-            tooltip: l10n.tfAdd,
-            onPressed: _loading ? null : _add,
-            icon: const Icon(LucideIcons.plus),
-          ),
-          const SizedBox(width: 4),
-        ],
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _items.isEmpty
-              ? EmptyState(
-                  icon: LucideIcons.circleCheck,
-                  title: l10n.tfEmptyTitle,
-                  body: l10n.tfEmptyBody,
-                  action: FilledButton.icon(
-                    onPressed: _add,
-                    icon: const Icon(LucideIcons.plus, size: 18),
-                    label: Text(l10n.tfAdd),
-                  ),
-                )
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppTheme.pagePadding,
-                    12,
-                    AppTheme.pagePadding,
-                    20,
-                  ),
-                  children: <Widget>[
-                    for (final Question question in _items)
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 10),
-                        padding: const EdgeInsets.fromLTRB(20, 12, 8, 12),
-                        decoration: BoxDecoration(
-                          color: scheme.surface,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  if (widget.bankId == null)
-                                    Text(
-                                      _bankTitles[question.bankId] ?? '',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                        color: scheme.primary,
-                                      ),
-                                    ),
-                                  BidiText(
-                                    question.text,
-                                    style: const TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                      height: 1.4,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    question.correctAnswerIndex == 0
-                                        ? l10n.tfTrue
-                                        : l10n.tfFalse,
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                      color: question.correctAnswerIndex == 0
-                                          ? AppTheme.success
-                                          : AppTheme.danger,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            IconButton(
-                              tooltip: l10n.reviewEdit,
-                              onPressed: () => _edit(question),
-                              icon: Icon(
-                                LucideIcons.squarePen,
-                                size: 18,
-                                color: scheme.onSurfaceVariant,
-                              ),
-                            ),
-                            IconButton(
-                              tooltip: l10n.commonDelete,
-                              onPressed: () => _delete(question),
-                              icon: Icon(
-                                LucideIcons.trash2,
-                                size: 18,
-                                color: scheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-      bottomNavigationBar: _loading || _items.isEmpty
+    final AppPalette palette = AppPalette.of(context);
+    if (_loading) {
+      return Scaffold(
+        backgroundColor: palette.ground,
+        body: const SafeArea(child: AppSkeletonList()),
+      );
+    }
+    return AppPage(
+      bottom: _items.isEmpty
           ? null
-          : SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppTheme.pagePadding,
-                  8,
-                  AppTheme.pagePadding,
-                  12,
-                ),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: () async {
-                      await Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => TrueFalseScreen(
-                            bankId: widget.bankId,
-                            bankTitle: widget.bankTitle,
-                          ),
-                        ),
-                      );
-                      _load();
-                      _invalidateAll();
-                    },
-                    child: Text(l10n.tfStart),
+          : AppButton(
+              l10n.tfStart,
+              onPressed: () async {
+                await Navigator.of(context).push<void>(
+                  AppPageRoute<void>(
+                    builder: (_) => TrueFalseScreen(
+                      bankId: widget.bankId,
+                      bankTitle: widget.bankTitle,
+                    ),
                   ),
-                ),
-              ),
+                );
+                _load();
+                _invalidateAll();
+              },
             ),
+      children: <Widget>[
+        AppHeader(
+          title: l10n.tfManagerTitle,
+          actions: <Widget>[
+            IconButton(
+              tooltip: l10n.tfAdd,
+              onPressed: _add,
+              icon: Icon(LucideIcons.plus, color: palette.text),
+            ),
+          ],
+        ),
+        if (widget.bankTitle.isNotEmpty)
+          Text(
+            widget.bankTitle,
+            style: TextStyle(color: palette.sub, fontSize: 13),
+          ),
+        const SizedBox(height: 16),
+        if (_items.isEmpty)
+          SizedBox(
+            height: 240,
+            child: EmptyState(
+              icon: LucideIcons.circleCheck,
+              title: l10n.tfEmptyTitle,
+              body: l10n.tfEmptyBody,
+              action: AppButton(l10n.tfAdd, onPressed: _add),
+            ),
+          )
+        else
+          for (final Question question in _items)
+            _TrueFalseCard(
+              question: question,
+              sourceTitle: widget.bankId == null
+                  ? (_bankTitles[question.bankId] ?? '')
+                  : '',
+              onEdit: () => _edit(question),
+              onDelete: () => _delete(question),
+            ),
+      ],
     );
   }
 
@@ -319,8 +251,83 @@ class _TrueFalseManagerScreenState
   }
 }
 
-/// Builds a canonical True/False question row. Options are stored as True/False
-/// so the shared wrong notebook, favorites, notes and stats work unchanged.
+class _TrueFalseCard extends StatelessWidget {
+  const _TrueFalseCard({
+    required this.question,
+    required this.sourceTitle,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  final Question question;
+  final String sourceTitle;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final AppPalette palette = AppPalette.of(context);
+    final bool isTrue = question.correctAnswerIndex == 0;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: AppCard(
+        padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  if (sourceTitle.isNotEmpty)
+                    Text(
+                      sourceTitle,
+                      style: TextStyle(
+                        color: palette.primary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  BidiText(
+                    question.text,
+                    style: TextStyle(
+                      color: palette.text,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    isTrue ? l10n.tfTrue : l10n.tfFalse,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: isTrue ? palette.success : palette.danger,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: l10n.reviewEdit,
+              onPressed: onEdit,
+              icon: Icon(LucideIcons.squarePen, size: 18, color: palette.sub),
+            ),
+            IconButton(
+              tooltip: l10n.commonDelete,
+              onPressed: onDelete,
+              icon: Icon(LucideIcons.trash2, size: 18, color: palette.sub),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Builds a canonical True/False question row.
 Question _buildTrueFalseQuestion({
   required int bankId,
   required String externalId,

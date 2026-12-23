@@ -3,15 +3,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_palette.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_page.dart';
+import '../../core/widgets/app_section.dart';
 import '../../core/widgets/bidi_text.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../domain/entities/flashcard.dart';
 import '../../domain/entities/question_bank.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ui/motion/motion.dart';
 
-/// Manage student-created flashcards of one subject (or all subjects).
+/// Manage student-created flashcards of one subject (or all subjects) in the
+/// approved design.
 class FlashcardManagerScreen extends ConsumerStatefulWidget {
   const FlashcardManagerScreen({
     super.key,
@@ -63,120 +69,109 @@ class _FlashcardManagerScreenState
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.flashcardsCustomTitle),
-        actions: <Widget>[
-          IconButton(
-            tooltip: l10n.flashcardAdd,
-            onPressed: _loading ? null : _add,
-            icon: const Icon(LucideIcons.plus),
+    final AppPalette palette = AppPalette.of(context);
+    if (_loading) {
+      return Scaffold(
+        backgroundColor: palette.ground,
+        body: const SafeArea(child: AppSkeletonList()),
+      );
+    }
+    return AppPage(
+      bottom: AppButton(l10n.flashcardAdd, onPressed: _add),
+      children: <Widget>[
+        AppHeader(title: l10n.flashcardsCustomTitle),
+        if (widget.bankTitle.isNotEmpty)
+          Text(
+            widget.bankTitle,
+            style: TextStyle(color: palette.sub, fontSize: 13),
           ),
-          const SizedBox(width: 4),
-        ],
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _cards.isEmpty
-              ? EmptyState(
-                  icon: LucideIcons.layers,
-                  title: l10n.flashcardsCustomEmpty,
-                  body: l10n.flashcardsCustomEmptyBody,
-                  action: FilledButton.icon(
-                    onPressed: _add,
-                    icon: const Icon(LucideIcons.plus, size: 18),
-                    label: Text(l10n.flashcardAdd),
-                  ),
-                )
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppTheme.pagePadding,
-                    12,
-                    AppTheme.pagePadding,
-                    24,
-                  ),
+        const SizedBox(height: 16),
+        if (_cards.isEmpty)
+          SizedBox(
+            height: 240,
+            child: EmptyState(
+              icon: LucideIcons.layers,
+              title: l10n.flashcardsCustomEmpty,
+              body: l10n.flashcardsCustomEmptyBody,
+            ),
+          )
+        else
+          for (final FlashcardView view in _cards)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: AppCard(
+                padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    for (final FlashcardView view in _cards)
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 10),
-                        padding: const EdgeInsets.fromLTRB(20, 12, 8, 12),
-                        decoration: BoxDecoration(
-                          color: scheme.surface,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  if (widget.bankId == null)
-                                    Text(
-                                      view.bankTitle,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                        color: scheme.primary,
-                                      ),
-                                    ),
-                                  BidiText(
-                                    view.flashcard.front,
-                                    style: const TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  BidiText(
-                                    view.flashcard.back,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      color: scheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    l10n.flashcardStatsLine(
-                                      view.stats?.knownCount ?? 0,
-                                      view.stats?.unknownCount ?? 0,
-                                    ),
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .labelSmall
-                                        ?.copyWith(
-                                          color: scheme.onSurfaceVariant,
-                                        ),
-                                  ),
-                                ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          if (widget.bankId == null)
+                            Text(
+                              view.bankTitle,
+                              style: TextStyle(
+                                color: palette.primary,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
-                            IconButton(
-                              tooltip: l10n.reviewEdit,
-                              onPressed: () => _edit(view.flashcard),
-                              icon: Icon(
-                                LucideIcons.squarePen,
-                                size: 18,
-                                color: scheme.onSurfaceVariant,
-                              ),
+                          BidiText(
+                            view.flashcard.front,
+                            style: TextStyle(
+                              color: palette.text,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
                             ),
-                            IconButton(
-                              tooltip: l10n.commonDelete,
-                              onPressed: () => _delete(view.flashcard),
-                              icon: Icon(
-                                LucideIcons.trash2,
-                                size: 18,
-                                color: scheme.onSurfaceVariant,
-                              ),
+                          ),
+                          const SizedBox(height: 4),
+                          BidiText(
+                            view.flashcard.back,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: palette.sub,
                             ),
-                          ],
-                        ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            l10n.flashcardStatsLine(
+                              view.stats?.knownCount ?? 0,
+                              view.stats?.unknownCount ?? 0,
+                            ),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: palette.sub,
+                            ),
+                          ),
+                        ],
                       ),
+                    ),
+                    IconButton(
+                      tooltip: l10n.reviewEdit,
+                      onPressed: () => _edit(view.flashcard),
+                      icon: Icon(
+                        LucideIcons.squarePen,
+                        size: 18,
+                        color: palette.sub,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: l10n.commonDelete,
+                      onPressed: () => _delete(view.flashcard),
+                      icon: Icon(
+                        LucideIcons.trash2,
+                        size: 18,
+                        color: palette.sub,
+                      ),
+                    ),
                   ],
                 ),
+              ),
+            ),
+      ],
     );
   }
 
