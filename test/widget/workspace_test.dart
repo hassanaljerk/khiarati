@@ -102,15 +102,22 @@ void main() {
       ),
     );
     await pumpUntil(tester, find.text('Study source'));
+    expect(find.text('AI assistant'), findsOneWidget);
 
-    expect(find.text('Study source'), findsOneWidget);
+    await tester.tap(find.text('Sources'));
+    await tester.pumpAndSettle();
     expect(find.textContaining('The cell is the basic unit of life.'),
         findsOneWidget);
-    expect(find.text('AI assistant'), findsOneWidget);
+
+    await tester.tap(find.text('Groups'));
+    await tester.pumpAndSettle();
     expect(find.text('Question banks'), findsWidgets);
     expect(find.text('Flashcard collections'), findsOneWidget);
     expect(find.text('Biology — Multiple Choice'), findsOneWidget);
     expect(find.text('Biology — Flashcards'), findsOneWidget);
+
+    await tester.tap(find.text('Tools'));
+    await tester.pumpAndSettle();
     expect(find.text('Flashcards'), findsWidgets);
     expect(find.text('Multiple Choice'), findsWidgets);
     expect(find.text('True or False'), findsOneWidget);

@@ -10,9 +10,15 @@ import 'package:path/path.dart' as p;
 
 import '../../app/providers.dart';
 import '../../core/constants/app_constants.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_palette.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_page.dart';
+import '../../core/widgets/app_section.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/progress_ring.dart';
+import '../../core/widgets/segmented_progress_bar.dart';
 import '../../domain/entities/ai_question_type.dart';
 import '../../domain/entities/bank_overview.dart';
 import '../../domain/entities/flashcard.dart';
@@ -20,18 +26,19 @@ import '../../domain/entities/material.dart';
 import '../../domain/entities/question.dart';
 import '../../domain/entities/question_bank.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ui/motion/motion.dart';
 import '../ai_generation/ai_generation_screen.dart';
 import '../materials/material_banks_screen.dart';
 import '../question_banks/bank_study_screen.dart';
 import '../study_tools/answer_bank_screen.dart';
 import '../study_tools/flashcard_manager_screen.dart';
 import '../study_tools/flashcards_screen.dart';
-import '../../ui/motion/motion.dart';
 
-/// Source-centered study workspace. A material is the workspace: its study
-/// source, AI assistant actions, single-type question banks and flashcard
-/// collections live together here.
-class WorkspaceScreen extends ConsumerWidget {
+/// The material workspace from the approved design: a coloured header with a
+/// progress ring, six section tabs, and every existing workspace feature
+/// (sources, AI tools, banks, flashcard collections, export) kept wired to the
+/// real repositories.
+class WorkspaceScreen extends ConsumerStatefulWidget {
   const WorkspaceScreen({
     super.key,
     required this.materialId,
@@ -42,170 +49,398 @@ class WorkspaceScreen extends ConsumerWidget {
   final String initialTitle;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<WorkspaceScreen> createState() => _WorkspaceScreenState();
+}
+
+class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
+  int _tab = 0;
+
+  @override
+  Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final AppPalette palette = AppPalette.of(context);
     final AsyncValue<List<MaterialOverview>> materials =
         ref.watch(materialsProvider);
     final AsyncValue<List<BankOverview>> banks =
-        ref.watch(materialBanksProvider(materialId));
+        ref.watch(materialBanksProvider(widget.materialId));
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          _title(materials.value, initialTitle),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        actions: <Widget>[
-          IconButton(
-            tooltip: l10n.workspaceExport,
-            onPressed: () => _export(context, ref),
-            icon: const Icon(LucideIcons.share2),
-          ),
-        ],
-      ),
-      body: materials.when(
-        loading: () => const AppSkeletonList(),
-        error: (Object error, StackTrace stack) => EmptyState(
-          icon: LucideIcons.circleAlert,
-          title: l10n.commonError,
-          body: l10n.errorUnexpected,
-          action: FilledButton(
-            onPressed: () => ref.invalidate(materialsProvider),
-            child: Text(l10n.commonRetry),
-          ),
-        ),
-        data: (List<MaterialOverview> all) {
-          MaterialOverview? overview;
-          for (final MaterialOverview item in all) {
-            if (item.material.id == materialId) overview = item;
-          }
-          if (overview == null) {
-            return EmptyState(
-              icon: LucideIcons.circleAlert,
-              title: l10n.aiGenerationMissingTitle,
-              body: l10n.errorUnexpected,
-              action: OutlinedButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: Text(l10n.commonBack),
-              ),
-            );
-          }
-          final StudyMaterial material = overview.material;
-          final List<BankOverview> allBanks =
-              banks.value ?? const <BankOverview>[];
-          final List<BankOverview> questionBanks = allBanks
-              .where((BankOverview b) => b.resourceKind != 'flashcards')
-              .toList(growable: false);
-          final List<BankOverview> flashcardBanks = allBanks
-              .where((BankOverview b) => b.resourceKind == 'flashcards')
-              .toList(growable: false);
-          return RefreshIndicator(
-            onRefresh: () async {
-              ref.invalidate(materialsProvider);
-              ref.invalidate(materialBanksProvider(materialId));
-              try {
-                await ref.read(materialBanksProvider(materialId).future);
-              } catch (_) {
-                // Rendered by the error branch.
-              }
-            },
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(
-                AppTheme.pagePadding,
-                10,
-                AppTheme.pagePadding,
-                32,
-              ),
-              children: <Widget>[
-                Reveal(
-                  child: _SourceCard(
-                    material: material,
-                    onPickText: () => _setTextSource(context, ref, material),
-                    onPickPdf: () => _pickPdfSource(context, ref, material),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                _AssistantCard(
-                  material: material,
-                  onGenerate: (AiQuestionType? type,
-                          {bool flashcards = false}) =>
-                      _openGeneration(
-                    context,
-                    material,
-                    type: type,
-                    flashcards: flashcards,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                _SectionTitle(
-                  title: l10n.workspaceQuestionBanks,
-                  actionLabel: l10n.banksCreate,
-                  onAction: () => _openBankManager(context, ref),
-                ),
-                if (questionBanks.isEmpty)
-                  _EmptyHint(
-                    text: l10n.materialsNoBanksBody,
-                    actionLabel: l10n.banksCreate,
-                    onAction: () => _openBankManager(context, ref),
-                  )
-                else
-                  for (int i = 0; i < questionBanks.length; i++)
-                    Reveal(
-                      order: i,
-                      press: true,
-                      child: _BankCard(
-                        bank: questionBanks[i],
-                        typeLabel:
-                            _typeLabel(l10n, questionBanks[i].questionType),
-                        onOpen: () => _openBank(context, questionBanks[i]),
-                      ),
-                    ),
-                const SizedBox(height: 20),
-                _SectionTitle(
-                  title: l10n.workspaceFlashcardCollections,
-                  actionLabel: l10n.workspaceNewCollection,
-                  onAction: () =>
-                      _createFlashcardCollection(context, ref, material),
-                ),
-                if (flashcardBanks.isEmpty)
-                  _EmptyHint(
-                    text: l10n.workspaceNoFlashcards,
-                    actionLabel: l10n.workspaceNewCollection,
-                    onAction: () =>
-                        _createFlashcardCollection(context, ref, material),
-                  )
-                else
-                  for (int i = 0; i < flashcardBanks.length; i++)
-                    Reveal(
-                      order: i,
-                      press: true,
-                      child: _FlashcardCollectionCard(
-                        bank: flashcardBanks[i],
-                        onStudy: () =>
-                            _openFlashcards(context, flashcardBanks[i]),
-                        onManage: () =>
-                            _manageFlashcards(context, ref, flashcardBanks[i]),
-                      ),
-                    ),
-                const SizedBox(height: 20),
-                _SectionTitle(title: l10n.workspaceReviewTools),
-                _ReviewTools(materialId: materialId, banks: allBanks),
-              ],
+    if (materials.isLoading) {
+      return Scaffold(
+        backgroundColor: palette.ground,
+        body: const SafeArea(child: AppSkeletonList()),
+      );
+    }
+    if (materials.hasError) {
+      return Scaffold(
+        backgroundColor: palette.ground,
+        body: SafeArea(
+          child: EmptyState(
+            icon: LucideIcons.circleAlert,
+            title: l10n.commonError,
+            body: l10n.errorUnexpected,
+            action: AppButton(
+              l10n.commonRetry,
+              onPressed: () => ref.invalidate(materialsProvider),
             ),
-          );
-        },
+          ),
+        ),
+      );
+    }
+
+    MaterialOverview? overview;
+    for (final MaterialOverview item in materials.requireValue) {
+      if (item.material.id == widget.materialId) overview = item;
+    }
+    if (overview == null) {
+      return Scaffold(
+        backgroundColor: palette.ground,
+        body: SafeArea(
+          child: EmptyState(
+            icon: LucideIcons.circleAlert,
+            title: l10n.aiGenerationMissingTitle,
+            body: l10n.errorUnexpected,
+            action: AppButton(
+              l10n.commonBack,
+              onPressed: () => Navigator.of(context).maybePop(),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final StudyMaterial material = overview.material;
+    final List<BankOverview> allBanks = banks.value ?? const <BankOverview>[];
+    final List<BankOverview> questionBanks = allBanks
+        .where((BankOverview b) => b.resourceKind != 'flashcards')
+        .toList(growable: false);
+    final List<BankOverview> flashcardBanks = allBanks
+        .where((BankOverview b) => b.resourceKind == 'flashcards')
+        .toList(growable: false);
+    final Color accent = AppPalette.materialColor(
+      material.id ?? widget.materialId,
+    );
+    final bool rtl = Directionality.of(context) == TextDirection.rtl;
+
+    return AppPage(
+      padding: const EdgeInsets.all(20),
+      onRefresh: () async {
+        ref.invalidate(materialsProvider);
+        ref.invalidate(materialBanksProvider(widget.materialId));
+        try {
+          await ref.read(materialBanksProvider(widget.materialId).future);
+        } catch (_) {
+          // Rendered by the error branch.
+        }
+      },
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            if (Navigator.canPop(context))
+              IconButton(
+                tooltip: l10n.commonBack,
+                onPressed: () => Navigator.of(context).maybePop(),
+                icon: Icon(
+                  rtl ? LucideIcons.arrowRight : LucideIcons.arrowLeft,
+                  color: palette.text,
+                ),
+              ),
+            const Spacer(),
+            IconButton(
+              tooltip: l10n.workspaceExport,
+              onPressed: () => _export(context, ref),
+              icon: Icon(LucideIcons.share2, color: palette.text),
+            ),
+          ],
+        ),
+        AppCard(
+          color: accent,
+          padding: const EdgeInsets.all(24),
+          borderRadius: 28,
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  material.title,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 28,
+                    fontWeight: FontWeight.w700,
+                    height: 1.5,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              ProgressRing(
+                value: overview.progress,
+                color: Colors.white,
+                size: 72,
+                textColor: Colors.white,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: <Widget>[
+              _tabPill(0, l10n.workspaceTabOverview, accent, palette),
+              _tabPill(1, l10n.workspaceTabSources, accent, palette),
+              _tabPill(2, l10n.workspaceTabTools, accent, palette),
+              _tabPill(3, l10n.workspaceTabGroups, accent, palette),
+              _tabPill(4, l10n.workspaceTabAssistant, accent, palette),
+              _tabPill(5, l10n.workspaceTabProgress, accent, palette),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        ..._tabContent(
+          context,
+          ref,
+          l10n,
+          palette,
+          material,
+          overview,
+          allBanks,
+          questionBanks,
+          flashcardBanks,
+        ),
+      ],
+    );
+  }
+
+  Widget _tabPill(
+    int index,
+    String label,
+    Color accent,
+    AppPalette palette,
+  ) {
+    final bool active = _tab == index;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: 8),
+      child: Semantics(
+        button: true,
+        selected: active,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => setState(() => _tab = index),
+          child: AnimatedContainer(
+            duration:
+                motionEnabled(context) ? MotionDurations.medium : Duration.zero,
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: active ? accent : palette.ground,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                color: active ? Colors.white : palette.sub,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                height: 1.5,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
 
-  String _title(List<MaterialOverview>? all, String fallback) {
-    if (all != null) {
-      for (final MaterialOverview item in all) {
-        if (item.material.id == materialId) return item.material.title;
-      }
+  List<Widget> _tabContent(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+    AppPalette palette,
+    StudyMaterial material,
+    MaterialOverview overview,
+    List<BankOverview> allBanks,
+    List<BankOverview> questionBanks,
+    List<BankOverview> flashcardBanks,
+  ) {
+    switch (_tab) {
+      case 1:
+        return <Widget>[
+          _SourceCard(
+            material: material,
+            palette: palette,
+            onPickText: () => _setTextSource(context, ref, material),
+            onPickPdf: () => _pickPdfSource(context, ref, material),
+          ),
+        ];
+      case 2:
+        return <Widget>[
+          _ToolsGrid(
+            palette: palette,
+            onGenerate: (AiQuestionType? type, {bool flashcards = false}) =>
+                _openGeneration(
+              context,
+              material,
+              type: type,
+              flashcards: flashcards,
+            ),
+          ),
+        ];
+      case 3:
+        return <Widget>[
+          AppSectionTitle(
+            l10n.workspaceQuestionBanks,
+            action: TextButton(
+              onPressed: () => _openBankManager(context, ref),
+              child: Text(l10n.workspaceOpenBanks),
+            ),
+          ),
+          if (questionBanks.isEmpty)
+            _EmptyHint(
+              text: l10n.materialsNoBanksBody,
+              actionLabel: l10n.banksCreate,
+              onAction: () => _openBankManager(context, ref),
+            )
+          else
+            for (int i = 0; i < questionBanks.length; i++)
+              Reveal(
+                order: i,
+                child: AppActionRow(
+                  icon: LucideIcons.folder,
+                  title: questionBanks[i].title,
+                  subtitle:
+                      '${_typeLabel(l10n, questionBanks[i].questionType)} · '
+                      '${l10n.banksQuestionCount(questionBanks[i].totalQuestions)}',
+                  onTap: () => _openBank(context, questionBanks[i]),
+                ),
+              ),
+          AppSectionTitle(
+            l10n.workspaceFlashcardCollections,
+            action: TextButton(
+              onPressed: () =>
+                  _createFlashcardCollection(context, ref, material),
+              child: Text(l10n.workspaceNewCollection),
+            ),
+          ),
+          if (flashcardBanks.isEmpty)
+            _EmptyHint(
+              text: l10n.workspaceNoFlashcards,
+              actionLabel: l10n.workspaceNewCollection,
+              onAction: () =>
+                  _createFlashcardCollection(context, ref, material),
+            )
+          else
+            for (int i = 0; i < flashcardBanks.length; i++)
+              Reveal(
+                order: i,
+                child: _FlashcardCollectionCard(
+                  bank: flashcardBanks[i],
+                  onStudy: () => _openFlashcards(context, flashcardBanks[i]),
+                  onManage: () =>
+                      _manageFlashcards(context, ref, flashcardBanks[i]),
+                ),
+              ),
+        ];
+      case 4:
+        return <Widget>[
+          Text(
+            l10n.workspaceContextLine(
+              material.title,
+              _sourceLabel(l10n, material),
+            ),
+            style: TextStyle(
+              color: palette.sub,
+              fontSize: 13,
+              height: 1.5,
+            ),
+          ),
+          AppSectionTitle(l10n.workspaceAssistantWhat),
+          AppActionRow(
+            icon: LucideIcons.listChecks,
+            title: l10n.workspaceAssistantGenerateQuestions,
+            subtitle: l10n.workspaceToolSubtitle,
+            onTap: () => _openGeneration(context, material),
+          ),
+          AppActionRow(
+            icon: LucideIcons.layers,
+            title: l10n.workspaceAssistantGenerateFlashcards,
+            subtitle: l10n.workspaceToolSubtitle,
+            onTap: () => _openGeneration(context, material, flashcards: true),
+          ),
+          AppActionRow(
+            icon: LucideIcons.library,
+            title: l10n.workspaceOpenBanks,
+            subtitle: l10n.materialsBanksTitle,
+            onTap: () => _openBankManager(context, ref),
+          ),
+          AppActionRow(
+            icon: LucideIcons.brain,
+            title: l10n.toolSmartReview,
+            subtitle: l10n.workspaceReviewTools,
+            onTap: () => _openSmartReview(context, questionBanks),
+          ),
+        ];
+      case 5:
+        return <Widget>[
+          LearningProgressSummary(
+            breakdown: overview.progressBreakdown,
+            title: l10n.workspaceTabProgress,
+          ),
+          const SizedBox(height: 20),
+          AppSectionTitle(l10n.workspaceQuestionBanks),
+          if (questionBanks.isEmpty)
+            _EmptyHint(
+              text: l10n.materialsNoBanksBody,
+              actionLabel: l10n.banksCreate,
+              onAction: () => _openBankManager(context, ref),
+            )
+          else
+            for (int i = 0; i < questionBanks.length; i++)
+              Reveal(
+                order: i,
+                child: _BankCard(
+                  bank: questionBanks[i],
+                  typeLabel: _typeLabel(l10n, questionBanks[i].questionType),
+                  onOpen: () => _openBank(context, questionBanks[i]),
+                ),
+              ),
+          AppSectionTitle(l10n.workspaceReviewTools),
+          _ReviewTools(
+            onSmartReview: () => _openSmartReview(context, questionBanks),
+            onManageBanks: () => _openBankManager(context, ref),
+          ),
+        ];
+      case 0:
+      default:
+        return <Widget>[
+          AppActionRow(
+            icon: LucideIcons.sparkles,
+            title: l10n.workspaceAssistantTitle,
+            subtitle: l10n.workspaceAssistantBody,
+            onTap: () => setState(() => _tab = 4),
+          ),
+          AppActionRow(
+            icon: LucideIcons.listChecks,
+            title: l10n.homeContinueStudy,
+            subtitle: questionBanks.isEmpty
+                ? l10n.materialsNoBanksBody
+                : questionBanks.first.title,
+            onTap: () => questionBanks.isEmpty
+                ? _openBankManager(context, ref)
+                : _openBank(context, questionBanks.first),
+          ),
+          AppActionRow(
+            icon: LucideIcons.fileText,
+            title: l10n.workspaceSourceTitle,
+            subtitle: _sourceSummary(l10n, material),
+            onTap: () => setState(() => _tab = 1),
+          ),
+          AppActionRow(
+            icon: LucideIcons.chartColumn,
+            title: l10n.workspaceReviewTools,
+            subtitle: l10n.workspaceReviewBody,
+            onTap: () => setState(() => _tab = 5),
+          ),
+        ];
     }
-    return fallback;
   }
 
   String _typeLabel(AppLocalizations l10n, AiQuestionType type) {
@@ -227,14 +462,40 @@ class WorkspaceScreen extends ConsumerWidget {
     }
   }
 
+  String _sourceLabel(AppLocalizations l10n, StudyMaterial material) {
+    if (material.sourceKind == 'text' &&
+        material.sourceText.trim().isNotEmpty) {
+      return l10n.workspaceSourceTextType;
+    }
+    if (material.sourceKind == 'pdf' && material.sourceFilePath.isNotEmpty) {
+      return material.sourceFileName.isEmpty
+          ? l10n.workspaceSourcePdfType
+          : material.sourceFileName;
+    }
+    return l10n.workspaceSourceTextType;
+  }
+
+  String _sourceSummary(AppLocalizations l10n, StudyMaterial material) {
+    if (material.sourceKind == 'text' &&
+        material.sourceText.trim().isNotEmpty) {
+      return l10n.workspaceSourceTextType;
+    }
+    if (material.sourceKind == 'pdf' && material.sourceFilePath.isNotEmpty) {
+      return material.sourceFileName.isEmpty
+          ? l10n.workspaceSourcePdfType
+          : material.sourceFileName;
+    }
+    return l10n.workspaceNoSource;
+  }
+
   Future<void> _openGeneration(
     BuildContext context,
     StudyMaterial material, {
     AiQuestionType? type,
     bool flashcards = false,
   }) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+    await Navigator.of(context).push<void>(
+      AppPageRoute<void>(
         builder: (_) => AiGenerationScreen(
           initialMaterialId: material.id,
           initialType: type,
@@ -247,6 +508,8 @@ class WorkspaceScreen extends ConsumerWidget {
         ),
       ),
     );
+    ref.invalidate(materialsProvider);
+    ref.invalidate(materialBanksProvider(widget.materialId));
   }
 
   Future<void> _setTextSource(
@@ -345,21 +608,18 @@ class WorkspaceScreen extends ConsumerWidget {
 
   Future<void> _openBankManager(BuildContext context, WidgetRef ref) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final List<MaterialOverview>? all = ref.read(materialsProvider).value;
-    String title = initialTitle;
-    if (all != null) {
-      for (final MaterialOverview item in all) {
-        if (item.material.id == materialId) title = item.material.title;
-      }
-    }
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+    await Navigator.of(context).push<void>(
+      AppPageRoute<void>(
         builder: (_) => MaterialBanksScreen(
-          materialId: materialId,
-          materialTitle: title.isEmpty ? l10n.materialsTitle : title,
+          materialId: widget.materialId,
+          materialTitle: widget.initialTitle.isEmpty
+              ? l10n.materialsTitle
+              : widget.initialTitle,
         ),
       ),
     );
+    ref.invalidate(materialsProvider);
+    ref.invalidate(materialBanksProvider(widget.materialId));
   }
 
   Future<void> _createFlashcardCollection(
@@ -411,7 +671,7 @@ class WorkspaceScreen extends ConsumerWidget {
           materialId: material.id,
           resourceKind: 'flashcards',
         );
-    ref.invalidate(materialBanksProvider(materialId));
+    ref.invalidate(materialBanksProvider(widget.materialId));
     ref.invalidate(materialsProvider);
   }
 
@@ -419,8 +679,8 @@ class WorkspaceScreen extends ConsumerWidget {
     final bool answerBased =
         bank.questionType != AiQuestionType.multipleChoice &&
             bank.questionType != AiQuestionType.trueFalse;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+    await Navigator.of(context).push<void>(
+      AppPageRoute<void>(
         builder: (_) => answerBased
             ? AnswerBankScreen(
                 bankId: bank.bankId,
@@ -430,17 +690,20 @@ class WorkspaceScreen extends ConsumerWidget {
             : BankStudyScreen(bankId: bank.bankId, bankTitle: bank.title),
       ),
     );
+    ref.invalidate(materialsProvider);
+    ref.invalidate(materialBanksProvider(widget.materialId));
   }
 
   Future<void> _openFlashcards(BuildContext context, BankOverview bank) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+    await Navigator.of(context).push<void>(
+      AppPageRoute<void>(
         builder: (_) => FlashcardsScreen(
           bankId: bank.bankId,
           bankTitle: bank.title,
         ),
       ),
     );
+    ref.invalidate(materialBanksProvider(widget.materialId));
   }
 
   Future<void> _manageFlashcards(
@@ -448,22 +711,44 @@ class WorkspaceScreen extends ConsumerWidget {
     WidgetRef ref,
     BankOverview bank,
   ) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+    await Navigator.of(context).push<void>(
+      AppPageRoute<void>(
         builder: (_) => FlashcardManagerScreen(
           bankId: bank.bankId,
           bankTitle: bank.title,
         ),
       ),
     );
-    ref.invalidate(materialBanksProvider(materialId));
+    ref.invalidate(materialBanksProvider(widget.materialId));
     ref.invalidate(materialsProvider);
+  }
+
+  Future<void> _openSmartReview(
+    BuildContext context,
+    List<BankOverview> banks,
+  ) async {
+    if (banks.isEmpty) {
+      showAppSnack(context, AppLocalizations.of(context).materialsNoBanksBody);
+      return;
+    }
+    final BankOverview first = banks.first;
+    await Navigator.of(context).push<void>(
+      AppPageRoute<void>(
+        builder: (_) => BankStudyScreen(
+          bankId: first.bankId,
+          bankTitle: first.title,
+        ),
+      ),
+    );
+    ref.invalidate(materialsProvider);
+    ref.invalidate(materialBanksProvider(widget.materialId));
   }
 
   Future<void> _export(BuildContext context, WidgetRef ref) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final List<QuestionBank> allBanks =
-        await ref.read(bankRepositoryProvider).getAll(materialId: materialId);
+    final List<QuestionBank> allBanks = await ref
+        .read(bankRepositoryProvider)
+        .getAll(materialId: widget.materialId);
     final List<Map<String, Object?>> payloadBanks = <Map<String, Object?>>[];
     for (final QuestionBank bank in allBanks) {
       final int? id = bank.id;
@@ -500,7 +785,7 @@ class WorkspaceScreen extends ConsumerWidget {
     }
     final String json = const JsonEncoder.withIndent('  ').convert(
       <String, Object?>{
-        'material': initialTitle,
+        'material': widget.initialTitle,
         'exportedAt': DateTime.now().toIso8601String(),
         'banks': payloadBanks,
       },
@@ -511,48 +796,22 @@ class WorkspaceScreen extends ConsumerWidget {
   }
 }
 
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle({required this.title, this.actionLabel, this.onAction});
-
-  final String title;
-  final String? actionLabel;
-  final VoidCallback? onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: Text(
-              title,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-            ),
-          ),
-          if (actionLabel != null)
-            TextButton(onPressed: onAction, child: Text(actionLabel!)),
-        ],
-      ),
-    );
-  }
-}
-
 class _SourceCard extends StatelessWidget {
   const _SourceCard({
     required this.material,
+    required this.palette,
     required this.onPickText,
     required this.onPickPdf,
   });
 
   final StudyMaterial material;
+  final AppPalette palette;
   final VoidCallback onPickText;
   final VoidCallback onPickPdf;
 
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
     final bool hasText =
         material.sourceKind == 'text' && material.sourceText.trim().isNotEmpty;
     final bool hasPdf =
@@ -564,75 +823,74 @@ class _SourceCard extends StatelessWidget {
         : hasPdf
             ? material.sourceFileName
             : l10n.workspaceNoSource;
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: scheme.primaryContainer.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Icon(LucideIcons.fileText, color: scheme.primary, size: 22),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  l10n.workspaceSourceTitle,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15,
+              Row(
+                children: <Widget>[
+                  Icon(LucideIcons.fileText, color: palette.primary, size: 20),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      l10n.workspaceSourceTitle,
+                      style: TextStyle(
+                        color: palette.text,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        height: 1.5,
+                      ),
+                    ),
                   ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                preview,
+                maxLines: hasText ? 8 : 3,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.5,
+                  color: hasText ? palette.text : palette.sub,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          Text(
-            preview,
-            maxLines: hasText ? 6 : 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 13,
-              height: 1.45,
-              color: hasText ? scheme.onSurface : scheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: <Widget>[
-              OutlinedButton.icon(
-                onPressed: onPickPdf,
-                icon: const Icon(LucideIcons.fileUp, size: 16),
-                label: Text(l10n.workspaceAddPdf),
-              ),
-              OutlinedButton.icon(
-                onPressed: onPickText,
-                icon: const Icon(LucideIcons.clipboardPaste, size: 16),
-                label: Text(l10n.workspaceAddText),
-              ),
-            ],
-          ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 12),
+        AppActionRow(
+          icon: LucideIcons.fileUp,
+          title: l10n.workspaceAddPdf,
+          subtitle: hasPdf && material.sourceFileName.isNotEmpty
+              ? material.sourceFileName
+              : l10n.workspaceSourcePdfType,
+          onTap: onPickPdf,
+        ),
+        AppActionRow(
+          icon: LucideIcons.clipboardPaste,
+          title: l10n.workspaceAddText,
+          subtitle: l10n.workspaceSourceTextType,
+          onTap: onPickText,
+        ),
+      ],
     );
   }
 }
 
-class _AssistantCard extends StatelessWidget {
-  const _AssistantCard({required this.material, required this.onGenerate});
+class _ToolsGrid extends StatelessWidget {
+  const _ToolsGrid({required this.palette, required this.onGenerate});
 
-  final StudyMaterial material;
+  final AppPalette palette;
   final void Function(AiQuestionType? type, {bool flashcards}) onGenerate;
 
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    final List<(String, IconData, VoidCallback)> actions =
+    final List<(String, IconData, VoidCallback)> tools =
         <(String, IconData, VoidCallback)>[
       (
         l10n.aiTypeMultipleChoice,
@@ -643,6 +901,11 @@ class _AssistantCard extends StatelessWidget {
         l10n.aiTypeTrueFalse,
         LucideIcons.circleCheck,
         () => onGenerate(AiQuestionType.trueFalse)
+      ),
+      (
+        l10n.aiTypeFlashcards,
+        LucideIcons.layers,
+        () => onGenerate(null, flashcards: true)
       ),
       (
         l10n.aiTypeFillBlank,
@@ -669,57 +932,54 @@ class _AssistantCard extends StatelessWidget {
         LucideIcons.brain,
         () => onGenerate(AiQuestionType.understandingAnalysis)
       ),
-      (
-        l10n.aiTypeFlashcards,
-        LucideIcons.layers,
-        () => onGenerate(null, flashcards: true)
-      ),
     ];
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Icon(LucideIcons.sparkles, color: scheme.primary, size: 22),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  l10n.workspaceAssistantTitle,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15,
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints box) {
+        final double width =
+            box.maxWidth < 320 ? box.maxWidth : (box.maxWidth - 12) / 2;
+        return Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: <Widget>[
+            for (final (String label, IconData icon, VoidCallback onTap)
+                in tools)
+              SizedBox(
+                width: width,
+                child: AppCard(
+                  onTap: onTap,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Icon(icon, color: palette.primary),
+                      const SizedBox(height: 16),
+                      Text(
+                        label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: palette.text,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          height: 1.5,
+                        ),
+                      ),
+                      Text(
+                        l10n.workspaceToolSubtitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: palette.sub,
+                          fontSize: 13,
+                          height: 1.5,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            l10n.workspaceAssistantBody,
-            style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: <Widget>[
-              for (final (String label, IconData icon, VoidCallback onTap)
-                  in actions)
-                ActionChip(
-                  avatar: Icon(icon, size: 16, color: scheme.primary),
-                  label: Text(label),
-                  onPressed: onTap,
-                ),
-            ],
-          ),
-        ],
-      ),
+          ],
+        );
+      },
     );
   }
 }
@@ -738,20 +998,17 @@ class _BankCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppPalette palette = AppPalette.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(20),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onOpen,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: AppCard(
+        onTap: onOpen,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
               children: <Widget>[
-                Icon(LucideIcons.library, color: scheme.primary, size: 22),
+                Icon(LucideIcons.library, color: palette.primary, size: 20),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -761,27 +1018,34 @@ class _BankCard extends StatelessWidget {
                         bank.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 15,
+                        style: TextStyle(
+                          color: palette.text,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          height: 1.5,
                         ),
                       ),
-                      const SizedBox(height: 2),
                       Text(
                         '$typeLabel · ${l10n.banksQuestionCount(bank.totalQuestions)}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 12,
-                          color: scheme.onSurfaceVariant,
+                          color: palette.sub,
+                          fontSize: 13,
+                          height: 1.5,
                         ),
                       ),
                     ],
                   ),
                 ),
-                Icon(LucideIcons.chevronRight,
-                    size: 18, color: scheme.onSurfaceVariant),
               ],
             ),
-          ),
+            const SizedBox(height: 12),
+            LearningProgressSummary(
+              breakdown: bank.progressBreakdown,
+              height: 7,
+            ),
+          ],
         ),
       ),
     );
@@ -802,120 +1066,84 @@ class _FlashcardCollectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Icon(LucideIcons.layers, color: scheme.primary, size: 22),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  bank.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15,
+    final AppPalette palette = AppPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Icon(LucideIcons.layers, color: palette.primary, size: 20),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    bank.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: palette.text,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      height: 1.5,
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: onStudy,
-                  icon: const Icon(LucideIcons.play, size: 16),
-                  label: Text(l10n.toolFlashcards),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: AppButton(
+                    l10n.toolFlashcards,
+                    onPressed: onStudy,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: onManage,
-                  icon: const Icon(LucideIcons.pencil, size: 16),
-                  label: Text(l10n.flashcardsManage),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: AppButton(
+                    l10n.flashcardsManage,
+                    onPressed: onManage,
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
 class _ReviewTools extends StatelessWidget {
-  const _ReviewTools({required this.materialId, required this.banks});
+  const _ReviewTools({
+    required this.onSmartReview,
+    required this.onManageBanks,
+  });
 
-  final int materialId;
-  final List<BankOverview> banks;
+  final VoidCallback onSmartReview;
+  final VoidCallback onManageBanks;
 
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(
-            l10n.workspaceReviewBody,
-            style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: <Widget>[
-              ActionChip(
-                avatar: const Icon(LucideIcons.brain, size: 16),
-                label: Text(l10n.toolSmartReview),
-                onPressed: () {
-                  if (banks.isEmpty) return;
-                  final BankOverview first = banks.first;
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => BankStudyScreen(
-                        bankId: first.bankId,
-                        bankTitle: first.title,
-                      ),
-                    ),
-                  );
-                },
-              ),
-              ActionChip(
-                avatar: const Icon(LucideIcons.listChecks, size: 16),
-                label: Text(l10n.workspaceOpenBanks),
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => MaterialBanksScreen(
-                      materialId: materialId,
-                      materialTitle: '',
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+    return Column(
+      children: <Widget>[
+        AppActionRow(
+          icon: LucideIcons.brain,
+          title: l10n.toolSmartReview,
+          subtitle: l10n.workspaceReviewBody,
+          onTap: onSmartReview,
+        ),
+        AppActionRow(
+          icon: LucideIcons.listChecks,
+          title: l10n.workspaceOpenBanks,
+          subtitle: l10n.materialsBanksTitle,
+          onTap: onManageBanks,
+        ),
+      ],
     );
   }
 }
@@ -933,24 +1161,26 @@ class _EmptyHint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: Text(
-              text,
-              style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+    final AppPalette palette = AppPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: AppCard(
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                text,
+                style: TextStyle(
+                  color: palette.sub,
+                  fontSize: 13,
+                  height: 1.5,
+                ),
+              ),
             ),
-          ),
-          TextButton(onPressed: onAction, child: Text(actionLabel)),
-        ],
+            const SizedBox(width: 8),
+            TextButton(onPressed: onAction, child: Text(actionLabel)),
+          ],
+        ),
       ),
     );
   }
