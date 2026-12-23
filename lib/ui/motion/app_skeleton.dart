@@ -35,7 +35,6 @@ class AppSkeleton extends StatelessWidget {
       controller.repeat(reverse: true);
     }).fadeIn(
       begin: 0.45,
-      end: 0.85,
       duration: MotionDurations.slow + MotionDurations.slow,
       curve: MotionCurves.move,
     );
