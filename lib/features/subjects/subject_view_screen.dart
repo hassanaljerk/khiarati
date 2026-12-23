@@ -63,6 +63,7 @@ class SubjectViewScreen extends ConsumerWidget {
           EmptyState(
             icon: LucideIcons.circleAlert,
             title: l10n.errorUnexpected,
+            body: l10n.errorUnexpected,
             action: AppButton(
               l10n.commonBack,
               onPressed: () => Navigator.of(context).maybePop(),

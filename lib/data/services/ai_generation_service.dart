@@ -374,7 +374,7 @@ class AiGenerationService {
       if (chunks.length > maxBatches) maxBatches = chunks.length;
 
       while (generated < current.requestedCount && attempts < maxBatches) {
-        if (_consumeStop(current.id)) return pause();
+        if (_consumeStop(current.id)) return await pause();
         attempts++;
         final int remaining = current.requestedCount - generated;
         final int batchSize = min(AppConstants.aiBatchSize, remaining);
@@ -439,11 +439,11 @@ class AiGenerationService {
           raw = output.text;
           usedModel = output.model;
         } on AiException catch (error) {
-          if (_consumeStop(current.id)) return pause();
+          if (_consumeStop(current.id)) return await pause();
           await fail(error.code, error.detail ?? '');
           return current;
         }
-        if (_consumeStop(current.id)) return pause();
+        if (_consumeStop(current.id)) return await pause();
         if (usedModel != current.model) {
           current = current.copyWith(model: usedModel);
           await _operations.update(current);
@@ -508,7 +508,7 @@ class AiGenerationService {
           continue;
         }
 
-        if (_consumeStop(current.id)) return pause();
+        if (_consumeStop(current.id)) return await pause();
         await stage(AiGenerationStage.savingBank);
         final int toSave = min(accepted.length, remaining);
         final List<AiGeneratedQuestion> saving =

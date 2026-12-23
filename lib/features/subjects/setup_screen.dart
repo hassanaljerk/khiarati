@@ -261,6 +261,8 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
         return l10n.v2Medium;
       case QuestionDifficulty.hard:
         return l10n.v2Hard;
+      case QuestionDifficulty.unspecified:
+        return l10n.v2Medium;
     }
   }
 
