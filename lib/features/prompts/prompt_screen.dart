@@ -69,7 +69,7 @@ class PromptScreen extends StatelessWidget {
           ),
         ),
         AppSectionTitle(l10n.promptFullPromptTitle),
-        AppCard(
+        const AppCard(
           child: _CodeBlock(text: QuestionPrompt.text),
         ),
       ],
