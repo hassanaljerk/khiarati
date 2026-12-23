@@ -12,7 +12,6 @@ import '../../data/repositories/ai_settings_repository.dart';
 import '../../data/services/ai_service.dart';
 import '../../domain/entities/ai_config.dart';
 import '../../l10n/app_localizations.dart';
-import '../../ui/motion/motion.dart';
 
 /// Maps a coded AI failure to a localized, human-readable reason.
 String aiErrorReason(AppLocalizations l10n, String code) {
