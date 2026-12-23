@@ -52,9 +52,6 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Print pubspec.lock
-        run: base64 -w0 pubspec.lock && echo
-
       - name: Verify generated localizations are in sync
         run: |
           node tool/gen_l10n.mjs

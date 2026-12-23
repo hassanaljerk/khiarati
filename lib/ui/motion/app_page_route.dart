@@ -5,6 +5,8 @@ import 'motion_tokens.dart';
 /// Shared page transition: gentle fade + slight forward slide using the
 /// approved motion tokens. Reduced motion pops straight to the destination.
 class AppPageRoute<T> extends PageRouteBuilder<T> {
+  // Explicit super parameters keep the PageRouteBuilder defaults intact.
+  // ignore: use_super_parameters
   AppPageRoute({
     required WidgetBuilder builder,
     RouteSettings? settings,
