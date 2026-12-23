@@ -398,6 +398,31 @@ verification is via `.github/workflows/android-release.yml` on `redesign-ui`
 - [x] CI green on `redesign-ui` (analyze, format, l10n sync, tests, universal
   APK artifact) at run `51324124580`; no merge to `main`, tag or release.
 
+## Phase 25 — Official 1.0.0 release + APK installation fix
+
+- [x] Version set consistently to 1.0.0: pubspec `1.0.0+3001` (versionCode
+  continues from 3000 without reset), AppConstants.appVersion 1.0.0, release
+  notes, CHANGELOG, README/AGENTS release docs; tag must match pubspec or CI
+  fails.
+- [x] Workflow hardened: APK ZIP header + EOCD check, zipfile testzip,
+  AndroidManifest.xml and classes*.dex presence, zipalign -c, aapt badging
+  package/versionName/versionCode check, sha256sum -c, mandatory apksigner
+  verification (release-signed required on tags), workflow artifact download
+  round-trip comparison, and post-release asset download round-trip comparison.
+- [x] Root-cause investigation of the reported parse failure: the v0.6.2
+  GitHub Release asset metadata already matched its reported size/digest, while
+  a truncated/incomplete APK download has a PK header without EOCD and a
+  different hash; workflow artifacts are ZIP bundles rather than directly
+  installable APKs. Release notes now point to the release APK and checksum
+  verification and no longer tell users to uninstall first.
+- [x] Official release v1.0.0 published from tag `v1.0.0` (run
+  `51442447867`, commit `9b9ad82`): analyze clean, 236 tests passed,
+  APK 62,674,032 bytes, SHA-256
+  `b9d6d34938a2a79b810b59cea6f62afacfa53375b1e8c43620b8c4946c07920c`,
+  ZIP/manifest/DEX valid, package com.aljerk.khiarati, versionName 1.0.0,
+  versionCode 3001, V2 signer CN=Khiarati, release asset re-downloaded and
+  matched byte-for-byte; branch main untouched.
+
 ## Known limitations / decisions needing future attention
 - **No local compile check.** Everything is validated by CI. If CI is
   unavailable, treat all Dart as unverified. CI currently runs Flutter 3.50.3.
