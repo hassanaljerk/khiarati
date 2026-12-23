@@ -3,7 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_palette.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_page.dart';
+import '../../core/widgets/app_section.dart';
 import '../../core/widgets/bidi_text.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/empty_state.dart';
@@ -19,9 +23,7 @@ class _NoteEntry {
   final String bankTitle;
 }
 
-/// The student's notes for one subject or All Subjects. Notes are stored in
-/// SQLite (with optional chapter/lecture/question relationships in the model),
-/// survive restarts and are included in backups.
+/// The student's notes for one subject or All Subjects in the approved design.
 class NotesScreen extends ConsumerWidget {
   const NotesScreen({
     super.key,
@@ -35,6 +37,7 @@ class NotesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final AppPalette palette = AppPalette.of(context);
     final AsyncValue<List<NoteView>> all = bankId == null
         ? ref.watch(allNotesProvider)
         : ref.watch(notesProvider(bankId!)).whenData(
@@ -43,92 +46,65 @@ class NotesScreen extends ConsumerWidget {
                   NoteView(note: note, bankTitle: bankTitle),
               ],
             );
-    final ColorScheme scheme = Theme.of(context).colorScheme;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              l10n.notesTitle,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w700),
+    if (all.isLoading) {
+      return Scaffold(
+        backgroundColor: palette.ground,
+        body: const SafeArea(child: AppSkeletonList()),
+      );
+    }
+    if (all.hasError) {
+      return AppPage(
+        children: <Widget>[
+          AppHeader(title: l10n.notesTitle),
+          EmptyState(
+            icon: LucideIcons.circleAlert,
+            title: l10n.commonError,
+            body: l10n.errorUnexpected,
+            action: AppButton(
+              l10n.commonRetry,
+              onPressed: () => _invalidateAll(ref),
             ),
-            Text(
-              bankTitle,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-            ),
-          ],
-        ),
-      ),
-      body: all.when(
-        loading: () => const AppSkeletonList(),
-        error: (Object error, StackTrace stack) => EmptyState(
-          icon: LucideIcons.circleAlert,
-          title: l10n.commonError,
-          body: l10n.errorUnexpected,
-          action: FilledButton(
-            onPressed: () => _invalidateAll(ref),
-            child: Text(l10n.commonRetry),
           ),
-        ),
-        data: (List<NoteView> views) {
-          final List<_NoteEntry> entries = <_NoteEntry>[
-            for (final NoteView view in views)
-              _NoteEntry(
-                view.note,
-                bankId == null ? view.bankTitle : '',
-              ),
-          ];
-          if (entries.isEmpty) {
-            return EmptyState(
+        ],
+      );
+    }
+    final List<NoteView> views = all.requireValue;
+    final List<_NoteEntry> entries = <_NoteEntry>[
+      for (final NoteView view in views)
+        _NoteEntry(view.note, bankId == null ? view.bankTitle : ''),
+    ];
+    return AppPage(
+      bottom: AppButton(
+        l10n.notesNew,
+        onPressed: () => _create(context, ref),
+      ),
+      children: <Widget>[
+        AppHeader(title: l10n.notesTitle),
+        if (bankTitle.isNotEmpty)
+          Text(
+            bankTitle,
+            style: TextStyle(color: palette.sub, fontSize: 13),
+          ),
+        const SizedBox(height: 16),
+        if (entries.isEmpty)
+          SizedBox(
+            height: 260,
+            child: EmptyState(
               icon: LucideIcons.notebookPen,
               title: l10n.notesEmptyTitle,
               body: l10n.notesEmptyBody,
-            );
-          }
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(
-              AppTheme.pagePadding,
-              12,
-              AppTheme.pagePadding,
-              24,
             ),
-            children: <Widget>[
-              for (final _NoteEntry entry in entries)
-                _NoteCard(
-                  note: entry.note,
-                  sourceTitle: entry.bankTitle,
-                  onTap: () => _edit(context, ref, entry.note),
-                  onDelete: () => _delete(context, ref, entry.note),
-                ),
-            ],
-          );
-        },
-      ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppTheme.pagePadding,
-            8,
-            AppTheme.pagePadding,
-            12,
-          ),
-          child: SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: () => _create(context, ref),
-              child: Text(l10n.notesNew),
+          )
+        else
+          for (final _NoteEntry entry in entries)
+            _NoteCard(
+              note: entry.note,
+              sourceTitle: entry.bankTitle,
+              onTap: () => _edit(context, ref, entry.note),
+              onDelete: () => _delete(context, ref, entry.note),
             ),
-          ),
-        ),
-      ),
+      ],
     );
   }
 
@@ -236,68 +212,58 @@ class _NoteCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
+    final AppPalette palette = AppPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: AppCard(
+        padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 14, 8, 14),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    if (sourceTitle.isNotEmpty)
-                      Text(
-                        sourceTitle,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: scheme.primary,
-                        ),
-                      ),
-                    BidiText(
-                      note.title,
-                      style: const TextStyle(
-                        fontSize: 15,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  if (sourceTitle.isNotEmpty)
+                    Text(
+                      sourceTitle,
+                      style: TextStyle(
+                        color: palette.primary,
+                        fontSize: 12,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    if (note.body.isNotEmpty) ...<Widget>[
-                      const SizedBox(height: 4),
-                      BidiText(
-                        note.body,
-                        maxLines: 4,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: scheme.onSurfaceVariant,
-                          height: 1.5,
-                        ),
+                  BidiText(
+                    note.title,
+                    style: TextStyle(
+                      color: palette.text,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  if (note.body.isNotEmpty) ...<Widget>[
+                    const SizedBox(height: 4),
+                    BidiText(
+                      note.body,
+                      maxLines: 4,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: palette.sub,
+                        height: 1.5,
                       ),
-                    ],
+                    ),
                   ],
-                ),
+                ],
               ),
-              IconButton(
-                tooltip: l10n.commonDelete,
-                onPressed: onDelete,
-                icon: Icon(
-                  LucideIcons.trash2,
-                  size: 18,
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
+            ),
+            IconButton(
+              tooltip: l10n.commonDelete,
+              onPressed: onDelete,
+              icon: Icon(LucideIcons.trash2, size: 18, color: palette.sub),
+            ),
+          ],
         ),
       ),
     );

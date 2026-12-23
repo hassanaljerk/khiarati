@@ -3,18 +3,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_palette.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_page.dart';
+import '../../core/widgets/app_section.dart';
 import '../../core/widgets/bidi_text.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../domain/entities/question_bank.dart';
 import '../../domain/entities/term.dart';
 import '../../l10n/app_localizations.dart';
-import 'terms_practice_screen.dart';
 import '../../ui/motion/motion.dart';
+import 'terms_practice_screen.dart';
 
-/// Bilingual terminology of one subject: add, edit, delete and launch the
-/// writing practice (per-letter green/red by position).
+/// Bilingual terminology of one subject in the approved design.
 class TermsScreen extends ConsumerWidget {
   const TermsScreen({
     super.key,
@@ -28,6 +31,7 @@ class TermsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final AppPalette palette = AppPalette.of(context);
     final AsyncValue<List<TermView>> termViews = bankId == null
         ? ref.watch(allTermsProvider)
         : ref.watch(termsProvider(bankId!)).whenData(
@@ -36,121 +40,101 @@ class TermsScreen extends ConsumerWidget {
                   TermView(term: term, bankTitle: bankTitle),
               ],
             );
-    final ColorScheme scheme = Theme.of(context).colorScheme;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              l10n.termsTitle,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w700),
+    if (termViews.isLoading) {
+      return Scaffold(
+        backgroundColor: palette.ground,
+        body: const SafeArea(child: AppSkeletonList()),
+      );
+    }
+    if (termViews.hasError) {
+      return AppPage(
+        children: <Widget>[
+          AppHeader(title: l10n.termsTitle),
+          EmptyState(
+            icon: LucideIcons.circleAlert,
+            title: l10n.commonError,
+            body: l10n.errorUnexpected,
+            action: AppButton(
+              l10n.commonRetry,
+              onPressed: () {
+                if (bankId != null) ref.invalidate(termsProvider(bankId!));
+                ref.invalidate(allTermsProvider);
+              },
             ),
-            Text(
-              bankTitle,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
+          ),
+        ],
+      );
+    }
+    final List<TermView> views = termViews.requireValue;
+    if (views.isEmpty) {
+      return AppPage(
+        children: <Widget>[
+          AppHeader(
+            title: l10n.termsTitle,
+            actions: <Widget>[
+              IconButton(
+                tooltip: l10n.termNew,
+                onPressed: () => _create(context, ref),
+                icon: Icon(LucideIcons.plus, color: palette.text),
+              ),
+            ],
+          ),
+          const SizedBox(height: 60),
+          EmptyState(
+            icon: LucideIcons.languages,
+            title: l10n.termsEmptyTitle,
+            body: l10n.termsEmptyBody,
+            action:
+                AppButton(l10n.termNew, onPressed: () => _create(context, ref)),
+          ),
+        ],
+      );
+    }
+    return AppPage(
+      bottom: AppButton(
+        l10n.termsPractice,
+        onPressed: () => _practice(
+          context,
+          <Term>[for (final TermView view in views) view.term],
+        ),
+      ),
+      children: <Widget>[
+        AppHeader(
+          title: l10n.termsTitle,
+          actions: <Widget>[
+            IconButton(
+              tooltip: l10n.termNew,
+              onPressed: () => _create(context, ref),
+              icon: Icon(LucideIcons.plus, color: palette.text),
             ),
           ],
         ),
-        actions: <Widget>[
-          IconButton(
-            tooltip: l10n.termNew,
-            onPressed: () => _create(context, ref),
-            icon: const Icon(LucideIcons.plus),
+        if (bankTitle.isNotEmpty)
+          Text(
+            bankTitle,
+            style: TextStyle(color: palette.sub, fontSize: 13),
           ),
-          const SizedBox(width: 4),
-        ],
-      ),
-      body: termViews.when(
-        loading: () => const AppSkeletonList(),
-        error: (Object error, StackTrace stack) => EmptyState(
-          icon: LucideIcons.circleAlert,
-          title: l10n.commonError,
-          body: l10n.errorUnexpected,
-          action: FilledButton(
-            onPressed: () {
-              if (bankId != null) ref.invalidate(termsProvider(bankId!));
-              ref.invalidate(allTermsProvider);
-            },
-            child: Text(l10n.commonRetry),
-          ),
+        const SizedBox(height: 8),
+        Text(
+          l10n.termsCount(views.length),
+          style: TextStyle(color: palette.sub, fontSize: 13),
         ),
-        data: (List<TermView> views) {
-          if (views.isEmpty) {
-            return EmptyState(
-              icon: LucideIcons.languages,
-              title: l10n.termsEmptyTitle,
-              body: l10n.termsEmptyBody,
-              action: FilledButton.icon(
-                onPressed: () => _create(context, ref),
-                icon: const Icon(LucideIcons.plus, size: 18),
-                label: Text(l10n.termNew),
-              ),
-            );
-          }
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(
-              AppTheme.pagePadding,
-              12,
-              AppTheme.pagePadding,
-              20,
-            ),
-            children: <Widget>[
-              Text(
-                l10n.termsCount(views.length),
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-              ),
-              const SizedBox(height: 10),
-              for (final TermView view in views)
-                _TermCard(
-                  term: view.term,
-                  sourceTitle: bankId == null ? view.bankTitle : '',
-                  onEdit: () => _edit(context, ref, view.term),
-                  onDelete: () => _delete(context, ref, view.term),
-                ),
-            ],
-          );
-        },
-      ),
-      bottomNavigationBar: termViews.value == null || termViews.value!.isEmpty
-          ? null
-          : SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppTheme.pagePadding,
-                  8,
-                  AppTheme.pagePadding,
-                  12,
-                ),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: () => _practice(
-                      context,
-                      <Term>[
-                        for (final TermView view in termViews.value!) view.term,
-                      ],
-                    ),
-                    child: Text(l10n.termsPractice),
-                  ),
-                ),
-              ),
-            ),
+        const SizedBox(height: 12),
+        for (final TermView view in views)
+          _TermCard(
+            term: view.term,
+            sourceTitle: bankId == null ? view.bankTitle : '',
+            onEdit: () => _edit(context, ref, view.term),
+            onDelete: () => _delete(context, ref, view.term),
+          ),
+      ],
     );
   }
 
   Future<void> _practice(BuildContext context, List<Term> terms) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+    await Navigator.of(context).push<void>(
+      AppPageRoute<void>(
         builder: (_) => TermsPracticeScreen(
           terms: terms,
           bankTitle: bankTitle,
@@ -269,77 +253,63 @@ class _TermCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.fromLTRB(20, 12, 8, 12),
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                if (sourceTitle.isNotEmpty)
-                  Text(
-                    sourceTitle,
+    final AppPalette palette = AppPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: AppCard(
+        padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  if (sourceTitle.isNotEmpty)
+                    Text(
+                      sourceTitle,
+                      style: TextStyle(
+                        color: palette.primary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  BidiText(
+                    term.termAr,
                     style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: scheme.primary,
+                      color: palette.text,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                BidiText(
-                  term.termAr,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                BidiText(
-                  term.termEn,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-                if (term.note.isNotEmpty) ...<Widget>[
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 2),
                   BidiText(
-                    term.note,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
+                    term.termEn,
+                    style: TextStyle(fontSize: 14, color: palette.sub),
                   ),
+                  if (term.note.isNotEmpty) ...<Widget>[
+                    const SizedBox(height: 4),
+                    BidiText(
+                      term.note,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, color: palette.sub),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-          IconButton(
-            tooltip: l10n.commonSave,
-            onPressed: onEdit,
-            icon: Icon(
-              LucideIcons.squarePen,
-              size: 18,
-              color: scheme.onSurfaceVariant,
+            IconButton(
+              tooltip: l10n.commonSave,
+              onPressed: onEdit,
+              icon: Icon(LucideIcons.squarePen, size: 18, color: palette.sub),
             ),
-          ),
-          IconButton(
-            tooltip: l10n.commonDelete,
-            onPressed: onDelete,
-            icon: Icon(
-              LucideIcons.trash2,
-              size: 18,
-              color: scheme.onSurfaceVariant,
+            IconButton(
+              tooltip: l10n.commonDelete,
+              onPressed: onDelete,
+              icon: Icon(LucideIcons.trash2, size: 18, color: palette.sub),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -3,18 +3,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_palette.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_page.dart';
+import '../../core/widgets/app_section.dart';
 import '../../core/widgets/bidi_text.dart';
+import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../domain/entities/question.dart';
 import '../../domain/entities/study_mode.dart';
 import '../../domain/entities/study_plan.dart';
 import '../../l10n/app_localizations.dart';
-import '../quiz/quiz_screen.dart';
 import '../../ui/motion/motion.dart';
+import '../quiz/quiz_screen.dart';
 
-/// Bookmarked questions of one subject or All Subjects. Favorites reference the
-/// original questions; removing a bookmark never deletes the question/history.
+/// Bookmarked questions of one subject or All Subjects in the approved design.
 class BookmarksScreen extends ConsumerWidget {
   const BookmarksScreen({
     super.key,
@@ -28,6 +32,7 @@ class BookmarksScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final AppPalette palette = AppPalette.of(context);
     final AsyncValue<StudyPlan> plan = bankId == null
         ? ref.watch(allStudyPlanProvider)
         : ref.watch(studyPlanProvider(bankId!));
@@ -35,83 +40,66 @@ class BookmarksScreen extends ConsumerWidget {
         ref.watch(activeBookmarkedIdsProvider(bankId)).value ?? const <int>{};
     final Map<int, String> titles =
         ref.watch(bankTitlesProvider).value ?? const <int, String>{};
-    final ColorScheme scheme = Theme.of(context).colorScheme;
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.bookmarksTitle)),
-      body: plan.when(
-        loading: () => const AppSkeletonList(),
-        error: (Object error, StackTrace stack) => EmptyState(
-          icon: LucideIcons.circleAlert,
-          title: l10n.commonError,
-          body: l10n.errorUnexpected,
-          action: FilledButton(
-            onPressed: () => _invalidate(ref),
-            child: Text(l10n.commonRetry),
+    if (plan.isLoading) {
+      return Scaffold(
+        backgroundColor: palette.ground,
+        body: const SafeArea(child: AppSkeletonList()),
+      );
+    }
+    if (plan.hasError) {
+      return AppPage(
+        children: <Widget>[
+          AppHeader(title: l10n.bookmarksTitle),
+          EmptyState(
+            icon: LucideIcons.circleAlert,
+            title: l10n.commonError,
+            body: l10n.errorUnexpected,
+            action: AppButton(
+              l10n.commonRetry,
+              onPressed: () => _invalidate(ref),
+            ),
           ),
-        ),
-        data: (StudyPlan data) {
-          final List<Question> questions = data.questions
-              .where((Question q) => q.id != null && bookmarked.contains(q.id))
-              .toList(growable: false);
-          if (questions.isEmpty) {
-            return EmptyState(
-              icon: LucideIcons.bookmark,
-              title: l10n.bookmarksEmptyTitle,
-              body: l10n.bookmarksEmptyBody,
-            );
-          }
-          return Column(
-            children: <Widget>[
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppTheme.pagePadding,
-                    12,
-                    AppTheme.pagePadding,
-                    16,
-                  ),
-                  children: <Widget>[
-                    Text(
-                      l10n.bookmarksSubtitle(questions.length),
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                    ),
-                    const SizedBox(height: 12),
-                    for (final Question question in questions)
-                      _BookmarkCard(
-                        question: question,
-                        sourceTitle: bankId == null
-                            ? (titles[question.bankId] ?? '')
-                            : '',
-                        onRemove: () => _remove(context, ref, question.id!),
-                      ),
-                  ],
-                ),
-              ),
-              SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppTheme.pagePadding,
-                    8,
-                    AppTheme.pagePadding,
-                    12,
-                  ),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: () => _study(context, ref, questions),
-                      child: Text(l10n.bookmarksStudy),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
+        ],
+      );
+    }
+    final StudyPlan data = plan.requireValue;
+    final List<Question> questions = data.questions
+        .where((Question q) => q.id != null && bookmarked.contains(q.id))
+        .toList(growable: false);
+    if (questions.isEmpty) {
+      return AppPage(
+        children: <Widget>[
+          AppHeader(title: l10n.bookmarksTitle),
+          const SizedBox(height: 80),
+          EmptyState(
+            icon: LucideIcons.bookmark,
+            title: l10n.bookmarksEmptyTitle,
+            body: l10n.bookmarksEmptyBody,
+          ),
+        ],
+      );
+    }
+    return AppPage(
+      bottom: AppButton(
+        l10n.bookmarksStudy,
+        onPressed: () => _study(context, ref, questions),
       ),
+      children: <Widget>[
+        AppHeader(title: l10n.bookmarksTitle),
+        const SizedBox(height: 8),
+        Text(
+          l10n.bookmarksSubtitle(questions.length),
+          style: TextStyle(color: palette.sub, fontSize: 13),
+        ),
+        const SizedBox(height: 12),
+        for (final Question question in questions)
+          _BookmarkCard(
+            question: question,
+            sourceTitle: bankId == null ? (titles[question.bankId] ?? '') : '',
+            onRemove: () => _remove(context, ref, question.id!),
+          ),
+      ],
     );
   }
 
@@ -139,11 +127,7 @@ class BookmarksScreen extends ConsumerWidget {
     await ref.read(studyToolsRepositoryProvider).toggleBookmark(questionId);
     _invalidate(ref);
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context).bookmarkRemoved)),
-      );
+    showAppSnack(context, AppLocalizations.of(context).bookmarkRemoved);
   }
 
   Future<void> _study(
@@ -153,8 +137,8 @@ class BookmarksScreen extends ConsumerWidget {
   ) async {
     if (questions.isEmpty) return;
     final bool randomOrder = ref.read(settingsControllerProvider).randomOrder;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+    await Navigator.of(context).push<void>(
+      AppPageRoute<void>(
         builder: (_) => QuizScreen(
           bankId: bankId ?? 0,
           bankTitle: bankTitle,
@@ -182,60 +166,57 @@ class _BookmarkCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.fromLTRB(20, 14, 8, 14),
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                if (sourceTitle.isNotEmpty)
-                  Text(
-                    sourceTitle,
+    final AppPalette palette = AppPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: AppCard(
+        padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  if (sourceTitle.isNotEmpty)
+                    Text(
+                      sourceTitle,
+                      style: TextStyle(
+                        color: palette.primary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  BidiText(
+                    question.text,
                     style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: scheme.primary,
+                      color: palette.text,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      height: 1.4,
                     ),
                   ),
-                BidiText(
-                  question.text,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    height: 1.4,
-                  ),
-                ),
-                if (question.correctAnswerText != null) ...<Widget>[
-                  const SizedBox(height: 6),
-                  BidiText(
-                    l10n.quizCorrectAnswer(question.correctAnswerText!),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                  ),
+                  if (question.correctAnswerText != null) ...<Widget>[
+                    const SizedBox(height: 6),
+                    BidiText(
+                      l10n.quizCorrectAnswer(question.correctAnswerText!),
+                      style: TextStyle(color: palette.sub, fontSize: 12),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-          IconButton(
-            tooltip: l10n.bookmarkRemove,
-            onPressed: onRemove,
-            icon: const Icon(
-              LucideIcons.bookmarkMinus,
-              size: 20,
-              color: AppTheme.accent,
+            IconButton(
+              tooltip: l10n.bookmarkRemove,
+              onPressed: onRemove,
+              icon: Icon(
+                LucideIcons.bookmarkMinus,
+                size: 20,
+                color: palette.primary,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
