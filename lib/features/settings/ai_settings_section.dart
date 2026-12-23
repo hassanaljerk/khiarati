@@ -87,7 +87,7 @@ class _AiSettingsSectionState extends ConsumerState<AiSettingsSection> {
     final AsyncValue<AiConfig> configAsync = ref.watch(aiConfigProvider);
 
     return configAsync.when(
-      loading: () => const AppSkeleton(height: 120),
+      loading: () => const SizedBox(height: 12),
       error: (Object error, StackTrace stack) => AppActionRow(
         icon: LucideIcons.circleAlert,
         title: l10n.commonError,
