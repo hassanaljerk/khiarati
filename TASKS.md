@@ -379,6 +379,25 @@ verification is via `.github/workflows/android-release.yml` on `redesign-ui`
   analyze, 220 tests passed, universal APK artifact `khiarati-v0.6.2`);
   no tag, release or merge created.
 
+## Phase 23 — Fresh UI from `khiarati_all` (`redesign-ui` branch)
+
+- [x] Added the shared approved design kit (`app_page`, `app_card`,
+  `app_button`, `app_prompt_box`, `app_section`, `app_text_field`,
+  `progress_ring`, `app_palette`) and redesigned the shell navigation bar.
+- [x] Rebuilt every app screen on the design kit and real providers: home,
+  materials, workspace tabs, quiz, true/false, flashcards, onboarding,
+  subject picker, statistics, settings, AI settings, Data & JSON hub, prompt,
+  import, fill-blank/written practice, answer bank manager, exam setup/session/
+  results, study groups/editor/picker, bank study/manager/browse/lecture,
+  notes/bookmarks/errors/terminology practice, flashcard and True/False
+  managers, AI generation settings/progress, lecture upload/review, AI explain
+  sheet and shared explanation/metric widgets.
+- [x] Removed old `.dc.html` design mockups and obsolete old widgets/screens
+  (`app_logo`, `section_header`, unused `BanksScreen`); kept all real features
+  (JSON import/export/copy/delete, backup/restore, Gemini, study tools, history).
+- [x] CI green on `redesign-ui` (analyze, format, l10n sync, tests, universal
+  APK artifact) at run `51324124580`; no merge to `main`, tag or release.
+
 ## Known limitations / decisions needing future attention
 - **No local compile check.** Everything is validated by CI. If CI is
   unavailable, treat all Dart as unverified. CI currently runs Flutter 3.50.3.

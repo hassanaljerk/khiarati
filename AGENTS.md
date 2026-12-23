@@ -86,14 +86,14 @@ Rules:
    `bootstrapSettingsProvider` are overridden in `main()` and in tests.
 5. The visual system (`core/theme/app_theme.dart`,
    `core/theme/app_palette.dart`, `core/widgets/app_*.dart`) follows
-   `docs/design/khiarati_all.dart.txt`, the sole approved visual design; where
-   it conflicts with the older `docs/design/*.dc.html` files, follow
-   `khiarati_all`. The old files are kept for history until removed explicitly.
-   **No Material 3**, RTL first, borderless flat surfaces, light and dark
-   palettes, IBM Plex Sans Arabic and Lucide icons. Only the bottom navigation
-   bar, answer options and subject tool tiles float. The question box is dark
-   with radius 8; options are capsules. Every percentage is paired with a
-   progress bar, in both themes.
+   `docs/design/khiarati_all.dart.txt`, the sole approved visual design. The
+   old `docs/design/*.dc.html` mockups and obsolete old UI widgets/screens have
+   been removed; build new UI from `khiarati_all` and the shared `app_*`
+   components. **No Material 3**, RTL first, borderless flat surfaces, light
+   and dark palettes, IBM Plex Sans Arabic and Lucide icons. Only the bottom
+   navigation bar, answer options and subject tool tiles float. The question
+   box is dark with radius 8; options are capsules. Every percentage is paired
+   with a progress bar, in both themes.
 6. The welcome tour is `features/onboarding/onboarding_screen.dart`. `main()`
    loads `AppSettings.showOnboarding` from the inverse of the
    `khiarati.onboarding_done` preference, so a missing preference (fresh
