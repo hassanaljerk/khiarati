@@ -9,333 +9,272 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
 import '../../core/constants/app_constants.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_palette.dart';
+import '../../core/widgets/app_page.dart';
+import '../../core/widgets/app_section.dart';
 import '../../core/widgets/dialogs.dart';
-import '../../core/widgets/section_header.dart';
 import '../../data/services/backup_service.dart';
 import '../../domain/entities/app_preferences.dart';
 import '../../domain/entities/app_settings.dart';
 import '../../domain/entities/study_mode.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ui/motion/motion.dart';
 import '../data_management/json_management_screen.dart';
 import '../onboarding/onboarding_screen.dart';
 import '../quiz/study_mode_text.dart';
 import 'ai_settings_section.dart';
 
-/// AI provider/key, language, theme, learning rules, backup/restore and about.
+/// AI provider/key, language, theme, learning rules, backup/restore and about
+/// in the approved row-based settings design.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final AppPalette palette = AppPalette.of(context);
     final AppSettings settings = ref.watch(settingsControllerProvider);
     final SettingsController controller = ref.read(
       settingsControllerProvider.notifier,
     );
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final String developer = AppConstants.developerName(
+      Localizations.localeOf(context).languageCode,
+    );
 
-    return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: 74,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            Text(
-              l10n.settingsTitle,
-              style: Theme.of(context)
-                  .textTheme
-                  .headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              l10n.appTagline,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-            ),
-          ],
+    return AppPage(
+      bottomSafe: false,
+      children: <Widget>[
+        AppHeader(title: l10n.settingsTitle),
+        Text(
+          l10n.appTagline,
+          style: TextStyle(color: palette.sub, fontSize: 13, height: 1.5),
         ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppTheme.pagePadding,
-          8,
-          AppTheme.pagePadding,
-          40,
+        AppSectionTitle(l10n.settingsAppearance),
+        AppActionRow(
+          icon: LucideIcons.moon,
+          title: l10n.settingsTheme,
+          subtitle: _themeLabel(l10n, settings.theme),
+          onTap: () async {
+            final ThemePreference? value = await _pickOption<ThemePreference>(
+              context,
+              l10n.settingsTheme,
+              settings.theme,
+              <(ThemePreference, String)>[
+                (ThemePreference.system, l10n.settingsThemeSystem),
+                (ThemePreference.light, l10n.settingsThemeLight),
+                (ThemePreference.dark, l10n.settingsThemeDark),
+              ],
+            );
+            if (value != null) await controller.setTheme(value);
+          },
         ),
-        children: <Widget>[
-          SectionHeader(title: l10n.aiSection),
-          const SizedBox(height: 8),
-          const AiSettingsSection(),
-          const SizedBox(height: AppTheme.sectionGap),
-          SectionHeader(title: l10n.settingsAppearance),
-          const SizedBox(height: 8),
-          _SettingsCard(
-            children: <Widget>[
-              ListTile(
-                leading: const Icon(LucideIcons.palette, size: 22),
-                title: Text(l10n.settingsTheme),
-                subtitle: Text(_themeLabel(l10n, settings.theme)),
-                trailing: DropdownButton<ThemePreference>(
-                  value: settings.theme,
-                  underline: const SizedBox.shrink(),
-                  onChanged: (ThemePreference? value) {
-                    if (value != null) controller.setTheme(value);
-                  },
-                  items: <DropdownMenuItem<ThemePreference>>[
-                    DropdownMenuItem<ThemePreference>(
-                      value: ThemePreference.system,
-                      child: Text(l10n.settingsThemeSystem),
-                    ),
-                    DropdownMenuItem<ThemePreference>(
-                      value: ThemePreference.light,
-                      child: Text(l10n.settingsThemeLight),
-                    ),
-                    DropdownMenuItem<ThemePreference>(
-                      value: ThemePreference.dark,
-                      child: Text(l10n.settingsThemeDark),
-                    ),
-                  ],
-                ),
-              ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(LucideIcons.languages, size: 22),
-                title: Text(l10n.settingsLanguage),
-                subtitle: Text(_languageLabel(l10n, settings.language)),
-                trailing: DropdownButton<AppLanguage>(
-                  value: settings.language,
-                  underline: const SizedBox.shrink(),
-                  onChanged: (AppLanguage? value) {
-                    if (value != null) controller.setLanguage(value);
-                  },
-                  items: <DropdownMenuItem<AppLanguage>>[
-                    DropdownMenuItem<AppLanguage>(
-                      value: AppLanguage.system,
-                      child: Text(l10n.settingsLanguageSystem),
-                    ),
-                    DropdownMenuItem<AppLanguage>(
-                      value: AppLanguage.arabic,
-                      child: Text(l10n.settingsLanguageArabic),
-                    ),
-                    DropdownMenuItem<AppLanguage>(
-                      value: AppLanguage.english,
-                      child: Text(l10n.settingsLanguageEnglish),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppTheme.sectionGap),
-          SectionHeader(title: l10n.settingsLearning),
-          const SizedBox(height: 8),
-          _SettingsCard(
-            children: <Widget>[
-              ListTile(
-                leading: const Icon(LucideIcons.flag, size: 22),
-                title: Text(l10n.settingsMasteryThreshold),
-                subtitle: Text(l10n.settingsMasteryThresholdDesc),
-                trailing: DropdownButton<int>(
-                  value: AppConstants.masteryThresholdOptions.contains(
-                    settings.masteryThreshold,
-                  )
-                      ? settings.masteryThreshold
-                      : AppConstants.defaultMasteryThreshold,
-                  underline: const SizedBox.shrink(),
-                  onChanged: (int? value) {
-                    if (value != null) controller.setMasteryThreshold(value);
-                  },
-                  items: AppConstants.masteryThresholdOptions
-                      .map(
-                        (int value) => DropdownMenuItem<int>(
-                          value: value,
-                          child: Text(l10n.settingsThresholdValue(value)),
-                        ),
-                      )
-                      .toList(),
-                ),
-              ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(LucideIcons.sparkles, size: 22),
-                title: Text(l10n.settingsDefaultMode),
-                trailing: DropdownButton<StudyMode>(
-                  value: settings.defaultStudyMode,
-                  underline: const SizedBox.shrink(),
-                  onChanged: (StudyMode? value) {
-                    if (value != null) controller.setDefaultStudyMode(value);
-                  },
-                  items: StudyMode.values
-                      .map(
-                        (StudyMode mode) => DropdownMenuItem<StudyMode>(
-                          value: mode,
-                          child: Text(studyModeTitle(l10n, mode)),
-                        ),
-                      )
-                      .toList(),
-                ),
-              ),
-              const Divider(height: 1),
-              SwitchListTile(
-                secondary: const Icon(LucideIcons.shuffle, size: 22),
-                title: Text(l10n.settingsOrder),
-                subtitle: Text(
-                  settings.randomOrder
-                      ? l10n.settingsOrderRandom
-                      : l10n.settingsOrderSequential,
-                ),
-                value: settings.randomOrder,
-                onChanged: controller.setRandomOrder,
-              ),
-            ],
-          ),
-          const SizedBox(height: AppTheme.sectionGap),
-          SectionHeader(title: l10n.settingsTools),
-          const SizedBox(height: 8),
-          _SettingsCard(
-            children: <Widget>[
-              ListTile(
-                leading: const Icon(LucideIcons.sparkles, size: 22),
-                title: Text(l10n.promptTitle),
-                subtitle: Text(l10n.promptOpenDesc),
-                trailing: Icon(
-                  _chevron(context),
-                  size: 20,
-                  color: scheme.onSurfaceVariant,
-                ),
-                onTap: () => context.push<void>('/prompt'),
-              ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(LucideIcons.fileJson, size: 22),
-                title: Text(l10n.settingsJsonTools),
-                subtitle: Text(l10n.settingsJsonToolsDesc),
-                trailing: Icon(
-                  _chevron(context),
-                  size: 20,
-                  color: scheme.onSurfaceVariant,
-                ),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const JsonManagementScreen(),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppTheme.sectionGap),
-          SectionHeader(title: l10n.settingsData),
-          const SizedBox(height: 8),
-          _SettingsCard(
-            children: <Widget>[
-              ListTile(
-                leading: const Icon(LucideIcons.archive, size: 22),
-                title: Text(l10n.settingsBackup),
-                subtitle: Text(l10n.settingsBackupDesc),
-                onTap: () => _backup(context, ref),
-              ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(LucideIcons.hardDriveUpload, size: 22),
-                title: Text(l10n.settingsRestore),
-                subtitle: Text(l10n.settingsRestoreDesc),
-                onTap: () => _restore(context, ref),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppTheme.sectionGap),
-          SectionHeader(title: l10n.settingsDangerZone),
-          const SizedBox(height: 8),
-          _SettingsCard(
-            children: <Widget>[
-              ListTile(
-                leading: Icon(
-                  LucideIcons.trash2,
-                  size: 22,
-                  color: scheme.error,
-                ),
-                title: Text(
-                  l10n.settingsReset,
-                  style: TextStyle(color: scheme.error),
-                ),
-                subtitle: Text(l10n.settingsResetBody),
-                onTap: () => _reset(context, ref),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppTheme.sectionGap),
-          SectionHeader(title: l10n.settingsAbout),
-          const SizedBox(height: 8),
-          _SettingsCard(
-            children: <Widget>[
-              ListTile(
-                leading: const Icon(LucideIcons.user, size: 22),
-                title: Text(l10n.settingsDeveloper),
-                subtitle: Text(
-                  AppConstants.developerName(
-                    Localizations.localeOf(context).languageCode,
-                  ),
-                ),
-              ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(LucideIcons.play, size: 22),
-                title: Text(l10n.settingsIntro),
-                subtitle: Text(l10n.settingsIntroDesc),
-                trailing: Icon(
-                  _chevron(context),
-                  size: 20,
-                  color: scheme.onSurfaceVariant,
-                ),
-                onTap: () {
-                  final NavigatorState navigator = Navigator.of(context);
-                  navigator.push(
-                    MaterialPageRoute<void>(
-                      builder: (BuildContext routeContext) => OnboardingScreen(
-                        replay: true,
-                        onDone: () => Navigator.of(routeContext).pop(),
-                      ),
-                    ),
-                  );
-                },
-              ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(LucideIcons.info, size: 22),
-                title: Text(l10n.settingsVersion),
-                trailing: const Text(AppConstants.appVersion),
-              ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(LucideIcons.shieldCheck, size: 22),
-                title: Text(l10n.settingsProtocol),
-                subtitle: Text(l10n.settingsProtocolDesc),
-                trailing: const Text(AppConstants.importProtocolIdKq2),
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
-          Center(
-            child: Text(
-              '${l10n.appName} · ${AppConstants.appVersion}',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
+        AppActionRow(
+          icon: LucideIcons.globe,
+          title: l10n.settingsLanguage,
+          subtitle: _languageLabel(l10n, settings.language),
+          onTap: () async {
+            final AppLanguage? value = await _pickOption<AppLanguage>(
+              context,
+              l10n.settingsLanguage,
+              settings.language,
+              <(AppLanguage, String)>[
+                (AppLanguage.system, l10n.settingsLanguageSystem),
+                (AppLanguage.arabic, l10n.settingsLanguageArabic),
+                (AppLanguage.english, l10n.settingsLanguageEnglish),
+              ],
+            );
+            if (value != null) await controller.setLanguage(value);
+          },
+        ),
+        AppSectionTitle(l10n.settingsLearning),
+        AppActionRow(
+          icon: LucideIcons.flag,
+          title: l10n.settingsMasteryThreshold,
+          subtitle: l10n.settingsThresholdValue(settings.masteryThreshold),
+          onTap: () async {
+            final int? value = await _pickOption<int>(
+              context,
+              l10n.settingsMasteryThreshold,
+              settings.masteryThreshold,
+              <(int, String)>[
+                for (final int option in AppConstants.masteryThresholdOptions)
+                  (option, l10n.settingsThresholdValue(option)),
+              ],
+            );
+            if (value != null) await controller.setMasteryThreshold(value);
+          },
+        ),
+        AppActionRow(
+          icon: LucideIcons.sparkles,
+          title: l10n.settingsDefaultMode,
+          subtitle: studyModeTitle(l10n, settings.defaultStudyMode),
+          onTap: () async {
+            final StudyMode? value = await _pickOption<StudyMode>(
+              context,
+              l10n.settingsDefaultMode,
+              settings.defaultStudyMode,
+              <(StudyMode, String)>[
+                for (final StudyMode mode in StudyMode.values)
+                  (mode, studyModeTitle(l10n, mode)),
+              ],
+            );
+            if (value != null) await controller.setDefaultStudyMode(value);
+          },
+        ),
+        AppActionRow(
+          icon: LucideIcons.shuffle,
+          title: l10n.settingsOrder,
+          subtitle: settings.randomOrder
+              ? l10n.settingsOrderRandom
+              : l10n.settingsOrderSequential,
+          onTap: () => controller.setRandomOrder(!settings.randomOrder),
+        ),
+        AppSectionTitle(l10n.aiSection),
+        const AiSettingsSection(),
+        AppSectionTitle(l10n.settingsTools),
+        AppActionRow(
+          icon: LucideIcons.sparkles,
+          title: l10n.promptTitle,
+          subtitle: l10n.promptOpenDesc,
+          onTap: () => context.push<void>('/prompt'),
+        ),
+        AppSectionTitle(l10n.settingsData),
+        AppActionRow(
+          icon: LucideIcons.archive,
+          title: l10n.settingsBackup,
+          subtitle: l10n.settingsBackupDesc,
+          onTap: () => _backup(context, ref),
+        ),
+        AppActionRow(
+          icon: LucideIcons.hardDriveUpload,
+          title: l10n.settingsRestore,
+          subtitle: l10n.settingsRestoreDesc,
+          onTap: () => _restore(context, ref),
+        ),
+        AppActionRow(
+          icon: LucideIcons.fileJson,
+          title: l10n.settingsJsonTools,
+          subtitle: l10n.settingsJsonToolsDesc,
+          onTap: () => Navigator.of(context).push<void>(
+            AppPageRoute<void>(
+              builder: (_) => const JsonManagementScreen(),
             ),
+          ),
+        ),
+        AppSectionTitle(l10n.settingsDangerZone),
+        AppActionRow(
+          icon: LucideIcons.trash2,
+          title: l10n.settingsReset,
+          subtitle: l10n.settingsResetBody,
+          iconColor: palette.danger,
+          titleColor: palette.danger,
+          onTap: () => _reset(context, ref),
+        ),
+        AppSectionTitle(l10n.settingsAbout),
+        AppActionRow(
+          icon: LucideIcons.user,
+          title: l10n.settingsDeveloper,
+          subtitle: developer,
+        ),
+        AppActionRow(
+          icon: LucideIcons.play,
+          title: l10n.settingsIntro,
+          subtitle: l10n.settingsIntroDesc,
+          onTap: () {
+            Navigator.of(context).push<void>(
+              AppPageRoute<void>(
+                builder: (BuildContext routeContext) => OnboardingScreen(
+                  replay: true,
+                  onDone: () => Navigator.of(routeContext).pop(),
+                ),
+              ),
+            );
+          },
+        ),
+        AppActionRow(
+          icon: LucideIcons.info,
+          title: l10n.settingsVersion,
+          subtitle: AppConstants.appVersion,
+        ),
+        AppActionRow(
+          icon: LucideIcons.shieldCheck,
+          title: l10n.settingsProtocol,
+          subtitle:
+              '${AppConstants.importProtocolIdKq2} · ${l10n.settingsProtocolDesc}',
+        ),
+        const SizedBox(height: 12),
+        Text(
+          '${l10n.appName} · ${AppConstants.appVersion}',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: palette.sub, fontSize: 12),
+        ),
+      ],
+    );
+  }
+
+  Future<T?> _pickOption<T>(
+    BuildContext context,
+    String title,
+    T current,
+    List<(T, String)> options,
+  ) {
+    final AppPalette palette = AppPalette.of(context);
+    return showDialog<T>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: Text(title),
+        contentPadding: const EdgeInsets.symmetric(vertical: 12),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              for (final (T value, String label) in options)
+                InkWell(
+                  onTap: () => Navigator.of(dialogContext).pop(value),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 12,
+                    ),
+                    child: Row(
+                      children: <Widget>[
+                        Icon(
+                          value == current
+                              ? LucideIcons.circleDot
+                              : LucideIcons.circle,
+                          size: 20,
+                          color:
+                              value == current ? palette.primary : palette.sub,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            label,
+                            style: TextStyle(
+                              color: palette.text,
+                              fontSize: 15,
+                              fontWeight: value == current
+                                  ? FontWeight.w600
+                                  : FontWeight.w400,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(AppLocalizations.of(context).commonCancel),
           ),
         ],
       ),
     );
   }
-
-  IconData _chevron(BuildContext context) =>
-      Directionality.of(context) == TextDirection.rtl
-          ? LucideIcons.chevronLeft
-          : LucideIcons.chevronRight;
 
   String _themeLabel(AppLocalizations l10n, ThemePreference theme) {
     switch (theme) {
@@ -479,23 +418,6 @@ class SettingsScreen extends ConsumerWidget {
       if (!context.mounted) return;
       showAppSnack(context, l10n.errorUnexpected);
     }
-  }
-}
-
-class _SettingsCard extends StatelessWidget {
-  const _SettingsCard({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: scheme.surface,
-      borderRadius: BorderRadius.circular(20),
-      clipBehavior: Clip.antiAlias,
-      child: Column(children: children),
-    );
   }
 }
 

@@ -3,13 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/utils/api_key_mask.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_section.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../data/repositories/ai_settings_repository.dart';
 import '../../data/services/ai_service.dart';
 import '../../domain/entities/ai_config.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ui/motion/motion.dart';
 
 /// Maps a coded AI failure to a localized, human-readable reason.
 String aiErrorReason(AppLocalizations l10n, String code) {
@@ -80,18 +83,16 @@ class _AiSettingsSectionState extends ConsumerState<AiSettingsSection> {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppPalette palette = AppPalette.of(context);
     final AsyncValue<AiConfig> configAsync = ref.watch(aiConfigProvider);
 
     return configAsync.when(
-      loading: () => const SizedBox(height: 8),
-      error: (Object error, StackTrace stack) => _Surface(
-        child: ListTile(
-          leading: const Icon(LucideIcons.circleAlert),
-          title: Text(l10n.commonError),
-          subtitle: Text(l10n.errorUnexpected),
-          onTap: () => ref.invalidate(aiConfigProvider),
-        ),
+      loading: () => const AppSkeleton(height: 120),
+      error: (Object error, StackTrace stack) => AppActionRow(
+        icon: LucideIcons.circleAlert,
+        title: l10n.commonError,
+        subtitle: l10n.errorUnexpected,
+        onTap: () => ref.invalidate(aiConfigProvider),
       ),
       data: (AiConfig config) {
         final AsyncValue<String?> keyAsync =
@@ -101,106 +102,53 @@ class _AiSettingsSectionState extends ConsumerState<AiSettingsSection> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            _Surface(
-              child: Column(
-                children: <Widget>[
-                  ListTile(
-                    leading: const Icon(LucideIcons.bot),
-                    title: Text(l10n.aiProvider),
-                    subtitle: Text(
-                      '${aiProviderLabel(l10n, config.provider)} · ${config.model}',
-                    ),
-                    trailing: Icon(
-                      _chevron(context),
-                      size: 20,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                    onTap: _editProvider,
-                  ),
-                  Divider(
-                    height: 1,
-                    color: scheme.onSurface.withValues(alpha: 0.08),
-                  ),
-                  ListTile(
-                    leading: const Icon(LucideIcons.keyRound),
-                    title: Text(l10n.aiApiKey),
-                    subtitle: Text(
-                      masked.isEmpty ? l10n.aiApiKeyNotSet : masked,
-                    ),
-                    trailing: Icon(
-                      _chevron(context),
-                      size: 20,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                    onTap: () => _editKey(config.provider, key),
-                  ),
-                ],
-              ),
+            AppActionRow(
+              icon: LucideIcons.bot,
+              title: l10n.aiProvider,
+              subtitle:
+                  '${aiProviderLabel(l10n, config.provider)} · ${config.model}',
+              onTap: _editProvider,
             ),
-            const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton(
-                key: const ValueKey<String>('ai-validate-key'),
-                onPressed: (_validatingKey || _testingModel)
-                    ? null
-                    : () => _validateKey(config, key),
-                child: _validatingKey
-                    ? Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: <Widget>[
-                          const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
-                          const SizedBox(width: 10),
-                          Flexible(child: Text(l10n.aiTesting)),
-                        ],
-                      )
-                    : Text(l10n.aiValidateKey),
-              ),
+            AppActionRow(
+              icon: LucideIcons.keyRound,
+              title: l10n.aiApiKey,
+              subtitle: masked.isEmpty ? l10n.aiApiKeyNotSet : masked,
+              onTap: () => _editKey(config.provider, key),
+            ),
+            const SizedBox(height: 4),
+            AppButton(
+              _validatingKey ? l10n.aiTesting : l10n.aiValidateKey,
+              key: const ValueKey<String>('ai-validate-key'),
+              color: palette.soft,
+              foregroundColor: palette.primary,
+              onPressed: (_validatingKey || _testingModel)
+                  ? null
+                  : () => _validateKey(config, key),
             ),
             if (_keyMessage != null) ...<Widget>[
               const SizedBox(height: 8),
               Text(
                 _keyMessage!,
                 style: TextStyle(
-                  color: _keyOk ? AppTheme.success : scheme.error,
+                  color: _keyOk ? palette.success : palette.danger,
                   fontWeight: FontWeight.w600,
                 ),
               ),
             ],
             const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                key: const ValueKey<String>('ai-test-connection'),
-                onPressed: (_validatingKey || _testingModel)
-                    ? null
-                    : () => _testModel(config, key),
-                child: _testingModel
-                    ? Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: <Widget>[
-                          const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
-                          const SizedBox(width: 10),
-                          Flexible(child: Text(l10n.aiTesting)),
-                        ],
-                      )
-                    : Text(l10n.aiTestModel),
-              ),
+            AppButton(
+              _testingModel ? l10n.aiTesting : l10n.aiTestModel,
+              key: const ValueKey<String>('ai-test-connection'),
+              onPressed: (_validatingKey || _testingModel)
+                  ? null
+                  : () => _testModel(config, key),
             ),
             if (_modelMessage != null) ...<Widget>[
               const SizedBox(height: 8),
               Text(
                 _modelMessage!,
                 style: TextStyle(
-                  color: _modelOk ? AppTheme.success : scheme.error,
+                  color: _modelOk ? palette.success : palette.danger,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -210,11 +158,6 @@ class _AiSettingsSectionState extends ConsumerState<AiSettingsSection> {
       },
     );
   }
-
-  IconData _chevron(BuildContext context) =>
-      Directionality.of(context) == TextDirection.rtl
-          ? LucideIcons.chevronLeft
-          : LucideIcons.chevronRight;
 
   Future<void> _editProvider() async {
     final AppLocalizations l10n = AppLocalizations.of(context);
@@ -334,23 +277,6 @@ class _AiSettingsSectionState extends ConsumerState<AiSettingsSection> {
         _modelMessage = l10n.aiModelGenerationFailed(l10n.aiErrorRequest);
       });
     }
-  }
-}
-
-class _Surface extends StatelessWidget {
-  const _Surface({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: scheme.surface,
-      borderRadius: BorderRadius.circular(20),
-      clipBehavior: Clip.antiAlias,
-      child: child,
-    );
   }
 }
 
