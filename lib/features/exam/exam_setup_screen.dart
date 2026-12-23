@@ -16,7 +16,6 @@ import '../../domain/entities/question_bank.dart';
 import '../../domain/entities/question_type.dart';
 import '../../l10n/app_localizations.dart';
 import 'exam_screen.dart';
-import '../../ui/motion/motion.dart';
 
 /// Configures a timed exam from one subject (or a restricted lecture/group):
 /// number of questions and duration. Questions and options are randomized for

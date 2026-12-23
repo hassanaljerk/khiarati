@@ -14,7 +14,6 @@ import '../../domain/services/exam_scorer.dart';
 import '../../domain/services/option_shuffler.dart';
 import '../../l10n/app_localizations.dart';
 import 'exam_result_screen.dart';
-import '../../ui/motion/motion.dart';
 
 /// A timed exam: no feedback while answering, navigation between questions,
 /// automatic submission when time runs out, and results by topic afterwards.

@@ -12,7 +12,6 @@ import '../../domain/entities/question_bank.dart';
 import '../../domain/entities/question_type.dart';
 import '../../l10n/app_localizations.dart';
 import 'true_false_screen.dart';
-import '../../ui/motion/motion.dart';
 
 /// Manage the distinct True/False question type of a subject (or all
 /// subjects): create, edit, delete (soft, keeping history) and start practice.

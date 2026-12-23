@@ -10,7 +10,6 @@ import '../../core/widgets/empty_state.dart';
 import '../../domain/entities/flashcard.dart';
 import '../../domain/entities/question_bank.dart';
 import '../../l10n/app_localizations.dart';
-import '../../ui/motion/motion.dart';
 
 /// Manage student-created flashcards of one subject (or all subjects).
 class FlashcardManagerScreen extends ConsumerStatefulWidget {

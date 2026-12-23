@@ -13,7 +13,6 @@ import '../../domain/entities/question_difficulty.dart';
 import '../../domain/entities/question_type.dart';
 import '../../l10n/app_localizations.dart';
 import 'answer_practice_screen.dart';
-import '../../ui/motion/motion.dart';
 
 /// Collection manager + practice entry for answer-based generated banks
 /// (fill in the blanks, question and answer, English information writing,

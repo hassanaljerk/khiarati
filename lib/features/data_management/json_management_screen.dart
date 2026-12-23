@@ -10,7 +10,6 @@ import '../../data/services/bank_transfer_service.dart';
 import '../../data/services/question_deletion_service.dart';
 import '../../domain/entities/bank_overview.dart';
 import '../../l10n/app_localizations.dart';
-import '../../ui/motion/motion.dart';
 
 /// Separate JSON workflows: delete questions by exact identifier list (soft
 /// delete preserving history), export one subject as portable JSON, and

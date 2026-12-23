@@ -4,7 +4,6 @@ import '../../core/constants/app_constants.dart';
 import '../../core/widgets/app_logo.dart';
 import '../../core/widgets/bidi_text.dart';
 import '../../l10n/app_localizations.dart';
-import '../../ui/motion/motion.dart';
 
 /// The first-launch welcome tour.
 ///

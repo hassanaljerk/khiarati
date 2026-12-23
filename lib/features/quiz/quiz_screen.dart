@@ -20,7 +20,6 @@ import 'quiz_controller.dart';
 import '../ai/ai_explain_button.dart';
 import 'study_mode_text.dart';
 import '../../ui/motion/motion.dart';
-import '../../ui/motion/quiz_motion.dart';
 
 /// A distraction-free question-solving session.
 class QuizScreen extends ConsumerStatefulWidget {
