@@ -114,7 +114,6 @@ class _AnswerPracticeScreenState extends ConsumerState<AnswerPracticeScreen> {
     }
     if (_finished) return _buildSummary(context, l10n, palette);
     final Question q = _items[_index];
-    final bool typingEmpty = _typed.text.trim().isEmpty;
     return AppPage(
       bottom: _revealed
           ? AppButton(
@@ -126,9 +125,7 @@ class _AnswerPracticeScreenState extends ConsumerState<AnswerPracticeScreen> {
               children: <Widget>[
                 AppButton(
                   l10n.answerCheck,
-                  onPressed: _busy || typingEmpty
-                      ? null
-                      : () => _check(q, typed: true),
+                  onPressed: _busy ? null : () => _check(q, typed: true),
                 ),
                 const SizedBox(height: 8),
                 AppButton(
@@ -328,6 +325,7 @@ class _AnswerPracticeScreenState extends ConsumerState<AnswerPracticeScreen> {
     if (_busy) return;
     bool correct = false;
     if (typed) {
+      if (_typed.text.trim().isEmpty) return;
       final String input = normalizeAnswer(_typed.text);
       final Set<String> accepted = <String>{
         normalizeAnswer(q.answerText),
