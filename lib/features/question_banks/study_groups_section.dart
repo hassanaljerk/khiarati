@@ -1,21 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_section.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/segmented_progress_bar.dart';
-import '../../core/widgets/section_header.dart';
 import '../../domain/entities/group_summary.dart';
 import '../../domain/entities/study_mode.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ui/motion/motion.dart';
 import '../quiz/quiz_screen.dart';
 import 'group_editor_screen.dart';
 import 'group_style.dart';
-import '../../ui/motion/motion.dart';
 
-/// The "Study Groups" block shown inside a bank's study screen. Lists the
-/// bank's groups as cards and offers create / edit / reorder / delete / study.
+/// The "Study Groups" block shown inside a bank's study screen in the approved
+/// design: create / edit / reorder / delete / study using shared history.
 class StudyGroupsSection extends ConsumerWidget {
   const StudyGroupsSection({
     super.key,
@@ -29,32 +33,27 @@ class StudyGroupsSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final AppPalette palette = AppPalette.of(context);
     final AsyncValue<List<GroupSummary>> summaries =
         ref.watch(groupSummariesProvider(bankId));
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        SectionHeader(
-          title: l10n.groupSectionTitle,
-          action: TextButton.icon(
+        AppSectionTitle(
+          l10n.groupSectionTitle,
+          action: TextButton(
             onPressed: () => _openEditor(context, ref),
-            icon: const Icon(Icons.add),
-            label: Text(l10n.groupNew),
+            child: Text(l10n.groupNew),
           ),
         ),
         Text(
           l10n.groupSectionSubtitle,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+          style: TextStyle(color: palette.sub, fontSize: 13, height: 1.5),
         ),
         const SizedBox(height: 12),
         summaries.when(
-          loading: () => const Padding(
-            padding: EdgeInsets.symmetric(vertical: 24),
-            child: Center(child: CircularProgressIndicator()),
-          ),
+          loading: () => const SizedBox(height: 24),
           error: (Object error, StackTrace stack) => _SectionError(
             onRetry: () => ref.invalidate(groupSummariesProvider(bankId)),
           ),
@@ -69,7 +68,6 @@ class StudyGroupsSection extends ConsumerWidget {
                 for (int i = 0; i < groups.length; i++)
                   Reveal(
                     order: i,
-                    press: true,
                     child: _GroupCard(
                       summary: groups[i],
                       canMoveUp: i > 0,
@@ -81,6 +79,11 @@ class StudyGroupsSection extends ConsumerWidget {
                       onMoveDown: () => _move(ref, groups, i, 1),
                     ),
                   ),
+                const SizedBox(height: 4),
+                Text(
+                  l10n.groupRemoveNote,
+                  style: TextStyle(color: palette.sub, fontSize: 12),
+                ),
               ],
             );
           },
@@ -94,8 +97,8 @@ class StudyGroupsSection extends ConsumerWidget {
     WidgetRef ref, [
     GroupSummary? summary,
   ]) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+    await Navigator.of(context).push<void>(
+      AppPageRoute<void>(
         builder: (_) => GroupEditorScreen(
           bankId: bankId,
           bankTitle: bankTitle,
@@ -117,8 +120,8 @@ class StudyGroupsSection extends ConsumerWidget {
         .read(studyGroupRepositoryProvider)
         .recordSessionStart(summary.group.id!);
     if (!context.mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+    await Navigator.of(context).push<void>(
+      AppPageRoute<void>(
         builder: (_) => QuizScreen(
           bankId: bankId,
           bankTitle: summary.group.name,
@@ -195,137 +198,114 @@ class _GroupCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppPalette palette = AppPalette.of(context);
     final Color color = groupColor(summary.group);
     final bool hasQuestions = summary.total > 0;
 
-    return Card(
-      elevation: 0,
-      margin: const EdgeInsets.only(bottom: 14),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      color: scheme.surfaceContainerHighest.withValues(alpha: 0.35),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(24),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: AppCard(
         onTap: onEdit,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Row(
-                children: <Widget>[
-                  CircleAvatar(
-                    backgroundColor: color.withValues(alpha: 0.16),
-                    child: Icon(groupIcon(summary.group), color: color),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.16),
+                    shape: BoxShape.circle,
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      summary.group.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                    ),
-                  ),
-                  PopupMenuButton<String>(
-                    onSelected: (String value) {
-                      switch (value) {
-                        case 'edit':
-                          onEdit();
-                        case 'up':
-                          onMoveUp();
-                        case 'down':
-                          onMoveDown();
-                        case 'delete':
-                          onDelete();
-                      }
-                    },
-                    itemBuilder: (BuildContext context) =>
-                        <PopupMenuEntry<String>>[
-                      PopupMenuItem<String>(
-                        value: 'edit',
-                        child: Text(l10n.groupEdit),
+                  child: Icon(groupIcon(summary.group), color: color),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        summary.group.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: palette.text,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          height: 1.5,
+                        ),
                       ),
-                      PopupMenuItem<String>(
-                        value: 'up',
-                        enabled: canMoveUp,
-                        child: Text(l10n.groupMoveUp),
-                      ),
-                      PopupMenuItem<String>(
-                        value: 'down',
-                        enabled: canMoveDown,
-                        child: Text(l10n.groupMoveDown),
-                      ),
-                      PopupMenuItem<String>(
-                        value: 'delete',
-                        child: Text(l10n.groupDelete),
+                      Text(
+                        l10n.groupQuestions(summary.total),
+                        style: TextStyle(color: palette.sub, fontSize: 13),
                       ),
                     ],
                   ),
-                ],
-              ),
-              if (summary.group.description.isNotEmpty) ...<Widget>[
-                const SizedBox(height: 6),
-                Text(
-                  summary.group.description,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
+                ),
+                PopupMenuButton<String>(
+                  icon: Icon(LucideIcons.moreVertical, color: palette.sub),
+                  onSelected: (String value) {
+                    switch (value) {
+                      case 'edit':
+                        onEdit();
+                      case 'up':
+                        onMoveUp();
+                      case 'down':
+                        onMoveDown();
+                      case 'delete':
+                        onDelete();
+                    }
+                  },
+                  itemBuilder: (BuildContext context) =>
+                      <PopupMenuEntry<String>>[
+                    PopupMenuItem<String>(
+                      value: 'edit',
+                      child: Text(l10n.groupEdit),
+                    ),
+                    PopupMenuItem<String>(
+                      value: 'up',
+                      enabled: canMoveUp,
+                      child: Text(l10n.groupMoveUp),
+                    ),
+                    PopupMenuItem<String>(
+                      value: 'down',
+                      enabled: canMoveDown,
+                      child: Text(l10n.groupMoveDown),
+                    ),
+                    PopupMenuItem<String>(
+                      value: 'delete',
+                      child: Text(l10n.groupDelete),
+                    ),
+                  ],
                 ),
               ],
-              const SizedBox(height: 12),
-              Row(
-                children: <Widget>[
-                  Icon(Icons.help_outline,
-                      size: 15, color: scheme.onSurfaceVariant),
-                  const SizedBox(width: 5),
-                  Text(
-                    l10n.groupQuestions(summary.total),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                  ),
-                  const SizedBox(width: 12),
-                  Icon(Icons.check_circle_outline,
-                      size: 15, color: scheme.onSurfaceVariant),
-                  const SizedBox(width: 5),
-                  Text(
-                    l10n.groupAttemptedShort(summary.attempted),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              LearningProgressSummary(
-                breakdown: summary.progressBreakdown,
-                height: 7,
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Text(
-                      _lastStudied(context, l10n),
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                    ),
-                  ),
-                  FilledButton.icon(
-                    onPressed: hasQuestions ? onStudy : null,
-                    icon: const Icon(Icons.play_arrow_rounded, size: 18),
-                    label: Text(l10n.groupStart),
-                  ),
-                ],
+            ),
+            if (summary.group.description.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 6),
+              Text(
+                summary.group.description,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: palette.sub, fontSize: 13),
               ),
             ],
-          ),
+            const SizedBox(height: 10),
+            Text(
+              '${l10n.groupAttemptedShort(summary.attempted)} · ${_lastStudied(context, l10n)}',
+              style: TextStyle(color: palette.sub, fontSize: 12),
+            ),
+            const SizedBox(height: 12),
+            LearningProgressSummary(
+              breakdown: summary.progressBreakdown,
+              height: 7,
+            ),
+            const SizedBox(height: 12),
+            AppButton(
+              l10n.groupStart,
+              onPressed: hasQuestions ? onStudy : null,
+            ),
+          ],
         ),
       ),
     );
@@ -351,40 +331,30 @@ class _EmptyGroups extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest.withValues(alpha: 0.25),
-        borderRadius: BorderRadius.circular(20),
-      ),
+    final AppPalette palette = AppPalette.of(context);
+    return AppCard(
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Icon(Icons.groups_2_outlined, color: scheme.primary, size: 30),
+          Icon(LucideIcons.folderOpen, color: palette.primary, size: 32),
           const SizedBox(height: 10),
           Text(
             l10n.groupEmptyTitle,
             textAlign: TextAlign.center,
-            style: Theme.of(context)
-                .textTheme
-                .titleSmall
-                ?.copyWith(fontWeight: FontWeight.w700),
+            style: TextStyle(
+              color: palette.text,
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           const SizedBox(height: 4),
           Text(
             l10n.groupEmptyBody,
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
+            style: TextStyle(color: palette.sub, fontSize: 13),
           ),
           const SizedBox(height: 14),
-          FilledButton.icon(
-            onPressed: onCreate,
-            icon: const Icon(Icons.add),
-            label: Text(l10n.groupNew),
-          ),
+          AppButton(l10n.groupNew, onPressed: onCreate),
         ],
       ),
     );
@@ -399,14 +369,11 @@ class _SectionError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 16),
-      child: Row(
-        children: <Widget>[
-          Expanded(child: Text(l10n.errorUnexpected)),
-          TextButton(onPressed: onRetry, child: Text(l10n.commonRetry)),
-        ],
-      ),
+    return Row(
+      children: <Widget>[
+        Expanded(child: Text(l10n.errorUnexpected)),
+        TextButton(onPressed: onRetry, child: Text(l10n.commonRetry)),
+      ],
     );
   }
 }
