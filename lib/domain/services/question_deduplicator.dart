@@ -89,7 +89,7 @@ class QuestionDeduplicator {
   Set<String> tokens(String input) {
     return <String>{
       for (final String token in normalize(input).split(' '))
-        if (token.length > 2) token,
+        if (token.length > 2 || RegExp(r'\d').hasMatch(token)) token,
     };
   }
 
