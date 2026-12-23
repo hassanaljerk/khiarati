@@ -1,0 +1,545 @@
+// خياراتي v2: مرجع تصميم. التخزين في الذاكرة والتوليد محاكاة.
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+void main() => runApp(MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(useMaterial3: false, fontFamily: 'IBMPlexSansArabic'),
+      darkTheme: ThemeData(useMaterial3: false, brightness: Brightness.dark, fontFamily: 'IBMPlexSansArabic'),
+      builder: (_, c) => Directionality(textDirection: TextDirection.rtl, child: c!),
+      home: const KeySetup(),
+    ));
+
+class Kind {
+  final String name;
+  final IconData icon;
+  final Color color;
+  const Kind(this.name, this.icon, this.color);
+}
+
+const kinds = [
+  Kind('اختيار من متعدد', LucideIcons.listChecks, Color(0xFF4F46E5)),
+  Kind('صح وخطأ', LucideIcons.toggleLeft, Color(0xFF15803D)),
+  Kind('البطاقات', LucideIcons.layers, Color(0xFFB45309)),
+  Kind('املأ الفراغ', LucideIcons.textCursorInput, Color(0xFF0F766E)),
+  Kind('سؤال وجواب', LucideIcons.messagesSquare, Color(0xFF7C3AED)),
+  Kind('الكتابة الإنكليزية', LucideIcons.languages, Color(0xFF0369A1)),
+  Kind('التعاريف', LucideIcons.bookA, Color(0xFFBE185D)),
+  Kind('الفهم والتحليل', LucideIcons.brain, Color(0xFFB91C1C)),
+];
+
+const subjectIcons = [
+  LucideIcons.flaskConical, LucideIcons.dna, LucideIcons.atom, LucideIcons.calculator,
+  LucideIcons.heartPulse, LucideIcons.pill, LucideIcons.languages, LucideIcons.cpu,
+  LucideIcons.landmark, LucideIcons.scale, LucideIcons.globe, LucideIcons.microscope,
+];
+
+class Subject {
+  String name;
+  IconData icon;
+  final sources = <String>[];
+  Subject(this.name, this.icon);
+}
+
+class Bank {
+  final Subject subject;
+  final Kind kind;
+  final String name, level;
+  final int target;
+  int made = 0, answered = 0, correct = 0;
+  Bank(this.subject, this.kind, this.name, this.level, this.target);
+  double? get mastery => answered == 0 ? null : correct / answered;
+}
+
+// مخزن مؤقت: استبدله بقاعدة بيانات التطبيق.
+final subjects = <Subject>[];
+final banks = <Bank>[];
+final changes = ValueNotifier(0);
+void changed() => changes.value++;
+
+Color masteryColor(double? m) => m == null
+    ? const Color(0xFF64748B)
+    : m < .4
+        ? const Color(0xFFB91C1C)
+        : m < .7
+            ? const Color(0xFFB45309)
+            : const Color(0xFF15803D);
+
+void go(BuildContext c, Widget w) => Navigator.push(c, MaterialPageRoute(builder: (_) => w));
+
+class Page0 extends StatelessWidget {
+  final String title;
+  final String? hint;
+  final List<Widget> Function(BuildContext) body;
+  final Widget? bottom;
+  const Page0(this.title, {super.key, this.hint, required this.body, this.bottom});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: SafeArea(
+          child: ValueListenableBuilder(
+            valueListenable: changes,
+            builder: (context, _, __) => ListView(padding: const EdgeInsets.all(20), children: [
+              Row(children: [
+                if (Navigator.canPop(context)) const BackButton(),
+                Expanded(child: Text(title, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700))),
+              ]),
+              if (hint != null) Text(hint!, style: const TextStyle(fontSize: 14)),
+              const SizedBox(height: 16),
+              ...body(context),
+            ]),
+          ),
+        ),
+        bottomNavigationBar: bottom == null ? null : SafeArea(child: Padding(padding: const EdgeInsets.all(16), child: bottom)),
+      );
+}
+
+/// حاوية ملونة ممتلئة: أيقونة وعنوان وسطر معلومات وأيقونة خلفية.
+class Tile extends StatelessWidget {
+  final IconData icon;
+  final String title, info;
+  final Color color;
+  final VoidCallback? onTap;
+  const Tile(this.icon, this.title, this.info, this.color, {super.key, this.onTap});
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: onTap != null,
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 120),
+            margin: const EdgeInsets.only(bottom: 12),
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(22)),
+            child: Stack(children: [
+              PositionedDirectional(end: -14, bottom: -14, child: Icon(icon, size: 90, color: Colors.white24)),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Icon(icon, color: Colors.white, size: 28),
+                  const SizedBox(height: 12),
+                  Text(title, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700)),
+                  Text(info, style: const TextStyle(color: Colors.white, fontSize: 13)),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      );
+}
+
+Widget grid(List<Widget> items) => LayoutBuilder(
+      builder: (_, box) => Wrap(spacing: 12, children: [
+        for (final w in items) SizedBox(width: (box.maxWidth - 12) / 2, child: w),
+      ]),
+    );
+
+Widget button(String label, VoidCallback? onTap) => ElevatedButton(
+      style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(52), shape: const StadiumBorder()),
+      onPressed: onTap,
+      child: Text(label),
+    );
+
+Widget field(String label, ValueChanged<String> onChanged) =>
+    TextField(onChanged: onChanged, decoration: InputDecoration(labelText: label, filled: true));
+
+Widget bankTile(BuildContext c, Bank b) {
+  final m = b.mastery;
+  final info = b.made < b.target
+      ? 'غير مكتمل: ${b.made} من ${b.target}'
+      : m == null
+          ? '${b.made} عنصر، لم يُختبر'
+          : 'الإتقان ${(m * 100).round()}%';
+  return Tile(b.kind.icon, b.name, info, masteryColor(m),
+      onTap: () => go(c, b.made < b.target ? Progress(b) : BankView(b)));
+}
+
+class Shell extends StatefulWidget {
+  const Shell({super.key});
+  @override
+  State<Shell> createState() => _ShellState();
+}
+
+class _ShellState extends State<Shell> {
+  int tab = 0;
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: const [Home(), Subjects(), Stats()][tab],
+        bottomNavigationBar: BottomNavigationBar(
+          currentIndex: tab,
+          onTap: (i) => setState(() => tab = i),
+          items: const [
+            BottomNavigationBarItem(icon: Icon(LucideIcons.house), label: 'الرئيسية'),
+            BottomNavigationBarItem(icon: Icon(LucideIcons.library), label: 'المواد'),
+            BottomNavigationBarItem(icon: Icon(LucideIcons.chartColumn), label: 'الإحصاءات'),
+          ],
+        ),
+      );
+}
+
+class Home extends StatelessWidget {
+  const Home({super.key});
+  @override
+  Widget build(BuildContext context) => Page0('خياراتي',
+      bottom: button('توليد أسئلة',
+          () => go(context, subjects.isEmpty ? const NewSubject() : const ChooseSubject())),
+      body: (c) {
+        final open = banks.where((b) => b.made < b.target).toList();
+        return [
+          if (banks.isEmpty)
+            const Tile(LucideIcons.sparkles, 'ابدأ أول بنك', 'سمِّ المادة، أضف مصدراً، اختر النوع', Color(0xFF0F766E))
+          else ...[
+            const Text('آخر ما عملت عليه'),
+            const SizedBox(height: 8),
+            bankTile(c, banks.last),
+          ],
+          if (open.isNotEmpty) const Text('غير المكتملة'),
+          for (final b in open.reversed) bankTile(c, b),
+        ];
+      });
+}
+
+class Subjects extends StatelessWidget {
+  const Subjects({super.key});
+  @override
+  Widget build(BuildContext context) => Page0('المواد',
+      bottom: button('مادة جديدة', () => go(context, const NewSubject())),
+      body: (c) => [
+            Tile(LucideIcons.library, '${subjects.length} مادة', '${banks.length} بنك محفوظ', const Color(0xFF102A35)),
+            grid([
+              for (final s in subjects)
+                Tile(s.icon, s.name, '${banks.where((b) => b.subject == s).length} بنك، ${s.sources.length} مصدر',
+                    const Color(0xFF3F51A3), onTap: () => go(c, SubjectView(s))),
+            ]),
+          ]);
+}
+
+class NewSubject extends StatefulWidget {
+  const NewSubject({super.key});
+  @override
+  State<NewSubject> createState() => _NewSubjectState();
+}
+
+class _NewSubjectState extends State<NewSubject> {
+  String name = '';
+  IconData icon = subjectIcons.first;
+  @override
+  Widget build(BuildContext context) => Page0('اسم المادة',
+      hint: 'الخطوة 1 من 4',
+      bottom: button('التالي', name.trim().isEmpty ? null : () {
+        final s = Subject(name.trim(), icon);
+        subjects.add(s);
+        changed();
+        Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => SourcePick(s)));
+      }),
+      body: (c) => [
+            field('مثلاً: الكيمياء العامة', (v) => setState(() => name = v)),
+            const SizedBox(height: 16),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final i in subjectIcons)
+                IconButton(
+                  onPressed: () => setState(() => icon = i),
+                  icon: Icon(i, color: i == icon ? Theme.of(c).colorScheme.secondary : null, size: i == icon ? 34 : 24),
+                ),
+            ]),
+          ]);
+}
+
+/// اختيار مصدر موجود أو استيراد جديد. بعده شبكة الأنواع أو إعداد النوع.
+class SourcePick extends StatefulWidget {
+  final Subject subject;
+  final Kind? kind;
+  const SourcePick(this.subject, {super.key, this.kind});
+  @override
+  State<SourcePick> createState() => _SourcePickState();
+}
+
+class _SourcePickState extends State<SourcePick> {
+  final picked = <String>{};
+  void add() {
+    final name = addSource(widget.subject);
+    setState(() => picked.add(name));
+  }
+
+  @override
+  Widget build(BuildContext context) => Page0('المصادر',
+      hint: 'اختر مصدراً أو أكثر',
+      bottom: button('التالي', picked.isEmpty ? null : () {
+        final k = widget.kind;
+        go(context, k == null ? TypeGrid(widget.subject) : Setup(widget.subject, k));
+      }),
+      body: (c) => [
+            for (final s in widget.subject.sources)
+              CheckboxListTile(
+                value: picked.contains(s),
+                title: Text(s),
+                onChanged: (v) => setState(() => v! ? picked.add(s) : picked.remove(s)),
+              ),
+            Tile(LucideIcons.upload, 'استيراد مصدر', 'PDF أو نص', const Color(0xFF0F766E), onTap: add),
+          ]);
+}
+
+class TypeGrid extends StatelessWidget {
+  final Subject subject;
+  const TypeGrid(this.subject, {super.key});
+  @override
+  Widget build(BuildContext context) => Page0('ماذا تريد أن تولّد؟',
+      body: (c) => [
+            grid([
+              for (final k in kinds)
+                Tile(k.icon, k.name, 'توليد', k.color, onTap: () => go(c, Setup(subject, k))),
+            ]),
+          ]);
+}
+
+class SubjectView extends StatelessWidget {
+  final Subject subject;
+  const SubjectView(this.subject, {super.key});
+  @override
+  Widget build(BuildContext context) => Page0(subject.name,
+      body: (c) => [
+            heading('المصادر'),
+            for (final s in subject.sources)
+              ListTile(leading: const Icon(LucideIcons.fileText), title: Text(s)),
+            Tile(LucideIcons.upload, 'إضافة مصدر', 'PDF أو نص', const Color(0xFF0F766E),
+                onTap: () => addSource(subject)),
+            heading('الأسئلة'),
+            grid([
+              for (final k in kinds)
+                Tile(k.icon, k.name, '${count(k)} بنك', k.color,
+                    onTap: () => go(c, count(k) == 0 ? SourcePick(subject, kind: k) : KindBanks(subject, k))),
+            ]),
+            heading('خيارات أخرى'),
+            ListTile(
+                leading: const Icon(LucideIcons.chartColumn),
+                title: const Text('إحصاءات المادة'),
+                onTap: () => go(c, Stats(subject: subject))),
+          ]);
+  int count(Kind k) => banks.where((b) => b.subject == subject && b.kind == k).length;
+}
+
+Widget heading(String t) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 12),
+    child: Text(t, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)));
+
+// اربط هنا منتقي الملفات الحقيقي.
+String addSource(Subject s) {
+  final name = 'مصدر ${s.sources.length + 1} (تجريبي)';
+  s.sources.add(name);
+  changed();
+  return name;
+}
+
+class ChooseSubject extends StatelessWidget {
+  const ChooseSubject({super.key});
+  @override
+  Widget build(BuildContext context) => Page0('لأي مادة؟',
+      bottom: button('مادة جديدة', () => go(context, const NewSubject())),
+      body: (c) => [
+            for (final s in subjects)
+              Tile(s.icon, s.name, '${s.sources.length} مصدر', const Color(0xFF3F51A3),
+                  onTap: () => go(c, SubjectView(s))),
+          ]);
+}
+
+/// أول شاشة: إنشاء مفتاح Gemini ولصقه.
+class KeySetup extends StatefulWidget {
+  const KeySetup({super.key});
+  @override
+  State<KeySetup> createState() => _KeySetupState();
+}
+
+class _KeySetupState extends State<KeySetup> {
+  final input = TextEditingController();
+  String error = '';
+
+  @override
+  void dispose() {
+    input.dispose();
+    super.dispose();
+  }
+
+  Future<void> openStudio() async {
+    final ok = await launchUrl(Uri.parse('https://aistudio.google.com/apikey'),
+        mode: LaunchMode.externalApplication);
+    if (!ok && mounted) setState(() => error = 'تعذر فتح الرابط: aistudio.google.com/apikey');
+  }
+
+  Future<void> paste() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    if (mounted) setState(() => input.text = data?.text?.trim() ?? '');
+  }
+
+  @override
+  Widget build(BuildContext context) => Page0('مفتاح Gemini',
+      hint: 'تحتاجه مرة واحدة لتوليد الأسئلة',
+      bottom: button('حفظ المفتاح', input.text.trim().isEmpty ? null : () {
+        // اربط هنا التخزين الآمن الموجود في التطبيق. المعاينة لا تحفظ المفتاح.
+        Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const Shell()));
+      }),
+      body: (c) => [
+            const Tile(LucideIcons.keyRound, 'ثلاث خطوات',
+                'افتح الرابط، أنشئ مفتاحاً وانسخه، ثم ارجع والصقه', Color(0xFF4F46E5)),
+            button('إنشاء مفتاح من Google AI Studio', openStudio),
+            const SizedBox(height: 16),
+            TextField(
+                controller: input,
+                obscureText: true,
+                textDirection: TextDirection.ltr,
+                onChanged: (_) => setState(() {}),
+                decoration: const InputDecoration(labelText: 'المفتاح', filled: true)),
+            TextButton(onPressed: paste, child: const Text('لصق من الحافظة')),
+            if (error.isNotEmpty) Text(error),
+          ]);
+}
+
+class KindBanks extends StatelessWidget {
+  final Subject subject;
+  final Kind kind;
+  const KindBanks(this.subject, this.kind, {super.key});
+  @override
+  Widget build(BuildContext context) => Page0(kind.name,
+      hint: subject.name,
+      bottom: button('إنشاء جديد', () => go(context, SourcePick(subject, kind: kind))),
+      body: (c) {
+        final list = banks.where((b) => b.subject == subject && b.kind == kind).toList();
+        return [
+          if (list.isEmpty) Tile(kind.icon, 'لا يوجد بنك بعد', 'أنشئ أول بنك من مصادرك', kind.color),
+          for (final b in list) bankTile(c, b),
+        ];
+      });
+}
+
+class Setup extends StatefulWidget {
+  final Subject subject;
+  final Kind kind;
+  const Setup(this.subject, this.kind, {super.key});
+  @override
+  State<Setup> createState() => _SetupState();
+}
+
+class _SetupState extends State<Setup> {
+  String name = '', level = 'متوسط';
+  int count = 10;
+  Widget chips<T>(List<T> values, T current, ValueChanged<T> set) => Wrap(spacing: 8, children: [
+        for (final v in values)
+          ChoiceChip(label: Text('$v'), selected: v == current, onSelected: (_) => setState(() => set(v))),
+      ]);
+  @override
+  Widget build(BuildContext context) => Page0(widget.kind.name,
+      bottom: button('ابدأ التوليد', name.trim().isEmpty ? null : () {
+        final b = Bank(widget.subject, widget.kind, name.trim(), level, count);
+        banks.add(b); // يُحفظ البنك قبل أول سؤال
+        changed();
+        Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => Progress(b)));
+      }),
+      body: (c) => [
+            field('اسم البنك', (v) => setState(() => name = v)),
+            const SizedBox(height: 16),
+            const Text('العدد'),
+            chips([10, 20, 30, 50], count, (v) => count = v),
+            const SizedBox(height: 16),
+            const Text('الصعوبة'),
+            chips(['سهل', 'متوسط', 'صعب'], level, (v) => level = v),
+          ]);
+}
+
+/// التوليد بالتدريج: دفعة من 3 لكل صفحة، وتُحفظ كل دفعة فوراً.
+class Progress extends StatefulWidget {
+  final Bank bank;
+  const Progress(this.bank, {super.key});
+  @override
+  State<Progress> createState() => _ProgressState();
+}
+
+class _ProgressState extends State<Progress> {
+  final log = <String>[];
+  bool running = false;
+  int session = 0; // يمنع تشغيل حلقتين معاً
+
+  @override
+  void initState() {
+    super.initState();
+    run();
+  }
+
+  Future<void> run() async {
+    final b = widget.bank;
+    final mine = ++session;
+    setState(() => running = true);
+    while (mounted && running && mine == session && b.made < b.target) {
+      final page = b.made ~/ 3 + 1;
+      setState(() => log.add('أقرأ الصفحة $page'));
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      if (!mounted || !running || mine != session) return;
+      final n = (b.target - b.made).clamp(0, 3);
+      b.made += n; // هنا: استدعاء Gemini ثم الحفظ في قاعدة البيانات
+      changed();
+      setState(() => log.add('ولّدت $n وحفظتها (${b.made} من ${b.target})'));
+    }
+    if (mounted) setState(() => running = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final b = widget.bank;
+    final done = b.made >= b.target;
+    return Page0(done ? 'اكتمل البنك' : 'التوليد (محاكاة)',
+        hint: b.name,
+        bottom: button(done ? 'تم' : running ? 'إيقاف' : 'أكمل', () {
+          if (done) {
+            Navigator.of(context).popUntil((r) => r.isFirst);
+          } else if (running) {
+            setState(() => running = false);
+          } else {
+            run();
+          }
+        }),
+        body: (c) => [
+              LinearProgressIndicator(value: b.made / b.target, minHeight: 10, color: b.kind.color),
+              const SizedBox(height: 16),
+              for (final line in log.reversed.take(8))
+                ListTile(dense: true, leading: const Icon(LucideIcons.check, size: 18), title: Text(line)),
+            ]);
+  }
+}
+
+class BankView extends StatelessWidget {
+  final Bank bank;
+  const BankView(this.bank, {super.key});
+  void answer(bool right) {
+    bank.answered++;
+    if (right) bank.correct++;
+    changed();
+  }
+
+  @override
+  Widget build(BuildContext context) => Page0(bank.name,
+      body: (c) => [
+            bankTile(c, bank),
+            const Text('لمعاينة تدرّج ألوان الإتقان:'),
+            button('إجابة صحيحة', () => answer(true)),
+            const SizedBox(height: 8),
+            button('إجابة خاطئة', () => answer(false)),
+          ]);
+}
+
+class Stats extends StatelessWidget {
+  final Subject? subject;
+  const Stats({super.key, this.subject});
+  @override
+  Widget build(BuildContext context) => Page0('الإحصاءات', body: (c) {
+        final list = banks.where((b) => subject == null || b.subject == subject);
+        int sum(int Function(Bank) f) => list.fold(0, (t, b) => t + f(b));
+        final answered = sum((b) => b.answered), correct = sum((b) => b.correct);
+        return [
+          grid([
+            Tile(LucideIcons.circleCheck, '$correct', 'إجابات صحيحة', const Color(0xFF15803D)),
+            Tile(LucideIcons.circleX, '${answered - correct}', 'إجابات خاطئة', const Color(0xFFB91C1C)),
+            Tile(LucideIcons.target, answered == 0 ? '0%' : '${(correct * 100 / answered).round()}%', 'الدقة', const Color(0xFF4F46E5)),
+            Tile(LucideIcons.sparkles, '${sum((b) => b.made)}', 'أسئلة محفوظة', const Color(0xFF0F766E)),
+          ]),
+        ];
+      });
+}

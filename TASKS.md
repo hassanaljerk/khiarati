@@ -253,6 +253,151 @@ Last updated: 2026-12-20.
   131 tests passed, universal APK artifact `khiarati-v0.6.2`, no release/tag).
 
 
+## Phase 19 — Redesign UI and learning features (`redesign-ui` branch)
+
+All items below were implemented in the existing app on top of v0.6.2. CI
+verification is via `.github/workflows/android-release.yml` on `redesign-ui`
+(analyze, format gate, l10n sync, full test suite, universal APK build).
+
+- [x] Step 1 foundation: no-M3 light/dark theme, floating capsule nav bar,
+  redesigned quiz screen (square dark question box, capsule options), IBM Plex
+  Sans Arabic font, Lucide icons, approved design mockups in `docs/design/`.
+  CI green on run `50890326549`.
+- [x] Library migration (separate commit): Riverpod 3, go_router, freezed/
+  freezed_annotation/build_runner, http, flutter_secure_storage, file_picker.
+- [x] Subjects > chapters > lectures with additive schema v3 (`chapters`,
+  `lectures`, `questions.lecture_id`); existing banks, questions and history
+  survive; lecture-scoped study and progress.
+- [x] Flashcards, error notebook, per-subject notes and question bookmarks
+  (additive schema v4) with real history recording for flashcard answers.
+- [x] True/False practice derived from MCQs and timed exams with countdown,
+  navigation, auto-submit, topic results and wrong-answer review.
+- [x] English/Arabic terminology writing with per-letter green/red boxes by
+  position, correct spelling and hints (additive schema v5).
+- [x] Smart revision (cross-subject daily review via SmartReview), weak topics,
+  mastery and readiness (ReadinessCalculator) on the redesigned home/progress
+  screens; every percentage paired with a progress bar.
+- [x] PDF lecture import and AI generation: per-user API key in
+  flutter_secure_storage, Gemini/OpenAI-compatible provider switching, model/
+  base URL, Test connection, KQ2 validation, review/edit/delete before atomic
+  save into a chapter/lecture; INTERNET permission applied in CI Android setup.
+- [x] Final verification: GitHub Actions run on the final `redesign-ui` head
+  commit green (format, analyze, tests, localizations sync, universal APK).
+
+## Phase 20 — Unified specification (PARTS 1–10)
+
+- [x] Audit documented in `docs/audit.md`; no Supabase exists or was modified.
+- [x] Gemini-only AI architecture (OpenAI-compatible removed), current model
+  selected from official docs (`gemini-3.8-flash`, alternatives documented in
+  `docs/ai-integration.md`), key security/proxy evaluation/cost/privacy/actual
+  verification status documented honestly (no live key available).
+- [x] Main feature navigation on Home + `SubjectPickerScreen` with All Subjects;
+  flashcards, error notebook, notes, bookmarks, True/False, terminology, timed
+  exams and Progress support subject or All Subjects scope with source labels.
+- [x] Distinct stored True/False question type (create/edit/soft-delete/practice)
+  excluded from MCQ selection; custom flashcards with creation, editing,
+  difficult-first ordering and separate review stats.
+- [x] Exam history stored separately (`exams`/`exam_questions`), never alters
+  ordinary practice mastery/attempts; recent exams shown on exam setup.
+- [x] Spaced-repetition ladder service used by daily Smart Review.
+- [x] Separate JSON workflows: exact-id deletion preview/confirm soft-delete,
+  subject export (`KHIARATI_BANK_V1`) with validated preview/merge/conflict
+  handling, and full schema-versioned backup preview/merge restore with
+  rollback, preferences and legacy V1 compatibility (`docs/json-management.md`).
+- [x] Optional "Explain with AI" educational explanation sheet using Gemini.
+- [x] Tests added for spaced repetition, JSON deletion, subject export/re-import,
+  backup merge/preview/conflicts/rollback/legacy, exam history separation,
+  flashcards progress, True/False type, Gemini request/prompt helpers.
+- [x] Final verification: CI run on the final `redesign-ui` head commit is green
+  (analyze, format, l10n sync, all tests, universal APK build); no tag, release
+  or merge was created.
+
+## Phase 21 — Direct Gemini fixes and independent mastery (redesign-ui)
+
+- [x] Verified no intermediate Gemini server/proxy/backend exists; app calls
+  generativelanguage.googleapis.com directly; docs updated with the client-key
+  security disclosure and removal of the proxy recommendation.
+- [x] Verified current official Gemini model docs (2026-12-22); selectable list
+  reduced to verified stable Flash models `gemini-3.8-flash` (default),
+  `gemini-3.6-flash`, `gemini-3.5-flash-lite`; removed deprecated/unverified
+  IDs and reject stored unsupported models transparently (no silent fallback).
+- [x] Split connection checks into **Validate API key** (GET /models) and
+  **Test model generation** (minimal exact-model generateContent requiring
+  non-empty output); distinct error categories with sanitized provider detail.
+- [x] Fixed generation pipeline: KQ2 `responseJsonSchema` structured output,
+  omitted unsupported `temperature`, canonical `inlineData`/`mimeType`, UTF-8
+  Arabic request bytes, 10 MB raw PDF cap, thought-part filtering, block/
+  finish-reason handling, robust JSON extraction, transient-only retry, detailed
+  parse failure counts, direct review/save flow tests with mocked HTTP + real DB.
+- [x] Fixed mastery indicators: full mastery (dark) and principle mastery
+  (light, all questions with a correct attempt including mastered) are clamped
+  and calculated independently across bank/global/group/curriculum/lecture/
+  study-plan queries; never subtract from each other; both can reach 100%;
+  combined score is their arithmetic average; two independent progress bars.
+- [x] Added tests for required mastery table/independence, real-DB mastery
+  independence, Gemini request/key validation/model checks/error categories/
+  retry/Arabic encoding/JSON schema/parser/full generate-parse-save flow.
+- [x] Verified in GitHub Actions on the final head (analyze, format, l10n sync,
+  all tests, universal APK build).
+
+## Phase 22 — Dedicated AI question generation (direct Gemini)
+
+- [x] Verified no Gemini proxy/backend/Supabase/auth exists; direct Flutter →
+  Gemini remains the only architecture; no proxy code/config/deps to remove.
+- [x] Schema v7 additive migration: `materials` (highest level),
+  `banks.material_id` + `question_type`, generated-answer question columns,
+  `dedupe_key` partial unique index, `ai_generation_operations`; existing banks
+  become materials and all history survives; backup includes materials.
+- [x] Materials → single-type bank browsing UI; manual creation follows the
+  hierarchy; one question type per bank; import/manual creation auto-creates a
+  material when none is given.
+- [x] Central `AiPromptEngine`: exact common system prompt, seven dedicated
+  type prompts, dynamic batch/difficulty/language parameters, type-specific
+  JSON contracts and response schemas, tested-objective context.
+- [x] Dedicated AI generation screen with material selector/create, all seven
+  types, custom count (quick 10/20/30/50/100, 1–500), 3 difficulties, output
+  and translation languages, PDF/text source, lecture title, settings summary,
+  unfinished-operation resume list; no word-count settings.
+- [x] Full-screen progress screen with persisted real stages
+  (completed/active/pending/failed), elapsed time, requested/generated counts,
+  completed batches, rejected duplicates and actual model name; no fake timers.
+- [x] Batched generation (20 per request), incremental transactional saving,
+  120s per-request timeout, transient retry, failure terminal states, operation
+  IDs, duplicate-request refusal, resume/restart restoration and source
+  retention.
+- [x] Application-level validation and duplicate prevention: strict parser for
+  all seven types (four balanced MCQ options, exact answer match, True/False,
+  accepted answers), text normalization + semantic/objective/answer similarity,
+  within-batch/cross-batch/cross-session/cross-bank-under-material dedupe,
+  replacement batches, rejected duplicates never counted, per-bank DB unique
+  fingerprint.
+- [x] Unit, integration (real SQLite + mocked direct Gemini HTTP) and widget
+  tests covering all seven types, custom counts, 3 difficulties, batching,
+  auto bank creation, hierarchy, duplicates across sessions/banks, failure
+  recovery/resume, timeout, legacy features preserved.
+- [x] CI green run `51081408667` on commit `c8c6489` (format, l10n sync,
+  analyze, 220 tests passed, universal APK artifact `khiarati-v0.6.2`);
+  no tag, release or merge created.
+
+## Phase 23 — Fresh UI from `khiarati_all` (`redesign-ui` branch)
+
+- [x] Added the shared approved design kit (`app_page`, `app_card`,
+  `app_button`, `app_prompt_box`, `app_section`, `app_text_field`,
+  `progress_ring`, `app_palette`) and redesigned the shell navigation bar.
+- [x] Rebuilt every app screen on the design kit and real providers: home,
+  materials, workspace tabs, quiz, true/false, flashcards, onboarding,
+  subject picker, statistics, settings, AI settings, Data & JSON hub, prompt,
+  import, fill-blank/written practice, answer bank manager, exam setup/session/
+  results, study groups/editor/picker, bank study/manager/browse/lecture,
+  notes/bookmarks/errors/terminology practice, flashcard and True/False
+  managers, AI generation settings/progress, lecture upload/review, AI explain
+  sheet and shared explanation/metric widgets.
+- [x] Removed old `.dc.html` design mockups and obsolete old widgets/screens
+  (`app_logo`, `section_header`, unused `BanksScreen`); kept all real features
+  (JSON import/export/copy/delete, backup/restore, Gemini, study tools, history).
+- [x] CI green on `redesign-ui` (analyze, format, l10n sync, tests, universal
+  APK artifact) at run `51324124580`; no merge to `main`, tag or release.
+
 ## Known limitations / decisions needing future attention
 - **No local compile check.** Everything is validated by CI. If CI is
   unavailable, treat all Dart as unverified. CI currently runs Flutter 3.50.3.
@@ -276,3 +421,20 @@ Last updated: 2026-12-20.
   replaced for already-published versions.
 - **Generated localization Dart is committed** (no `flutter gen-l10n` in CI)
   because the editing machine has no Flutter SDK.
+
+## Phase 24 — v2 subject flow, first-launch key screen, 3-per-batch stop/resume
+
+- [x] First-launch Gemini key screen when no saved key exists; opens
+  https://aistudio.google.com/app/apikey with url_launcher; key stored only in
+  flutter_secure_storage; one-time flag means it never reappears after saving;
+  key remains editable in Settings.
+- [x] v2 design flow on real app components/database: Home -> subjects ->
+  sources -> type grid -> setup -> progress; subject icons, multi-source
+  ownership and subject-scoped statistics; existing workspace/features kept.
+- [x] Real incremental generation capped at 3 questions per request with each
+  batch saved transactionally, graceful stop/pause and resume; default Gemini
+  model name unchanged.
+- [x] Schema v9 additive migration (sources, material icon, bank target count)
+  with legacy source copy-forward, backup/restore updated, and tests updated.
+- [x] CI green verification: run `51383559911` (format, l10n sync, analyze,
+  all tests, universal APK built); no merge to `main`, tag or release.

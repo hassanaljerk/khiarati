@@ -5,7 +5,7 @@ this repository; `TASKS.md` is the ordered work tracker and `README.md` is the
 user-facing manual. If they disagree, trust this file for facts and `TASKS.md`
 for what to do next.
 
-Last updated: 2026-12-20.
+Last updated: 2026-12-22.
 
 ---
 
@@ -43,7 +43,8 @@ protocol id — is original to Khiarati.
   deprecates `package:flutter/material.dart` in favour of a `material_ui`
   package that is not yet declared here; `deprecated_member_use` is therefore
   ignored in `analysis_options.yaml` so the analyzer output stays signal-only.
-  A verified green run is `50543694621` (KQ2 upgrade on top of v0.6.2, no release).
+  A verified green run of the KQ2 upgrade is `50543694621`; the redesign branch is
+  verified by GitHub Actions runs recorded in `TASKS.md`.
 - The `dart format` CI check is **enforced** (excluding the generated
   `lib/l10n/app_localizations.dart`). A Termux Dart SDK is available via
   `pkg install dart`; format with the project language version (the pubspec
@@ -53,12 +54,16 @@ protocol id — is original to Khiarati.
 
 ## 3. Architecture
 
-Clean-Architecture-lite with Riverpod 2 (no code generation).
+Clean-Architecture-lite with the Khatwa library stack: **Riverpod 3**,
+**go_router**, **freezed_annotation** (with `freezed`/`build_runner` available in
+dev dependencies), **http**, `flutter_secure_storage`, and `file_selector`, plus
+the **IBM Plex Sans Arabic** font. Only those libraries (and the font) are
+shared with Khatwa — no Khatwa code, branding, identifiers or assets.
 
 ```
 lib/
   main.dart                 opens the DB, loads settings, starts the app
-  app/                      app.dart (MaterialApp), providers.dart (all DI)
+  app/                      app.dart (MaterialApp.router), router.dart, providers.dart
   core/                     constants, theme, utils, reusable widgets
   data/                     database, repositories, services
   domain/                   entities (pure data) + services (pure logic)
@@ -79,11 +84,16 @@ Rules:
 3. Repositories own all SQL. Widgets and controllers never write SQL.
 4. Dependencies are wired in `app/providers.dart`. `appDatabaseProvider` and
    `bootstrapSettingsProvider` are overridden in `main()` and in tests.
-5. The visual system is Material 3 **Expressive** (`core/theme/app_theme.dart`):
-   expressive dynamic colour variant, rounder shapes, stadium buttons, a tall
-   navigation bar and the fade-forwards page transition. Prefer theme defaults
-   over local styling; when a card must set its own radius use the expressive
-   scale (24–28).
+5. The visual system (`core/theme/app_theme.dart`,
+   `core/theme/app_palette.dart`, `core/widgets/app_*.dart`) follows
+   `docs/design/khiarati_all.dart.txt`, the sole approved visual design. The
+   old `docs/design/*.dc.html` mockups and obsolete old UI widgets/screens have
+   been removed; build new UI from `khiarati_all` and the shared `app_*`
+   components. **No Material 3**, RTL first, borderless flat surfaces, light
+   and dark palettes, IBM Plex Sans Arabic and Lucide icons. Only the bottom
+   navigation bar, answer options and subject tool tiles float. The question
+   box is dark with radius 8; options are capsules. Every percentage is paired
+   with a progress bar, in both themes.
 6. The welcome tour is `features/onboarding/onboarding_screen.dart`. `main()`
    loads `AppSettings.showOnboarding` from the inverse of the
    `khiarati.onboarding_done` preference, so a missing preference (fresh
@@ -105,8 +115,43 @@ Rules:
 
 ## 4. Database rules
 
-- SQLite via `sqflite`. Schema lives in `data/database/app_database.dart`.
-- Foreign keys are ON; children cascade from a deleted bank/question only.
+- SQLite via `sqflite`. Schema lives in `data/database/app_database.dart`;
+  current schema is **version 9** (there is no Supabase/backend/auth).
+- Foreign keys are ON; children cascade only from a deleted bank/question (or
+  explicit deletion of an organizational row). A deleted chapter/lecture keeps
+  its questions and their learning history (`questions.lecture_id` becomes
+  NULL via `ON DELETE SET NULL`).
+- **Curriculum (v3, additive):** subjects are the existing `banks` table;
+  `chapters` belongs to a bank, `lectures` belongs to a chapter, and
+  `questions.lecture_id` optionally links a question to one lecture. Existing
+  banks/questions survive untouched with `lecture_id = NULL`.
+- **Study tools (v4, additive):** `notes` (per subject, optional lecture) and
+  `bookmarks` (one flag per question, unique `question_id`).
+- **Terminology (v5, additive):** `terms` stores bilingual Arabic/English
+  terms per subject (optional lecture).
+- **v6 (additive):** `questions.question_type` (`mcq`/`trueFalse`) and
+  `questions.is_deleted` (soft delete); `notes.chapter_id`/`question_id`;
+  `flashcards` + `flashcard_reviews` (custom card progress); `exams` +
+  `exam_questions` (exam history kept separate from practice attempts).
+- **v7 (additive):** `materials` is the highest level above `banks`;
+  `banks.material_id` and `banks.question_type` (one type per bank);
+  generated-answer columns on `questions` (`answer_text`, `accepted_answers`,
+  `learning_objective`, `source_language`, `target_language`, `dedupe_key`
+  with a per-bank partial unique index) and `ai_generation_operations`.
+  Migration gives every existing bank its own material with the same title;
+  questions, options, stats, attempts and all other rows are untouched.
+- **v9 (additive):** `materials.icon` (chosen subject icon), `banks.target_count`
+  (requested generation count for incomplete-bank detection) and `sources`
+  (multiple text/PDF sources owned by a subject via `material_id`). Legacy
+  material source fields are copied into `sources`; all questions/history stay.
+- **JSON deletion is soft delete only** (`is_deleted = 1`, exact `external_id`
+  inside one selected subject, explicit confirmation). Active queries filter
+  `is_deleted = 0`; history/attempts/links stay. Exams never call
+  `LearningRepository.recordAnswer`.
+- `BackupService` exports schemaVersion 2 with all 18 tables in parent-before-
+  child order (materials first, then sources) plus non-secret preferences. Restore is merge-oriented: new rows
+  inserted, identical skipped, conflicts reported/skipped, one transaction with
+  rollback on failure; legacy V1 backups remain accepted. Never include AI keys.
 - **Study groups** are two tables: `study_groups` (per bank) and
   `group_questions` (many-to-many). They carry **no progress of their own**;
   group statistics are computed from `question_stats` by
@@ -170,14 +215,18 @@ the hand-written trees:
   so recent correct answers do not keep reappearing without a learning reason;
   mastered last (excluded from Smart Retry, reachable via Mastered / Full
   Review). No history is modified by ordering.
-- **Progress model** (`ProgressBreakdown`): dark segment = completed mastery
-  (`mastered / total * 100`); light segment = initial mastery (answered
-  correctly at least once but not mastered, never counting mastered questions
-  again); unfilled = remaining. Overall progress = **arithmetic average**
-  `(completedPercent + initialPercent) / 2`, never the sum. Example: 45% and
-  25% → 35% overall, with bar segments 45% dark, 25% light, 30% unfilled. Empty
-  banks report 0 safely. Shown with `LearningProgressSummary` on home, bank
-  cards, bank header, statistics and group cards.
+- **Progress model** (`ProgressBreakdown`): **two independent mastery
+  indicators**. Dark = full mastery (`mastered / total * 100`). Light =
+  principle mastery (questions answered correctly at least once / total * 100,
+  including mastered questions — mastering never removes principle mastery).
+  Each is clamped independently against total; neither is computed by
+  subtracting from the other, and both can reach 100% together. Combined mastery
+  = **arithmetic average** `(fullPercent + principlePercent) / 2`, never the
+  sum. Example: principle 60%, full 80% → combined 70%. `remaining` means
+  questions not yet fully mastered (`total - mastered`). Empty banks report 0
+  safely. `LearningProgressSummary` renders two independent bars (historical
+  `SegmentedProgressBar` class name) on home, bank cards, bank header,
+  statistics and group cards.
 - Answer options are shuffled for display in every study session. The chosen
   answer is always stored in the bank's canonical option order, so browsing,
   stats and a later shuffle all point at the same option. The stored
@@ -188,6 +237,30 @@ the hand-written trees:
   `QuizScreen` scoped with `restrictToQuestionIds`, and full-bank study is
   unchanged. Group counts (total / attempted / mastered) come from the shared
   question history, never from a parallel store.
+- **Chapters & lectures** are organizational like groups: progress is derived
+  from `question_stats` on the questions. Decks/tools (flashcards, true/false,
+  error notebook, timed exams, terminology) never duplicate progress.
+- **Daily Smart Review** (`dailyReviewProvider`) combines all subjects'
+  non-mastered questions, orders them with `QuestionSelector`/`SmartReview`,
+  and applies the documented `SpacedRepetition` interval ladder
+  (0/1/3/7/14/30 days from consecutive-correct streak; mistakes/new always due)
+  — not claimed to be scientifically validated. It never writes history.
+- **Home study tools** are accessible before choosing a subject; each opens
+  `SubjectPickerScreen` with one subject or **All Subjects** (a combined view,
+  never a database merge). Progress has the same subject/All Subjects scope.
+- **True/False** is a stored distinct question type with its own creation/edit
+  and practice, excluded from MCQ selection. **Exams** save separate exam
+  history (score/topic analysis) without altering practice stats.
+- **Readiness** (`ReadinessCalculator`): `0.5 * masteryRate + 0.25 * coverage
+  + 0.25 * accuracy`, zero for an empty library. **Weak topics** group
+  incorrect-attempt data by question topic, lecture title, or subject name.
+- **Flashcards, True/False and timed exams** record every answered item through
+  `LearningRepository.recordAnswer` in canonical option order (shuffled display
+  maps back); unanswered exam questions are not recorded. **Terminology
+  practice** compares letter-by-letter by position (Arabic ignores diacritics
+  and common alef/ya/ta-marbuta variants) and does not change question stats.
+- **Notes, bookmarks and terms** are user content stored in SQLite; they never
+  modify question history.
 
 ## 8. Import protocol
 
@@ -222,11 +295,60 @@ the hand-written trees:
   so questions and links commit or roll back together. Existing questions keep
   their ids and history; already-grouped questions are reported, never
   duplicated.
+- **JSON management:** separate from KQ2 import: `KHIARATI_DELETE_V1` exact-id
+  soft deletion; `KHIARATI_BANK_V1` subject export/preview/merge import;
+  full backup preview/merge restore. See `docs/json-management.md`.
+- **PDF + AI lecture generation:** a student picks a PDF lecture and count/
+  difficulty; `LectureGenerationPrompt` asks the configured provider for KQ2
+  JSON; the response is validated by the same `ImportParser`; the student must
+  review, edit, delete or accept every question before
+  `ImportService.saveGeneratedLecture` atomically creates the chapter (when
+  needed), the lecture and its new questions in one transaction. Existing
+  questions and history are never touched.
+- **Dedicated AI generation:** `features/ai_generation/` (settings screen +
+  full-screen progress) is independent of the legacy PDF lecture flow. It
+  selects material/source, one of seven question types, custom count (1–500,
+  auto-batched), difficulty and output language/translation direction, builds
+  the request from the single `AiPromptEngine` (exact common system prompt +
+  seven type prompts + schemas), validates with
+  `AiGeneratedQuestionsParser` (including strict MCQ option-length balance),
+  deduplicates with `QuestionDeduplicator` against the batch, all banks under
+  the material and previous sessions, saves incrementally per batch inside a
+  transaction, and records real stages/counts/model in
+  `ai_generation_operations` (resume/retry, graceful stop -> paused and resume,
+  at most 3 questions per request via `AppConstants.aiBatchSize = 3`, no fake
+  timers, duplicate-request guard). The v2 subject flow lives in
+  `features/subjects/`; the one-time first-launch Gemini key screen appears
+  when no key is saved, opens
+  `https://aistudio.google.com/app/apikey` via `url_launcher`, stores only in
+  `flutter_secure_storage`, and never returns after saving. Auto-creates/reuses the single-type bank under the material. Answer-
+  based types are stored (with `answer_text`) and excluded from MCQ practice.
+  Materials are browsed first (Materials screen → material banks → bank).
+  See `docs/ai-generation.md`.
+- **AI (direct Gemini only):** the app
+  talks **directly** from the device to `generativelanguage.googleapis.com`;
+  there is no intermediate server/proxy and none should be added. Each device
+  user stores their own Gemini key in `flutter_secure_storage` via
+  `AiSettingsRepository`, never in shared preferences, SQLite, logs, backups or
+  source code; header-only key. No OpenAI/Groq or automatic provider switching.
+  Verified selectable models: `gemini-3.8-flash` (default),
+  `gemini-3.6-flash`, `gemini-3.5-flash-lite` — see
+  `docs/ai-integration.md`; removed/unsupported IDs are rejected with
+  `unsupportedModel`, never silently substituted. Settings has separate
+  **Validate API key** (GET /models) and **Test model generation** (minimal
+  exact-model generateContent) checks. Client-held keys can be extracted from a
+  device — documented security disclosure; practical protections only. The
+  release manifest's INTERNET permission is added by
+  `tool/configure_android.mjs`. Optional "Explain with AI" shows a sheet and
+  never silently overwrites content.
 
 ## 9. Testing
 
 Tests live in `test/{unit,integration,widget,fixtures}`. They are mandatory and
-run in CI. Prefer pure unit tests for domain logic; use `sqflite_common_ffi`
+run in CI. New coverage includes schema migration (v2→v5), curriculum, study
+tools, terms, weak topics/readiness, terminology spelling, True/False items,
+exam scoring, AI request builders/response parsing, key masking and atomic
+generated-lecture saving. Prefer pure unit tests for domain logic; use `sqflite_common_ffi`
 (temporary file DB) for repository/migration tests; widget tests must not call
 `pumpAndSettle` while an indeterminate progress indicator is on screen (use the
 `pumpUntil` helper). Never mark a task done without a passing CI run.

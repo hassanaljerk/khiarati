@@ -1,18 +1,21 @@
-/// The two-part learning progress of a bank, group or the whole library.
+/// The two independent learning mastery indicators of a bank, group or the
+/// whole library.
 ///
-/// * [mastered] — questions that reached the configured mastery threshold.
-/// * [initialMastery] — questions answered correctly at least once but not yet
-///   mastered. A mastered question is never counted here as well.
+/// * [mastered] / full mastery (darker indicator) — questions that reached the
+///   configured mastery threshold.
+/// * [initialMastery] / principle mastery (lighter indicator) — questions
+///   answered correctly at least once. A mastered question is still counted
+///   here because mastering it does not remove the earlier correct attempt.
 ///
-/// The visual bar is the actual distribution of questions: [mastered] dark,
-/// [initialMastery] light and [remaining] unfilled. The overall progress
-/// figure is a separate number and is the **arithmetic average** of the two
-/// individual percentages, never their sum:
+/// The two indicators are **independent**: each is clamped against [total] on
+/// its own and neither is calculated by subtracting the other. Both can reach
+/// 100% at the same time. The combined mastery score is the arithmetic average
+/// of the two percentages, never their sum:
 ///
-///   overall = (completedMasteryPercent + initialMasteryPercent) / 2
+///   combined = (fullMasteryPercent + principleMasteryPercent) / 2
 ///
-/// With 45 mastered and 25 initially mastered out of 100:
-/// completed = 45%, initial = 25%, overall = (45 + 25) / 2 = 35%.
+/// Example: principle 60%, full 80% -> combined 70%.
+/// Data is never redistributed between the two indicators.
 class ProgressBreakdown {
   const ProgressBreakdown({
     required this.total,
@@ -28,9 +31,10 @@ class ProgressBreakdown {
     required int initialMastery,
   }) {
     final int safeTotal = total < 0 ? 0 : total;
+    // Each indicator is clamped independently against total; mastering a
+    // question must never reduce principle mastery and vice versa.
     final int safeMastered = mastered.clamp(0, safeTotal);
-    // A mastered question must never be counted again in initial mastery.
-    final int safeInitial = initialMastery.clamp(0, safeTotal - safeMastered);
+    final int safeInitial = initialMastery.clamp(0, safeTotal);
     return ProgressBreakdown(
       total: safeTotal,
       mastered: safeMastered,
@@ -45,33 +49,53 @@ class ProgressBreakdown {
   final int mastered;
   final int initialMastery;
 
-  /// Questions that have not been answered correctly yet.
-  int get remaining => (total - mastered - initialMastery).clamp(0, total);
+  /// Questions not yet fully mastered (pending full mastery).
+  int get remaining => (total - mastered).clamp(0, total);
 
   bool get isEmpty => total == 0;
 
   /// 0..1 share of the bar occupied by mastered questions (dark segment).
   double get completedMasteryFraction => total == 0 ? 0 : mastered / total;
 
-  /// 0..1 share of the bar occupied by initial mastery (light segment).
+  /// 0..1 share of the light (principle) indicator: questions answered
+  /// correctly at least once.
   double get initialMasteryFraction => total == 0 ? 0 : initialMastery / total;
 
-  /// 0..1 share of the remaining, unfilled questions.
+  /// Alias for the lighter indicator (principle mastery), 0..1.
+  double get principleMasteryFraction => initialMasteryFraction;
+
+  /// Alias for the darker indicator (full mastery), 0..1.
+  double get fullMasteryFraction => completedMasteryFraction;
+
+  /// 0..1 share of questions not yet fully mastered.
   double get remainingFraction => total == 0 ? 0 : remaining / total;
 
-  /// 0..100 completed mastery percentage.
+  /// 0..100 full mastery percentage (darker indicator).
   double get completedMasteryPercent => completedMasteryFraction * 100;
 
-  /// 0..100 initial mastery percentage.
+  /// Alias for the darker indicator percentage.
+  double get fullMasteryPercent => completedMasteryPercent;
+
+  /// 0..100 principle mastery percentage (lighter indicator).
   double get initialMasteryPercent => initialMasteryFraction * 100;
 
-  /// Arithmetic average of the two individual percentages, 0..100.
+  /// Alias for the lighter indicator percentage.
+  double get principleMasteryPercent => initialMasteryPercent;
+
+  /// Combined mastery score: arithmetic average of the two independent
+  /// percentages, 0..100.
   double get overallPercent =>
       (completedMasteryPercent + initialMasteryPercent) / 2;
 
-  /// Arithmetic average of the two individual fractions, 0..1.
+  /// Alias for [overallPercent].
+  double get combinedMasteryPercent => overallPercent;
+
+  /// Arithmetic average of the two independent fractions, 0..1.
   double get overallFraction =>
       (completedMasteryFraction + initialMasteryFraction) / 2;
+
+  /// Alias for [overallFraction].
+  double get combinedMasteryFraction => overallFraction;
 
   @override
   bool operator ==(Object other) =>

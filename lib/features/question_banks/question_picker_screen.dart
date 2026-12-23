@@ -1,17 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_palette.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_page.dart';
+import '../../core/widgets/app_section.dart';
+import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/bidi_text.dart';
 import '../../domain/entities/question.dart';
 import '../../domain/entities/study_plan.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ui/motion/motion.dart';
 
-/// Multi-select picker used to add questions from a bank into a study group.
-///
-/// Returns the chosen question ids (or null if dismissed). Questions already in
-/// the group are shown but cannot be selected again.
+/// Multi-select picker used to add questions from a bank into a study group in
+/// the approved design.
 class QuestionPickerScreen extends ConsumerStatefulWidget {
   const QuestionPickerScreen({
     super.key,
@@ -24,8 +29,6 @@ class QuestionPickerScreen extends ConsumerStatefulWidget {
   final int bankId;
   final int groupId;
   final List<int> alreadyInGroup;
-
-  /// When true, a "Skip" action is offered so a group can be created empty.
   final bool allowSkip;
 
   @override
@@ -34,140 +37,111 @@ class QuestionPickerScreen extends ConsumerStatefulWidget {
 }
 
 class _QuestionPickerScreenState extends ConsumerState<QuestionPickerScreen> {
-  final TextEditingController _search = TextEditingController();
   final Set<int> _selected = <int>{};
   String _query = '';
 
   @override
-  void dispose() {
-    _search.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final AppPalette palette = AppPalette.of(context);
     final AsyncValue<StudyPlan> plan =
         ref.watch(studyPlanProvider(widget.bankId));
     final Set<int> already = widget.alreadyInGroup.toSet();
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.pickerAddTitle),
-        actions: <Widget>[
-          if (widget.allowSkip)
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(const <int>[]),
-              child: Text(l10n.pickerSkip),
-            ),
-          TextButton(
-            onPressed: () => setState(() {
-              if (_selected.isEmpty) {
-                _selectAll(plan.valueOrNull, already);
-              } else {
-                _selected.clear();
-              }
-            }),
-            child: Text(
-              _selected.isEmpty
-                  ? l10n.pickerSelectAll
-                  : l10n.pickerClearSelection,
-            ),
-          ),
-          const SizedBox(width: 4),
-        ],
+    return AppPage(
+      bottom: AppButton(
+        _selected.isEmpty
+            ? l10n.pickerAdd
+            : '${l10n.pickerAdd} · ${l10n.pickerSelected(_selected.length)}',
+        onPressed: _selected.isEmpty
+            ? null
+            : () => Navigator.of(context).pop(_selected.toList()),
       ),
-      body: plan.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (Object error, StackTrace stack) =>
-            Center(child: Text(l10n.errorUnexpected)),
-        data: (StudyPlan data) {
-          final List<Question> visible = data.questions
-              .where((Question q) => _matches(q))
-              .toList(growable: false);
-          return Column(
-            children: <Widget>[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppTheme.pagePadding,
-                  12,
-                  AppTheme.pagePadding,
-                  8,
-                ),
-                child: TextField(
-                  controller: _search,
-                  onChanged: (String value) =>
-                      setState(() => _query = value.trim().toLowerCase()),
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.search),
-                    hintText: l10n.browseSearchHint,
-                    filled: true,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide.none,
-                    ),
-                  ),
-                ),
+      children: <Widget>[
+        AppHeader(title: l10n.pickerAddTitle),
+        const SizedBox(height: 12),
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: AppButton(
+                _selected.isEmpty
+                    ? l10n.pickerSelectAll
+                    : l10n.pickerClearSelection,
+                color: palette.soft,
+                foregroundColor: palette.primary,
+                onPressed: () => setState(() {
+                  if (_selected.isEmpty) {
+                    _selectAll(plan.value, already);
+                  } else {
+                    _selected.clear();
+                  }
+                }),
               ),
+            ),
+            if (widget.allowSkip) ...<Widget>[
+              const SizedBox(width: 10),
               Expanded(
-                child: visible.isEmpty
-                    ? Center(child: Text(l10n.pickerNoQuestions))
-                    : ListView.builder(
-                        itemCount: visible.length,
-                        itemBuilder: (BuildContext context, int index) {
-                          final Question question = visible[index];
-                          final int? id = question.id;
-                          final bool isIn = id != null && already.contains(id);
-                          final bool checked =
-                              id != null && _selected.contains(id);
-                          return CheckboxListTile(
-                            value: checked,
-                            onChanged: (isIn || id == null)
-                                ? null
-                                : (bool? value) => setState(() {
-                                      if (value ?? false) {
-                                        _selected.add(id);
-                                      } else {
-                                        _selected.remove(id);
-                                      }
-                                    }),
-                            title: BidiText(
-                              question.text,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            subtitle: isIn ? Text(l10n.pickerAlreadyIn) : null,
-                          );
-                        },
-                      ),
+                child: AppButton(
+                  l10n.pickerSkip,
+                  color: palette.soft,
+                  foregroundColor: palette.text,
+                  onPressed: () => Navigator.of(context).pop(const <int>[]),
+                ),
               ),
             ],
-          );
-        },
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppTheme.pagePadding,
-            8,
-            AppTheme.pagePadding,
-            12,
-          ),
-          child: SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: _selected.isEmpty
-                  ? null
-                  : () => Navigator.of(context).pop(_selected.toList()),
-              child: Text(
-                _selected.isEmpty
-                    ? l10n.pickerAdd
-                    : '${l10n.pickerAdd} · ${l10n.pickerSelected(_selected.length)}',
-              ),
-            ),
-          ),
+          ],
         ),
-      ),
+        const SizedBox(height: 12),
+        AppTextField(
+          l10n.browseSearchHint,
+          onChanged: (String value) =>
+              setState(() => _query = value.trim().toLowerCase()),
+        ),
+        const SizedBox(height: 12),
+        ...plan.when(
+          loading: () => <Widget>[
+            const AppSkeleton(height: 72),
+            const SizedBox(height: 10),
+            const AppSkeleton(height: 72),
+          ],
+          error: (Object error, StackTrace stack) => <Widget>[
+            Text(l10n.errorUnexpected, style: TextStyle(color: palette.danger)),
+          ],
+          data: (StudyPlan data) {
+            final List<Question> visible = data.questions
+                .where((Question q) => _matches(q))
+                .toList(growable: false);
+            if (visible.isEmpty) {
+              return <Widget>[
+                const SizedBox(height: 20),
+                Text(
+                  l10n.pickerNoQuestions,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: palette.sub),
+                ),
+              ];
+            }
+            return <Widget>[
+              for (final Question question in visible)
+                _PickerRow(
+                  question: question,
+                  isIn: question.id != null && already.contains(question.id),
+                  checked:
+                      question.id != null && _selected.contains(question.id),
+                  onToggle: question.id == null || already.contains(question.id)
+                      ? null
+                      : () => setState(() {
+                            if (_selected.contains(question.id)) {
+                              _selected.remove(question.id);
+                            } else {
+                              _selected.add(question.id!);
+                            }
+                          }),
+                ),
+            ];
+          },
+        ),
+      ],
     );
   }
 
@@ -185,5 +159,60 @@ class _QuestionPickerScreenState extends ConsumerState<QuestionPickerScreen> {
       final int? id = question.id;
       if (id != null && !already.contains(id)) _selected.add(id);
     }
+  }
+}
+
+class _PickerRow extends StatelessWidget {
+  const _PickerRow({
+    required this.question,
+    required this.isIn,
+    required this.checked,
+    required this.onToggle,
+  });
+
+  final Question question;
+  final bool isIn;
+  final bool checked;
+  final VoidCallback? onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final AppPalette palette = AppPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: AppCard(
+        color: checked ? palette.tint(palette.primary) : null,
+        onTap: onToggle,
+        child: Row(
+          children: <Widget>[
+            Icon(
+              checked ? LucideIcons.squareCheck : LucideIcons.square,
+              size: 20,
+              color: isIn ? palette.sub : palette.primary,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  BidiText(
+                    question.text,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: palette.text, height: 1.4),
+                  ),
+                  if (isIn)
+                    Text(
+                      l10n.pickerAlreadyIn,
+                      style: TextStyle(color: palette.sub, fontSize: 12),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

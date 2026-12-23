@@ -47,16 +47,41 @@ class AppDatabase {
 
   static Future<void> _onCreate(Database db, int version) async {
     await _createCoreTables(db);
+    await _createSubjectSourceTable(db);
+    await _createAiGenerationTables(db);
     await _createStudyGroupTables(db);
+    await _createCurriculumTables(db);
+    await _createStudyToolTables(db, includeV6Columns: true);
+    await _createTermTables(db);
+    await _createV6Tables(db);
   }
 
   static Future<void> _createCoreTables(DatabaseExecutor db) async {
     await db.execute('''
-      CREATE TABLE banks (
+      CREATE TABLE materials (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         title TEXT NOT NULL,
         description TEXT NOT NULL DEFAULT '',
+        source_kind TEXT NOT NULL DEFAULT '',
+        source_text TEXT NOT NULL DEFAULT '',
+        source_file_name TEXT NOT NULL DEFAULT '',
+        source_file_path TEXT NOT NULL DEFAULT '',
+        icon TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE banks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        material_id INTEGER REFERENCES materials(id) ON DELETE CASCADE,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
         language TEXT NOT NULL DEFAULT 'en',
+        question_type TEXT NOT NULL DEFAULT 'multipleChoice',
+        resource_kind TEXT NOT NULL DEFAULT 'questions',
+        target_count INTEGER NOT NULL DEFAULT 0,
         created_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL
       )
@@ -70,8 +95,17 @@ class AppDatabase {
         text TEXT NOT NULL,
         correct_index INTEGER NOT NULL DEFAULT 0,
         explanation TEXT NOT NULL DEFAULT '',
+        answer_text TEXT NOT NULL DEFAULT '',
+        accepted_answers TEXT NOT NULL DEFAULT '[]',
+        learning_objective TEXT NOT NULL DEFAULT '',
+        source_language TEXT NOT NULL DEFAULT '',
+        target_language TEXT NOT NULL DEFAULT '',
+        dedupe_key TEXT NOT NULL DEFAULT '',
         topic TEXT NOT NULL DEFAULT '',
         difficulty TEXT NOT NULL DEFAULT 'unspecified',
+        lecture_id INTEGER REFERENCES lectures(id) ON DELETE SET NULL,
+        question_type TEXT NOT NULL DEFAULT 'mcq',
+        is_deleted INTEGER NOT NULL DEFAULT 0,
         created_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL,
         UNIQUE(bank_id, external_id)
@@ -115,6 +149,12 @@ class AppDatabase {
 
     await db.execute('CREATE INDEX idx_questions_bank ON questions(bank_id)');
     await db.execute(
+      'CREATE UNIQUE INDEX idx_questions_dedupe ON questions(bank_id, dedupe_key) '
+      "WHERE dedupe_key <> ''",
+    );
+    await db
+        .execute('CREATE INDEX idx_questions_lecture ON questions(lecture_id)');
+    await db.execute(
       'CREATE INDEX idx_options_question ON options(question_id)',
     );
     await db.execute(
@@ -122,6 +162,28 @@ class AppDatabase {
     );
     await db
         .execute('CREATE INDEX idx_attempts_time ON attempts(attempted_at)');
+  }
+
+  /// Multiple study sources (text and PDF) that belong to one subject
+  /// (material). Existing single-source material columns are copied here when
+  /// the v9 migration runs, and remain for backward-compatible readers.
+  static Future<void> _createSubjectSourceTable(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE sources (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        material_id INTEGER NOT NULL REFERENCES materials(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL DEFAULT 'text',
+        title TEXT NOT NULL DEFAULT '',
+        text TEXT NOT NULL DEFAULT '',
+        file_name TEXT NOT NULL DEFAULT '',
+        file_path TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX idx_sources_material ON sources(material_id)',
+    );
   }
 
   /// Study groups are organizational collections of a bank's questions. A
@@ -161,6 +223,213 @@ class AppDatabase {
     );
   }
 
+  /// Subjects (banks) are organized as chapters, and each chapter holds
+  /// lectures. A question may belong to one lecture; deleting a lecture keeps
+  /// the question and its history (lecture_id becomes NULL).
+  static Future<void> _createCurriculumTables(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE chapters (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        bank_id INTEGER NOT NULL REFERENCES banks(id) ON DELETE CASCADE,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        position INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE lectures (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        chapter_id INTEGER NOT NULL REFERENCES chapters(id) ON DELETE CASCADE,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        position INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+
+    await db.execute(
+      'CREATE INDEX idx_chapters_bank ON chapters(bank_id)',
+    );
+    await db.execute(
+      'CREATE INDEX idx_lectures_chapter ON lectures(chapter_id)',
+    );
+  }
+
+  /// Notes and bookmarks belong to the study tools. Bookmarks are a single
+  /// flag per question and cascade only when the question is deleted; notes
+  /// belong to a subject (and optionally a lecture) and cascade with the
+  /// subject only.
+  static Future<void> _createStudyToolTables(
+    DatabaseExecutor db, {
+    bool includeV6Columns = false,
+  }) async {
+    final String v6Columns = includeV6Columns
+        ? '        chapter_id INTEGER REFERENCES chapters(id) ON DELETE SET NULL,\n'
+            '        question_id INTEGER REFERENCES questions(id) ON DELETE SET NULL,\n'
+        : '';
+    await db.execute('''
+      CREATE TABLE notes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        bank_id INTEGER NOT NULL REFERENCES banks(id) ON DELETE CASCADE,
+        lecture_id INTEGER REFERENCES lectures(id) ON DELETE SET NULL,
+$v6Columns        title TEXT NOT NULL,
+        body TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE bookmarks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        question_id INTEGER NOT NULL UNIQUE REFERENCES questions(id) ON DELETE CASCADE,
+        created_at INTEGER NOT NULL
+      )
+    ''');
+
+    await db.execute('CREATE INDEX idx_notes_bank ON notes(bank_id)');
+    await db.execute(
+      'CREATE INDEX idx_bookmarks_question ON bookmarks(question_id)',
+    );
+  }
+
+  /// Terminology written in both Arabic and English, owned by a subject
+  /// (optionally linked to a lecture). Deleting a lecture or subject never
+  /// touches learning history.
+  static Future<void> _createTermTables(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE terms (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        bank_id INTEGER NOT NULL REFERENCES banks(id) ON DELETE CASCADE,
+        lecture_id INTEGER REFERENCES lectures(id) ON DELETE SET NULL,
+        term_ar TEXT NOT NULL,
+        term_en TEXT NOT NULL,
+        note TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+    await db.execute('CREATE INDEX idx_terms_bank ON terms(bank_id)');
+    await db.execute('CREATE INDEX idx_terms_lecture ON terms(lecture_id)');
+  }
+
+  /// Custom flashcards, review history, and separate exam history (v6).
+  static Future<void> _createV6Tables(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE flashcards (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        bank_id INTEGER NOT NULL REFERENCES banks(id) ON DELETE CASCADE,
+        lecture_id INTEGER REFERENCES lectures(id) ON DELETE SET NULL,
+        front TEXT NOT NULL,
+        back TEXT NOT NULL,
+        explanation TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE flashcard_reviews (
+        flashcard_id INTEGER PRIMARY KEY REFERENCES flashcards(id) ON DELETE CASCADE,
+        known_count INTEGER NOT NULL DEFAULT 0,
+        unknown_count INTEGER NOT NULL DEFAULT 0,
+        consecutive_known INTEGER NOT NULL DEFAULT 0,
+        is_mastered INTEGER NOT NULL DEFAULT 0,
+        last_reviewed_at INTEGER
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE exams (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        bank_id INTEGER,
+        bank_title TEXT NOT NULL,
+        subject_scope TEXT NOT NULL DEFAULT '',
+        total_questions INTEGER NOT NULL,
+        correct_count INTEGER NOT NULL,
+        answered_count INTEGER NOT NULL,
+        duration_seconds INTEGER NOT NULL,
+        started_at INTEGER NOT NULL,
+        finished_at INTEGER NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE exam_questions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        exam_id INTEGER NOT NULL REFERENCES exams(id) ON DELETE CASCADE,
+        question_id INTEGER,
+        question_text TEXT NOT NULL,
+        topic TEXT NOT NULL DEFAULT '',
+        selected_index INTEGER,
+        correct_index INTEGER NOT NULL,
+        is_correct INTEGER NOT NULL DEFAULT 0,
+        position INTEGER NOT NULL DEFAULT 0
+      )
+    ''');
+    await db.execute('CREATE INDEX idx_flashcards_bank ON flashcards(bank_id)');
+    await db.execute(
+      'CREATE INDEX idx_flashcard_reviews_flashcard ON flashcard_reviews(flashcard_id)',
+    );
+    await db.execute('CREATE INDEX idx_exams_bank ON exams(bank_id)');
+    await db.execute(
+      'CREATE INDEX idx_exam_questions_exam ON exam_questions(exam_id)',
+    );
+    await db.execute(
+      'CREATE INDEX idx_questions_type_deleted ON questions(question_type, is_deleted)',
+    );
+  }
+
+  /// Dedicated AI generation operation records. They persist real stage and
+  /// count events so the progress screen can restore an unfinished or failed
+  /// operation after a restart. Source text/path is retained for a safe retry;
+  /// API keys are never stored here.
+  static Future<void> _createAiGenerationTables(
+    DatabaseExecutor db, {
+    bool includeV8Columns = true,
+  }) async {
+    await db.execute('''
+      CREATE TABLE ai_generation_operations (
+        id TEXT PRIMARY KEY,
+        material_id INTEGER NOT NULL REFERENCES materials(id) ON DELETE CASCADE,
+        material_title TEXT NOT NULL,
+        bank_id INTEGER REFERENCES banks(id) ON DELETE SET NULL,
+        bank_title TEXT NOT NULL DEFAULT '',
+        question_type TEXT NOT NULL,
+        difficulty TEXT NOT NULL,
+        output_language TEXT NOT NULL,
+        requested_count INTEGER NOT NULL,
+        generated_count INTEGER NOT NULL DEFAULT 0,
+        completed_batches INTEGER NOT NULL DEFAULT 0,
+        rejected_duplicates INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL,
+        stage TEXT NOT NULL,
+        model TEXT NOT NULL,
+        source_kind TEXT NOT NULL,
+        source_title TEXT NOT NULL DEFAULT '',
+        source_text TEXT NOT NULL DEFAULT '',
+        source_file_path TEXT NOT NULL DEFAULT '',
+        ${includeV8Columns ? 'source_remote_uri TEXT NOT NULL DEFAULT \'\',' : ''}
+        ${includeV8Columns ? "resource_kind TEXT NOT NULL DEFAULT 'questions'," : ''}
+        source_language TEXT NOT NULL DEFAULT 'ar',
+        target_language TEXT NOT NULL DEFAULT 'en',
+        error_code TEXT NOT NULL DEFAULT '',
+        error_detail TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        started_at INTEGER,
+        finished_at INTEGER
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX idx_ai_ops_material ON ai_generation_operations(material_id)',
+    );
+    await db.execute(
+      'CREATE INDEX idx_ai_ops_status ON ai_generation_operations(status)',
+    );
+  }
+
   /// Forward-only migrations. Every schema change appends an
   /// `if (oldVersion < N)` block here and bumps [AppConstants.databaseVersion].
   /// Migrations must be additive or must copy data forward; they may never drop
@@ -174,6 +443,189 @@ class AppDatabase {
       // v2 adds study groups. Purely additive: existing banks, questions and
       // learning history are untouched.
       await _createStudyGroupTables(db);
+    }
+    if (oldVersion < 3) {
+      // v3 adds subjects > chapters > lectures. Existing banks become the
+      // subjects; existing questions stay in their bank with no lecture and
+      // keep all learning history.
+      await _createCurriculumTables(db);
+      await db.execute(
+        'ALTER TABLE questions ADD COLUMN '
+        'lecture_id INTEGER REFERENCES lectures(id) ON DELETE SET NULL',
+      );
+      await db.execute(
+        'CREATE INDEX idx_questions_lecture ON questions(lecture_id)',
+      );
+    }
+    if (oldVersion < 4) {
+      // v4 adds notes and bookmarks. Purely additive; no existing row moves.
+      await _createStudyToolTables(db);
+    }
+    if (oldVersion < 5) {
+      // v5 adds bilingual terminology. Purely additive.
+      await _createTermTables(db);
+    }
+    if (oldVersion < 6) {
+      // v6 adds the distinct True/False question type and soft-delete flag,
+      // note relationships to chapters/questions, custom flashcards with their
+      // own review stats, and exam history kept separate from practice
+      // attempts. Purely additive: existing rows keep all history.
+      await db.execute(
+        "ALTER TABLE questions ADD COLUMN question_type TEXT NOT NULL DEFAULT 'mcq'",
+      );
+      await db.execute(
+        'ALTER TABLE questions ADD COLUMN is_deleted INTEGER NOT NULL DEFAULT 0',
+      );
+      await db.execute(
+        'ALTER TABLE notes ADD COLUMN chapter_id INTEGER '
+        'REFERENCES chapters(id) ON DELETE SET NULL',
+      );
+      await db.execute(
+        'ALTER TABLE notes ADD COLUMN question_id INTEGER '
+        'REFERENCES questions(id) ON DELETE SET NULL',
+      );
+      await _createV6Tables(db);
+    }
+    if (oldVersion < 7) {
+      // v7 adds the material > bank hierarchy, one question type per bank,
+      // answer-based generated question columns, per-bank duplicate
+      // fingerprints and durable AI-generation operation records. Every
+      // existing bank becomes its own material with one bank (legacy flat
+      // behavior preserved), and no question or learning history is touched.
+      await db.execute('''
+        CREATE TABLE materials (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          title TEXT NOT NULL,
+          description TEXT NOT NULL DEFAULT '',
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        )
+      ''');
+      await db.execute(
+        'ALTER TABLE banks ADD COLUMN material_id INTEGER '
+        'REFERENCES materials(id) ON DELETE CASCADE',
+      );
+      await db.execute(
+        'ALTER TABLE banks ADD COLUMN question_type TEXT NOT NULL '
+        "DEFAULT 'multipleChoice'",
+      );
+      final List<Map<String, Object?>> banks =
+          await db.query('banks', orderBy: 'id ASC');
+      for (final Map<String, Object?> bank in banks) {
+        final int materialId = await db.insert('materials', <String, Object?>{
+          'title': (bank['title'] as String?) ?? '',
+          'description': (bank['description'] as String?) ?? '',
+          'created_at': (bank['created_at'] as int?) ?? 0,
+          'updated_at': (bank['updated_at'] as int?) ?? 0,
+        });
+        await db.update(
+          'banks',
+          <String, Object?>{'material_id': materialId},
+          where: 'id = ?',
+          whereArgs: <Object?>[bank['id']],
+        );
+      }
+      await db.execute(
+        "ALTER TABLE questions ADD COLUMN answer_text TEXT NOT NULL DEFAULT ''",
+      );
+      await db.execute(
+        'ALTER TABLE questions ADD COLUMN accepted_answers TEXT NOT NULL '
+        "DEFAULT '[]'",
+      );
+      await db.execute(
+        'ALTER TABLE questions ADD COLUMN learning_objective TEXT NOT NULL '
+        "DEFAULT ''",
+      );
+      await db.execute(
+        'ALTER TABLE questions ADD COLUMN source_language TEXT NOT NULL '
+        "DEFAULT ''",
+      );
+      await db.execute(
+        'ALTER TABLE questions ADD COLUMN target_language TEXT NOT NULL '
+        "DEFAULT ''",
+      );
+      await db.execute(
+        "ALTER TABLE questions ADD COLUMN dedupe_key TEXT NOT NULL DEFAULT ''",
+      );
+      await db.execute(
+        'CREATE UNIQUE INDEX idx_questions_dedupe ON questions(bank_id, '
+        "dedupe_key) WHERE dedupe_key <> ''",
+      );
+      await _createAiGenerationTables(db, includeV8Columns: false);
+    }
+    if (oldVersion < 8) {
+      // v8 adds workspace source fields on materials, resource_kind on banks
+      // and operations (questions vs flashcards), and remote file references
+      // for large PDFs uploaded through the direct Gemini Files API. Purely
+      // additive; existing rows and history are untouched.
+      await db.execute(
+        "ALTER TABLE materials ADD COLUMN source_kind TEXT NOT NULL DEFAULT ''",
+      );
+      await db.execute(
+        "ALTER TABLE materials ADD COLUMN source_text TEXT NOT NULL DEFAULT ''",
+      );
+      await db.execute(
+        'ALTER TABLE materials ADD COLUMN source_file_name TEXT NOT NULL '
+        "DEFAULT ''",
+      );
+      await db.execute(
+        'ALTER TABLE materials ADD COLUMN source_file_path TEXT NOT NULL '
+        "DEFAULT ''",
+      );
+      await db.execute(
+        'ALTER TABLE banks ADD COLUMN resource_kind TEXT NOT NULL '
+        "DEFAULT 'questions'",
+      );
+      await db.execute(
+        'ALTER TABLE ai_generation_operations ADD COLUMN source_remote_uri '
+        "TEXT NOT NULL DEFAULT ''",
+      );
+      await db.execute(
+        'ALTER TABLE ai_generation_operations ADD COLUMN resource_kind '
+        "TEXT NOT NULL DEFAULT 'questions'",
+      );
+    }
+    if (oldVersion < 9) {
+      // v9 adds subject icons, per-bank generation targets and a dedicated
+      // multi-source table belonging to each subject. Existing legacy source
+      // fields are copied forward into source rows; questions and history are
+      // untouched.
+      await db.execute(
+        "ALTER TABLE materials ADD COLUMN icon TEXT NOT NULL DEFAULT ''",
+      );
+      await db.execute(
+        'ALTER TABLE banks ADD COLUMN target_count INTEGER NOT NULL DEFAULT 0',
+      );
+      await _createSubjectSourceTable(db);
+      final List<Map<String, Object?>> legacy =
+          await db.query('materials', orderBy: 'id ASC');
+      for (final Map<String, Object?> material in legacy) {
+        final String kind = (material['source_kind'] as String?) ?? '';
+        final String text = (material['source_text'] as String?) ?? '';
+        final String fileName = (material['source_file_name'] as String?) ?? '';
+        final String filePath = (material['source_file_path'] as String?) ?? '';
+        final bool hasText = text.trim().isNotEmpty;
+        final bool hasFile =
+            fileName.trim().isNotEmpty || filePath.trim().isNotEmpty;
+        if (!hasText && !hasFile) continue;
+        final String resolvedKind = kind == 'pdf' ? 'pdf' : 'text';
+        final String title = resolvedKind == 'pdf'
+            ? (fileName.trim().isEmpty ? 'PDF' : fileName.trim())
+            : 'Text source';
+        final int stamp = (material['updated_at'] as int?) ??
+            (material['created_at'] as int?) ??
+            0;
+        await db.insert('sources', <String, Object?>{
+          'material_id': material['id'],
+          'kind': resolvedKind,
+          'title': title,
+          'text': resolvedKind == 'text' ? text : '',
+          'file_name': fileName,
+          'file_path': filePath,
+          'created_at': (material['created_at'] as int?) ?? stamp,
+          'updated_at': stamp,
+        });
+      }
     }
   }
 }

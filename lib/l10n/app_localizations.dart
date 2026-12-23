@@ -76,6 +76,16 @@ class AppLocalizations {
   String get homeNoRecent => _strings['homeNoRecent']!;
   String get homeSeeAll => _strings['homeSeeAll']!;
   String get homeContinue => _strings['homeContinue']!;
+  String get homeWelcomeSubtitle => _strings['homeWelcomeSubtitle']!;
+  String get homeContinueStudy => _strings['homeContinueStudy']!;
+  String get homeTodaySection => _strings['homeTodaySection']!;
+  String get homeDailyReview => _strings['homeDailyReview']!;
+  String homeDueCount(Object count) => _strings['homeDueCount']!.replaceAll('{count}', count.toString());
+  String get homeErrorNotebookSubtitle => _strings['homeErrorNotebookSubtitle']!;
+  String get homeAiGenerateSubtitle => _strings['homeAiGenerateSubtitle']!;
+  String get homeImportSubtitle => _strings['homeImportSubtitle']!;
+  String get homeMySubjectsSection => _strings['homeMySubjectsSection']!;
+  String get homeRecentBanksSection => _strings['homeRecentBanksSection']!;
   String get modeTitle => _strings['modeTitle']!;
   String get modeSmartRetry => _strings['modeSmartRetry']!;
   String get modeSmartRetryDesc => _strings['modeSmartRetryDesc']!;
@@ -297,6 +307,7 @@ class AppLocalizations {
   String get importInsertExample => _strings['importInsertExample']!;
   String get groupSectionTitle => _strings['groupSectionTitle']!;
   String get groupSectionSubtitle => _strings['groupSectionSubtitle']!;
+  String get groupRemoveNote => _strings['groupRemoveNote']!;
   String get groupNew => _strings['groupNew']!;
   String get groupCreateTitle => _strings['groupCreateTitle']!;
   String get groupEditTitle => _strings['groupEditTitle']!;
@@ -384,6 +395,581 @@ class AppLocalizations {
   String get importIssueBadCorrectAnswer => _strings['importIssueBadCorrectAnswer']!;
   String get importIssueMissingExplanation => _strings['importIssueMissingExplanation']!;
   String importIssueDuplicateOption(Object detail) => _strings['importIssueDuplicateOption']!.replaceAll('{detail}', detail.toString());
+  String subjectsCount(Object count) => _strings['subjectsCount']!.replaceAll('{count}', count.toString());
+  String subjectChaptersLectures(Object chapters, Object lectures) => _strings['subjectChaptersLectures']!.replaceAll('{chapters}', chapters.toString()).replaceAll('{lectures}', lectures.toString());
+  String subjectChaptersCount(Object count) => _strings['subjectChaptersCount']!.replaceAll('{count}', count.toString());
+  String get chaptersTitle => _strings['chaptersTitle']!;
+  String get chapterAdd => _strings['chapterAdd']!;
+  String get chapterNewTitle => _strings['chapterNewTitle']!;
+  String get chapterEditTitle => _strings['chapterEditTitle']!;
+  String get chapterTitleLabel => _strings['chapterTitleLabel']!;
+  String get chapterTitleRequired => _strings['chapterTitleRequired']!;
+  String get chapterEdit => _strings['chapterEdit']!;
+  String get chapterDelete => _strings['chapterDelete']!;
+  String get chapterDeleteTitle => _strings['chapterDeleteTitle']!;
+  String chapterDeleteBody(Object name) => _strings['chapterDeleteBody']!.replaceAll('{name}', name.toString());
+  String get chapterDeleted => _strings['chapterDeleted']!;
+  String get chapterSaved => _strings['chapterSaved']!;
+  String get chapterDefault => _strings['chapterDefault']!;
+  String get chapterNoChapters => _strings['chapterNoChapters']!;
+  String get lectureAdd => _strings['lectureAdd']!;
+  String get lectureNewTitle => _strings['lectureNewTitle']!;
+  String get lectureEditTitle => _strings['lectureEditTitle']!;
+  String get lectureTitleLabel => _strings['lectureTitleLabel']!;
+  String get lectureTitleRequired => _strings['lectureTitleRequired']!;
+  String get lectureEdit => _strings['lectureEdit']!;
+  String get lectureDelete => _strings['lectureDelete']!;
+  String get lectureDeleteTitle => _strings['lectureDeleteTitle']!;
+  String lectureDeleteBody(Object name) => _strings['lectureDeleteBody']!.replaceAll('{name}', name.toString());
+  String get lectureDeleted => _strings['lectureDeleted']!;
+  String get lectureSaved => _strings['lectureSaved']!;
+  String lectureMeta(Object questions, Object terms) => _strings['lectureMeta']!.replaceAll('{questions}', questions.toString()).replaceAll('{terms}', terms.toString());
+  String lectureMetaQuestions(Object questions) => _strings['lectureMetaQuestions']!.replaceAll('{questions}', questions.toString());
+  String get lectureNoLectures => _strings['lectureNoLectures']!;
+  String get lectureManageQuestions => _strings['lectureManageQuestions']!;
+  String get lectureQuestionsTitle => _strings['lectureQuestionsTitle']!;
+  String get lectureQuestionsEmpty => _strings['lectureQuestionsEmpty']!;
+  String get lectureAddQuestions => _strings['lectureAddQuestions']!;
+  String get lectureQuestionsAssigned => _strings['lectureQuestionsAssigned']!;
+  String get lectureQuestionsRemoved => _strings['lectureQuestionsRemoved']!;
+  String lectureUnassignedCount(Object count) => _strings['lectureUnassignedCount']!.replaceAll('{count}', count.toString());
+  String get lectureAddFromPdf => _strings['lectureAddFromPdf']!;
+  String get lectureStudyEmpty => _strings['lectureStudyEmpty']!;
+  String get toolFlashcards => _strings['toolFlashcards']!;
+  String get toolErrors => _strings['toolErrors']!;
+  String get toolNotes => _strings['toolNotes']!;
+  String get toolTrueFalse => _strings['toolTrueFalse']!;
+  String get toolTerms => _strings['toolTerms']!;
+  String get toolExam => _strings['toolExam']!;
+  String get toolBookmarks => _strings['toolBookmarks']!;
+  String get flashcardsTitle => _strings['flashcardsTitle']!;
+  String flashcardsOf(Object current, Object total) => _strings['flashcardsOf']!.replaceAll('{current}', current.toString()).replaceAll('{total}', total.toString());
+  String get flashcardsFlip => _strings['flashcardsFlip']!;
+  String get flashcardsShowFront => _strings['flashcardsShowFront']!;
+  String get flashcardsAnswer => _strings['flashcardsAnswer']!;
+  String get flashcardsRemembered => _strings['flashcardsRemembered']!;
+  String get flashcardsForgot => _strings['flashcardsForgot']!;
+  String get flashcardsDoneTitle => _strings['flashcardsDoneTitle']!;
+  String flashcardsDoneBody(Object known, Object unknown) => _strings['flashcardsDoneBody']!.replaceAll('{known}', known.toString()).replaceAll('{unknown}', unknown.toString());
+  String get flashcardsRestart => _strings['flashcardsRestart']!;
+  String get flashcardsEmpty => _strings['flashcardsEmpty']!;
+  String get errorsTitle => _strings['errorsTitle']!;
+  String errorsSubtitle(Object count) => _strings['errorsSubtitle']!.replaceAll('{count}', count.toString());
+  String errorsMissedTimes(Object count) => _strings['errorsMissedTimes']!.replaceAll('{count}', count.toString());
+  String get errorsReviewAll => _strings['errorsReviewAll']!;
+  String get errorsEmptyTitle => _strings['errorsEmptyTitle']!;
+  String get errorsEmptyBody => _strings['errorsEmptyBody']!;
+  String get notesTitle => _strings['notesTitle']!;
+  String get notesNew => _strings['notesNew']!;
+  String get notesNewTitle => _strings['notesNewTitle']!;
+  String get notesEditTitle => _strings['notesEditTitle']!;
+  String get notesTitleLabel => _strings['notesTitleLabel']!;
+  String get notesBodyLabel => _strings['notesBodyLabel']!;
+  String get notesTitleRequired => _strings['notesTitleRequired']!;
+  String get notesSaved => _strings['notesSaved']!;
+  String get notesDeleted => _strings['notesDeleted']!;
+  String get notesDeleteTitle => _strings['notesDeleteTitle']!;
+  String notesDeleteBody(Object name) => _strings['notesDeleteBody']!.replaceAll('{name}', name.toString());
+  String get notesEmptyTitle => _strings['notesEmptyTitle']!;
+  String get notesEmptyBody => _strings['notesEmptyBody']!;
+  String get bookmarksTitle => _strings['bookmarksTitle']!;
+  String bookmarksSubtitle(Object count) => _strings['bookmarksSubtitle']!.replaceAll('{count}', count.toString());
+  String get bookmarksEmptyTitle => _strings['bookmarksEmptyTitle']!;
+  String get bookmarksEmptyBody => _strings['bookmarksEmptyBody']!;
+  String get bookmarksStudy => _strings['bookmarksStudy']!;
+  String get bookmarkAdd => _strings['bookmarkAdd']!;
+  String get bookmarkRemove => _strings['bookmarkRemove']!;
+  String get bookmarkSaved => _strings['bookmarkSaved']!;
+  String get bookmarkRemoved => _strings['bookmarkRemoved']!;
+  String get tfTitle => _strings['tfTitle']!;
+  String tfOf(Object current, Object total) => _strings['tfOf']!.replaceAll('{current}', current.toString()).replaceAll('{total}', total.toString());
+  String get tfTrue => _strings['tfTrue']!;
+  String get tfFalse => _strings['tfFalse']!;
+  String tfProposedAnswer(Object answer) => _strings['tfProposedAnswer']!.replaceAll('{answer}', answer.toString());
+  String get tfCorrectFeedback => _strings['tfCorrectFeedback']!;
+  String get tfIncorrectFeedback => _strings['tfIncorrectFeedback']!;
+  String get tfNext => _strings['tfNext']!;
+  String get tfFinish => _strings['tfFinish']!;
+  String get tfDoneTitle => _strings['tfDoneTitle']!;
+  String tfScore(Object correct, Object total) => _strings['tfScore']!.replaceAll('{correct}', correct.toString()).replaceAll('{total}', total.toString());
+  String get tfEmpty => _strings['tfEmpty']!;
+  String get tfRestart => _strings['tfRestart']!;
+  String get examTitle => _strings['examTitle']!;
+  String examQuestionOf(Object current, Object total) => _strings['examQuestionOf']!.replaceAll('{current}', current.toString()).replaceAll('{total}', total.toString());
+  String get examTimeRemaining => _strings['examTimeRemaining']!;
+  String get examNext => _strings['examNext']!;
+  String get examPrevious => _strings['examPrevious']!;
+  String get examFinish => _strings['examFinish']!;
+  String examSubmitRemaining(Object count) => _strings['examSubmitRemaining']!.replaceAll('{count}', count.toString());
+  String get examFinishTitle => _strings['examFinishTitle']!;
+  String examFinishBody(Object answered, Object total) => _strings['examFinishBody']!.replaceAll('{answered}', answered.toString()).replaceAll('{total}', total.toString());
+  String get examFinishConfirm => _strings['examFinishConfirm']!;
+  String get examSetupTitle => _strings['examSetupTitle']!;
+  String get examSetupQuestions => _strings['examSetupQuestions']!;
+  String get examSetupDuration => _strings['examSetupDuration']!;
+  String get examSetupAll => _strings['examSetupAll']!;
+  String examMinutes(Object count) => _strings['examMinutes']!.replaceAll('{count}', count.toString());
+  String get examStart => _strings['examStart']!;
+  String get examNoQuestions => _strings['examNoQuestions']!;
+  String get examResultsTitle => _strings['examResultsTitle']!;
+  String examResultsSubtitle(Object correct, Object total) => _strings['examResultsSubtitle']!.replaceAll('{correct}', correct.toString()).replaceAll('{total}', total.toString());
+  String get examByTopic => _strings['examByTopic']!;
+  String get examReviewWrong => _strings['examReviewWrong']!;
+  String get examStrong => _strings['examStrong']!;
+  String get examGood => _strings['examGood']!;
+  String get examNeedsReview => _strings['examNeedsReview']!;
+  String get examDone => _strings['examDone']!;
+  String examUnanswered(Object count) => _strings['examUnanswered']!.replaceAll('{count}', count.toString());
+  String get termsTitle => _strings['termsTitle']!;
+  String get termsPractice => _strings['termsPractice']!;
+  String get termNew => _strings['termNew']!;
+  String get termNewTitle => _strings['termNewTitle']!;
+  String get termEditTitle => _strings['termEditTitle']!;
+  String get termArLabel => _strings['termArLabel']!;
+  String get termEnLabel => _strings['termEnLabel']!;
+  String get termNoteLabel => _strings['termNoteLabel']!;
+  String get termRequired => _strings['termRequired']!;
+  String get termSaved => _strings['termSaved']!;
+  String get termDeleted => _strings['termDeleted']!;
+  String get termDeleteTitle => _strings['termDeleteTitle']!;
+  String termDeleteBody(Object name) => _strings['termDeleteBody']!.replaceAll('{name}', name.toString());
+  String get termsEmptyTitle => _strings['termsEmptyTitle']!;
+  String get termsEmptyBody => _strings['termsEmptyBody']!;
+  String termsCount(Object count) => _strings['termsCount']!.replaceAll('{count}', count.toString());
+  String get termsPracticeTitle => _strings['termsPracticeTitle']!;
+  String termsPracticeSubtitle(Object language, Object current, Object total) => _strings['termsPracticeSubtitle']!.replaceAll('{language}', language.toString()).replaceAll('{current}', current.toString()).replaceAll('{total}', total.toString());
+  String get termsLanguageEnglish => _strings['termsLanguageEnglish']!;
+  String get termsLanguageArabic => _strings['termsLanguageArabic']!;
+  String get termsYourAnswer => _strings['termsYourAnswer']!;
+  String get termsCheck => _strings['termsCheck']!;
+  String get termsCorrectSpelling => _strings['termsCorrectSpelling']!;
+  String termsWrongPositions(Object letters) => _strings['termsWrongPositions']!.replaceAll('{letters}', letters.toString());
+  String get termsCorrect => _strings['termsCorrect']!;
+  String get termsNextTerm => _strings['termsNextTerm']!;
+  String get termsFinish => _strings['termsFinish']!;
+  String get termsCompleteTitle => _strings['termsCompleteTitle']!;
+  String termsScore(Object correct, Object total) => _strings['termsScore']!.replaceAll('{correct}', correct.toString()).replaceAll('{total}', total.toString());
+  String get termsRestart => _strings['termsRestart']!;
+  String get termsEmptyPractice => _strings['termsEmptyPractice']!;
+  String get termsSwitchDirection => _strings['termsSwitchDirection']!;
+  String homeReadinessLabel(Object percent) => _strings['homeReadinessLabel']!.replaceAll('{percent}', percent.toString());
+  String get homeTodayReview => _strings['homeTodayReview']!;
+  String homeDueQuestions(Object count) => _strings['homeDueQuestions']!.replaceAll('{count}', count.toString());
+  String homeDueWrong(Object count) => _strings['homeDueWrong']!.replaceAll('{count}', count.toString());
+  String get homeStartReview => _strings['homeStartReview']!;
+  String get homeNoDueTitle => _strings['homeNoDueTitle']!;
+  String get homeNoDueBody => _strings['homeNoDueBody']!;
+  String get homeReadinessTitle => _strings['homeReadinessTitle']!;
+  String get homeAllSubjects => _strings['homeAllSubjects']!;
+  String get homeWeakTopics => _strings['homeWeakTopics']!;
+  String get progressTitle => _strings['progressTitle']!;
+  String get progressLast7 => _strings['progressLast7']!;
+  String get progressMasteryTitle => _strings['progressMasteryTitle']!;
+  String get progressMasterySubtitle => _strings['progressMasterySubtitle']!;
+  String get progressWeakTopicsEmpty => _strings['progressWeakTopicsEmpty']!;
+  String progressWeakTopicMeta(Object wrong) => _strings['progressWeakTopicMeta']!.replaceAll('{wrong}', wrong.toString());
+  String get progressMoreStats => _strings['progressMoreStats']!;
+  String get progressReviewTopic => _strings['progressReviewTopic']!;
+  String get aiSection => _strings['aiSection']!;
+  String get aiProvider => _strings['aiProvider']!;
+  String get aiProviderGemini => _strings['aiProviderGemini']!;
+  String get aiProviderDesc => _strings['aiProviderDesc']!;
+  String get aiApiKey => _strings['aiApiKey']!;
+  String get aiApiKeyNotSet => _strings['aiApiKeyNotSet']!;
+  String get aiApiKeyDesc => _strings['aiApiKeyDesc']!;
+  String get aiApiKeyHint => _strings['aiApiKeyHint']!;
+  String get aiApiKeyRequired => _strings['aiApiKeyRequired']!;
+  String get aiApiKeySaved => _strings['aiApiKeySaved']!;
+  String get aiApiKeyRemoved => _strings['aiApiKeyRemoved']!;
+  String get aiChangeKey => _strings['aiChangeKey']!;
+  String get aiRemoveKey => _strings['aiRemoveKey']!;
+  String get aiProviderSettingsTitle => _strings['aiProviderSettingsTitle']!;
+  String get aiModelLabel => _strings['aiModelLabel']!;
+  String get aiModelRequired => _strings['aiModelRequired']!;
+  String get aiProviderSaved => _strings['aiProviderSaved']!;
+  String get aiTestConnection => _strings['aiTestConnection']!;
+  String get aiTesting => _strings['aiTesting']!;
+  String get aiTestSuccess => _strings['aiTestSuccess']!;
+  String aiTestFailed(Object reason) => _strings['aiTestFailed']!.replaceAll('{reason}', reason.toString());
+  String get aiErrorMissingKey => _strings['aiErrorMissingKey']!;
+  String get aiErrorInvalidKey => _strings['aiErrorInvalidKey']!;
+  String get aiErrorQuota => _strings['aiErrorQuota']!;
+  String get aiErrorNetwork => _strings['aiErrorNetwork']!;
+  String get aiErrorServer => _strings['aiErrorServer']!;
+  String get aiErrorEmpty => _strings['aiErrorEmpty']!;
+  String get aiErrorRequest => _strings['aiErrorRequest']!;
+  String get aiErrorInvalidJson => _strings['aiErrorInvalidJson']!;
+  String get uploadTitle => _strings['uploadTitle']!;
+  String get uploadSubtitle => _strings['uploadSubtitle']!;
+  String get uploadPickPdf => _strings['uploadPickPdf']!;
+  String get uploadChangePdf => _strings['uploadChangePdf']!;
+  String get uploadNoPdf => _strings['uploadNoPdf']!;
+  String get uploadQuestionCount => _strings['uploadQuestionCount']!;
+  String get uploadDifficulty => _strings['uploadDifficulty']!;
+  String get uploadLectureTitle => _strings['uploadLectureTitle']!;
+  String get uploadLectureTitleRequired => _strings['uploadLectureTitleRequired']!;
+  String get uploadChapter => _strings['uploadChapter']!;
+  String get uploadChapterDefault => _strings['uploadChapterDefault']!;
+  String get uploadGenerate => _strings['uploadGenerate']!;
+  String get uploadGenerating => _strings['uploadGenerating']!;
+  String get uploadReadingPdf => _strings['uploadReadingPdf']!;
+  String get uploadNeedsKeyTitle => _strings['uploadNeedsKeyTitle']!;
+  String get uploadNeedsKeyBody => _strings['uploadNeedsKeyBody']!;
+  String get uploadOpenSettings => _strings['uploadOpenSettings']!;
+  String get uploadPdfMissing => _strings['uploadPdfMissing']!;
+  String get uploadPickFailed => _strings['uploadPickFailed']!;
+  String get uploadPdfTooLarge => _strings['uploadPdfTooLarge']!;
+  String uploadGenerationFailed(Object reason) => _strings['uploadGenerationFailed']!.replaceAll('{reason}', reason.toString());
+  String get reviewTitle => _strings['reviewTitle']!;
+  String reviewLectureSubtitle(Object name) => _strings['reviewLectureSubtitle']!.replaceAll('{name}', name.toString());
+  String reviewProviderLine(Object provider, Object count, Object difficulty) => _strings['reviewProviderLine']!.replaceAll('{provider}', provider.toString()).replaceAll('{count}', count.toString()).replaceAll('{difficulty}', difficulty.toString());
+  String reviewQuestionOf(Object current, Object total) => _strings['reviewQuestionOf']!.replaceAll('{current}', current.toString()).replaceAll('{total}', total.toString());
+  String get reviewAccept => _strings['reviewAccept']!;
+  String get reviewSave => _strings['reviewSave']!;
+  String get reviewEdit => _strings['reviewEdit']!;
+  String get reviewDelete => _strings['reviewDelete']!;
+  String get reviewEditTitle => _strings['reviewEditTitle']!;
+  String get reviewQuestionTextLabel => _strings['reviewQuestionTextLabel']!;
+  String reviewOptionLabel(Object index) => _strings['reviewOptionLabel']!.replaceAll('{index}', index.toString());
+  String get reviewCorrectLabel => _strings['reviewCorrectLabel']!;
+  String get reviewExplanationLabel => _strings['reviewExplanationLabel']!;
+  String get reviewTextRequired => _strings['reviewTextRequired']!;
+  String get reviewOptionsRequired => _strings['reviewOptionsRequired']!;
+  String get reviewExplanationRequired => _strings['reviewExplanationRequired']!;
+  String get reviewNoQuestionsTitle => _strings['reviewNoQuestionsTitle']!;
+  String get reviewNoQuestionsBody => _strings['reviewNoQuestionsBody']!;
+  String reviewSaved(Object count) => _strings['reviewSaved']!.replaceAll('{count}', count.toString());
+  String get reviewSaveFailed => _strings['reviewSaveFailed']!;
+  String get reviewCorrectTag => _strings['reviewCorrectTag']!;
+  String get tfManagerTitle => _strings['tfManagerTitle']!;
+  String get tfNew => _strings['tfNew']!;
+  String get tfEditTitle => _strings['tfEditTitle']!;
+  String get tfStatementLabel => _strings['tfStatementLabel']!;
+  String get tfStatementRequired => _strings['tfStatementRequired']!;
+  String get tfCorrectAnswerLabel => _strings['tfCorrectAnswerLabel']!;
+  String get tfSaved => _strings['tfSaved']!;
+  String get tfDeleted => _strings['tfDeleted']!;
+  String get tfDeleteTitle => _strings['tfDeleteTitle']!;
+  String get tfDeleteBody => _strings['tfDeleteBody']!;
+  String get tfEmptyTitle => _strings['tfEmptyTitle']!;
+  String get tfEmptyBody => _strings['tfEmptyBody']!;
+  String get tfStart => _strings['tfStart']!;
+  String get tfManage => _strings['tfManage']!;
+  String get tfAdd => _strings['tfAdd']!;
+  String get tfSourceSubject => _strings['tfSourceSubject']!;
+  String get toolsTitle => _strings['toolsTitle']!;
+  String get subjectPickerTitle => _strings['subjectPickerTitle']!;
+  String get subjectPickerAll => _strings['subjectPickerAll']!;
+  String get subjectPickerAllDesc => _strings['subjectPickerAllDesc']!;
+  String get homeToolsTitle => _strings['homeToolsTitle']!;
+  String get toolSmartReview => _strings['toolSmartReview']!;
+  String get flashcardsManage => _strings['flashcardsManage']!;
+  String get flashcardsCustomTitle => _strings['flashcardsCustomTitle']!;
+  String get flashcardsCustomEmpty => _strings['flashcardsCustomEmpty']!;
+  String get flashcardsCustomEmptyBody => _strings['flashcardsCustomEmptyBody']!;
+  String get flashcardAdd => _strings['flashcardAdd']!;
+  String get flashcardEditTitle => _strings['flashcardEditTitle']!;
+  String get flashcardFrontLabel => _strings['flashcardFrontLabel']!;
+  String get flashcardBackLabel => _strings['flashcardBackLabel']!;
+  String get flashcardExplanationLabel => _strings['flashcardExplanationLabel']!;
+  String get flashcardFrontRequired => _strings['flashcardFrontRequired']!;
+  String get flashcardBackRequired => _strings['flashcardBackRequired']!;
+  String get flashcardSaved => _strings['flashcardSaved']!;
+  String get flashcardDeleted => _strings['flashcardDeleted']!;
+  String get flashcardDeleteTitle => _strings['flashcardDeleteTitle']!;
+  String get flashcardDeleteBody => _strings['flashcardDeleteBody']!;
+  String get flashcardSourceSubject => _strings['flashcardSourceSubject']!;
+  String flashcardStatsLine(Object known, Object unknown) => _strings['flashcardStatsLine']!.replaceAll('{known}', known.toString()).replaceAll('{unknown}', unknown.toString());
+  String get flashcardAutoSection => _strings['flashcardAutoSection']!;
+  String get settingsJsonTools => _strings['settingsJsonTools']!;
+  String get settingsJsonToolsDesc => _strings['settingsJsonToolsDesc']!;
+  String get jsonToolsTitle => _strings['jsonToolsTitle']!;
+  String get jsonSectionInput => _strings['jsonSectionInput']!;
+  String get jsonSectionOutput => _strings['jsonSectionOutput']!;
+  String get jsonSectionMaintenance => _strings['jsonSectionMaintenance']!;
+  String get jsonHubPasteTitle => _strings['jsonHubPasteTitle']!;
+  String get jsonHubPasteSubtitle => _strings['jsonHubPasteSubtitle']!;
+  String get jsonHubImportFileTitle => _strings['jsonHubImportFileTitle']!;
+  String get jsonHubImportFileSubtitle => _strings['jsonHubImportFileSubtitle']!;
+  String get jsonHubCopyTemplateTitle => _strings['jsonHubCopyTemplateTitle']!;
+  String get jsonHubCopyTemplateSubtitle => _strings['jsonHubCopyTemplateSubtitle']!;
+  String get jsonHubBankContentTitle => _strings['jsonHubBankContentTitle']!;
+  String get jsonHubBankContentSubtitle => _strings['jsonHubBankContentSubtitle']!;
+  String get jsonHubExportFileTitle => _strings['jsonHubExportFileTitle']!;
+  String get jsonHubExportFileSubtitle => _strings['jsonHubExportFileSubtitle']!;
+  String get jsonHubDeleteCodesTitle => _strings['jsonHubDeleteCodesTitle']!;
+  String get jsonHubDeleteCodesSubtitle => _strings['jsonHubDeleteCodesSubtitle']!;
+  String get jsonHubTemplateCopied => _strings['jsonHubTemplateCopied']!;
+  String get jsonHubExportFileSaved => _strings['jsonHubExportFileSaved']!;
+  String get jsonHubImportFileUnreadable => _strings['jsonHubImportFileUnreadable']!;
+  String get jsonHubChooseBank => _strings['jsonHubChooseBank']!;
+  String get jsonDeleteTitle => _strings['jsonDeleteTitle']!;
+  String get jsonDeleteDesc => _strings['jsonDeleteDesc']!;
+  String get jsonDeleteHint => _strings['jsonDeleteHint']!;
+  String get jsonDeleteValidate => _strings['jsonDeleteValidate']!;
+  String get jsonDeleteConfirm => _strings['jsonDeleteConfirm']!;
+  String get jsonDeletePreviewTitle => _strings['jsonDeletePreviewTitle']!;
+  String jsonDeleteFound(Object count) => _strings['jsonDeleteFound']!.replaceAll('{count}', count.toString());
+  String jsonDeleteUnknown(Object count) => _strings['jsonDeleteUnknown']!.replaceAll('{count}', count.toString());
+  String jsonDeleteInvalid(Object count) => _strings['jsonDeleteInvalid']!.replaceAll('{count}', count.toString());
+  String jsonDeleteWrong(Object count) => _strings['jsonDeleteWrong']!.replaceAll('{count}', count.toString());
+  String get jsonDeleteEmpty => _strings['jsonDeleteEmpty']!;
+  String jsonDeleteDone(Object count) => _strings['jsonDeleteDone']!.replaceAll('{count}', count.toString());
+  String jsonDeleteConfirmTitle(Object count) => _strings['jsonDeleteConfirmTitle']!.replaceAll('{count}', count.toString());
+  String get jsonDeleteConfirmBody => _strings['jsonDeleteConfirmBody']!;
+  String get jsonInvalidFormat => _strings['jsonInvalidFormat']!;
+  String get jsonDeleteFormatError => _strings['jsonDeleteFormatError']!;
+  String get jsonDeleteChooseBank => _strings['jsonDeleteChooseBank']!;
+  String get jsonExportTitle => _strings['jsonExportTitle']!;
+  String get jsonExportDesc => _strings['jsonExportDesc']!;
+  String get jsonExportAction => _strings['jsonExportAction']!;
+  String get jsonExportCopied => _strings['jsonExportCopied']!;
+  String get jsonImportTitle => _strings['jsonImportTitle']!;
+  String get jsonImportDesc => _strings['jsonImportDesc']!;
+  String get jsonImportValidate => _strings['jsonImportValidate']!;
+  String get jsonImportCommit => _strings['jsonImportCommit']!;
+  String get jsonImportPreviewTitle => _strings['jsonImportPreviewTitle']!;
+  String jsonImportNewQuestions(Object count) => _strings['jsonImportNewQuestions']!.replaceAll('{count}', count.toString());
+  String jsonImportExisting(Object count) => _strings['jsonImportExisting']!.replaceAll('{count}', count.toString());
+  String jsonImportConflicts(Object count) => _strings['jsonImportConflicts']!.replaceAll('{count}', count.toString());
+  String jsonImportInvalid(Object count) => _strings['jsonImportInvalid']!.replaceAll('{count}', count.toString());
+  String jsonImportDone(Object added, Object skipped, Object conflicts) => _strings['jsonImportDone']!.replaceAll('{added}', added.toString()).replaceAll('{skipped}', skipped.toString()).replaceAll('{conflicts}', conflicts.toString());
+  String get jsonImportNothing => _strings['jsonImportNothing']!;
+  String get settingsRestorePreviewTitle => _strings['settingsRestorePreviewTitle']!;
+  String get settingsRestoreMerge => _strings['settingsRestoreMerge']!;
+  String settingsRestoreNewRows(Object count) => _strings['settingsRestoreNewRows']!.replaceAll('{count}', count.toString());
+  String settingsRestoreExisting(Object count) => _strings['settingsRestoreExisting']!.replaceAll('{count}', count.toString());
+  String settingsRestoreConflicts(Object count) => _strings['settingsRestoreConflicts']!.replaceAll('{count}', count.toString());
+  String settingsRestoreReport(Object added, Object existing, Object conflicts) => _strings['settingsRestoreReport']!.replaceAll('{added}', added.toString()).replaceAll('{existing}', existing.toString()).replaceAll('{conflicts}', conflicts.toString());
+  String settingsRestoreInvalid(Object reason) => _strings['settingsRestoreInvalid']!.replaceAll('{reason}', reason.toString());
+  String get settingsRestorePickFile => _strings['settingsRestorePickFile']!;
+  String get settingsRestoreFileUnreadable => _strings['settingsRestoreFileUnreadable']!;
+  String get examRecentTitle => _strings['examRecentTitle']!;
+  String get examNoHistory => _strings['examNoHistory']!;
+  String get settingsBackupFileSaved => _strings['settingsBackupFileSaved']!;
+  String get aiExplain => _strings['aiExplain']!;
+  String get aiGeneratedNotice => _strings['aiGeneratedNotice']!;
+  String get aiErrorModelNotFound => _strings['aiErrorModelNotFound']!;
+  String get aiErrorPermissionDenied => _strings['aiErrorPermissionDenied']!;
+  String get aiErrorUnsupportedModel => _strings['aiErrorUnsupportedModel']!;
+  String get aiErrorMalformed => _strings['aiErrorMalformed']!;
+  String get aiErrorBlocked => _strings['aiErrorBlocked']!;
+  String get aiErrorIncomplete => _strings['aiErrorIncomplete']!;
+  String aiErrorInvalidJsonSummary(Object valid, Object invalid) => _strings['aiErrorInvalidJsonSummary']!.replaceAll('{valid}', valid.toString()).replaceAll('{invalid}', invalid.toString());
+  String get aiValidateKey => _strings['aiValidateKey']!;
+  String get aiTestModel => _strings['aiTestModel']!;
+  String get aiKeyValidSuccess => _strings['aiKeyValidSuccess']!;
+  String aiKeyValidationFailed(Object reason) => _strings['aiKeyValidationFailed']!.replaceAll('{reason}', reason.toString());
+  String get aiModelGenerationSuccess => _strings['aiModelGenerationSuccess']!;
+  String aiModelGenerationFailed(Object reason) => _strings['aiModelGenerationFailed']!.replaceAll('{reason}', reason.toString());
+  String get aiModelUnsupportedStored => _strings['aiModelUnsupportedStored']!;
+  String get aiGenerationTitle => _strings['aiGenerationTitle']!;
+  String get aiGenerationIntro => _strings['aiGenerationIntro']!;
+  String get aiMaterial => _strings['aiMaterial']!;
+  String get aiSelectMaterial => _strings['aiSelectMaterial']!;
+  String get aiNewMaterial => _strings['aiNewMaterial']!;
+  String get aiNewMaterialHint => _strings['aiNewMaterialHint']!;
+  String get aiMaterialTitleRequired => _strings['aiMaterialTitleRequired']!;
+  String get aiQuestionType => _strings['aiQuestionType']!;
+  String get aiTypeMultipleChoice => _strings['aiTypeMultipleChoice']!;
+  String get aiTypeTrueFalse => _strings['aiTypeTrueFalse']!;
+  String get aiTypeFillBlank => _strings['aiTypeFillBlank']!;
+  String get aiTypeQuestionAnswer => _strings['aiTypeQuestionAnswer']!;
+  String get aiTypeTranslation => _strings['aiTypeTranslation']!;
+  String get aiTypeDefinitions => _strings['aiTypeDefinitions']!;
+  String get aiTypeUnderstanding => _strings['aiTypeUnderstanding']!;
+  String get aiQuestionCount => _strings['aiQuestionCount']!;
+  String aiCountHint(Object min, Object max) => _strings['aiCountHint']!.replaceAll('{min}', min.toString()).replaceAll('{max}', max.toString());
+  String get aiCountInvalid => _strings['aiCountInvalid']!;
+  String get aiDifficulty => _strings['aiDifficulty']!;
+  String get aiOutputLanguage => _strings['aiOutputLanguage']!;
+  String get aiStudySource => _strings['aiStudySource']!;
+  String get aiSourcePdf => _strings['aiSourcePdf']!;
+  String get aiSourceText => _strings['aiSourceText']!;
+  String get aiPickPdf => _strings['aiPickPdf']!;
+  String aiPdfLimit(Object mb) => _strings['aiPdfLimit']!.replaceAll('{mb}', mb.toString());
+  String get aiPasteContent => _strings['aiPasteContent']!;
+  String get aiSourceMissing => _strings['aiSourceMissing']!;
+  String get aiSourceTooLarge => _strings['aiSourceTooLarge']!;
+  String get aiLectureTitle => _strings['aiLectureTitle']!;
+  String get aiLectureTitleHint => _strings['aiLectureTitleHint']!;
+  String get aiLectureTitleRequired => _strings['aiLectureTitleRequired']!;
+  String get aiTranslationDirection => _strings['aiTranslationDirection']!;
+  String get aiSourceLanguage => _strings['aiSourceLanguage']!;
+  String get aiTargetLanguage => _strings['aiTargetLanguage']!;
+  String get aiSettingsSummary => _strings['aiSettingsSummary']!;
+  String get aiStartGeneration => _strings['aiStartGeneration']!;
+  String get aiGenerating => _strings['aiGenerating']!;
+  String get aiGenerationAlreadyRunning => _strings['aiGenerationAlreadyRunning']!;
+  String get aiGenerationResumeTitle => _strings['aiGenerationResumeTitle']!;
+  String aiResumeProgress(Object generated, Object requested) => _strings['aiResumeProgress']!.replaceAll('{generated}', generated.toString()).replaceAll('{requested}', requested.toString());
+  String get aiResumeButton => _strings['aiResumeButton']!;
+  String get aiGenerationMissingKey => _strings['aiGenerationMissingKey']!;
+  String get aiGenerationProgressTitle => _strings['aiGenerationProgressTitle']!;
+  String get aiGenerationElapsed => _strings['aiGenerationElapsed']!;
+  String get aiGenerationRequested => _strings['aiGenerationRequested']!;
+  String get aiGenerationGenerated => _strings['aiGenerationGenerated']!;
+  String get aiGenerationBatches => _strings['aiGenerationBatches']!;
+  String aiGenerationModel(Object model) => _strings['aiGenerationModel']!.replaceAll('{model}', model.toString());
+  String get aiGenerationDoNotClose => _strings['aiGenerationDoNotClose']!;
+  String get aiGenerationFailed => _strings['aiGenerationFailed']!;
+  String get aiGenerationRetry => _strings['aiGenerationRetry']!;
+  String get aiGenerationCompletedTitle => _strings['aiGenerationCompletedTitle']!;
+  String aiGenerationCompletedBody(Object count, Object bank) => _strings['aiGenerationCompletedBody']!.replaceAll('{count}', count.toString()).replaceAll('{bank}', bank.toString());
+  String aiGenerationPartialBody(Object generated, Object requested) => _strings['aiGenerationPartialBody']!.replaceAll('{generated}', generated.toString()).replaceAll('{requested}', requested.toString());
+  String get aiGenerationOpenBank => _strings['aiGenerationOpenBank']!;
+  String aiGenerationDuplicatesRejected(Object count) => _strings['aiGenerationDuplicatesRejected']!.replaceAll('{count}', count.toString());
+  String get aiGenerationInvalidResponse => _strings['aiGenerationInvalidResponse']!;
+  String get aiGenerationDuplicatesOnly => _strings['aiGenerationDuplicatesOnly']!;
+  String get aiGenerationMissingSource => _strings['aiGenerationMissingSource']!;
+  String get aiGenerationSourceTooLarge => _strings['aiGenerationSourceTooLarge']!;
+  String get aiGenerationInterrupted => _strings['aiGenerationInterrupted']!;
+  String get aiGenerationMissingTitle => _strings['aiGenerationMissingTitle']!;
+  String get aiGenerationMissingBody => _strings['aiGenerationMissingBody']!;
+  String get aiStageReceiving => _strings['aiStageReceiving']!;
+  String get aiStagePreparing => _strings['aiStagePreparing']!;
+  String get aiStageAnalyzing => _strings['aiStageAnalyzing']!;
+  String get aiStageIdentifying => _strings['aiStageIdentifying']!;
+  String get aiStageGenerating => _strings['aiStageGenerating']!;
+  String get aiStageValidating => _strings['aiStageValidating']!;
+  String get aiStageSaving => _strings['aiStageSaving']!;
+  String get materialsTitle => _strings['materialsTitle']!;
+  String materialsCount(Object count) => _strings['materialsCount']!.replaceAll('{count}', count.toString());
+  String get materialsSearchHint => _strings['materialsSearchHint']!;
+  String get materialsEmptyTitle => _strings['materialsEmptyTitle']!;
+  String get materialsEmptyBody => _strings['materialsEmptyBody']!;
+  String get materialsCreated => _strings['materialsCreated']!;
+  String get materialsRenameTitle => _strings['materialsRenameTitle']!;
+  String materialsBankCount(Object count) => _strings['materialsBankCount']!.replaceAll('{count}', count.toString());
+  String materialsTypeSummary(Object count) => _strings['materialsTypeSummary']!.replaceAll('{count}', count.toString());
+  String get materialsBanksTitle => _strings['materialsBanksTitle']!;
+  String get materialsNoBanksTitle => _strings['materialsNoBanksTitle']!;
+  String get materialsNoBanksBody => _strings['materialsNoBanksBody']!;
+  String get materialsTypeBankExists => _strings['materialsTypeBankExists']!;
+  String get aiTypeFlashcards => _strings['aiTypeFlashcards']!;
+  String get workspaceSourceTitle => _strings['workspaceSourceTitle']!;
+  String get workspaceSourceText => _strings['workspaceSourceText']!;
+  String get workspaceAddPdf => _strings['workspaceAddPdf']!;
+  String get workspaceAddText => _strings['workspaceAddText']!;
+  String get workspaceNoSource => _strings['workspaceNoSource']!;
+  String get workspaceSourceSaved => _strings['workspaceSourceSaved']!;
+  String get workspaceAssistantTitle => _strings['workspaceAssistantTitle']!;
+  String get workspaceAssistantBody => _strings['workspaceAssistantBody']!;
+  String get workspaceQuestionBanks => _strings['workspaceQuestionBanks']!;
+  String get workspaceFlashcardCollections => _strings['workspaceFlashcardCollections']!;
+  String get workspaceNoFlashcards => _strings['workspaceNoFlashcards']!;
+  String get workspaceNewCollection => _strings['workspaceNewCollection']!;
+  String get workspaceReviewTools => _strings['workspaceReviewTools']!;
+  String get workspaceReviewBody => _strings['workspaceReviewBody']!;
+  String get workspaceOpenBanks => _strings['workspaceOpenBanks']!;
+  String get workspaceExport => _strings['workspaceExport']!;
+  String get workspaceExportCopied => _strings['workspaceExportCopied']!;
+  String get workspaceTabOverview => _strings['workspaceTabOverview']!;
+  String get workspaceTabSources => _strings['workspaceTabSources']!;
+  String get workspaceTabTools => _strings['workspaceTabTools']!;
+  String get workspaceTabGroups => _strings['workspaceTabGroups']!;
+  String get workspaceTabAssistant => _strings['workspaceTabAssistant']!;
+  String get workspaceTabProgress => _strings['workspaceTabProgress']!;
+  String get workspaceToolSubtitle => _strings['workspaceToolSubtitle']!;
+  String workspaceContextLine(Object material, Object source) => _strings['workspaceContextLine']!.replaceAll('{material}', material.toString()).replaceAll('{source}', source.toString());
+  String get workspaceSourceTextType => _strings['workspaceSourceTextType']!;
+  String get workspaceSourcePdfType => _strings['workspaceSourcePdfType']!;
+  String get workspaceAssistantWhat => _strings['workspaceAssistantWhat']!;
+  String get workspaceAssistantGenerateQuestions => _strings['workspaceAssistantGenerateQuestions']!;
+  String get workspaceAssistantGenerateFlashcards => _strings['workspaceAssistantGenerateFlashcards']!;
+  String get answerPracticeTitle => _strings['answerPracticeTitle']!;
+  String get answerAddQuestion => _strings['answerAddQuestion']!;
+  String get answerEditQuestion => _strings['answerEditQuestion']!;
+  String get answerEmptyTitle => _strings['answerEmptyTitle']!;
+  String get answerEmptyBody => _strings['answerEmptyBody']!;
+  String get answerDeleteTitle => _strings['answerDeleteTitle']!;
+  String get answerDeleteBody => _strings['answerDeleteBody']!;
+  String get answerQuestionLabel => _strings['answerQuestionLabel']!;
+  String get answerCorrectLabel => _strings['answerCorrectLabel']!;
+  String get answerAcceptedLabel => _strings['answerAcceptedLabel']!;
+  String get answerExplanationLabel => _strings['answerExplanationLabel']!;
+  String get answerRequiredError => _strings['answerRequiredError']!;
+  String get answerTypeHint => _strings['answerTypeHint']!;
+  String get answerCheck => _strings['answerCheck']!;
+  String get answerShow => _strings['answerShow']!;
+  String answerAcceptedPrefix(Object answers) => _strings['answerAcceptedPrefix']!.replaceAll('{answers}', answers.toString());
+  String answerSessionDone(Object correct, Object total) => _strings['answerSessionDone']!.replaceAll('{correct}', correct.toString()).replaceAll('{total}', total.toString());
+  String get keySetupTitle => _strings['keySetupTitle']!;
+  String get keySetupHint => _strings['keySetupHint']!;
+  String get keySetupStepsTitle => _strings['keySetupStepsTitle']!;
+  String get keySetupStepsBody => _strings['keySetupStepsBody']!;
+  String get keySetupOpenStudio => _strings['keySetupOpenStudio']!;
+  String get keySetupKeyLabel => _strings['keySetupKeyLabel']!;
+  String get keySetupPaste => _strings['keySetupPaste']!;
+  String get keySetupSave => _strings['keySetupSave']!;
+  String get keySetupRequired => _strings['keySetupRequired']!;
+  String get keySetupUrlError => _strings['keySetupUrlError']!;
+  String get v2GenerateQuestions => _strings['v2GenerateQuestions']!;
+  String get v2HomeStartTitle => _strings['v2HomeStartTitle']!;
+  String get v2HomeStartBody => _strings['v2HomeStartBody']!;
+  String get v2HomeLastWorked => _strings['v2HomeLastWorked']!;
+  String get v2HomeIncomplete => _strings['v2HomeIncomplete']!;
+  String v2BankIncomplete(Object made, Object target) => _strings['v2BankIncomplete']!.replaceAll('{made}', made.toString()).replaceAll('{target}', target.toString());
+  String v2BankUntested(Object count) => _strings['v2BankUntested']!.replaceAll('{count}', count.toString());
+  String v2BankMastery(Object percent) => _strings['v2BankMastery']!.replaceAll('{percent}', percent.toString());
+  String v2SubjectsCount(Object count) => _strings['v2SubjectsCount']!.replaceAll('{count}', count.toString());
+  String v2BanksStored(Object count) => _strings['v2BanksStored']!.replaceAll('{count}', count.toString());
+  String v2SubjectTileInfo(Object banks, Object sources) => _strings['v2SubjectTileInfo']!.replaceAll('{banks}', banks.toString()).replaceAll('{sources}', sources.toString());
+  String v2SubjectInfoSource(Object sources) => _strings['v2SubjectInfoSource']!.replaceAll('{sources}', sources.toString());
+  String get v2NewSubject => _strings['v2NewSubject']!;
+  String get v2NewSubjectTitle => _strings['v2NewSubjectTitle']!;
+  String v2StepOf(Object step, Object total) => _strings['v2StepOf']!.replaceAll('{step}', step.toString()).replaceAll('{total}', total.toString());
+  String get v2SubjectNameHint => _strings['v2SubjectNameHint']!;
+  String get v2Next => _strings['v2Next']!;
+  String get v2SourcesTitle => _strings['v2SourcesTitle']!;
+  String get v2SourcesHint => _strings['v2SourcesHint']!;
+  String get v2ImportSource => _strings['v2ImportSource']!;
+  String get v2ImportSourceSubtitle => _strings['v2ImportSourceSubtitle']!;
+  String get v2AddSource => _strings['v2AddSource']!;
+  String get v2NoSources => _strings['v2NoSources']!;
+  String get v2SourceTextTitle => _strings['v2SourceTextTitle']!;
+  String get v2SourceTitleLabel => _strings['v2SourceTitleLabel']!;
+  String get v2SourceTextLabel => _strings['v2SourceTextLabel']!;
+  String get v2SourceTextHint => _strings['v2SourceTextHint']!;
+  String get v2SourceContentRequired => _strings['v2SourceContentRequired']!;
+  String get v2SourcePdfOnlyOne => _strings['v2SourcePdfOnlyOne']!;
+  String get v2SourceFileMissing => _strings['v2SourceFileMissing']!;
+  String get v2WhatGenerate => _strings['v2WhatGenerate']!;
+  String get v2GenerateAction => _strings['v2GenerateAction']!;
+  String get v2ChooseSubject => _strings['v2ChooseSubject']!;
+  String get v2BankName => _strings['v2BankName']!;
+  String get v2BankNameRequired => _strings['v2BankNameRequired']!;
+  String get v2Count => _strings['v2Count']!;
+  String get v2Difficulty => _strings['v2Difficulty']!;
+  String get v2Easy => _strings['v2Easy']!;
+  String get v2Medium => _strings['v2Medium']!;
+  String get v2Hard => _strings['v2Hard']!;
+  String get v2StartGeneration => _strings['v2StartGeneration']!;
+  String v2SelectedSources(Object count) => _strings['v2SelectedSources']!.replaceAll('{count}', count.toString());
+  String get v2SubjectQuestions => _strings['v2SubjectQuestions']!;
+  String v2KindBankCount(Object count) => _strings['v2KindBankCount']!.replaceAll('{count}', count.toString());
+  String get v2OtherOptions => _strings['v2OtherOptions']!;
+  String get v2SubjectStats => _strings['v2SubjectStats']!;
+  String get v2OpenWorkspace => _strings['v2OpenWorkspace']!;
+  String get v2NoBankYet => _strings['v2NoBankYet']!;
+  String get v2CreateFirstBank => _strings['v2CreateFirstBank']!;
+  String get v2CreateNew => _strings['v2CreateNew']!;
+  String get v2StatsSubjectAccuracy => _strings['v2StatsSubjectAccuracy']!;
+  String get v2StatsCorrect => _strings['v2StatsCorrect']!;
+  String get v2StatsWrong => _strings['v2StatsWrong']!;
+  String get v2StatsSaved => _strings['v2StatsSaved']!;
+  String get v2GenerationTitle => _strings['v2GenerationTitle']!;
+  String get v2GenerationCompleteTitle => _strings['v2GenerationCompleteTitle']!;
+  String get v2Stop => _strings['v2Stop']!;
+  String get v2Resume => _strings['v2Resume']!;
+  String get v2Done => _strings['v2Done']!;
+  String v2GenerationBatchLog(Object count, Object generated, Object requested) => _strings['v2GenerationBatchLog']!.replaceAll('{count}', count.toString()).replaceAll('{generated}', generated.toString()).replaceAll('{requested}', requested.toString());
+  String v2GenerationProgressOf(Object generated, Object target) => _strings['v2GenerationProgressOf']!.replaceAll('{generated}', generated.toString()).replaceAll('{target}', target.toString());
+  String get aiGenerationStop => _strings['aiGenerationStop']!;
+  String get aiGenerationStoppedTitle => _strings['aiGenerationStoppedTitle']!;
+  String get aiGenerationStoppedBody => _strings['aiGenerationStoppedBody']!;
+  String get aiGenerationStopping => _strings['aiGenerationStopping']!;
+  String get aiGenerationPausedStatus => _strings['aiGenerationPausedStatus']!;
 }
 
 class _AppLocalizationsDelegate
@@ -431,17 +1017,17 @@ const Map<String, String> _en = <String, String>{
   'commonPercent': '{value}%',
   'commonAvailable': 'Available: {count}',
   'navHome': 'Home',
-  'navBanks': 'Banks',
+  'navBanks': 'Materials',
   'navStatistics': 'Statistics',
   'navSettings': 'Settings',
   'homeWelcomeBack': 'Welcome back',
   'homeGreeting': 'Keep your learning streak going.',
   'homeTotalQuestions': 'Questions',
-  'homeTotalBanks': 'Banks',
+  'homeTotalBanks': 'Subjects',
   'homeMastered': 'Mastered',
   'homeRemaining': 'Remaining',
   'homeOverallProgress': 'Overall progress',
-  'homeRecentBanks': 'Recent banks',
+  'homeRecentBanks': 'Your subjects',
   'homeQuickStudy': 'Start studying',
   'homeImportQuestions': 'Import questions',
   'homeViewStatistics': 'View statistics',
@@ -450,6 +1036,16 @@ const Map<String, String> _en = <String, String>{
   'homeNoRecent': 'No recent activity yet',
   'homeSeeAll': 'See all',
   'homeContinue': 'Continue',
+  'homeWelcomeSubtitle': 'Welcome back, let\'s pick up where you left off',
+  'homeContinueStudy': 'Continue studying',
+  'homeTodaySection': 'Today',
+  'homeDailyReview': 'Daily review',
+  'homeDueCount': '{count} questions due',
+  'homeErrorNotebookSubtitle': 'Review your past mistakes',
+  'homeAiGenerateSubtitle': 'Create questions from your sources',
+  'homeImportSubtitle': 'Paste JSON or import from a file',
+  'homeMySubjectsSection': 'My subjects',
+  'homeRecentBanksSection': 'Your recent banks',
   'modeTitle': 'Choose a study mode',
   'modeSmartRetry': 'Smart Retry',
   'modeSmartRetryDesc': 'Mistakes first, then new, then not yet mastered',
@@ -465,30 +1061,30 @@ const Map<String, String> _en = <String, String>{
   'modeNeedsPracticeDesc': 'Missed or never attempted; questions you always answer correctly are hidden',
   'modeEmpty': 'No questions match this mode yet',
   'modeEmptyHint': 'Try another mode or import more questions.',
-  'banksTitle': 'Question banks',
-  'banksSearchHint': 'Search banks',
+  'banksTitle': 'Subjects',
+  'banksSearchHint': 'Search subjects',
   'banksSort': 'Sort',
   'banksSortRecent': 'Recent',
   'banksSortName': 'Name',
   'banksSortProgress': 'Progress',
-  'banksCreate': 'New bank',
-  'banksCreateTitle': 'Create a bank',
-  'banksNameLabel': 'Bank name',
+  'banksCreate': 'New subject',
+  'banksCreateTitle': 'New subject',
+  'banksNameLabel': 'Subject name',
   'banksDescriptionLabel': 'Description (optional)',
-  'banksNameRequired': 'Enter a bank name',
-  'banksDeleteTitle': 'Delete bank?',
-  'banksDeleteBody': '“{name}” and its learning history will be permanently deleted. Other banks are not affected.',
-  'banksDeleted': 'Bank deleted',
-  'banksRenameTitle': 'Rename bank',
-  'banksRenamed': 'Bank renamed',
-  'banksEmptyTitle': 'No banks yet',
-  'banksEmptyBody': 'Import questions or create an empty bank to get started.',
+  'banksNameRequired': 'Enter a subject name',
+  'banksDeleteTitle': 'Delete subject?',
+  'banksDeleteBody': '“{name}” and all of its chapters, lectures, questions and learning history will be permanently deleted. Other subjects are not affected.',
+  'banksDeleted': 'Subject deleted',
+  'banksRenameTitle': 'Rename subject',
+  'banksRenamed': 'Subject renamed',
+  'banksEmptyTitle': 'No subjects yet',
+  'banksEmptyBody': 'Import questions or create an empty subject to get started.',
   'banksStatsLine': '{mastered} of {total} mastered',
   'banksQuestionCount': '{count} questions',
   'banksRename': 'Rename',
   'banksDelete': 'Delete',
-  'banksNoResults': 'No banks match your search',
-  'banksCreated': 'Bank created',
+  'banksNoResults': 'No subjects match your search',
+  'banksCreated': 'Subject created',
   'quizQuestionOf': 'Question {current} of {total}',
   'quizSubmit': 'Check answer',
   'quizNext': 'Next question',
@@ -599,7 +1195,7 @@ const Map<String, String> _en = <String, String>{
   'statsIncorrect': 'Incorrect',
   'statsAccuracy': 'Accuracy',
   'statsMasteryRate': 'Mastery',
-  'statsPerBank': 'Progress by bank',
+  'statsPerBank': 'Progress by subject',
   'statsRecentActivity': 'Last 7 days',
   'statsMostWrong': 'Need more practice',
   'statsWeakLine': '{incorrect} wrong · {total} attempts',
@@ -671,6 +1267,7 @@ const Map<String, String> _en = <String, String>{
   'importInsertExample': 'Insert example',
   'groupSectionTitle': 'Study Groups',
   'groupSectionSubtitle': 'Focus on part of this bank.',
+  'groupRemoveNote': 'Removing a question from a group does not delete it from the bank.',
   'groupNew': 'New group',
   'groupCreateTitle': 'Create study group',
   'groupEditTitle': 'Edit study group',
@@ -758,6 +1355,581 @@ const Map<String, String> _en = <String, String>{
   'importIssueBadCorrectAnswer': 'The correct answer must exactly match one of the answer choices.',
   'importIssueMissingExplanation': 'Every question must include an explanation.',
   'importIssueDuplicateOption': 'Duplicate answer choice “{detail}”.',
+  'subjectsCount': '{count} subjects',
+  'subjectChaptersLectures': '{chapters} chapters, {lectures} lectures',
+  'subjectChaptersCount': '{count} chapters',
+  'chaptersTitle': 'Chapters',
+  'chapterAdd': 'Add chapter',
+  'chapterNewTitle': 'New chapter',
+  'chapterEditTitle': 'Edit chapter',
+  'chapterTitleLabel': 'Chapter title',
+  'chapterTitleRequired': 'Enter a chapter title',
+  'chapterEdit': 'Rename chapter',
+  'chapterDelete': 'Delete chapter',
+  'chapterDeleteTitle': 'Delete chapter?',
+  'chapterDeleteBody': '“{name}” and its lectures will be deleted. Questions stay in the subject and keep their progress.',
+  'chapterDeleted': 'Chapter deleted',
+  'chapterSaved': 'Chapter saved',
+  'chapterDefault': 'General',
+  'chapterNoChapters': 'No chapters yet. Add a chapter to organize this subject into lectures.',
+  'lectureAdd': 'Add lecture',
+  'lectureNewTitle': 'New lecture',
+  'lectureEditTitle': 'Edit lecture',
+  'lectureTitleLabel': 'Lecture title',
+  'lectureTitleRequired': 'Enter a lecture title',
+  'lectureEdit': 'Rename lecture',
+  'lectureDelete': 'Delete lecture',
+  'lectureDeleteTitle': 'Delete lecture?',
+  'lectureDeleteBody': '“{name}” will be deleted. Its questions stay in the subject and keep their progress.',
+  'lectureDeleted': 'Lecture deleted',
+  'lectureSaved': 'Lecture saved',
+  'lectureMeta': '{questions} questions, {terms} terms',
+  'lectureMetaQuestions': '{questions} questions',
+  'lectureNoLectures': 'No lectures in this chapter yet.',
+  'lectureManageQuestions': 'Manage questions',
+  'lectureQuestionsTitle': 'Questions in this lecture',
+  'lectureQuestionsEmpty': 'No questions assigned to this lecture yet.',
+  'lectureAddQuestions': 'Add questions',
+  'lectureQuestionsAssigned': 'Questions assigned',
+  'lectureQuestionsRemoved': 'Question removed from lecture',
+  'lectureUnassignedCount': '{count} questions not in a lecture',
+  'lectureAddFromPdf': 'Add lecture from PDF',
+  'lectureStudyEmpty': 'This lecture has no questions yet.',
+  'toolFlashcards': 'Flashcards',
+  'toolErrors': 'Error notebook',
+  'toolNotes': 'My notes',
+  'toolTrueFalse': 'True / False',
+  'toolTerms': 'Terminology',
+  'toolExam': 'Timed exam',
+  'toolBookmarks': 'Bookmarks',
+  'flashcardsTitle': 'Flashcards',
+  'flashcardsOf': 'Card {current} of {total}',
+  'flashcardsFlip': 'Flip card',
+  'flashcardsShowFront': 'Show front',
+  'flashcardsAnswer': 'Answer',
+  'flashcardsRemembered': 'I knew it',
+  'flashcardsForgot': 'I didn\'t know',
+  'flashcardsDoneTitle': 'Cards complete',
+  'flashcardsDoneBody': '{known} known, {unknown} to review',
+  'flashcardsRestart': 'Practice again',
+  'flashcardsEmpty': 'No questions to practice.',
+  'errorsTitle': 'Error notebook',
+  'errorsSubtitle': '{count} questions need review',
+  'errorsMissedTimes': 'Missed {count} times',
+  'errorsReviewAll': 'Review my mistakes',
+  'errorsEmptyTitle': 'No mistakes yet',
+  'errorsEmptyBody': 'Questions you answer incorrectly will appear here.',
+  'notesTitle': 'My notes',
+  'notesNew': 'New note',
+  'notesNewTitle': 'New note',
+  'notesEditTitle': 'Edit note',
+  'notesTitleLabel': 'Title',
+  'notesBodyLabel': 'Note',
+  'notesTitleRequired': 'Enter a note title',
+  'notesSaved': 'Note saved',
+  'notesDeleted': 'Note deleted',
+  'notesDeleteTitle': 'Delete note?',
+  'notesDeleteBody': '“{name}” will be deleted.',
+  'notesEmptyTitle': 'No notes yet',
+  'notesEmptyBody': 'Write a note to remember important rules and ideas.',
+  'bookmarksTitle': 'Bookmarks',
+  'bookmarksSubtitle': '{count} saved questions',
+  'bookmarksEmptyTitle': 'No bookmarks yet',
+  'bookmarksEmptyBody': 'Tap the bookmark on any question to keep it here.',
+  'bookmarksStudy': 'Study bookmarks',
+  'bookmarkAdd': 'Bookmark question',
+  'bookmarkRemove': 'Remove bookmark',
+  'bookmarkSaved': 'Bookmark added',
+  'bookmarkRemoved': 'Bookmark removed',
+  'tfTitle': 'True / False',
+  'tfOf': 'Question {current} of {total}',
+  'tfTrue': 'True',
+  'tfFalse': 'False',
+  'tfProposedAnswer': 'Proposed answer: {answer}',
+  'tfCorrectFeedback': 'Correct judgment',
+  'tfIncorrectFeedback': 'Wrong judgment',
+  'tfNext': 'Next',
+  'tfFinish': 'Finish',
+  'tfDoneTitle': 'True / False complete',
+  'tfScore': '{correct} of {total} correct judgments',
+  'tfEmpty': 'No questions to practice.',
+  'tfRestart': 'Practice again',
+  'examTitle': 'Timed exam',
+  'examQuestionOf': 'Question {current} of {total}',
+  'examTimeRemaining': 'Time remaining',
+  'examNext': 'Next',
+  'examPrevious': 'Previous',
+  'examFinish': 'Finish exam',
+  'examSubmitRemaining': 'Submit — {count} unanswered',
+  'examFinishTitle': 'Finish exam?',
+  'examFinishBody': 'You answered {answered} of {total} questions. Unanswered questions count as wrong.',
+  'examFinishConfirm': 'Finish',
+  'examSetupTitle': 'Timed exam',
+  'examSetupQuestions': 'Number of questions',
+  'examSetupDuration': 'Duration',
+  'examSetupAll': 'All',
+  'examMinutes': '{count} min',
+  'examStart': 'Start exam',
+  'examNoQuestions': 'No questions available for an exam.',
+  'examResultsTitle': 'Your result',
+  'examResultsSubtitle': '{correct} of {total} correct answers',
+  'examByTopic': 'By topic',
+  'examReviewWrong': 'Review wrong answers',
+  'examStrong': 'Strong',
+  'examGood': 'Good',
+  'examNeedsReview': 'Needs review',
+  'examDone': 'Done',
+  'examUnanswered': '{count} unanswered',
+  'termsTitle': 'Terminology',
+  'termsPractice': 'Practice terminology',
+  'termNew': 'New term',
+  'termNewTitle': 'New term',
+  'termEditTitle': 'Edit term',
+  'termArLabel': 'Arabic term',
+  'termEnLabel': 'English term',
+  'termNoteLabel': 'Note (optional)',
+  'termRequired': 'Enter the term in both languages',
+  'termSaved': 'Term saved',
+  'termDeleted': 'Term deleted',
+  'termDeleteTitle': 'Delete term?',
+  'termDeleteBody': '“{name}” will be deleted.',
+  'termsEmptyTitle': 'No terminology yet',
+  'termsEmptyBody': 'Add English/Arabic terms to practise writing them.',
+  'termsCount': '{count} terms',
+  'termsPracticeTitle': 'Terminology writing',
+  'termsPracticeSubtitle': 'Write in {language} — {current} of {total}',
+  'termsLanguageEnglish': 'English',
+  'termsLanguageArabic': 'Arabic',
+  'termsYourAnswer': 'Your answer',
+  'termsCheck': 'Check spelling',
+  'termsCorrectSpelling': 'Correct spelling',
+  'termsWrongPositions': 'Check the letters: {letters}',
+  'termsCorrect': 'Correct spelling!',
+  'termsNextTerm': 'Next term',
+  'termsFinish': 'Finish',
+  'termsCompleteTitle': 'Terminology practice complete',
+  'termsScore': '{correct} of {total} correct',
+  'termsRestart': 'Practice again',
+  'termsEmptyPractice': 'No terms to practise.',
+  'termsSwitchDirection': 'Switch writing language',
+  'homeReadinessLabel': 'Exam readiness {percent}',
+  'homeTodayReview': 'Today\'s review',
+  'homeDueQuestions': '{count} questions waiting for you',
+  'homeDueWrong': '{count} of them you missed before',
+  'homeStartReview': 'Start review',
+  'homeNoDueTitle': 'Nothing due right now',
+  'homeNoDueBody': 'All caught up! Review any subject or add new questions.',
+  'homeReadinessTitle': 'Exam readiness',
+  'homeAllSubjects': 'All subjects',
+  'homeWeakTopics': 'Weak topics',
+  'progressTitle': 'Your progress',
+  'progressLast7': 'Last 7 days',
+  'progressMasteryTitle': 'Mastery',
+  'progressMasterySubtitle': 'Mastered questions',
+  'progressWeakTopicsEmpty': 'No weak topics yet — keep going.',
+  'progressWeakTopicMeta': '{wrong} wrong attempts',
+  'progressMoreStats': 'More statistics',
+  'progressReviewTopic': 'Practice this topic',
+  'aiSection': 'AI assistant',
+  'aiProvider': 'AI provider',
+  'aiProviderGemini': 'Gemini',
+  'aiProviderDesc': 'Used to generate questions from PDF lectures.',
+  'aiApiKey': 'API key',
+  'aiApiKeyNotSet': 'Not set',
+  'aiApiKeyDesc': 'Stored securely on this device only.',
+  'aiApiKeyHint': 'Paste your API key',
+  'aiApiKeyRequired': 'Enter an API key',
+  'aiApiKeySaved': 'API key saved securely',
+  'aiApiKeyRemoved': 'API key removed',
+  'aiChangeKey': 'Change key',
+  'aiRemoveKey': 'Remove key',
+  'aiProviderSettingsTitle': 'Provider settings',
+  'aiModelLabel': 'Model',
+  'aiModelRequired': 'Enter a model name',
+  'aiProviderSaved': 'Provider updated',
+  'aiTestConnection': 'Test connection',
+  'aiTesting': 'Testing…',
+  'aiTestSuccess': 'Connection succeeded',
+  'aiTestFailed': 'Connection failed: {reason}',
+  'aiErrorMissingKey': 'Add an API key first.',
+  'aiErrorInvalidKey': 'The API key was rejected.',
+  'aiErrorQuota': 'The provider quota or rate limit was reached.',
+  'aiErrorNetwork': 'Could not reach the provider. Check your connection.',
+  'aiErrorServer': 'The provider returned a server error.',
+  'aiErrorEmpty': 'The provider returned an empty response.',
+  'aiErrorRequest': 'The provider rejected the request.',
+  'aiErrorInvalidJson': 'The response was not a valid KQ2 question bank.',
+  'uploadTitle': 'New lecture',
+  'uploadSubtitle': 'Generate questions from a PDF file',
+  'uploadPickPdf': 'Choose the lecture PDF',
+  'uploadChangePdf': 'Change PDF',
+  'uploadNoPdf': 'No file selected',
+  'uploadQuestionCount': 'Number of questions',
+  'uploadDifficulty': 'Difficulty',
+  'uploadLectureTitle': 'Lecture title',
+  'uploadLectureTitleRequired': 'Enter a lecture title',
+  'uploadChapter': 'Chapter',
+  'uploadChapterDefault': 'General',
+  'uploadGenerate': 'Generate questions',
+  'uploadGenerating': 'Generating questions…',
+  'uploadReadingPdf': 'Reading PDF…',
+  'uploadNeedsKeyTitle': 'AI key required',
+  'uploadNeedsKeyBody': 'Add your Gemini API key in Settings first.',
+  'uploadOpenSettings': 'Open settings',
+  'uploadPdfMissing': 'Choose a PDF file first.',
+  'uploadPickFailed': 'Could not read the selected file.',
+  'uploadPdfTooLarge': 'The PDF is too large (maximum 10 MB).',
+  'uploadGenerationFailed': 'Question generation failed: {reason}',
+  'reviewTitle': 'Review before saving',
+  'reviewLectureSubtitle': 'From lecture: {name}',
+  'reviewProviderLine': '{provider} · {count} questions, {difficulty} difficulty',
+  'reviewQuestionOf': 'Question {current} of {total}',
+  'reviewAccept': 'Accept question',
+  'reviewSave': 'Save questions',
+  'reviewEdit': 'Edit',
+  'reviewDelete': 'Delete',
+  'reviewEditTitle': 'Edit question',
+  'reviewQuestionTextLabel': 'Question text',
+  'reviewOptionLabel': 'Option {index}',
+  'reviewCorrectLabel': 'Correct answer',
+  'reviewExplanationLabel': 'Explanation',
+  'reviewTextRequired': 'Enter the question text',
+  'reviewOptionsRequired': 'All options must be filled',
+  'reviewExplanationRequired': 'Enter an explanation',
+  'reviewNoQuestionsTitle': 'No questions left',
+  'reviewNoQuestionsBody': 'Go back and generate questions again.',
+  'reviewSaved': 'Lecture saved with {count} questions',
+  'reviewSaveFailed': 'Could not save the lecture.',
+  'reviewCorrectTag': 'Correct answer',
+  'tfManagerTitle': 'True / False questions',
+  'tfNew': 'New True / False question',
+  'tfEditTitle': 'Edit True / False question',
+  'tfStatementLabel': 'Statement',
+  'tfStatementRequired': 'Enter the statement',
+  'tfCorrectAnswerLabel': 'Correct answer',
+  'tfSaved': 'Question saved',
+  'tfDeleted': 'Question deleted',
+  'tfDeleteTitle': 'Delete question?',
+  'tfDeleteBody': 'The question will be hidden from practice; its history is kept.',
+  'tfEmptyTitle': 'No True / False questions yet',
+  'tfEmptyBody': 'Create a statement with a true or false answer and an explanation.',
+  'tfStart': 'Start practice',
+  'tfManage': 'Manage questions',
+  'tfAdd': 'Add question',
+  'tfSourceSubject': 'Choose subject',
+  'toolsTitle': 'Study tools',
+  'subjectPickerTitle': 'Choose a subject',
+  'subjectPickerAll': 'All subjects',
+  'subjectPickerAllDesc': 'Combine content from every subject; each item keeps its source subject.',
+  'homeToolsTitle': 'Study tools',
+  'toolSmartReview': 'Smart review',
+  'flashcardsManage': 'Manage cards',
+  'flashcardsCustomTitle': 'My flashcards',
+  'flashcardsCustomEmpty': 'No custom flashcards yet.',
+  'flashcardsCustomEmptyBody': 'Create your own front/back cards; they appear in practice with your progress.',
+  'flashcardAdd': 'New flashcard',
+  'flashcardEditTitle': 'Edit flashcard',
+  'flashcardFrontLabel': 'Front (question/prompt)',
+  'flashcardBackLabel': 'Back (answer)',
+  'flashcardExplanationLabel': 'Explanation (optional)',
+  'flashcardFrontRequired': 'Enter the front side',
+  'flashcardBackRequired': 'Enter the back side',
+  'flashcardSaved': 'Flashcard saved',
+  'flashcardDeleted': 'Flashcard deleted',
+  'flashcardDeleteTitle': 'Delete flashcard?',
+  'flashcardDeleteBody': 'The card and its review progress will be deleted.',
+  'flashcardSourceSubject': 'Choose subject',
+  'flashcardStatsLine': '{known} known · {unknown} to review',
+  'flashcardAutoSection': 'From your questions',
+  'settingsJsonTools': 'JSON & data management',
+  'settingsJsonToolsDesc': 'Delete questions by JSON, export/import a subject, and restore backups.',
+  'jsonToolsTitle': 'Data & JSON',
+  'jsonSectionInput': 'Content input',
+  'jsonSectionOutput': 'Content output',
+  'jsonSectionMaintenance': 'Maintenance',
+  'jsonHubPasteTitle': 'Paste JSON',
+  'jsonHubPasteSubtitle': 'Validate and preview before saving',
+  'jsonHubImportFileTitle': 'Import file',
+  'jsonHubImportFileSubtitle': 'Add without replacing existing content',
+  'jsonHubCopyTemplateTitle': 'Copy empty template',
+  'jsonHubCopyTemplateSubtitle': 'Fields and structure only',
+  'jsonHubBankContentTitle': 'Copy all bank content',
+  'jsonHubBankContentSubtitle': 'All questions as JSON',
+  'jsonHubExportFileTitle': 'Export file',
+  'jsonHubExportFileSubtitle': 'Save the bank as a JSON file',
+  'jsonHubDeleteCodesTitle': 'Delete by codes',
+  'jsonHubDeleteCodesSubtitle': 'Preview then confirm',
+  'jsonHubTemplateCopied': 'Template copied to clipboard',
+  'jsonHubExportFileSaved': 'File saved',
+  'jsonHubImportFileUnreadable': 'Could not read the selected file.',
+  'jsonHubChooseBank': 'Choose a subject',
+  'jsonDeleteTitle': 'Delete questions by JSON',
+  'jsonDeleteDesc': 'Paste an exact identifier list for one subject. Questions are hidden without deleting their history.',
+  'jsonDeleteHint': '{"format":"KHIARATI_DELETE_V1","questionIds":["1","2"]}',
+  'jsonDeleteValidate': 'Preview deletion',
+  'jsonDeleteConfirm': 'Delete selected questions',
+  'jsonDeletePreviewTitle': 'Deletion preview',
+  'jsonDeleteFound': 'Matched questions: {count}',
+  'jsonDeleteUnknown': 'Unknown identifiers: {count}',
+  'jsonDeleteInvalid': 'Invalid entries: {count}',
+  'jsonDeleteWrong': 'Identifiers outside the selected subject: {count}',
+  'jsonDeleteEmpty': 'No valid questions to delete.',
+  'jsonDeleteDone': 'Deleted {count} questions (history preserved)',
+  'jsonDeleteConfirmTitle': 'Delete {count} questions?',
+  'jsonDeleteConfirmBody': 'The questions will be hidden from study and lists. Attempts, statistics and history are preserved.',
+  'jsonInvalidFormat': 'The JSON format is not valid.',
+  'jsonDeleteFormatError': 'Format must be KHIARATI_DELETE_V1 with a questionIds list.',
+  'jsonDeleteChooseBank': 'Choose a subject first.',
+  'jsonExportTitle': 'Export a subject as JSON',
+  'jsonExportDesc': 'Creates a portable KHIARATI_BANK_V1 document that can be re-imported.',
+  'jsonExportAction': 'Export subject',
+  'jsonExportCopied': 'Subject JSON copied to clipboard',
+  'jsonImportTitle': 'Import a subject JSON',
+  'jsonImportDesc': 'Paste a KHIARATI_BANK_V1 export to preview and merge it safely.',
+  'jsonImportValidate': 'Preview import',
+  'jsonImportCommit': 'Merge imported subject',
+  'jsonImportPreviewTitle': 'Import preview',
+  'jsonImportNewQuestions': 'New questions: {count}',
+  'jsonImportExisting': 'Identical existing questions: {count}',
+  'jsonImportConflicts': 'Conflicting identifiers (skipped): {count}',
+  'jsonImportInvalid': 'Invalid entries: {count}',
+  'jsonImportDone': 'Imported: {added} added, {skipped} skipped, {conflicts} conflicts',
+  'jsonImportNothing': 'Nothing new to import.',
+  'settingsRestorePreviewTitle': 'Restore preview',
+  'settingsRestoreMerge': 'Restore (merge safely)',
+  'settingsRestoreNewRows': 'New records: {count}',
+  'settingsRestoreExisting': 'Existing identical records: {count}',
+  'settingsRestoreConflicts': 'Conflicting records (skipped): {count}',
+  'settingsRestoreReport': 'Restored {added} new records; skipped {existing} identical and {conflicts} conflicts.',
+  'settingsRestoreInvalid': 'The backup is not valid: {reason}',
+  'settingsRestorePickFile': 'Choose backup file',
+  'settingsRestoreFileUnreadable': 'Could not read the selected file.',
+  'examRecentTitle': 'Recent exams',
+  'examNoHistory': 'No previous exams yet.',
+  'settingsBackupFileSaved': 'Backup file saved',
+  'aiExplain': 'Explain with AI',
+  'aiGeneratedNotice': 'Generated by AI — verify against your source material.',
+  'aiErrorModelNotFound': 'The selected model is not available for this API key or project.',
+  'aiErrorPermissionDenied': 'Permission denied: the Generative Language API may not be enabled for this project, or the key is restricted.',
+  'aiErrorUnsupportedModel': 'The selected model is not supported by this app. Choose a verified model in Settings.',
+  'aiErrorMalformed': 'The provider returned a malformed response.',
+  'aiErrorBlocked': 'The request or response was blocked by the provider safety filters.',
+  'aiErrorIncomplete': 'The model response was cut off before completion.',
+  'aiErrorInvalidJsonSummary': 'The response was not a valid KQ2 question bank ({valid} valid, {invalid} invalid).',
+  'aiValidateKey': 'Validate API key',
+  'aiTestModel': 'Test model generation',
+  'aiKeyValidSuccess': 'API key is valid.',
+  'aiKeyValidationFailed': 'API key validation failed: {reason}',
+  'aiModelGenerationSuccess': 'The selected model generated a valid response.',
+  'aiModelGenerationFailed': 'Model generation test failed: {reason}',
+  'aiModelUnsupportedStored': 'The stored model is not supported. Choose a verified model.',
+  'aiGenerationTitle': 'AI question generation',
+  'aiGenerationIntro': 'Choose a material, one question type, a custom count, difficulty and output language. The app creates or reuses the single-type bank under the material automatically.',
+  'aiMaterial': 'Study material',
+  'aiSelectMaterial': 'Select a material',
+  'aiNewMaterial': 'New material',
+  'aiNewMaterialHint': 'Create a material to get started',
+  'aiMaterialTitleRequired': 'Enter a material name',
+  'aiQuestionType': 'Question type',
+  'aiTypeMultipleChoice': 'Multiple Choice',
+  'aiTypeTrueFalse': 'True or False',
+  'aiTypeFillBlank': 'Fill in the Blanks',
+  'aiTypeQuestionAnswer': 'Question and Answer',
+  'aiTypeTranslation': 'English Information Writing',
+  'aiTypeDefinitions': 'Definitions and Terminology',
+  'aiTypeUnderstanding': 'Understanding and Analysis',
+  'aiQuestionCount': 'Question count',
+  'aiCountHint': 'Enter any number from {min} to {max}; large requests are generated in batches.',
+  'aiCountInvalid': 'Enter a valid question count',
+  'aiDifficulty': 'Difficulty',
+  'aiOutputLanguage': 'Output language',
+  'aiStudySource': 'Study content',
+  'aiSourcePdf': 'PDF file',
+  'aiSourceText': 'Paste text',
+  'aiPickPdf': 'Choose a PDF file',
+  'aiPdfLimit': 'Maximum {mb} MB',
+  'aiPasteContent': 'Paste the study material here',
+  'aiSourceMissing': 'Provide study content first',
+  'aiSourceTooLarge': 'The selected file is too large',
+  'aiLectureTitle': 'Lecture / exercise title',
+  'aiLectureTitleHint': 'For example: Biology Lecture 1',
+  'aiLectureTitleRequired': 'Enter a lecture or exercise title',
+  'aiTranslationDirection': 'Translation direction',
+  'aiSourceLanguage': 'Source language',
+  'aiTargetLanguage': 'Target language',
+  'aiSettingsSummary': 'Generation settings summary',
+  'aiStartGeneration': 'Start generation',
+  'aiGenerating': 'Preparing…',
+  'aiGenerationAlreadyRunning': 'A generation operation is already running for this material and type. Resume it from the list above.',
+  'aiGenerationResumeTitle': 'Unfinished operations',
+  'aiResumeProgress': '{generated} of {requested} saved',
+  'aiResumeButton': 'Resume',
+  'aiGenerationMissingKey': 'Add your Gemini API key in Settings first.',
+  'aiGenerationProgressTitle': 'Generating questions',
+  'aiGenerationElapsed': 'Elapsed',
+  'aiGenerationRequested': 'Requested',
+  'aiGenerationGenerated': 'Generated',
+  'aiGenerationBatches': 'Completed batches',
+  'aiGenerationModel': 'Model: {model}',
+  'aiGenerationDoNotClose': 'Generation is running. Keep this screen open; saved batches are kept if it fails.',
+  'aiGenerationFailed': 'Generation stopped',
+  'aiGenerationRetry': 'Retry / resume',
+  'aiGenerationCompletedTitle': 'Generation complete',
+  'aiGenerationCompletedBody': 'Saved {count} new questions into “{bank}”.',
+  'aiGenerationPartialBody': 'Saved {generated} of {requested} requested questions. The source did not support more unique questions.',
+  'aiGenerationOpenBank': 'Open the bank',
+  'aiGenerationDuplicatesRejected': '{count} duplicate candidates were rejected and not counted.',
+  'aiGenerationInvalidResponse': 'The model response failed validation.',
+  'aiGenerationDuplicatesOnly': 'No new non-duplicate questions could be generated from this source.',
+  'aiGenerationMissingSource': 'The study source is missing.',
+  'aiGenerationSourceTooLarge': 'The study source is too large.',
+  'aiGenerationInterrupted': 'The operation was interrupted before completion.',
+  'aiGenerationMissingTitle': 'Operation not found',
+  'aiGenerationMissingBody': 'This generation operation is no longer available.',
+  'aiStageReceiving': 'Receiving study content',
+  'aiStagePreparing': 'Extracting and preparing text',
+  'aiStageAnalyzing': 'Analyzing educational content',
+  'aiStageIdentifying': 'Identifying important information',
+  'aiStageGenerating': 'Generating questions',
+  'aiStageValidating': 'Validating questions and answers',
+  'aiStageSaving': 'Saving the question bank',
+  'materialsTitle': 'Materials',
+  'materialsCount': '{count} materials',
+  'materialsSearchHint': 'Search materials',
+  'materialsEmptyTitle': 'No materials yet',
+  'materialsEmptyBody': 'Create a material or import questions to get started.',
+  'materialsCreated': 'Material created',
+  'materialsRenameTitle': 'Rename material',
+  'materialsBankCount': '{count} banks',
+  'materialsTypeSummary': '{count} question types',
+  'materialsBanksTitle': 'Question banks',
+  'materialsNoBanksTitle': 'No banks in this material yet',
+  'materialsNoBanksBody': 'Create a single-type bank or generate one with AI.',
+  'materialsTypeBankExists': 'This material already has a bank for this question type.',
+  'aiTypeFlashcards': 'Flashcards',
+  'workspaceSourceTitle': 'Study source',
+  'workspaceSourceText': 'Paste study text',
+  'workspaceAddPdf': 'Add / replace PDF',
+  'workspaceAddText': 'Add / edit text',
+  'workspaceNoSource': 'No study source yet. Add a PDF or paste text to start generating resources.',
+  'workspaceSourceSaved': 'Study source saved',
+  'workspaceAssistantTitle': 'AI assistant',
+  'workspaceAssistantBody': 'Generate learning resources directly from this workspace source.',
+  'workspaceQuestionBanks': 'Question banks',
+  'workspaceFlashcardCollections': 'Flashcard collections',
+  'workspaceNoFlashcards': 'No flashcard collections yet. Create one or generate cards with AI.',
+  'workspaceNewCollection': 'New collection',
+  'workspaceReviewTools': 'Study and review',
+  'workspaceReviewBody': 'Open your banks and collections to study, review mistakes and track mastery.',
+  'workspaceOpenBanks': 'Manage banks',
+  'workspaceExport': 'Export workspace',
+  'workspaceExportCopied': 'Workspace JSON copied to clipboard',
+  'workspaceTabOverview': 'Overview',
+  'workspaceTabSources': 'Sources',
+  'workspaceTabTools': 'Tools',
+  'workspaceTabGroups': 'Groups',
+  'workspaceTabAssistant': 'Assistant',
+  'workspaceTabProgress': 'Progress',
+  'workspaceToolSubtitle': 'Generate with AI',
+  'workspaceContextLine': 'Material: {material}. Context: {source}.',
+  'workspaceSourceTextType': 'Written text',
+  'workspaceSourcePdfType': 'PDF file',
+  'workspaceAssistantWhat': 'What do you want to do?',
+  'workspaceAssistantGenerateQuestions': 'Generate questions',
+  'workspaceAssistantGenerateFlashcards': 'Generate flashcards',
+  'answerPracticeTitle': 'Practice answers',
+  'answerAddQuestion': 'Add question',
+  'answerEditQuestion': 'Edit question',
+  'answerEmptyTitle': 'No questions yet',
+  'answerEmptyBody': 'Add a question manually or generate questions from this workspace source with AI.',
+  'answerDeleteTitle': 'Delete question?',
+  'answerDeleteBody': 'The question will be hidden and will keep its history for backup and statistics integrity.',
+  'answerQuestionLabel': 'Question / prompt',
+  'answerCorrectLabel': 'Correct answer',
+  'answerAcceptedLabel': 'Accepted alternatives (comma separated)',
+  'answerExplanationLabel': 'Explanation (optional)',
+  'answerRequiredError': 'Enter the question and the correct answer',
+  'answerTypeHint': 'Type your answer or show the answer',
+  'answerCheck': 'Check answer',
+  'answerShow': 'Show answer',
+  'answerAcceptedPrefix': 'Also accepted: {answers}',
+  'answerSessionDone': '{correct} of {total} correct',
+  'keySetupTitle': 'Gemini key',
+  'keySetupHint': 'Needed once to generate questions',
+  'keySetupStepsTitle': 'Three steps',
+  'keySetupStepsBody': 'Open the link, create a key and copy it, then come back and paste it',
+  'keySetupOpenStudio': 'Create a key from Google AI Studio',
+  'keySetupKeyLabel': 'Key',
+  'keySetupPaste': 'Paste from clipboard',
+  'keySetupSave': 'Save key',
+  'keySetupRequired': 'Enter the Gemini key first',
+  'keySetupUrlError': 'Could not open the link: aistudio.google.com/apikey',
+  'v2GenerateQuestions': 'Generate questions',
+  'v2HomeStartTitle': 'Start your first bank',
+  'v2HomeStartBody': 'Name the subject, add a source, choose the type',
+  'v2HomeLastWorked': 'Last worked on',
+  'v2HomeIncomplete': 'Incomplete',
+  'v2BankIncomplete': 'Incomplete: {made} of {target}',
+  'v2BankUntested': '{count} items, not tested yet',
+  'v2BankMastery': 'Mastery {percent}%',
+  'v2SubjectsCount': '{count} subjects',
+  'v2BanksStored': '{count} saved banks',
+  'v2SubjectTileInfo': '{banks} banks, {sources} sources',
+  'v2SubjectInfoSource': '{sources} sources',
+  'v2NewSubject': 'New subject',
+  'v2NewSubjectTitle': 'Subject name',
+  'v2StepOf': 'Step {step} of {total}',
+  'v2SubjectNameHint': 'For example: General Chemistry',
+  'v2Next': 'Next',
+  'v2SourcesTitle': 'Sources',
+  'v2SourcesHint': 'Choose one or more sources',
+  'v2ImportSource': 'Import source',
+  'v2ImportSourceSubtitle': 'PDF or text',
+  'v2AddSource': 'Add source',
+  'v2NoSources': 'No sources yet',
+  'v2SourceTextTitle': 'Add text source',
+  'v2SourceTitleLabel': 'Source title',
+  'v2SourceTextLabel': 'Source text',
+  'v2SourceTextHint': 'Paste the study content here',
+  'v2SourceContentRequired': 'Enter source text',
+  'v2SourcePdfOnlyOne': 'Choose only one PDF source for this operation',
+  'v2SourceFileMissing': 'Could not read the selected PDF file',
+  'v2WhatGenerate': 'What do you want to generate?',
+  'v2GenerateAction': 'Generate',
+  'v2ChooseSubject': 'For which subject?',
+  'v2BankName': 'Bank name',
+  'v2BankNameRequired': 'Enter a bank name',
+  'v2Count': 'Count',
+  'v2Difficulty': 'Difficulty',
+  'v2Easy': 'Easy',
+  'v2Medium': 'Medium',
+  'v2Hard': 'Hard',
+  'v2StartGeneration': 'Start generation',
+  'v2SelectedSources': 'Selected sources: {count}',
+  'v2SubjectQuestions': 'Questions',
+  'v2KindBankCount': '{count} banks',
+  'v2OtherOptions': 'More options',
+  'v2SubjectStats': 'Subject statistics',
+  'v2OpenWorkspace': 'Subject tools and management',
+  'v2NoBankYet': 'No bank yet',
+  'v2CreateFirstBank': 'Create the first bank from your sources',
+  'v2CreateNew': 'Create new',
+  'v2StatsSubjectAccuracy': 'Accuracy',
+  'v2StatsCorrect': 'Correct answers',
+  'v2StatsWrong': 'Wrong answers',
+  'v2StatsSaved': 'Saved questions',
+  'v2GenerationTitle': 'Generating',
+  'v2GenerationCompleteTitle': 'Bank complete',
+  'v2Stop': 'Stop',
+  'v2Resume': 'Resume',
+  'v2Done': 'Done',
+  'v2GenerationBatchLog': 'Generated and saved {count} ({generated} of {requested})',
+  'v2GenerationProgressOf': '{generated} of {target}',
+  'aiGenerationStop': 'Stop generation',
+  'aiGenerationStoppedTitle': 'Generation stopped',
+  'aiGenerationStoppedBody': 'Saved batches are kept. Tap Resume to continue where you left off.',
+  'aiGenerationStopping': 'Stopping…',
+  'aiGenerationPausedStatus': 'Paused',
 };
 
 const Map<String, String> _ar = <String, String>{
@@ -788,17 +1960,17 @@ const Map<String, String> _ar = <String, String>{
   'commonPercent': '{value}%',
   'commonAvailable': 'المتاح: {count}',
   'navHome': 'الرئيسية',
-  'navBanks': 'البنوك',
+  'navBanks': 'المواد',
   'navStatistics': 'الإحصاءات',
   'navSettings': 'الإعدادات',
   'homeWelcomeBack': 'أهلًا بعودتك',
   'homeGreeting': 'واصل تقدّمك في التعلّم.',
   'homeTotalQuestions': 'الأسئلة',
-  'homeTotalBanks': 'البنوك',
+  'homeTotalBanks': 'المواد',
   'homeMastered': 'المتقنة',
   'homeRemaining': 'المتبقية',
   'homeOverallProgress': 'التقدّم الإجمالي',
-  'homeRecentBanks': 'أحدث البنوك',
+  'homeRecentBanks': 'موادك',
   'homeQuickStudy': 'ابدأ الدراسة',
   'homeImportQuestions': 'استيراد أسئلة',
   'homeViewStatistics': 'عرض الإحصاءات',
@@ -807,6 +1979,16 @@ const Map<String, String> _ar = <String, String>{
   'homeNoRecent': 'لا يوجد نشاط حديث بعد',
   'homeSeeAll': 'عرض الكل',
   'homeContinue': 'متابعة',
+  'homeWelcomeSubtitle': 'أهلًا بك، لنكمل من حيث توقفت',
+  'homeContinueStudy': 'متابعة الدراسة',
+  'homeTodaySection': 'اليوم',
+  'homeDailyReview': 'المراجعة اليومية',
+  'homeDueCount': '{count} أسئلة مستحقة',
+  'homeErrorNotebookSubtitle': 'راجع أخطاءك السابقة',
+  'homeAiGenerateSubtitle': 'أنشئ أسئلة من مصادرك',
+  'homeImportSubtitle': 'الصق JSON أو استورد من ملف',
+  'homeMySubjectsSection': 'موادي',
+  'homeRecentBanksSection': 'بنوكك الأخيرة',
   'modeTitle': 'اختر نمط الدراسة',
   'modeSmartRetry': 'المراجعة الذكية',
   'modeSmartRetryDesc': 'الأخطاء أولًا، ثم الجديدة، ثم غير المتقنة',
@@ -822,30 +2004,30 @@ const Map<String, String> _ar = <String, String>{
   'modeNeedsPracticeDesc': 'الأسئلة التي أخطأت فيها أو التي لم تُجرَّب؛ تُخفى الأسئلة التي تجيب عنها إجابة صحيحة دائمًا',
   'modeEmpty': 'لا توجد أسئلة مطابقة لهذا النمط بعد',
   'modeEmptyHint': 'جرّب نمطًا آخر أو استورد أسئلة إضافية.',
-  'banksTitle': 'بنوك الأسئلة',
-  'banksSearchHint': 'ابحث في البنوك',
+  'banksTitle': 'المواد',
+  'banksSearchHint': 'ابحث في المواد',
   'banksSort': 'ترتيب',
   'banksSortRecent': 'الأحدث',
   'banksSortName': 'الاسم',
   'banksSortProgress': 'التقدّم',
-  'banksCreate': 'بنك جديد',
-  'banksCreateTitle': 'إنشاء بنك',
-  'banksNameLabel': 'اسم البنك',
+  'banksCreate': 'مادة جديدة',
+  'banksCreateTitle': 'مادة جديدة',
+  'banksNameLabel': 'اسم المادة',
   'banksDescriptionLabel': 'الوصف (اختياري)',
-  'banksNameRequired': 'أدخل اسمًا للبنك',
-  'banksDeleteTitle': 'حذف البنك؟',
-  'banksDeleteBody': 'سيُحذف «{name}» وسجلّه التعليمي نهائيًا. لن تتأثر البنوك الأخرى.',
-  'banksDeleted': 'تم حذف البنك',
-  'banksRenameTitle': 'إعادة تسمية البنك',
-  'banksRenamed': 'تمت إعادة تسمية البنك',
-  'banksEmptyTitle': 'لا توجد بنوك بعد',
-  'banksEmptyBody': 'استورد أسئلة أو أنشئ بنكًا فارغًا للبدء.',
+  'banksNameRequired': 'أدخل اسم المادة',
+  'banksDeleteTitle': 'حذف المادة؟',
+  'banksDeleteBody': 'ستُحذف «{name}» وجميع فصولها ومحاضراتها وأسئلتها وسجلّها التعليمي نهائيًا. لن تتأثر المواد الأخرى.',
+  'banksDeleted': 'تم حذف المادة',
+  'banksRenameTitle': 'إعادة تسمية المادة',
+  'banksRenamed': 'تمت إعادة تسمية المادة',
+  'banksEmptyTitle': 'لا توجد مواد بعد',
+  'banksEmptyBody': 'استورد أسئلة أو أنشئ مادة فارغة للبدء.',
   'banksStatsLine': 'أُتقن {mastered} من {total}',
   'banksQuestionCount': '{count} سؤالًا',
   'banksRename': 'إعادة تسمية',
   'banksDelete': 'حذف',
-  'banksNoResults': 'لا توجد بنوك مطابقة لبحثك',
-  'banksCreated': 'تم إنشاء البنك',
+  'banksNoResults': 'لا توجد مواد مطابقة لبحثك',
+  'banksCreated': 'تم إنشاء المادة',
   'quizQuestionOf': 'السؤال {current} من {total}',
   'quizSubmit': 'تحقّق من الإجابة',
   'quizNext': 'السؤال التالي',
@@ -956,7 +2138,7 @@ const Map<String, String> _ar = <String, String>{
   'statsIncorrect': 'خاطئة',
   'statsAccuracy': 'الدقة',
   'statsMasteryRate': 'الإتقان',
-  'statsPerBank': 'التقدّم حسب البنك',
+  'statsPerBank': 'التقدم حسب المادة',
   'statsRecentActivity': 'آخر ٧ أيام',
   'statsMostWrong': 'تحتاج مزيدًا من التدريب',
   'statsWeakLine': '{incorrect} خاطئة · {total} محاولة',
@@ -1028,6 +2210,7 @@ const Map<String, String> _ar = <String, String>{
   'importInsertExample': 'إدراج مثال',
   'groupSectionTitle': 'مجموعات الدراسة',
   'groupSectionSubtitle': 'ركّز على جزء من هذا البنك.',
+  'groupRemoveNote': 'إزالة سؤال من مجموعة لا تحذفه من البنك.',
   'groupNew': 'مجموعة جديدة',
   'groupCreateTitle': 'إنشاء مجموعة دراسة',
   'groupEditTitle': 'تعديل مجموعة الدراسة',
@@ -1115,4 +2298,579 @@ const Map<String, String> _ar = <String, String>{
   'importIssueBadCorrectAnswer': 'يجب أن تطابق الإجابة الصحيحة أحد الخيارات نصًّا تمامًا.',
   'importIssueMissingExplanation': 'يجب أن يتضمّن كل سؤال شرحًا.',
   'importIssueDuplicateOption': 'خيار إجابة مكرر «{detail}».',
+  'subjectsCount': '{count} مواد',
+  'subjectChaptersLectures': '{chapters} فصول، {lectures} محاضرات',
+  'subjectChaptersCount': '{count} فصول',
+  'chaptersTitle': 'الفصول',
+  'chapterAdd': 'إضافة فصل',
+  'chapterNewTitle': 'فصل جديد',
+  'chapterEditTitle': 'تعديل الفصل',
+  'chapterTitleLabel': 'عنوان الفصل',
+  'chapterTitleRequired': 'أدخل عنوان الفصل',
+  'chapterEdit': 'إعادة تسمية الفصل',
+  'chapterDelete': 'حذف الفصل',
+  'chapterDeleteTitle': 'حذف الفصل؟',
+  'chapterDeleteBody': 'سيُحذف «{name}» ومحاضراته. ستبقى الأسئلة في المادة مع الحفاظ على تقدمك.',
+  'chapterDeleted': 'تم حذف الفصل',
+  'chapterSaved': 'تم حفظ الفصل',
+  'chapterDefault': 'عام',
+  'chapterNoChapters': 'لا توجد فصول بعد. أضف فصلًا لتنظيم هذه المادة إلى محاضرات.',
+  'lectureAdd': 'إضافة محاضرة',
+  'lectureNewTitle': 'محاضرة جديدة',
+  'lectureEditTitle': 'تعديل المحاضرة',
+  'lectureTitleLabel': 'عنوان المحاضرة',
+  'lectureTitleRequired': 'أدخل عنوان المحاضرة',
+  'lectureEdit': 'إعادة تسمية المحاضرة',
+  'lectureDelete': 'حذف المحاضرة',
+  'lectureDeleteTitle': 'حذف المحاضرة؟',
+  'lectureDeleteBody': 'ستُحذف «{name}». ستبقى أسئلتها في المادة مع الحفاظ على تقدمك.',
+  'lectureDeleted': 'تم حذف المحاضرة',
+  'lectureSaved': 'تم حفظ المحاضرة',
+  'lectureMeta': '{questions} سؤالًا، {terms} مصطلحًا',
+  'lectureMetaQuestions': '{questions} سؤالًا',
+  'lectureNoLectures': 'لا توجد محاضرات في هذا الفصل بعد.',
+  'lectureManageQuestions': 'إدارة الأسئلة',
+  'lectureQuestionsTitle': 'أسئلة هذه المحاضرة',
+  'lectureQuestionsEmpty': 'لا توجد أسئلة مضافة إلى هذه المحاضرة بعد.',
+  'lectureAddQuestions': 'إضافة أسئلة',
+  'lectureQuestionsAssigned': 'تمت إضافة الأسئلة',
+  'lectureQuestionsRemoved': 'تمت إزالة السؤال من المحاضرة',
+  'lectureUnassignedCount': '{count} سؤالًا خارج المحاضرات',
+  'lectureAddFromPdf': 'أضف محاضرة من ملف PDF',
+  'lectureStudyEmpty': 'لا توجد أسئلة في هذه المحاضرة بعد.',
+  'toolFlashcards': 'البطاقات',
+  'toolErrors': 'دفتر الأخطاء',
+  'toolNotes': 'ملاحظاتي',
+  'toolTrueFalse': 'صح أو خطأ',
+  'toolTerms': 'المصطلحات',
+  'toolExam': 'امتحان مؤقت',
+  'toolBookmarks': 'المحفوظات',
+  'flashcardsTitle': 'البطاقات',
+  'flashcardsOf': 'البطاقة {current} من {total}',
+  'flashcardsFlip': 'اقلب البطاقة',
+  'flashcardsShowFront': 'عرض الوجه',
+  'flashcardsAnswer': 'الإجابة',
+  'flashcardsRemembered': 'حفظتها',
+  'flashcardsForgot': 'لم أحفظها',
+  'flashcardsDoneTitle': 'اكتملت البطاقات',
+  'flashcardsDoneBody': '{known} محفوظة، {unknown} تحتاج مراجعة',
+  'flashcardsRestart': 'تدرّب مرة أخرى',
+  'flashcardsEmpty': 'لا توجد أسئلة للتدرّب.',
+  'errorsTitle': 'دفتر الأخطاء',
+  'errorsSubtitle': '{count} أسئلة تحتاج مراجعة',
+  'errorsMissedTimes': 'أخطأت {count} مرات',
+  'errorsReviewAll': 'راجع أخطائي',
+  'errorsEmptyTitle': 'لا توجد أخطاء بعد',
+  'errorsEmptyBody': 'الأسئلة التي تخطئ فيها ستظهر هنا.',
+  'notesTitle': 'ملاحظاتي',
+  'notesNew': 'ملاحظة جديدة',
+  'notesNewTitle': 'ملاحظة جديدة',
+  'notesEditTitle': 'تعديل الملاحظة',
+  'notesTitleLabel': 'العنوان',
+  'notesBodyLabel': 'الملاحظة',
+  'notesTitleRequired': 'أدخل عنوان الملاحظة',
+  'notesSaved': 'تم حفظ الملاحظة',
+  'notesDeleted': 'تم حذف الملاحظة',
+  'notesDeleteTitle': 'حذف الملاحظة؟',
+  'notesDeleteBody': 'ستُحذف «{name}».',
+  'notesEmptyTitle': 'لا توجد ملاحظات بعد',
+  'notesEmptyBody': 'اكتب ملاحظة لتتذكر القواعد والأفكار المهمة.',
+  'bookmarksTitle': 'المحفوظات',
+  'bookmarksSubtitle': '{count} سؤالًا محفوظًا',
+  'bookmarksEmptyTitle': 'لا توجد محفوظات بعد',
+  'bookmarksEmptyBody': 'اضغط على علامة الحفظ في أي سؤال ليظهر هنا.',
+  'bookmarksStudy': 'ذاكر المحفوظات',
+  'bookmarkAdd': 'حفظ السؤال',
+  'bookmarkRemove': 'إزالة الحفظ',
+  'bookmarkSaved': 'تم حفظ السؤال',
+  'bookmarkRemoved': 'تمت إزالة الحفظ',
+  'tfTitle': 'صح أو خطأ',
+  'tfOf': 'السؤال {current} من {total}',
+  'tfTrue': 'صح',
+  'tfFalse': 'خطأ',
+  'tfProposedAnswer': 'الإجابة المقترحة: {answer}',
+  'tfCorrectFeedback': 'حكم صحيح',
+  'tfIncorrectFeedback': 'حكم خاطئ',
+  'tfNext': 'التالي',
+  'tfFinish': 'إنهاء',
+  'tfDoneTitle': 'اكتمل تدريب صح أو خطأ',
+  'tfScore': '{correct} من {total} أحكام صحيحة',
+  'tfEmpty': 'لا توجد أسئلة للتدرّب.',
+  'tfRestart': 'تدرّب مرة أخرى',
+  'examTitle': 'امتحان مؤقت',
+  'examQuestionOf': 'السؤال {current} من {total}',
+  'examTimeRemaining': 'الوقت المتبقي',
+  'examNext': 'التالي',
+  'examPrevious': 'السابق',
+  'examFinish': 'إنهاء الامتحان',
+  'examSubmitRemaining': 'تسليم، بقي {count} دون إجابة',
+  'examFinishTitle': 'إنهاء الامتحان؟',
+  'examFinishBody': 'أجبت عن {answered} من {total} سؤالًا. ستُحسب الأسئلة غير المجابة خاطئة.',
+  'examFinishConfirm': 'إنهاء',
+  'examSetupTitle': 'امتحان مؤقت',
+  'examSetupQuestions': 'عدد الأسئلة',
+  'examSetupDuration': 'المدة',
+  'examSetupAll': 'الكل',
+  'examMinutes': '{count} دقيقة',
+  'examStart': 'ابدأ الامتحان',
+  'examNoQuestions': 'لا توجد أسئلة متاحة للامتحان.',
+  'examResultsTitle': 'نتيجتك',
+  'examResultsSubtitle': '{correct} من {total} إجابة صحيحة',
+  'examByTopic': 'حسب الموضوع',
+  'examReviewWrong': 'راجع الإجابات الخاطئة',
+  'examStrong': 'قوي',
+  'examGood': 'جيد',
+  'examNeedsReview': 'يحتاج مراجعة',
+  'examDone': 'تم',
+  'examUnanswered': '{count} بدون إجابة',
+  'termsTitle': 'المصطلحات',
+  'termsPractice': 'تدرّب على المصطلحات',
+  'termNew': 'مصطلح جديد',
+  'termNewTitle': 'مصطلح جديد',
+  'termEditTitle': 'تعديل المصطلح',
+  'termArLabel': 'المصطلح بالعربية',
+  'termEnLabel': 'المصطلح بالإنجليزية',
+  'termNoteLabel': 'ملاحظة (اختياري)',
+  'termRequired': 'أدخل المصطلح باللغتين',
+  'termSaved': 'تم حفظ المصطلح',
+  'termDeleted': 'تم حذف المصطلح',
+  'termDeleteTitle': 'حذف المصطلح؟',
+  'termDeleteBody': 'سيُحذف «{name}».',
+  'termsEmptyTitle': 'لا توجد مصطلحات بعد',
+  'termsEmptyBody': 'أضف مصطلحات إنجليزية/عربية لتتدرّب على كتابتها.',
+  'termsCount': '{count} مصطلحًا',
+  'termsPracticeTitle': 'كتابة المصطلحات',
+  'termsPracticeSubtitle': 'اكتب بـ{language} — {current} من {total}',
+  'termsLanguageEnglish': 'الإنجليزية',
+  'termsLanguageArabic': 'العربية',
+  'termsYourAnswer': 'إجابتك',
+  'termsCheck': 'تحقّق من التهجئة',
+  'termsCorrectSpelling': 'التهجئة الصحيحة',
+  'termsWrongPositions': 'راجع الحروف: {letters}',
+  'termsCorrect': 'تهجئة صحيحة!',
+  'termsNextTerm': 'المصطلح التالي',
+  'termsFinish': 'إنهاء',
+  'termsCompleteTitle': 'اكتمل تدريب المصطلحات',
+  'termsScore': '{correct} من {total} صحيحة',
+  'termsRestart': 'تدرّب مرة أخرى',
+  'termsEmptyPractice': 'لا توجد مصطلحات للتدرّب.',
+  'termsSwitchDirection': 'تبديل لغة الكتابة',
+  'homeReadinessLabel': 'جاهزيتك للامتحان {percent}',
+  'homeTodayReview': 'مراجعة اليوم',
+  'homeDueQuestions': '{count} سؤالًا تنتظرك',
+  'homeDueWrong': '{count} منها أخطأت فيها سابقًا',
+  'homeStartReview': 'ابدأ المراجعة',
+  'homeNoDueTitle': 'لا شيء للمراجعة الآن',
+  'homeNoDueBody': 'أنجزت كل شيء! راجع أي مادة أو أضف أسئلة جديدة.',
+  'homeReadinessTitle': 'الجاهزية للامتحان',
+  'homeAllSubjects': 'كل المواد',
+  'homeWeakTopics': 'الموضوعات الضعيفة',
+  'progressTitle': 'تقدمك',
+  'progressLast7': 'آخر 7 أيام',
+  'progressMasteryTitle': 'الإتقان',
+  'progressMasterySubtitle': 'الأسئلة المتقنة',
+  'progressWeakTopicsEmpty': 'لا توجد موضوعات ضعيفة بعد — واصل التقدم.',
+  'progressWeakTopicMeta': '{wrong} محاولات خاطئة',
+  'progressMoreStats': 'مزيد من الإحصاءات',
+  'progressReviewTopic': 'تدرّب على هذا الموضوع',
+  'aiSection': 'الذكاء الاصطناعي',
+  'aiProvider': 'مزود الذكاء الاصطناعي',
+  'aiProviderGemini': 'Gemini',
+  'aiProviderDesc': 'يُستخدم لتوليد الأسئلة من محاضرات PDF.',
+  'aiApiKey': 'مفتاح API',
+  'aiApiKeyNotSet': 'غير محدد',
+  'aiApiKeyDesc': 'يُحفظ بأمان على هذا الجهاز فقط.',
+  'aiApiKeyHint': 'الصق مفتاح API',
+  'aiApiKeyRequired': 'أدخل مفتاح API',
+  'aiApiKeySaved': 'تم حفظ مفتاح API بأمان',
+  'aiApiKeyRemoved': 'تم حذف مفتاح API',
+  'aiChangeKey': 'تغيير المفتاح',
+  'aiRemoveKey': 'إزالة المفتاح',
+  'aiProviderSettingsTitle': 'إعدادات المزود',
+  'aiModelLabel': 'النموذج',
+  'aiModelRequired': 'أدخل اسم النموذج',
+  'aiProviderSaved': 'تم تحديث المزود',
+  'aiTestConnection': 'اختبر الاتصال',
+  'aiTesting': 'جارٍ الاختبار…',
+  'aiTestSuccess': 'نجح الاتصال',
+  'aiTestFailed': 'فشل الاتصال: {reason}',
+  'aiErrorMissingKey': 'أضف مفتاح API أولًا.',
+  'aiErrorInvalidKey': 'تم رفض مفتاح API.',
+  'aiErrorQuota': 'تم بلوغ حد الاستخدام لدى المزود.',
+  'aiErrorNetwork': 'تعذر الوصول إلى المزود. تحقق من الاتصال.',
+  'aiErrorServer': 'حدث خطأ في خادم المزود.',
+  'aiErrorEmpty': 'أعاد المزود استجابة فارغة.',
+  'aiErrorRequest': 'رفض المزود الطلب.',
+  'aiErrorInvalidJson': 'الاستجابة ليست بنك أسئلة KQ2 صالحًا.',
+  'uploadTitle': 'محاضرة جديدة',
+  'uploadSubtitle': 'ولّد أسئلة من ملف PDF',
+  'uploadPickPdf': 'اختر ملف المحاضرة',
+  'uploadChangePdf': 'تغيير الملف',
+  'uploadNoPdf': 'لم يُختر ملف',
+  'uploadQuestionCount': 'عدد الأسئلة',
+  'uploadDifficulty': 'الصعوبة',
+  'uploadLectureTitle': 'عنوان المحاضرة',
+  'uploadLectureTitleRequired': 'أدخل عنوان المحاضرة',
+  'uploadChapter': 'الفصل',
+  'uploadChapterDefault': 'عام',
+  'uploadGenerate': 'ولّد الأسئلة',
+  'uploadGenerating': 'جارٍ توليد الأسئلة…',
+  'uploadReadingPdf': 'جارٍ قراءة ملف PDF…',
+  'uploadNeedsKeyTitle': 'مطلوب مفتاح الذكاء الاصطناعي',
+  'uploadNeedsKeyBody': 'أضف مفتاح Gemini API في الإعدادات أولًا.',
+  'uploadOpenSettings': 'فتح الإعدادات',
+  'uploadPdfMissing': 'اختر ملف PDF أولًا.',
+  'uploadPickFailed': 'تعذرت قراءة الملف المحدد.',
+  'uploadPdfTooLarge': 'ملف PDF كبير جدًا (الحد الأقصى 10 ميجابايت).',
+  'uploadGenerationFailed': 'فشل توليد الأسئلة: {reason}',
+  'reviewTitle': 'راجع قبل الحفظ',
+  'reviewLectureSubtitle': 'من محاضرة: {name}',
+  'reviewProviderLine': '{provider} · {count} سؤالًا، صعوبة {difficulty}',
+  'reviewQuestionOf': 'السؤال {current} من {total}',
+  'reviewAccept': 'اعتمد السؤال',
+  'reviewSave': 'احفظ الأسئلة',
+  'reviewEdit': 'تعديل',
+  'reviewDelete': 'حذف',
+  'reviewEditTitle': 'تعديل السؤال',
+  'reviewQuestionTextLabel': 'نص السؤال',
+  'reviewOptionLabel': 'الخيار {index}',
+  'reviewCorrectLabel': 'الإجابة الصحيحة',
+  'reviewExplanationLabel': 'الشرح',
+  'reviewTextRequired': 'أدخل نص السؤال',
+  'reviewOptionsRequired': 'يجب ملء جميع الخيارات',
+  'reviewExplanationRequired': 'أدخل الشرح',
+  'reviewNoQuestionsTitle': 'لم تبق أسئلة',
+  'reviewNoQuestionsBody': 'ارجع وولّد الأسئلة مرة أخرى.',
+  'reviewSaved': 'تم حفظ المحاضرة مع {count} سؤالًا',
+  'reviewSaveFailed': 'تعذر حفظ المحاضرة.',
+  'reviewCorrectTag': 'الإجابة الصحيحة',
+  'tfManagerTitle': 'أسئلة صح أو خطأ',
+  'tfNew': 'سؤال صح أو خطأ جديد',
+  'tfEditTitle': 'تعديل سؤال صح أو خطأ',
+  'tfStatementLabel': 'العبارة',
+  'tfStatementRequired': 'أدخل العبارة',
+  'tfCorrectAnswerLabel': 'الإجابة الصحيحة',
+  'tfSaved': 'تم حفظ السؤال',
+  'tfDeleted': 'تم حذف السؤال',
+  'tfDeleteTitle': 'حذف السؤال؟',
+  'tfDeleteBody': 'سيُخفى السؤال من التدريب مع الاحتفاظ بسجله.',
+  'tfEmptyTitle': 'لا توجد أسئلة صح أو خطأ بعد',
+  'tfEmptyBody': 'أنشئ عبارة بإجابة صح أو خطأ مع الشرح.',
+  'tfStart': 'ابدأ التدريب',
+  'tfManage': 'إدارة الأسئلة',
+  'tfAdd': 'إضافة سؤال',
+  'tfSourceSubject': 'اختر المادة',
+  'toolsTitle': 'أدوات الدراسة',
+  'subjectPickerTitle': 'اختر المادة',
+  'subjectPickerAll': 'كل المواد',
+  'subjectPickerAllDesc': 'اجمع المحتوى من كل المواد؛ يحتفظ كل عنصر بمادته الأصلية.',
+  'homeToolsTitle': 'أدوات الدراسة',
+  'toolSmartReview': 'المراجعة الذكية',
+  'flashcardsManage': 'إدارة البطاقات',
+  'flashcardsCustomTitle': 'بطاقاتي',
+  'flashcardsCustomEmpty': 'لا توجد بطاقات مخصصة بعد.',
+  'flashcardsCustomEmptyBody': 'أنشئ بطاقاتك الخاصة بالوجه والظهر؛ ستظهر في التدريب مع حفظ تقدمك.',
+  'flashcardAdd': 'بطاقة جديدة',
+  'flashcardEditTitle': 'تعديل البطاقة',
+  'flashcardFrontLabel': 'الوجه (سؤال/مقدمة)',
+  'flashcardBackLabel': 'الظهر (الإجابة)',
+  'flashcardExplanationLabel': 'الشرح (اختياري)',
+  'flashcardFrontRequired': 'أدخل وجه البطاقة',
+  'flashcardBackRequired': 'أدخل ظهر البطاقة',
+  'flashcardSaved': 'تم حفظ البطاقة',
+  'flashcardDeleted': 'تم حذف البطاقة',
+  'flashcardDeleteTitle': 'حذف البطاقة؟',
+  'flashcardDeleteBody': 'ستُحذف البطاقة وسجل مراجعتها.',
+  'flashcardSourceSubject': 'اختر المادة',
+  'flashcardStatsLine': '{known} محفوظة · {unknown} للمراجعة',
+  'flashcardAutoSection': 'من أسئلتك',
+  'settingsJsonTools': 'إدارة JSON والبيانات',
+  'settingsJsonToolsDesc': 'حذف أسئلة عبر JSON، وتصدير/استيراد مادة، واستعادة النسخ الاحتياطية.',
+  'jsonToolsTitle': 'البيانات وJSON',
+  'jsonSectionInput': 'إدخال المحتوى',
+  'jsonSectionOutput': 'إخراج المحتوى',
+  'jsonSectionMaintenance': 'الصيانة',
+  'jsonHubPasteTitle': 'لصق JSON',
+  'jsonHubPasteSubtitle': 'تحقق ومعاينة قبل الحفظ',
+  'jsonHubImportFileTitle': 'استيراد ملف',
+  'jsonHubImportFileSubtitle': 'إضافة دون حذف الموجود',
+  'jsonHubCopyTemplateTitle': 'نسخ القالب الفارغ',
+  'jsonHubCopyTemplateSubtitle': 'الحقول والبنية فقط',
+  'jsonHubBankContentTitle': 'نسخ كل محتوى البنك',
+  'jsonHubBankContentSubtitle': 'جميع الأسئلة بصيغة JSON',
+  'jsonHubExportFileTitle': 'تصدير ملف',
+  'jsonHubExportFileSubtitle': 'حفظ البنك كملف JSON',
+  'jsonHubDeleteCodesTitle': 'حذف بالرموز',
+  'jsonHubDeleteCodesSubtitle': 'معاينة ثم تأكيد',
+  'jsonHubTemplateCopied': 'نُسخ القالب إلى الحافظة',
+  'jsonHubExportFileSaved': 'حُفظ الملف',
+  'jsonHubImportFileUnreadable': 'تعذرت قراءة الملف المختار.',
+  'jsonHubChooseBank': 'اختر المادة',
+  'jsonDeleteTitle': 'حذف أسئلة عبر JSON',
+  'jsonDeleteDesc': 'الصق قائمة معرّفات دقيقة لمادة واحدة. ستُخفى الأسئلة مع الحفاظ على سجلها.',
+  'jsonDeleteHint': '{"format":"KHIARATI_DELETE_V1","questionIds":["1","2"]}',
+  'jsonDeleteValidate': 'معاينة الحذف',
+  'jsonDeleteConfirm': 'حذف الأسئلة المحددة',
+  'jsonDeletePreviewTitle': 'معاينة الحذف',
+  'jsonDeleteFound': 'الأسئلة المطابقة: {count}',
+  'jsonDeleteUnknown': 'معرّفات غير معروفة: {count}',
+  'jsonDeleteInvalid': 'مدخلات غير صالحة: {count}',
+  'jsonDeleteWrong': 'معرّفات خارج المادة المحددة: {count}',
+  'jsonDeleteEmpty': 'لا توجد أسئلة صالحة للحذف.',
+  'jsonDeleteDone': 'تم حذف {count} سؤالًا (مع الحفاظ على السجل)',
+  'jsonDeleteConfirmTitle': 'حذف {count} سؤالًا؟',
+  'jsonDeleteConfirmBody': 'ستُخفى الأسئلة من الدراسة والقوائم. تُحفظ المحاولات والإحصاءات والسجل.',
+  'jsonInvalidFormat': 'صيغة JSON غير صالحة.',
+  'jsonDeleteFormatError': 'يجب أن تكون الصيغة KHIARATI_DELETE_V1 مع قائمة questionIds.',
+  'jsonDeleteChooseBank': 'اختر مادة أولًا.',
+  'jsonExportTitle': 'تصدير مادة كـ JSON',
+  'jsonExportDesc': 'ينشئ مستند KHIARATI_BANK_V1 قابلًا للنقل وإعادة الاستيراد.',
+  'jsonExportAction': 'تصدير المادة',
+  'jsonExportCopied': 'تم نسخ JSON المادة إلى الحافظة',
+  'jsonImportTitle': 'استيراد JSON مادة',
+  'jsonImportDesc': 'الصق تصدير KHIARATI_BANK_V1 لمعاينته ودمجه بأمان.',
+  'jsonImportValidate': 'معاينة الاستيراد',
+  'jsonImportCommit': 'دمج المادة المستوردة',
+  'jsonImportPreviewTitle': 'معاينة الاستيراد',
+  'jsonImportNewQuestions': 'أسئلة جديدة: {count}',
+  'jsonImportExisting': 'أسئلة موجودة مطابقة: {count}',
+  'jsonImportConflicts': 'معرّفات متعارضة (سيتم تجاوزها): {count}',
+  'jsonImportInvalid': 'مدخلات غير صالحة: {count}',
+  'jsonImportDone': 'تم الاستيراد: {added} مضاف، {skipped} متجاوز، {conflicts} متعارض',
+  'jsonImportNothing': 'لا يوجد جديد للاستيراد.',
+  'settingsRestorePreviewTitle': 'معاينة الاستعادة',
+  'settingsRestoreMerge': 'استعادة (دمج آمن)',
+  'settingsRestoreNewRows': 'سجلات جديدة: {count}',
+  'settingsRestoreExisting': 'سجلات موجودة مطابقة: {count}',
+  'settingsRestoreConflicts': 'سجلات متعارضة (سيتم تجاوزها): {count}',
+  'settingsRestoreReport': 'تمت استعادة {added} سجلًا جديدًا؛ تم تجاوز {existing} مطابق و{conflicts} متعارض.',
+  'settingsRestoreInvalid': 'النسخة الاحتياطية غير صالحة: {reason}',
+  'settingsRestorePickFile': 'اختر ملف النسخة الاحتياطية',
+  'settingsRestoreFileUnreadable': 'تعذرت قراءة الملف المحدد.',
+  'examRecentTitle': 'الامتحانات الأخيرة',
+  'examNoHistory': 'لا توجد امتحانات سابقة بعد.',
+  'settingsBackupFileSaved': 'تم حفظ ملف النسخة الاحتياطية',
+  'aiExplain': 'اشرح بالذكاء الاصطناعي',
+  'aiGeneratedNotice': 'تم التوليد بواسطة الذكاء الاصطناعي — تحقق من المادة المصدر.',
+  'aiErrorModelNotFound': 'النموذج المحدد غير متاح لمفتاح API أو المشروع الحالي.',
+  'aiErrorPermissionDenied': 'تم رفض الإذن: قد لا تكون واجهة Generative Language API مفعّلة لهذا المشروع أو أن المفتاح مقيّد.',
+  'aiErrorUnsupportedModel': 'النموذج المحدد غير مدعوم في هذا التطبيق. اختر نموذجًا موثّقًا من الإعدادات.',
+  'aiErrorMalformed': 'أعاد المزود استجابة غير صالحة.',
+  'aiErrorBlocked': 'تم حظر الطلب أو الاستجابة بواسطة عوامل الأمان لدى المزود.',
+  'aiErrorIncomplete': 'توقفت استجابة النموذج قبل اكتمالها.',
+  'aiErrorInvalidJsonSummary': 'الاستجابة ليست بنك أسئلة KQ2 صالحًا ({valid} صالح، {invalid} غير صالح).',
+  'aiValidateKey': 'التحقق من مفتاح API',
+  'aiTestModel': 'اختبار توليد النموذج المحدد',
+  'aiKeyValidSuccess': 'مفتاح API صالح.',
+  'aiKeyValidationFailed': 'فشل التحقق من مفتاح API: {reason}',
+  'aiModelGenerationSuccess': 'ولّد النموذج المحدد استجابة صالحة.',
+  'aiModelGenerationFailed': 'فشل اختبار توليد النموذج: {reason}',
+  'aiModelUnsupportedStored': 'النموذج المحفوظ غير مدعوم. اختر نموذجًا موثّقًا.',
+  'aiGenerationTitle': 'توليد الأسئلة بالذكاء الاصطناعي',
+  'aiGenerationIntro': 'اختر مادة ونوع سؤال واحدًا وعددًا مخصصًا ومستوى صعوبة ولغة الإخراج. ينشئ التطبيق بنكًا خاصًا بهذا النوع داخل المادة تلقائيًا أو يعيد استخدامه.',
+  'aiMaterial': 'المادة الدراسية',
+  'aiSelectMaterial': 'اختر مادة',
+  'aiNewMaterial': 'مادة جديدة',
+  'aiNewMaterialHint': 'أنشئ مادة للبدء',
+  'aiMaterialTitleRequired': 'أدخل اسم المادة',
+  'aiQuestionType': 'نوع السؤال',
+  'aiTypeMultipleChoice': 'اختيار من متعدد',
+  'aiTypeTrueFalse': 'صح أو خطأ',
+  'aiTypeFillBlank': 'أكمل الفراغ',
+  'aiTypeQuestionAnswer': 'سؤال وجواب',
+  'aiTypeTranslation': 'كتابة المعلومات بالإنجليزية',
+  'aiTypeDefinitions': 'التعريفات والمصطلحات',
+  'aiTypeUnderstanding': 'الفهم والتحليل',
+  'aiQuestionCount': 'عدد الأسئلة',
+  'aiCountHint': 'أدخل أي عدد من {min} إلى {max}؛ تُولَّد الطلبات الكبيرة على دفعات.',
+  'aiCountInvalid': 'أدخل عددًا صالحًا للأسئلة',
+  'aiDifficulty': 'مستوى الصعوبة',
+  'aiOutputLanguage': 'لغة الإخراج',
+  'aiStudySource': 'محتوى الدراسة',
+  'aiSourcePdf': 'ملف PDF',
+  'aiSourceText': 'لصق نص',
+  'aiPickPdf': 'اختر ملف PDF',
+  'aiPdfLimit': 'الحد الأقصى {mb} ميغابايت',
+  'aiPasteContent': 'الصق المادة الدراسية هنا',
+  'aiSourceMissing': 'قدّم محتوى الدراسة أولًا',
+  'aiSourceTooLarge': 'الملف المحدد كبير جدًا',
+  'aiLectureTitle': 'عنوان المحاضرة / التمرين',
+  'aiLectureTitleHint': 'مثال: محاضرة الأحياء ١',
+  'aiLectureTitleRequired': 'أدخل عنوان المحاضرة أو التمرين',
+  'aiTranslationDirection': 'اتجاه الترجمة',
+  'aiSourceLanguage': 'لغة المصدر',
+  'aiTargetLanguage': 'اللغة الهدف',
+  'aiSettingsSummary': 'ملخص إعدادات التوليد',
+  'aiStartGeneration': 'ابدأ التوليد',
+  'aiGenerating': 'جارٍ التحضير…',
+  'aiGenerationAlreadyRunning': 'توجد عملية توليد قيد التنفيذ لهذه المادة وهذا النوع. تابعها من القائمة أعلاه.',
+  'aiGenerationResumeTitle': 'عمليات غير مكتملة',
+  'aiResumeProgress': 'حُفظ {generated} من {requested}',
+  'aiResumeButton': 'متابعة',
+  'aiGenerationMissingKey': 'أضف مفتاح Gemini API في الإعدادات أولًا.',
+  'aiGenerationProgressTitle': 'جارٍ توليد الأسئلة',
+  'aiGenerationElapsed': 'الوقت المنقضي',
+  'aiGenerationRequested': 'المطلوب',
+  'aiGenerationGenerated': 'المُولَّد',
+  'aiGenerationBatches': 'الدفعات المكتملة',
+  'aiGenerationModel': 'النموذج: {model}',
+  'aiGenerationDoNotClose': 'التوليد قيد التنفيذ. أبقِ هذه الشاشة مفتوحة؛ تُحفظ الدفعات الناجحة إذا فشلت العملية.',
+  'aiGenerationFailed': 'توقف التوليد',
+  'aiGenerationRetry': 'إعادة المحاولة / المتابعة',
+  'aiGenerationCompletedTitle': 'اكتمل التوليد',
+  'aiGenerationCompletedBody': 'حُفظ {count} سؤالًا جديدًا في «{bank}».',
+  'aiGenerationPartialBody': 'حُفظ {generated} من {requested} سؤالًا مطلوبًا. لم يدعم المصدر المزيد من الأسئلة الفريدة.',
+  'aiGenerationOpenBank': 'افتح البنك',
+  'aiGenerationDuplicatesRejected': 'رُفض {count} مرشحًا مكررًا ولم يُحتسب.',
+  'aiGenerationInvalidResponse': 'فشل التحقق من استجابة النموذج.',
+  'aiGenerationDuplicatesOnly': 'لم يمكن توليد أسئلة جديدة غير مكررة من هذا المصدر.',
+  'aiGenerationMissingSource': 'مصدر الدراسة مفقود.',
+  'aiGenerationSourceTooLarge': 'مصدر الدراسة كبير جدًا.',
+  'aiGenerationInterrupted': 'قوطعت العملية قبل اكتمالها.',
+  'aiGenerationMissingTitle': 'العملية غير موجودة',
+  'aiGenerationMissingBody': 'عملية التوليد هذه لم تعد متاحة.',
+  'aiStageReceiving': 'استلام محتوى الدراسة',
+  'aiStagePreparing': 'استخراج النص وإعداده',
+  'aiStageAnalyzing': 'تحليل المحتوى التعليمي',
+  'aiStageIdentifying': 'تحديد المعلومات المهمة',
+  'aiStageGenerating': 'توليد الأسئلة',
+  'aiStageValidating': 'التحقق من الأسئلة والإجابات',
+  'aiStageSaving': 'حفظ بنك الأسئلة',
+  'materialsTitle': 'المواد',
+  'materialsCount': '{count} مادة',
+  'materialsSearchHint': 'ابحث في المواد',
+  'materialsEmptyTitle': 'لا توجد مواد بعد',
+  'materialsEmptyBody': 'أنشئ مادة أو استورد أسئلة للبدء.',
+  'materialsCreated': 'تم إنشاء المادة',
+  'materialsRenameTitle': 'إعادة تسمية المادة',
+  'materialsBankCount': '{count} بنك',
+  'materialsTypeSummary': '{count} أنواع أسئلة',
+  'materialsBanksTitle': 'بنوك الأسئلة',
+  'materialsNoBanksTitle': 'لا توجد بنوك في هذه المادة بعد',
+  'materialsNoBanksBody': 'أنشئ بنكًا لنوع واحد أو ولّد بنكًا بالذكاء الاصطناعي.',
+  'materialsTypeBankExists': 'هذه المادة لديها بنك لهذا النوع من الأسئلة بالفعل.',
+  'aiTypeFlashcards': 'بطاقات تعليمية',
+  'workspaceSourceTitle': 'مصدر الدراسة',
+  'workspaceSourceText': 'الصق نص الدراسة',
+  'workspaceAddPdf': 'إضافة / استبدال PDF',
+  'workspaceAddText': 'إضافة / تعديل النص',
+  'workspaceNoSource': 'لا يوجد مصدر دراسة بعد. أضف ملف PDF أو الصق نصًا لبدء توليد الموارد.',
+  'workspaceSourceSaved': 'تم حفظ مصدر الدراسة',
+  'workspaceAssistantTitle': 'مساعد الذكاء الاصطناعي',
+  'workspaceAssistantBody': 'ولّد موارد تعليمية مباشرة من مصدر مساحة العمل هذه.',
+  'workspaceQuestionBanks': 'بنوك الأسئلة',
+  'workspaceFlashcardCollections': 'مجموعات البطاقات التعليمية',
+  'workspaceNoFlashcards': 'لا توجد مجموعات بطاقات بعد. أنشئ مجموعة أو ولّد بطاقات بالذكاء الاصطناعي.',
+  'workspaceNewCollection': 'مجموعة جديدة',
+  'workspaceReviewTools': 'الدراسة والمراجعة',
+  'workspaceReviewBody': 'افتح بنوكك ومجموعاتك للدراسة ومراجعة الأخطاء ومتابعة الإتقان.',
+  'workspaceOpenBanks': 'إدارة البنوك',
+  'workspaceExport': 'تصدير مساحة العمل',
+  'workspaceExportCopied': 'نُسخ JSON الخاص بمساحة العمل إلى الحافظة',
+  'workspaceTabOverview': 'نظرة عامة',
+  'workspaceTabSources': 'المصادر',
+  'workspaceTabTools': 'الأدوات',
+  'workspaceTabGroups': 'المجموعات',
+  'workspaceTabAssistant': 'المساعد',
+  'workspaceTabProgress': 'التقدم',
+  'workspaceToolSubtitle': 'توليد بالذكاء الاصطناعي',
+  'workspaceContextLine': 'المادة: {material}. السياق: {source}.',
+  'workspaceSourceTextType': 'نص مكتوب',
+  'workspaceSourcePdfType': 'ملف PDF',
+  'workspaceAssistantWhat': 'ماذا تريد؟',
+  'workspaceAssistantGenerateQuestions': 'ولّد أسئلة',
+  'workspaceAssistantGenerateFlashcards': 'أنشئ بطاقات',
+  'answerPracticeTitle': 'تدريب الإجابات',
+  'answerAddQuestion': 'إضافة سؤال',
+  'answerEditQuestion': 'تعديل السؤال',
+  'answerEmptyTitle': 'لا توجد أسئلة بعد',
+  'answerEmptyBody': 'أضف سؤالًا يدويًا أو ولّد أسئلة من مصدر مساحة العمل بالذكاء الاصطناعي.',
+  'answerDeleteTitle': 'حذف السؤال؟',
+  'answerDeleteBody': 'سيُخفى السؤال مع الاحتفاظ بسجله لسلامة النسخ الاحتياطي والإحصاءات.',
+  'answerQuestionLabel': 'السؤال / العبارة',
+  'answerCorrectLabel': 'الإجابة الصحيحة',
+  'answerAcceptedLabel': 'إجابات بديلة مقبولة (مفصولة بفاصلة)',
+  'answerExplanationLabel': 'الشرح (اختياري)',
+  'answerRequiredError': 'أدخل السؤال والإجابة الصحيحة',
+  'answerTypeHint': 'اكتب إجابتك أو اعرض الإجابة',
+  'answerCheck': 'تحقق من الإجابة',
+  'answerShow': 'اعرض الإجابة',
+  'answerAcceptedPrefix': 'تُقبل أيضًا: {answers}',
+  'answerSessionDone': '{correct} من {total} صحيحة',
+  'keySetupTitle': 'مفتاح Gemini',
+  'keySetupHint': 'تحتاجه مرة واحدة لتوليد الأسئلة',
+  'keySetupStepsTitle': 'ثلاث خطوات',
+  'keySetupStepsBody': 'افتح الرابط، أنشئ مفتاحاً وانسخه، ثم ارجع والصقه',
+  'keySetupOpenStudio': 'إنشاء مفتاح من Google AI Studio',
+  'keySetupKeyLabel': 'المفتاح',
+  'keySetupPaste': 'لصق من الحافظة',
+  'keySetupSave': 'حفظ المفتاح',
+  'keySetupRequired': 'أدخل مفتاح Gemini أولًا',
+  'keySetupUrlError': 'تعذر فتح الرابط: aistudio.google.com/apikey',
+  'v2GenerateQuestions': 'توليد أسئلة',
+  'v2HomeStartTitle': 'ابدأ أول بنك',
+  'v2HomeStartBody': 'سمِّ المادة، أضف مصدراً، اختر النوع',
+  'v2HomeLastWorked': 'آخر ما عملت عليه',
+  'v2HomeIncomplete': 'غير المكتملة',
+  'v2BankIncomplete': 'غير مكتمل: {made} من {target}',
+  'v2BankUntested': '{count} عنصر، لم يُختبر',
+  'v2BankMastery': 'الإتقان {percent}%',
+  'v2SubjectsCount': '{count} مادة',
+  'v2BanksStored': '{count} بنك محفوظ',
+  'v2SubjectTileInfo': '{banks} بنك، {sources} مصدر',
+  'v2SubjectInfoSource': '{sources} مصدر',
+  'v2NewSubject': 'مادة جديدة',
+  'v2NewSubjectTitle': 'اسم المادة',
+  'v2StepOf': 'الخطوة {step} من {total}',
+  'v2SubjectNameHint': 'مثلاً: الكيمياء العامة',
+  'v2Next': 'التالي',
+  'v2SourcesTitle': 'المصادر',
+  'v2SourcesHint': 'اختر مصدراً أو أكثر',
+  'v2ImportSource': 'استيراد مصدر',
+  'v2ImportSourceSubtitle': 'PDF أو نص',
+  'v2AddSource': 'إضافة مصدر',
+  'v2NoSources': 'لا توجد مصادر بعد',
+  'v2SourceTextTitle': 'إضافة مصدر نصي',
+  'v2SourceTitleLabel': 'عنوان المصدر',
+  'v2SourceTextLabel': 'نص المصدر',
+  'v2SourceTextHint': 'الصق محتوى المادة هنا',
+  'v2SourceContentRequired': 'أدخل نص المصدر',
+  'v2SourcePdfOnlyOne': 'اختر مصدر PDF واحدًا فقط لهذه العملية',
+  'v2SourceFileMissing': 'تعذر قراءة ملف PDF المحدد',
+  'v2WhatGenerate': 'ماذا تريد أن تولّد؟',
+  'v2GenerateAction': 'توليد',
+  'v2ChooseSubject': 'لأي مادة؟',
+  'v2BankName': 'اسم البنك',
+  'v2BankNameRequired': 'أدخل اسم البنك',
+  'v2Count': 'العدد',
+  'v2Difficulty': 'الصعوبة',
+  'v2Easy': 'سهل',
+  'v2Medium': 'متوسط',
+  'v2Hard': 'صعب',
+  'v2StartGeneration': 'ابدأ التوليد',
+  'v2SelectedSources': 'المصادر المختارة: {count}',
+  'v2SubjectQuestions': 'الأسئلة',
+  'v2KindBankCount': '{count} بنك',
+  'v2OtherOptions': 'خيارات أخرى',
+  'v2SubjectStats': 'إحصاءات المادة',
+  'v2OpenWorkspace': 'أدوات المادة وإدارتها',
+  'v2NoBankYet': 'لا يوجد بنك بعد',
+  'v2CreateFirstBank': 'أنشئ أول بنك من مصادرك',
+  'v2CreateNew': 'إنشاء جديد',
+  'v2StatsSubjectAccuracy': 'الدقة',
+  'v2StatsCorrect': 'إجابات صحيحة',
+  'v2StatsWrong': 'إجابات خاطئة',
+  'v2StatsSaved': 'أسئلة محفوظة',
+  'v2GenerationTitle': 'التوليد',
+  'v2GenerationCompleteTitle': 'اكتمل البنك',
+  'v2Stop': 'إيقاف',
+  'v2Resume': 'أكمل',
+  'v2Done': 'تم',
+  'v2GenerationBatchLog': 'ولّدت {count} وحفظتها ({generated} من {requested})',
+  'v2GenerationProgressOf': '{generated} من {target}',
+  'aiGenerationStop': 'إيقاف التوليد',
+  'aiGenerationStoppedTitle': 'تم إيقاف التوليد',
+  'aiGenerationStoppedBody': 'حُفظت الدفعات السابقة. اضغط «أكمل» لمتابعة التوليد من حيث توقف.',
+  'aiGenerationStopping': 'جارٍ الإيقاف…',
+  'aiGenerationPausedStatus': 'متوقف مؤقتًا',
 };

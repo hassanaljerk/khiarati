@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
-/// A friendly empty state with an optional call to action.
+import '../theme/app_palette.dart';
+
+/// A friendly empty state in the approved design: a large primary icon, a
+/// title, a short message and an optional call to action.
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
@@ -17,39 +20,37 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppPalette palette = AppPalette.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: scheme.primaryContainer.withValues(alpha: 0.5),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, size: 34, color: scheme.primary),
-            ),
-            const SizedBox(height: 20),
+            Icon(icon, size: 64, color: palette.primary),
+            const SizedBox(height: 16),
             Text(
               title,
               textAlign: TextAlign.center,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w700),
+              style: TextStyle(
+                color: palette.text,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                height: 1.5,
+              ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              body,
-              textAlign: TextAlign.center,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium
-                  ?.copyWith(color: scheme.onSurfaceVariant),
-            ),
+            if (body.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 6),
+              Text(
+                body,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: palette.sub,
+                  fontSize: 13,
+                  height: 1.5,
+                ),
+              ),
+            ],
             if (action != null) ...<Widget>[
               const SizedBox(height: 20),
               action!,

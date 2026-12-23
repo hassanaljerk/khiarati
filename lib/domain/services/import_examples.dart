@@ -29,3 +29,22 @@ const String kq2ImportExample = '''
 
 /// Backward-compatible name used by the import screen and documentation.
 const String khiaratiImportExample = kq2ImportExample;
+
+/// A minimal KQ2 skeleton copied by the JSON hub's "copy empty template"
+/// action. The student fills in the values before validating it in import.
+const String kq2EmptyTemplate = '''
+{
+  "f": "${AppConstants.importProtocolIdKq2}",
+  "n": "Question bank name",
+  "l": "en",
+  "q": [
+    {
+      "i": "1",
+      "t": "Question text",
+      "o": ["Option A", "Option B", "Option C", "Option D"],
+      "a": "Option A",
+      "e": "Explanation of the correct answer."
+    }
+  ]
+}
+''';

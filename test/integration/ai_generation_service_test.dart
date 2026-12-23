@@ -1,0 +1,701 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:khiarati/data/database/app_database.dart';
+import 'package:khiarati/data/repositories/ai_generation_operation_repository.dart';
+import 'package:khiarati/data/repositories/bank_repository.dart';
+import 'package:khiarati/data/repositories/flashcard_repository.dart';
+import 'package:khiarati/data/repositories/question_repository.dart';
+import 'package:khiarati/data/services/ai_generation_service.dart';
+import 'package:khiarati/data/services/ai_service.dart';
+import 'package:khiarati/domain/entities/ai_config.dart';
+import 'package:khiarati/domain/entities/ai_generation_operation.dart';
+import 'package:khiarati/domain/entities/ai_generation_progress.dart';
+import 'package:khiarati/domain/entities/ai_generation_request.dart';
+import 'package:khiarati/domain/entities/ai_question_type.dart';
+import 'package:khiarati/domain/entities/flashcard.dart';
+import 'package:khiarati/domain/entities/material.dart';
+import 'package:khiarati/domain/entities/question.dart';
+import 'package:khiarati/domain/entities/question_bank.dart';
+import 'package:khiarati/domain/entities/question_difficulty.dart';
+import 'package:khiarati/domain/entities/question_type.dart';
+import 'package:path/path.dart' as p;
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+http.Response _gemini(String text) {
+  return http.Response(
+    jsonEncode(<String, Object?>{
+      'candidates': <Object?>[
+        <String, Object?>{
+          'content': <String, Object?>{
+            'parts': <Object?>[
+              <String, Object?>{'text': text},
+            ],
+          },
+          'finishReason': 'STOP',
+        },
+      ],
+    }),
+    200,
+    headers: <String, String>{
+      'content-type': 'application/json; charset=utf-8'
+    },
+  );
+}
+
+String _promptOf(http.Request request) {
+  final Map<String, Object?> body =
+      (jsonDecode(utf8.decode(request.bodyBytes)) as Map)
+          .cast<String, Object?>();
+  final List<Object?> contents = body['contents']! as List<Object?>;
+  final Map<String, Object?> content =
+      (contents.first! as Map).cast<String, Object?>();
+  final List<Object?> parts = content['parts']! as List<Object?>;
+  return ((parts.first! as Map).cast<String, Object?>())['text']! as String;
+}
+
+int _batchSizeOf(String prompt) {
+  final RegExpMatch? match =
+      RegExp(r'Questions requested in this batch: (\d+)').firstMatch(prompt);
+  return int.parse(match?.group(1) ?? '1');
+}
+
+Map<String, Object?> _mcq(int index) => <String, Object?>{
+      'question': 'Explain concept$index within system$index?',
+      'options': <String>[
+        'Alpha $index',
+        'Bravo $index',
+        'Gamma $index',
+        'Delta $index',
+      ],
+      'correct_answer': 'Alpha $index',
+      'explanation': 'Explanation for concept $index.',
+      'learning_objective': 'Objective $index',
+    };
+
+Map<String, Object?> _typeQuestion(AiQuestionType type, int index) {
+  switch (type) {
+    case AiQuestionType.multipleChoice:
+      return _mcq(index);
+    case AiQuestionType.trueFalse:
+      return <String, Object?>{
+        'question': 'Statement $index is correct.',
+        'correct_answer': 'True',
+        'explanation': 'Source confirms statement $index.',
+        'learning_objective': 'Objective $index',
+      };
+    case AiQuestionType.fillBlank:
+      return <String, Object?>{
+        'question': 'The unit number $index is the ______.',
+        'correct_answer': 'cell$index',
+        'accepted_answers': <String>['the cell$index'],
+        'learning_objective': 'Objective $index',
+      };
+    case AiQuestionType.questionAnswer:
+      return <String, Object?>{
+        'question': 'What is fact $index?',
+        'correct_answer': 'Answer $index',
+        'learning_objective': 'Objective $index',
+      };
+    case AiQuestionType.translationWriting:
+      return <String, Object?>{
+        'question': 'Translate item $index.',
+        'source_language': 'ar',
+        'target_language': 'en',
+        'correct_answer': 'Translation $index',
+        'accepted_answers': <String>['Alt $index'],
+        'learning_objective': 'Objective $index',
+      };
+    case AiQuestionType.definitions:
+      return <String, Object?>{
+        'question': 'Define term $index.',
+        'term': 'Term$index',
+        'correct_answer': 'Definition $index',
+        'learning_objective': 'Objective $index',
+      };
+    case AiQuestionType.understandingAnalysis:
+      return <String, Object?>{
+        'question': 'Analyze idea $index.',
+        'correct_answer': 'Analysis $index',
+        'explanation': 'Grounded explanation $index.',
+        'learning_objective': 'Objective $index',
+      };
+  }
+}
+
+String _batchJson(List<Map<String, Object?>> questions) =>
+    jsonEncode(<String, Object?>{'questions': questions});
+
+void main() {
+  sqfliteFfiInit();
+
+  late Directory dir;
+  late AppDatabase database;
+  late BankRepository banks;
+  late QuestionRepository questions;
+  late AiGenerationOperationRepository operations;
+  const AiConfig config = AiConfig.gemini();
+
+  setUp(() async {
+    dir = await Directory.systemTemp.createTemp('khiarati_ai_gen');
+    database = await AppDatabase.open(
+      factory: databaseFactoryFfi,
+      path: p.join(dir.path, 'ai_gen.db'),
+    );
+    banks = BankRepository(database);
+    questions = QuestionRepository(database);
+    operations = AiGenerationOperationRepository(database);
+  });
+
+  tearDown(() async {
+    await database.close();
+    if (dir.existsSync()) await dir.delete(recursive: true);
+  });
+
+  AiGenerationService serviceWith(MockClient client) {
+    return AiGenerationService(
+      database: database,
+      banks: banks,
+      questions: questions,
+      operations: operations,
+      ai: AiService(client: client, retryDelay: Duration.zero),
+      sourceDirectory: p.join(dir.path, 'sources'),
+    );
+  }
+
+  AiGenerationRequest request({
+    int? materialId,
+    String materialTitle = 'Biology',
+    AiQuestionType type = AiQuestionType.multipleChoice,
+    int count = 5,
+    String source = 'The cell is the basic unit of life.',
+  }) {
+    return AiGenerationRequest(
+      materialId: materialId,
+      materialTitle: materialTitle,
+      questionType: type,
+      questionCount: count,
+      difficulty: QuestionDifficulty.medium,
+      outputLanguage: 'en',
+      lectureTitle: 'Lecture 1',
+      sourceKind: 'text',
+      sourceText: source,
+    );
+  }
+
+  test('prepare auto-creates material and single-type bank and reuses them',
+      () async {
+    int counter = 0;
+    final AiGenerationService service = serviceWith(
+      MockClient((http.Request req) async {
+        final int size = _batchSizeOf(_promptOf(req));
+        return _gemini(
+          _batchJson(<Map<String, Object?>>[
+            for (int i = 0; i < size; i++) _mcq(++counter),
+          ]),
+        );
+      }),
+    );
+
+    final AiGenerationOperation first =
+        await service.prepare(request(count: 3), config: config);
+    final List<dynamic> materials = await banks.materials();
+    expect(materials.length, 1);
+    expect(materials.single.material.title, 'Biology');
+    expect(materials.single.bankCount, 1);
+    final QuestionBank? bank = await banks.getById(first.bankId!);
+    expect(bank!.materialId, first.materialId);
+    expect(bank.questionType, AiQuestionType.multipleChoice);
+
+    // A second request for the same material/type while the first is running
+    // is refused (duplicate request prevention).
+    await expectLater(
+      service.prepare(request(materialId: first.materialId, count: 3),
+          config: config),
+      throwsA(isA<AiGenerationException>().having(
+        (AiGenerationException e) => e.code,
+        'code',
+        'alreadyRunning',
+      )),
+    );
+
+    final AiGenerationOperation done = await service.run(
+      operation: first,
+      config: config,
+      apiKey: 'test-key',
+    );
+    expect(done.status, AiGenerationStatus.completed);
+    expect(done.generatedCount, 3);
+
+    // Same material + same type reuses the bank; another type creates another
+    // single-type bank under the same material.
+    final AiGenerationOperation second = await service.prepare(
+        request(materialId: first.materialId, count: 1),
+        config: config);
+    expect(second.bankId, first.bankId);
+    await service.run(operation: second, config: config, apiKey: 'test-key');
+
+    final AiGenerationOperation otherType = await service.prepare(
+      request(
+        materialId: first.materialId,
+        type: AiQuestionType.questionAnswer,
+        count: 1,
+      ),
+      config: config,
+    );
+    expect(otherType.bankId, isNot(first.bankId));
+    final QuestionBank otherBank = (await banks.getById(otherType.bankId!))!;
+    expect(otherBank.materialId, first.materialId);
+    expect(otherBank.questionType, AiQuestionType.questionAnswer);
+    expect((await banks.materials()).single.bankCount, 2);
+  });
+
+  test('large counts are generated in batches and saved incrementally',
+      () async {
+    int counter = 0;
+    final List<String> prompts = <String>[];
+    final AiGenerationService service = serviceWith(
+      MockClient((http.Request req) async {
+        final String prompt = _promptOf(req);
+        prompts.add(prompt);
+        final int size = _batchSizeOf(prompt);
+        return _gemini(
+          _batchJson(<Map<String, Object?>>[
+            for (int i = 0; i < size; i++) _mcq(++counter),
+          ]),
+        );
+      }),
+    );
+    final AiGenerationOperation prepared =
+        await service.prepare(request(count: 25), config: config);
+    final List<AiGenerationStage> stages = <AiGenerationStage>[];
+    final AiGenerationOperation done = await service.run(
+      operation: prepared,
+      config: config,
+      apiKey: 'test-key',
+      onUpdate: (AiGenerationOperation op) => stages.add(op.stage),
+    );
+    expect(done.status, AiGenerationStatus.completed);
+    expect(done.generatedCount, 25);
+    expect(done.completedBatches, 9);
+    expect(done.requestedCount, 25);
+    expect(done.model, config.model);
+    expect(prompts.length, 9);
+    expect(prompts.first, contains('Questions requested in this batch: 3'));
+    expect(prompts.last, contains('Questions requested in this batch: 1'));
+    expect(stages, contains(AiGenerationStage.generatingQuestions));
+    expect(stages, contains(AiGenerationStage.validatingQuestions));
+    expect(stages, contains(AiGenerationStage.savingBank));
+    expect(stages.last, AiGenerationStage.completed);
+    expect((await questions.getByBank(done.bankId!)).length, 25);
+    final AiGenerationOperation? stored = await operations.byId(done.id);
+    expect(stored!.generatedCount, 25);
+    expect(stored.completedBatches, 9);
+  });
+
+  test('duplicate prevention works within a batch, across sessions and banks',
+      () async {
+    int counter = 0;
+    final List<String> prompts = <String>[];
+    final AiGenerationService service = serviceWith(
+      MockClient((http.Request req) async {
+        final String prompt = _promptOf(req);
+        prompts.add(prompt);
+        final int size = _batchSizeOf(prompt);
+        return _gemini(
+          _batchJson(<Map<String, Object?>>[
+            for (int i = 0; i < size; i++) _mcq(++counter),
+          ]),
+        );
+      }),
+    );
+
+    final AiGenerationOperation first =
+        await service.prepare(request(count: 3), config: config);
+    await service.run(operation: first, config: config, apiKey: 'test-key');
+    expect((await questions.getByBank(first.bankId!)).length, 3);
+
+    // Second session: return two exact duplicates of saved questions plus one
+    // new question, then the remaining new questions on the next batch.
+    int session = 0;
+    final List<Map<String, Object?>> existing = <Map<String, Object?>>[
+      _mcq(1),
+      _mcq(2),
+    ];
+    final AiGenerationService duplicateService = serviceWith(
+      MockClient((http.Request req) async {
+        final String prompt = _promptOf(req);
+        prompts.add(prompt);
+        final int size = _batchSizeOf(prompt);
+        session++;
+        if (session == 1) {
+          return _gemini(
+            _batchJson(<Map<String, Object?>>[
+              ...existing,
+              _mcq(++counter),
+            ]),
+          );
+        }
+        return _gemini(
+          _batchJson(<Map<String, Object?>>[
+            for (int i = 0; i < size; i++) _mcq(++counter),
+          ]),
+        );
+      }),
+    );
+    final AiGenerationOperation second = await duplicateService.prepare(
+      request(materialId: first.materialId, count: 3),
+      config: config,
+    );
+    final AiGenerationOperation done = await duplicateService.run(
+      operation: second,
+      config: config,
+      apiKey: 'test-key',
+    );
+    expect(done.status, AiGenerationStatus.completed);
+    expect(done.generatedCount, 3);
+    expect(done.rejectedDuplicates, 2);
+    expect(done.bankId, first.bankId);
+    expect((await questions.getByBank(first.bankId!)).length, 6);
+    // The prompt lists previously tested objectives so the model prioritizes
+    // uncovered material.
+    expect(prompts.last, contains('Previously tested objectives'));
+    expect(prompts.last, contains('Objective 1'));
+
+    // Cross-bank under the same material: the same question/answer returned
+    // for another question type is rejected.
+    int crossCounter = 100;
+    int crossCalls = 0;
+    final AiGenerationService crossService = serviceWith(
+      MockClient((http.Request req) async {
+        final String prompt = _promptOf(req);
+        final int size = _batchSizeOf(prompt);
+        final bool firstCall = crossCalls++ == 0;
+        return _gemini(
+          _batchJson(<Map<String, Object?>>[
+            if (firstCall) _mcq(1),
+            for (int i = 0; i < size; i++)
+              <String, Object?>{
+                'question': 'What is fact ${++crossCounter}?',
+                'correct_answer': 'Answer $crossCounter',
+                'learning_objective': 'Objective $crossCounter',
+              },
+          ]),
+        );
+      }),
+    );
+    final AiGenerationOperation cross = await crossService.prepare(
+      request(
+        materialId: first.materialId,
+        type: AiQuestionType.questionAnswer,
+        count: 1,
+      ),
+      config: config,
+    );
+    final AiGenerationOperation crossDone = await crossService.run(
+      operation: cross,
+      config: config,
+      apiKey: 'test-key',
+    );
+    expect(crossDone.status, AiGenerationStatus.completed);
+    expect(crossDone.rejectedDuplicates, greaterThanOrEqualTo(1));
+    expect(crossDone.generatedCount, 1);
+    final List<Question> otherBank =
+        await questions.getByBank(crossDone.bankId!);
+    expect(otherBank.length, 1);
+    expect(otherBank.single.type, QuestionType.questionAnswer);
+  });
+
+  test('all seven question types are parsed, validated and stored', () async {
+    for (final AiQuestionType type in AiQuestionType.values) {
+      int counter = 0;
+      final AiGenerationService service = serviceWith(
+        MockClient((http.Request req) async {
+          return _gemini(
+            _batchJson(<Map<String, Object?>>[
+              _typeQuestion(type, ++counter),
+            ]),
+          );
+        }),
+      );
+      final AiGenerationOperation op = await service.prepare(
+        request(
+          materialTitle: 'Material ${type.name}',
+          type: type,
+          count: 1,
+        ),
+        config: config,
+      );
+      final AiGenerationOperation done = await service.run(
+        operation: op,
+        config: config,
+        apiKey: 'test-key',
+      );
+      expect(done.status, AiGenerationStatus.completed, reason: type.name);
+      expect(done.generatedCount, 1, reason: type.name);
+      final List<Question> stored = await questions.getByBank(done.bankId!);
+      expect(stored.length, 1, reason: type.name);
+      final Question q = stored.single;
+      expect(q.type, type.storedType, reason: type.name);
+      expect(q.answerText, isNotEmpty, reason: type.name);
+      if (type == AiQuestionType.multipleChoice) {
+        expect(q.options.length, 4);
+        expect(q.correctAnswerText, 'Alpha 1');
+      } else if (type == AiQuestionType.trueFalse) {
+        expect(q.options.map((QuestionOption o) => o.text),
+            <String>['True', 'False']);
+        expect(q.correctAnswerText, 'True');
+      } else {
+        expect(q.options, isEmpty, reason: type.name);
+      }
+      final QuestionBank bank = (await banks.getById(done.bankId!))!;
+      expect(bank.questionType, type, reason: type.name);
+      expect(bank.materialId, done.materialId, reason: type.name);
+    }
+  });
+
+  test(
+      'failed batches keep saved results and resume completes without duplicates',
+      () async {
+    int counter = 0;
+    bool failSecond = true;
+    final AiGenerationService service = serviceWith(
+      MockClient((http.Request req) async {
+        final String prompt = _promptOf(req);
+        final int size = _batchSizeOf(prompt);
+        if (failSecond && counter >= 6) {
+          return http.Response('server unavailable', 503);
+        }
+        return _gemini(
+          _batchJson(<Map<String, Object?>>[
+            for (int i = 0; i < size; i++) _mcq(++counter),
+          ]),
+        );
+      }),
+    );
+    final AiGenerationOperation prepared =
+        await service.prepare(request(count: 25), config: config);
+    final AiGenerationOperation failed = await service.run(
+      operation: prepared,
+      config: config,
+      apiKey: 'test-key',
+    );
+    expect(failed.status, AiGenerationStatus.failed);
+    expect(failed.errorCode, 'server');
+    expect(failed.generatedCount, 6);
+    expect(failed.completedBatches, 2);
+    expect((await questions.getByBank(failed.bankId!)).length, 6);
+
+    failSecond = false;
+    final AiGenerationOperation resumed = await service.resume(
+      operationId: failed.id,
+      config: config,
+      apiKey: 'test-key',
+    );
+    expect(resumed.status, AiGenerationStatus.completed);
+    expect(resumed.generatedCount, 25);
+    final List<Question> stored = await questions.getByBank(resumed.bankId!);
+    expect(stored.length, 25);
+    expect(
+      stored.map((Question q) => q.dedupeKey).toSet().length,
+      25,
+    );
+    expect(
+      stored.map((Question q) => q.text).toSet().length,
+      25,
+    );
+  });
+
+  test('stop pauses after a saved batch and resume completes incrementally',
+      () async {
+    int counter = 0;
+    final List<String> prompts = <String>[];
+    final AiGenerationService service = serviceWith(
+      MockClient((http.Request req) async {
+        final String prompt = _promptOf(req);
+        prompts.add(prompt);
+        final int size = _batchSizeOf(prompt);
+        return _gemini(
+          _batchJson(<Map<String, Object?>>[
+            for (int i = 0; i < size; i++) _mcq(++counter),
+          ]),
+        );
+      }),
+    );
+    final AiGenerationOperation prepared =
+        await service.prepare(request(count: 10), config: config);
+    final AiGenerationOperation paused = await service.run(
+      operation: prepared,
+      config: config,
+      apiKey: 'test-key',
+      onUpdate: (AiGenerationOperation op) {
+        if (op.completedBatches == 1 &&
+            op.status == AiGenerationStatus.running) {
+          service.requestStop(op.id);
+        }
+      },
+    );
+    expect(paused.status, AiGenerationStatus.paused);
+    expect(paused.generatedCount, 3);
+    expect(paused.completedBatches, 1);
+    expect((await questions.getByBank(paused.bankId!)).length, 3);
+    expect(prompts.first, contains('Questions requested in this batch: 3'));
+
+    final AiGenerationOperation resumed = await service.resume(
+      operationId: paused.id,
+      config: config,
+      apiKey: 'test-key',
+    );
+    expect(resumed.status, AiGenerationStatus.completed);
+    expect(resumed.generatedCount, 10);
+    expect((await questions.getByBank(resumed.bankId!)).length, 10);
+    final List<int> batchSizes = prompts.map(_batchSizeOf).toList();
+    expect(batchSizes.every((int size) => size <= 3), isTrue);
+    expect(batchSizes.fold<int>(0, (int sum, int size) => sum + size), 10);
+  });
+
+  test('network timeout is reported as a failed operation, not endless loading',
+      () async {
+    final AiGenerationService service = serviceWith(
+      MockClient((http.Request req) async {
+        throw TimeoutException('simulated timeout');
+      }),
+    );
+    final AiGenerationOperation prepared =
+        await service.prepare(request(count: 2), config: config);
+    final AiGenerationOperation failed = await service.run(
+      operation: prepared,
+      config: config,
+      apiKey: 'test-key',
+    );
+    expect(failed.status, AiGenerationStatus.failed);
+    expect(failed.errorCode, 'network');
+    expect(failed.generatedCount, 0);
+    expect((await questions.getByBank(failed.bankId!)).isEmpty, isTrue);
+  });
+  test('AI flashcards use a flashcard collection bank and dedupe across runs',
+      () async {
+    int counter = 0;
+    int session = 0;
+    final AiGenerationService service = serviceWith(
+      MockClient((http.Request req) async {
+        final String prompt = _promptOf(req);
+        final int size = RegExp(r'Cards requested in this batch: (\d+)')
+                    .firstMatch(prompt)
+                    ?.group(1) !=
+                null
+            ? int.parse(RegExp(r'Cards requested in this batch: (\d+)')
+                .firstMatch(prompt)!
+                .group(1)!)
+            : 1;
+        session++;
+        final List<Map<String, Object?>> cards = <Map<String, Object?>>[];
+        if (session == 2) {
+          cards.add(<String, Object?>{
+            'front': 'Card concept 1?',
+            'back': 'Answer 1',
+            'learning_objective': 'Objective 1',
+          });
+        }
+        for (int i = 0; i < size; i++) {
+          counter++;
+          cards.add(<String, Object?>{
+            'front': 'Card concept $counter?',
+            'back': 'Answer $counter',
+            'explanation': 'Explanation $counter',
+            'learning_objective': 'Objective $counter',
+          });
+        }
+        return _gemini(jsonEncode(<String, Object?>{'cards': cards}));
+      }),
+    );
+    const AiGenerationRequest flashRequest = AiGenerationRequest(
+      materialId: null,
+      materialTitle: 'Biology',
+      questionType: AiQuestionType.multipleChoice,
+      questionCount: 2,
+      difficulty: QuestionDifficulty.medium,
+      outputLanguage: 'en',
+      lectureTitle: 'Flashcards',
+      sourceKind: 'text',
+      sourceText: 'The cell is the basic unit of life.',
+      resourceKind: 'flashcards',
+    );
+    final AiGenerationOperation first =
+        await service.prepare(flashRequest, config: config);
+    final QuestionBank firstBank = (await banks.getById(first.bankId!))!;
+    expect(firstBank.resourceKind, 'flashcards');
+    expect(first.resourceKind, 'flashcards');
+    final AiGenerationOperation done = await service.run(
+      operation: first,
+      config: config,
+      apiKey: 'test-key',
+    );
+    expect(
+      done.status,
+      AiGenerationStatus.completed,
+      reason: '${done.errorCode}: ${done.errorDetail}',
+    );
+    expect(done.generatedCount, 2);
+    final List<FlashcardView> cards =
+        await FlashcardRepository(database).allForBank(done.bankId!);
+    expect(cards.length, 2);
+
+    final AiGenerationOperation second = await service.prepare(
+      AiGenerationRequest(
+        materialId: done.materialId,
+        materialTitle: 'Biology',
+        questionType: AiQuestionType.multipleChoice,
+        questionCount: 1,
+        difficulty: QuestionDifficulty.medium,
+        outputLanguage: 'en',
+        lectureTitle: 'Flashcards',
+        sourceKind: 'text',
+        sourceText: 'The cell is the basic unit of life.',
+        resourceKind: 'flashcards',
+      ),
+      config: config,
+    );
+    expect(second.bankId, done.bankId);
+    final AiGenerationOperation secondDone = await service.run(
+      operation: second,
+      config: config,
+      apiKey: 'test-key',
+    );
+    expect(secondDone.status, AiGenerationStatus.completed);
+    expect(secondDone.rejectedDuplicates, 1);
+    expect(secondDone.generatedCount, 1);
+    expect(
+      (await FlashcardRepository(database).allForBank(done.bankId!)).length,
+      3,
+    );
+  });
+
+  test('workspace material source persists additively', () async {
+    final int id = await banks.createMaterial(
+      const StudyMaterial(title: 'Physics'),
+    );
+    await banks.updateMaterialSource(
+      id,
+      kind: 'text',
+      text: 'Newton laws of motion.',
+    );
+    final StudyMaterial? material = await banks.materialById(id);
+    expect(material!.sourceKind, 'text');
+    expect(material.sourceText, contains('Newton'));
+    await banks.updateMaterialSource(
+      id,
+      kind: 'pdf',
+      fileName: 'physics.pdf',
+      filePath: '/tmp/physics.pdf',
+    );
+    final StudyMaterial? updated = await banks.materialById(id);
+    expect(updated!.sourceKind, 'pdf');
+    expect(updated.sourceFileName, 'physics.pdf');
+    expect(updated.sourceFilePath, '/tmp/physics.pdf');
+  });
+}

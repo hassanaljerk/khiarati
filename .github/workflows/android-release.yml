@@ -2,6 +2,8 @@ name: Build & Release
 
 on:
   push:
+    branches:
+      - redesign-ui
     tags:
       - 'v*'
   workflow_dispatch:

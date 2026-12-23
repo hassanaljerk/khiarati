@@ -1,0 +1,206 @@
+import 'package:sqflite/sqflite.dart';
+
+import '../../domain/entities/ai_generation_operation.dart';
+import '../../domain/entities/ai_generation_progress.dart';
+import '../../domain/entities/ai_question_type.dart';
+import '../../domain/entities/question_difficulty.dart';
+import '../database/app_database.dart';
+
+/// Durable storage for AI generation operations. This is what makes the
+/// progress screen real (stages/counts come from actual events) and what lets a
+/// failed or interrupted operation be resumed without regenerating or deleting
+/// questions that were already saved.
+class AiGenerationOperationRepository {
+  AiGenerationOperationRepository(this._appDatabase);
+
+  final AppDatabase _appDatabase;
+
+  Database get _db => _appDatabase.db;
+
+  Future<void> insert(AiGenerationOperation operation) async {
+    await _db.insert(
+      'ai_generation_operations',
+      _toRow(operation),
+      conflictAlgorithm: ConflictAlgorithm.abort,
+    );
+  }
+
+  Future<void> update(AiGenerationOperation operation) async {
+    await _db.update(
+      'ai_generation_operations',
+      _toRow(operation),
+      where: 'id = ?',
+      whereArgs: <Object?>[operation.id],
+    );
+  }
+
+  /// Updates the bank title shown by the progress screen after the student
+  /// names a bank in the v2 setup step.
+  Future<void> updateBankTitle(String id, String bankTitle) async {
+    await _db.update(
+      'ai_generation_operations',
+      <String, Object?>{'bank_title': bankTitle.trim()},
+      where: 'id = ?',
+      whereArgs: <Object?>[id],
+    );
+  }
+
+  Future<AiGenerationOperation?> byId(String id) async {
+    final List<Map<String, Object?>> rows = await _db.query(
+      'ai_generation_operations',
+      where: 'id = ?',
+      whereArgs: <Object?>[id],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : _fromRow(rows.first);
+  }
+
+  /// The newest operation recorded for one bank, used when the student opens
+  /// an incomplete bank from home to stop/resume its generation.
+  Future<AiGenerationOperation?> latestForBank(int bankId) async {
+    final List<Map<String, Object?>> rows = await _db.query(
+      'ai_generation_operations',
+      where: 'bank_id = ?',
+      whereArgs: <Object?>[bankId],
+      orderBy: 'updated_at DESC, created_at DESC',
+      limit: 1,
+    );
+    return rows.isEmpty ? null : _fromRow(rows.first);
+  }
+
+  Future<AiGenerationOperation?> activeFor({
+    required int materialId,
+    required AiQuestionType questionType,
+    String resourceKind = 'questions',
+  }) async {
+    final List<Map<String, Object?>> rows = await _db.query(
+      'ai_generation_operations',
+      where: 'material_id = ? AND question_type = ? AND resource_kind = ? '
+          'AND status = ?',
+      whereArgs: <Object?>[
+        materialId,
+        questionType.name,
+        resourceKind,
+        'running',
+      ],
+      orderBy: 'created_at DESC',
+      limit: 1,
+    );
+    return rows.isEmpty ? null : _fromRow(rows.first);
+  }
+
+  /// Unfinished (running) and failed operations, newest first, for the
+  /// restoration card on the generation screen.
+  Future<List<AiGenerationOperation>> incomplete({int limit = 10}) async {
+    final List<Map<String, Object?>> rows = await _db.query(
+      'ai_generation_operations',
+      where: 'status != ?',
+      whereArgs: <Object?>['completed'],
+      orderBy: 'updated_at DESC',
+      limit: limit,
+    );
+    return rows.map(_fromRow).toList(growable: false);
+  }
+
+  Future<void> markStaleRunningAsFailed({
+    required DateTime now,
+    Duration staleAfter = const Duration(minutes: 30),
+  }) async {
+    final List<Map<String, Object?>> rows = await _db.query(
+      'ai_generation_operations',
+      where: 'status = ?',
+      whereArgs: <Object?>['running'],
+    );
+    for (final Map<String, Object?> row in rows) {
+      final AiGenerationOperation operation = _fromRow(row);
+      if (now.difference(operation.updatedAt) >= staleAfter) {
+        await update(
+          operation.copyWith(
+            status: AiGenerationStatus.failed,
+            stage: AiGenerationStage.failed,
+            errorCode: 'interrupted',
+            errorDetail: 'The operation stopped before a terminal event.',
+            updatedAt: now,
+          ),
+        );
+      }
+    }
+  }
+
+  AiGenerationOperation _fromRow(Map<String, Object?> row) {
+    return AiGenerationOperation(
+      id: row['id'] as String,
+      materialId: row['material_id'] as int,
+      materialTitle: (row['material_title'] as String?) ?? '',
+      bankId: row['bank_id'] as int?,
+      bankTitle: (row['bank_title'] as String?) ?? '',
+      questionType: AiQuestionType.fromName(row['question_type'] as String?),
+      difficulty: QuestionDifficulty.fromName(row['difficulty'] as String?),
+      outputLanguage: (row['output_language'] as String?) ?? 'en',
+      requestedCount: (row['requested_count'] as int?) ?? 0,
+      generatedCount: (row['generated_count'] as int?) ?? 0,
+      completedBatches: (row['completed_batches'] as int?) ?? 0,
+      rejectedDuplicates: (row['rejected_duplicates'] as int?) ?? 0,
+      status: AiGenerationStatus.fromName(row['status'] as String?),
+      stage: AiGenerationStage.fromName(row['stage'] as String?),
+      model: (row['model'] as String?) ?? '',
+      sourceKind: (row['source_kind'] as String?) ?? 'text',
+      sourceTitle: (row['source_title'] as String?) ?? '',
+      sourceText: (row['source_text'] as String?) ?? '',
+      sourceFilePath: (row['source_file_path'] as String?) ?? '',
+      sourceLanguage: (row['source_language'] as String?) ?? 'ar',
+      targetLanguage: (row['target_language'] as String?) ?? 'en',
+      errorCode: (row['error_code'] as String?) ?? '',
+      errorDetail: (row['error_detail'] as String?) ?? '',
+      createdAt: DateTime.fromMillisecondsSinceEpoch(
+        (row['created_at'] as int?) ?? 0,
+      ),
+      updatedAt: DateTime.fromMillisecondsSinceEpoch(
+        (row['updated_at'] as int?) ?? 0,
+      ),
+      startedAt: _date(row['started_at']),
+      finishedAt: _date(row['finished_at']),
+      resourceKind: (row['resource_kind'] as String?) ?? 'questions',
+      sourceRemoteUri: (row['source_remote_uri'] as String?) ?? '',
+    );
+  }
+
+  Map<String, Object?> _toRow(AiGenerationOperation operation) {
+    return <String, Object?>{
+      'id': operation.id,
+      'material_id': operation.materialId,
+      'material_title': operation.materialTitle,
+      'bank_id': operation.bankId,
+      'bank_title': operation.bankTitle,
+      'question_type': operation.questionType.name,
+      'difficulty': operation.difficulty.name,
+      'output_language': operation.outputLanguage,
+      'requested_count': operation.requestedCount,
+      'generated_count': operation.generatedCount,
+      'completed_batches': operation.completedBatches,
+      'rejected_duplicates': operation.rejectedDuplicates,
+      'status': operation.status.name,
+      'stage': operation.stage.name,
+      'model': operation.model,
+      'source_kind': operation.sourceKind,
+      'source_title': operation.sourceTitle,
+      'source_text': operation.sourceText,
+      'source_file_path': operation.sourceFilePath,
+      'source_remote_uri': operation.sourceRemoteUri,
+      'resource_kind': operation.resourceKind,
+      'source_language': operation.sourceLanguage,
+      'target_language': operation.targetLanguage,
+      'error_code': operation.errorCode,
+      'error_detail': operation.errorDetail,
+      'created_at': operation.createdAt.millisecondsSinceEpoch,
+      'updated_at': operation.updatedAt.millisecondsSinceEpoch,
+      'started_at': operation.startedAt?.millisecondsSinceEpoch,
+      'finished_at': operation.finishedAt?.millisecondsSinceEpoch,
+    };
+  }
+
+  DateTime? _date(Object? value) {
+    if (value is int) return DateTime.fromMillisecondsSinceEpoch(value);
+    return null;
+  }
+}

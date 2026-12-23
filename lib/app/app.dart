@@ -4,9 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/theme/app_theme.dart';
 import '../l10n/app_localizations.dart';
+import '../features/onboarding/key_setup_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
 import '../features/shell/shell_screen.dart';
 import 'providers.dart';
+import 'router.dart';
 
 /// The root widget. Owns the theme, locale and localization delegates.
 class KhiaratiApp extends ConsumerWidget {
@@ -15,8 +17,9 @@ class KhiaratiApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsControllerProvider);
-    return MaterialApp(
+    return MaterialApp.router(
       debugShowCheckedModeBanner: false,
+      routerConfig: appRouter,
       onGenerateTitle: (BuildContext context) =>
           AppLocalizations.of(context).appName,
       theme: AppTheme.light(),
@@ -39,13 +42,19 @@ class KhiaratiApp extends ConsumerWidget {
         }
         return const Locale('en');
       },
-      home: settings.showOnboarding
-          ? OnboardingScreen(
-              onDone: () => ref
-                  .read(settingsControllerProvider.notifier)
-                  .completeOnboarding(),
-            )
-          : const ShellScreen(),
+      builder: (BuildContext context, Widget? child) {
+        if (ref.watch(keySetupRequiredProvider)) {
+          return const KeySetupScreen();
+        }
+        if (settings.showOnboarding) {
+          return OnboardingScreen(
+            onDone: () => ref
+                .read(settingsControllerProvider.notifier)
+                .completeOnboarding(),
+          );
+        }
+        return child ?? const ShellScreen();
+      },
     );
   }
 }

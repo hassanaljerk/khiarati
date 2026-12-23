@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../domain/entities/question_difficulty.dart';
 import '../../../domain/entities/study_mode.dart';
@@ -44,17 +45,17 @@ String studyModeDescription(AppLocalizations l10n, StudyMode mode) {
 IconData studyModeIcon(StudyMode mode) {
   switch (mode) {
     case StudyMode.smartRetry:
-      return Icons.auto_awesome_outlined;
+      return LucideIcons.sparkles;
     case StudyMode.fullReview:
-      return Icons.menu_book_outlined;
+      return LucideIcons.bookOpen;
     case StudyMode.wrongOnly:
-      return Icons.close_rounded;
+      return LucideIcons.x;
     case StudyMode.allQuestions:
-      return Icons.list_alt_outlined;
+      return LucideIcons.listChecks;
     case StudyMode.masteredOnly:
-      return Icons.verified_outlined;
+      return LucideIcons.badgeCheck;
     case StudyMode.needsPractice:
-      return Icons.fitness_center_outlined;
+      return LucideIcons.target;
   }
 }
 

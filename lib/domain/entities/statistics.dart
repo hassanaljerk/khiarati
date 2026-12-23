@@ -1,5 +1,6 @@
 import 'bank_overview.dart';
 import 'progress_breakdown.dart';
+import '../services/readiness_calculator.dart';
 
 /// Aggregate figures for the whole library. Every value is measured from stored
 /// rows; nothing here is hardcoded or estimated.
@@ -31,7 +32,8 @@ class GlobalStatistics {
   final int totalQuestions;
   final int masteredQuestions;
 
-  /// Questions answered correctly at least once but not yet mastered.
+  /// Questions answered correctly at least once (principle mastery),
+  /// independent of full mastery.
   final int initialMasteryQuestions;
 
   final int unmasteredQuestions;
@@ -42,8 +44,8 @@ class GlobalStatistics {
 
   int get remainingQuestions => unmasteredQuestions;
 
-  /// Segmented progress: dark completed mastery, light initial mastery, and
-  /// the arithmetic-average overall progress.
+  /// Two independent mastery indicators and their arithmetic-average combined
+  /// mastery score.
   ProgressBreakdown get progressBreakdown => ProgressBreakdown.fromCounts(
         total: totalQuestions,
         mastered: masteredQuestions,
@@ -54,14 +56,23 @@ class GlobalStatistics {
   double get accuracy =>
       totalAttempts == 0 ? 0 : correctAttempts / totalAttempts;
 
-  /// Mastered share of all questions, 0..1.
-  double get masteryRate => progressBreakdown.completedMasteryFraction;
+  /// Full mastery share of all questions, 0..1.
+  double get masteryRate => progressBreakdown.fullMasteryFraction;
 
-  /// Initial mastery share of all questions, 0..1.
-  double get initialMasteryRate => progressBreakdown.initialMasteryFraction;
+  /// Principle mastery share of all questions, 0..1.
+  double get initialMasteryRate => progressBreakdown.principleMasteryFraction;
 
-  /// Overall progress, 0..1: arithmetic average of the two mastery rates.
-  double get overallProgressRate => progressBreakdown.overallFraction;
+  /// Combined mastery, 0..1: arithmetic average of the two mastery rates.
+  double get overallProgressRate => progressBreakdown.combinedMasteryFraction;
+
+  /// Exam readiness from mastery, coverage and accuracy.
+  ReadinessMetrics get readiness => const ReadinessCalculator().compute(
+        totalQuestions: totalQuestions,
+        masteredQuestions: masteredQuestions,
+        attemptedQuestions: totalQuestions - unansweredQuestions,
+        totalAttempts: totalAttempts,
+        correctAttempts: correctAttempts,
+      );
 }
 
 /// Attempts on one calendar day, for the recent-activity chart.
@@ -101,6 +112,42 @@ class WeakQuestion {
       : (totalAttempts - incorrectAttempts) / totalAttempts;
 }
 
+/// A topic (or lecture/subject group) where the student has made mistakes.
+class WeakTopic {
+  const WeakTopic({
+    required this.topic,
+    required this.bankId,
+    required this.bankTitle,
+    required this.questionIds,
+    required this.totalQuestions,
+    required this.masteredQuestions,
+    required this.initialMasteryQuestions,
+    required this.incorrectAttempts,
+    required this.totalAttempts,
+    required this.correctAttempts,
+  });
+
+  final String topic;
+  final int bankId;
+  final String bankTitle;
+  final List<int> questionIds;
+  final int totalQuestions;
+  final int masteredQuestions;
+  final int initialMasteryQuestions;
+  final int incorrectAttempts;
+  final int totalAttempts;
+  final int correctAttempts;
+
+  ProgressBreakdown get progressBreakdown => ProgressBreakdown.fromCounts(
+        total: totalQuestions,
+        mastered: masteredQuestions,
+        initialMastery: initialMasteryQuestions,
+      );
+
+  double get accuracy =>
+      totalAttempts == 0 ? 0 : correctAttempts / totalAttempts;
+}
+
 /// Everything the Statistics screen renders, gathered in one place.
 class StatisticsSnapshot {
   const StatisticsSnapshot({
@@ -108,16 +155,19 @@ class StatisticsSnapshot {
     required this.banks,
     required this.recentActivity,
     required this.weakQuestions,
+    this.weakTopics = const <WeakTopic>[],
   });
 
   const StatisticsSnapshot.empty()
       : global = const GlobalStatistics.empty(),
         banks = const <BankOverview>[],
         recentActivity = const <DailyActivity>[],
-        weakQuestions = const <WeakQuestion>[];
+        weakQuestions = const <WeakQuestion>[],
+        weakTopics = const <WeakTopic>[];
 
   final GlobalStatistics global;
   final List<BankOverview> banks;
   final List<DailyActivity> recentActivity;
   final List<WeakQuestion> weakQuestions;
+  final List<WeakTopic> weakTopics;
 }

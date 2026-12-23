@@ -1,8 +1,9 @@
 # Khiarati — خياراتي
 
-An offline-first, bilingual (Arabic / English) multiple-choice-question study
-companion. Turn AI-generated MCQs from your own study material into smart,
-mastery-based review sessions — entirely on your device.
+An offline-first, bilingual (Arabic / English) study companion. Turn AI-generated
+or PDF-derived questions into subjects, chapters and lectures with smart,
+mastery-based review sessions — stored on your device. Only the optional AI
+question generation sends material to the provider whose API key you supply.
 
 <p align="center"><em>Khiarati · خياراتي · “my choices”</em></p>
 
@@ -29,6 +30,51 @@ required after install.
 
 ## Features
 
+- **Subjects > chapters > lectures** — organize each subject (bank) into
+  chapters and lectures with real progress per lecture, plus lecture-scoped
+  study. Existing banks and learning history are preserved by an additive
+  migration.
+- **Flashcards, error notebook, notes and bookmarks** — flip-card practice that
+  records real answers, every missed question with mistake counts, per-subject
+  notes and bookmark toggles in Browse.
+- **True/False practice** — judge proposed answers derived from your questions,
+  with immediate feedback, explanations and recorded history.
+- **Timed exams and results** — choose question count and duration, navigate
+  freely, auto-submit on timeout, then see score, per-topic bars and a
+  wrong-answer review.
+- **Terminology writing** — practice English/Arabic terms with per-letter
+  green/red boxes by position, the correct spelling and mistake hints.
+- **Smart revision & readiness** — a home dashboard with today's cross-subject
+  Smart Review, exam readiness, mastery, weak topics and a 7-day chart.
+- **PDF lecture generation with your own Gemini key** — pick a PDF, choose
+  question count and difficulty; the app calls Gemini **directly from the
+  device** (no proxy/server; default `gemini-3.8-flash`, verified alternatives
+  `gemini-3.6-flash` and `gemini-3.5-flash-lite`; see
+  `docs/ai-integration.md`) using a key stored per device user in
+  `flutter_secure_storage`. Settings has separate **Validate API key** and
+  **Test model generation** checks plus optional **Explain with AI**. Generated
+  KQ2 questions (validated against a JSON schema and the strict parser) must be
+  reviewed, edited or deleted before saving into a lecture. Keys are never
+  hardcoded, logged, backed up or committed. A client-held API key cannot be
+  guaranteed secret and may be extracted from the device; restrict keys in
+  Google Cloud where supported.
+- **Home study tools + All Subjects** — flashcards, error notebook, notes,
+  bookmarks, True/False, terminology writing, timed exams, smart review and
+  Progress are reachable from Home; each asks for a subject or **All Subjects**
+  (combined view preserving each item's source subject).
+- **Custom flashcards & distinct True/False type** — create/edit your own
+  flashcards with persisted review stats, and create stored True/False
+  questions practiced in their dedicated screen and excluded from MCQ sessions.
+- **Timed exam history** — exams are stored separately from ordinary practice
+  attempts, with results by topic, wrong-answer review and recent-exam history.
+- **JSON management & safe backup** — separate exact-id JSON question deletion
+  (soft delete preserving history), subject export/re-import
+  (`KHIARATI_BANK_V1`) with validation/conflict preview, and schema-versioned
+  full backup preview/merge restore with rollback, preferences and legacy
+  compatibility. See `docs/json-management.md`.
+- **Redesigned UI** — no Material 3, RTL first, light and dark themes, IBM Plex
+  Sans Arabic, Lucide icons, flat borderless surfaces and floating capsules only
+  where the approved mockups in `docs/design/` place them.
 - **KQ2 import** — the compact default format (`f`, `n`, `l`, `q`, `i`, `t`,
   `o`, `a`, `e`) with exact correct-answer matching, required explanations,
   unique ids and at least two unique options. Legacy `KHIARATI_MCQ_V1` payloads
@@ -43,6 +89,8 @@ required after install.
   is created and a non-empty name is required. Existing banks can be renamed
   without touching questions or learning history. A duplicate bank name triggers
   a warning and an offer to import into the existing bank.
+- **AI question generation** — dedicated flow: choose a material, one of seven question types, a custom count (batched automatically), difficulty and output language; PDF or pasted text source; direct Flutter-to-Gemini with the student key; real staged progress screen with elapsed time/counts/model; automatic single-type bank creation under the material; strict validation and cross-session/material duplicate prevention with resume after failures. See `docs/ai-generation.md`.
+- **Materials** — highest library level above single-type banks; browse materials first, then their banks (existing banks keep all history as one-bank materials).
 - **Question prompt** — one complete, tool-agnostic KQ2 prompt embedded in the
   app, shown verbatim with a full **Copy prompt** button, an explanation of
   every abbreviated key and a small valid JSON example (Import screen and
@@ -54,11 +102,11 @@ required after install.
 - **Smart Review** — prioritises mistakes (repeated mistakes first), then new
   questions, then questions answered correctly but not yet mastered (least
   recently seen first), with mastered questions kept out of Smart Retry.
-- **Segmented progress** — one continuous bar: dark brand segment for completed
-  mastery, light brand segment for initial mastery, unfilled remainder. The
-  overall percentage is the arithmetic average of the two individual
-  percentages, shown above the bar with a compact legend below, on home, bank
-  cards, bank headers, statistics and study groups.
+- **Independent mastery indicators** — dark bar = full mastery, light bar =
+  principle mastery (answered correctly at least once, including mastered
+  questions). The two are fully independent (both can reach 100%; one never
+  subtracts from the other); the combined percentage is their arithmetic
+  average. Shown on home, subject cards/headers, statistics and study groups.
 - **Six review modes** — Smart Retry, Full Review, Wrong Answers Only, All
   Questions, Mastered, Needs Practice (wrong or never attempted; questions you
   always answer correctly are hidden) — with sequential or random order.
@@ -84,9 +132,8 @@ required after install.
   segmented progress and average overall progress.
 - **Backup & restore** — export the whole library to JSON (clipboard) and
   restore it after validation.
-- **Themes** — light, dark or system, with a **Material 3 Expressive** design
-  language: expressive colours, large rounded shapes, stadium buttons and
-  fade-forwards transitions.
+- **Themes** — light, dark or system, following the approved flat, borderless
+  redesign with capsule buttons and dark square question boxes.
 - **Languages** — Arabic (RTL) and English (LTR), switchable at runtime.
 - **Welcome tour** — a polished, theme-aware introduction on first launch with
   skip/next controls, animated page dots and developer credit. Replay it from
@@ -106,7 +153,9 @@ stored and displayed in its original script and is never translated.
 
 ## Architecture
 
-Clean-Architecture-lite, Riverpod 2 (no code generation), SQLite via `sqflite`.
+Clean-Architecture-lite with Riverpod 3, go_router, http, freezed_annotation
+(freezed/build_runner available) and SQLite via `sqflite`. Fonts: IBM Plex Sans
+Arabic (OFL). No Material 3.
 
 ```
 lib/
@@ -115,7 +164,7 @@ lib/
   core/                constants, theme, utils, reusable widgets
   data/                database, repositories, services
   domain/              entities + pure services (learning engine, selector, Smart Review, parser, prompt)
-  features/            onboarding, home, question_banks, quiz, import_questions, statistics, settings, shell
+  features/            onboarding, home, question_banks, quiz, exam, study_tools, lecture_generation, import_questions, prompts, statistics, settings, shell
   l10n/                ARB files + generated localizations
 ```
 
@@ -214,16 +263,25 @@ from the Banks list never changes its questions or history.
 
 ## Database behaviour
 
-- Store of record: SQLite (`khiarati.db`), schema version 2, foreign keys on.
+- Store of record: SQLite (`khiarati.db`), schema version 6, foreign keys on.
 - Tables: `banks`, `questions`, `options`, `question_stats`, `attempts`,
-  `study_groups`, `group_questions`.
+  `study_groups`, `group_questions`, `chapters`, `lectures`, `notes`,
+  `bookmarks`, `terms`, `flashcards`, `flashcard_reviews`, `exams`,
+  `exam_questions`.
+- AI API keys live only in `flutter_secure_storage` per provider/device user;
+  they are never part of the database, backups or source code.
 - Study groups are organizational: `group_questions` is a many-to-many join, and
   a question shared by several groups keeps a single progress record.
 - Deleting a bank cascades to its questions, options, stats, attempts and study
   groups only.
-- Migrations are forward-only and additive; they never drop learning history.
-- `Settings → Back up data` writes a `KHIARATI_BACKUP_V1` JSON document;
-  `Restore` validates it and replaces the library inside one transaction.
+- Migrations are forward-only and additive (v3 curriculum, v4 notes/bookmarks,
+  v5 terms, v6 question type/soft delete/note links/flashcards/exam history);
+  they never drop learning history.
+- `Settings → Back up data` writes a `KHIARATI_BACKUP_V1` JSON document
+  (schemaVersion 2, preferences and all tables, no secrets) and saves/copies
+  it. `Restore` validates and previews new/existing/conflicting records, then
+  merges safely in one transaction (rollback on failure) without overwriting
+  existing data; legacy V1 backups remain accepted.
 
 ## Testing
 
@@ -231,10 +289,14 @@ from the Banks list never changes its questions or history.
 flutter test
 ```
 
-- `test/unit` — learning engine, question selection, JSON parser.
+- `test/unit` — learning engine, question selection, JSON parser, Smart
+  Review, progress/readiness, terminology spelling, True/False items, exam
+  scoring, AI request builders and key masking.
 - `test/integration` — real SQLite via `sqflite_common_ffi`: import, history
-  preservation across re-import, cascade deletion, statistics.
-- `test/widget` — English LTR and Arabic RTL home, and the quiz answer flow.
+  preservation, migrations v2→v5, curriculum, study tools, terms, weak topics,
+  generated-lecture saving and backup/restore.
+- `test/widget` — English LTR and Arabic RTL home, onboarding, settings, quiz
+  and import flows.
 
 ## Android APK build
 
@@ -248,9 +310,10 @@ node tool/configure_android.mjs
 flutter build apk --release
 ```
 
-`tool/configure_android.mjs` sets the localised app name, installs the generated
-launcher/adaptive icons, applies the optional release signing config, enables
-R8 minification and resource shrinking, and adds a Maven mirror for CI.
+`tool/configure_android.mjs` sets the localised app name and INTERNET
+permission, installs the generated launcher/adaptive icons, applies the optional
+release signing config, enables R8 minification and resource shrinking, and
+adds a Maven mirror for CI.
 
 ## GitHub Actions workflow
 

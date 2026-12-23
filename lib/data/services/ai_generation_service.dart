@@ -1,0 +1,742 @@
+import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:path/path.dart' as p;
+import 'package:sqflite/sqflite.dart';
+
+import '../../core/constants/app_constants.dart';
+import '../../domain/entities/ai_config.dart';
+import '../../domain/entities/ai_generated_question.dart';
+import '../../domain/entities/ai_generation_operation.dart';
+import '../../domain/entities/ai_generation_progress.dart';
+import '../../domain/entities/ai_generation_request.dart';
+import '../../domain/entities/ai_question_type.dart';
+import '../../domain/entities/flashcard.dart';
+import '../../domain/entities/material.dart';
+import '../../domain/entities/question.dart';
+import '../../domain/entities/question_bank.dart';
+import '../../domain/services/ai_generated_questions_parser.dart';
+import '../../domain/services/ai_prompt_engine.dart';
+import '../../domain/services/question_deduplicator.dart';
+import '../../domain/services/text_chunker.dart';
+import '../database/app_database.dart';
+import '../repositories/ai_generation_operation_repository.dart';
+import '../repositories/bank_repository.dart';
+import '../repositories/flashcard_repository.dart';
+import '../repositories/question_repository.dart';
+import 'ai_service.dart';
+
+/// A coded generation failure that can be shown without leaking the key or
+/// pretending something happened.
+class AiGenerationException implements Exception {
+  const AiGenerationException(this.code, {this.detail = ''});
+
+  final String code;
+  final String detail;
+
+  @override
+  String toString() => 'AiGenerationException($code)';
+}
+
+/// Orchestrates a dedicated AI generation operation:
+///
+/// prepare (validate source, material, bank, durable operation)
+/// → run (real stages, batched Gemini calls, validation, dedupe, incremental
+///   transactionally-saved results, persisted counts)
+/// → resume (continue an unfinished/failed operation without regenerating or
+///   deleting questions already saved).
+class AiGenerationService {
+  AiGenerationService({
+    required AppDatabase database,
+    required BankRepository banks,
+    required QuestionRepository questions,
+    required AiGenerationOperationRepository operations,
+    required AiService ai,
+    FlashcardRepository? flashcards,
+    AiPromptEngine promptEngine = const AiPromptEngine(),
+    AiGeneratedQuestionsParser parser = const AiGeneratedQuestionsParser(),
+    QuestionDeduplicator deduplicator = const QuestionDeduplicator(),
+    String? sourceDirectory,
+    DateTime Function()? clock,
+    Random? random,
+  })  : _db = database.db,
+        _banks = banks,
+        _questions = questions,
+        _operations = operations,
+        _ai = ai,
+        _flashcards = flashcards ?? FlashcardRepository(database),
+        _promptEngine = promptEngine,
+        _parser = parser,
+        _deduplicator = deduplicator,
+        _sourceDirectory = sourceDirectory,
+        _clock = clock ?? DateTime.now,
+        _random = random ?? Random.secure();
+
+  final Database _db;
+  final BankRepository _banks;
+  final QuestionRepository _questions;
+  final AiGenerationOperationRepository _operations;
+  final AiService _ai;
+  final FlashcardRepository _flashcards;
+  final AiPromptEngine _promptEngine;
+  final AiGeneratedQuestionsParser _parser;
+  final QuestionDeduplicator _deduplicator;
+  final String? _sourceDirectory;
+  final DateTime Function() _clock;
+  final Random _random;
+
+  /// Operation ids that the student asked to stop. The active run loop checks
+  /// this at every boundary between real work, keeps already-saved batches and
+  /// ends with status [AiGenerationStatus.paused] so it can be resumed later.
+  final Set<String> _stopRequests = <String>{};
+
+  /// Requests a graceful stop after the current in-flight request finishes.
+  /// Already saved batches are never rolled back or deleted.
+  void requestStop(String operationId) {
+    _stopRequests.add(operationId);
+  }
+
+  bool _consumeStop(String operationId) => _stopRequests.remove(operationId);
+
+  Future<AiGenerationOperation> prepare(
+    AiGenerationRequest request, {
+    required AiConfig config,
+  }) async {
+    _validate(request);
+    final DateTime now = _clock();
+
+    StudyMaterial? material;
+    if (request.materialId != null) {
+      material = await _banks.materialById(request.materialId!);
+      if (material == null) {
+        throw const AiGenerationException('materialMissing');
+      }
+    } else {
+      final String title = request.materialTitle.trim();
+      material = await _banks.materialByTitle(title) ??
+          StudyMaterial(
+            id: await _banks.createMaterial(
+              StudyMaterial(title: title),
+              now: now,
+            ),
+            title: title,
+          );
+    }
+    final int materialId = material.id!;
+
+    final AiGenerationOperation? active = await _operations.activeFor(
+      materialId: materialId,
+      questionType: request.questionType,
+      resourceKind: request.resourceKind,
+    );
+    if (active != null) {
+      throw AiGenerationException('alreadyRunning', detail: active.id);
+    }
+
+    QuestionBank? existingBank;
+    String bankTitle;
+    if (request.isFlashcards) {
+      existingBank = await _banks.findFlashcardBank(materialId);
+      bankTitle = '${material.title} — Flashcards';
+    } else {
+      existingBank = await _banks.findByMaterialAndType(
+        materialId,
+        request.questionType,
+      );
+      bankTitle = '${material.title} — ${request.questionType.englishLabel}';
+    }
+    final QuestionBank bank = existingBank ??
+        QuestionBank(
+          id: await _banks.create(
+            QuestionBank(
+              title: bankTitle,
+              materialId: materialId,
+              questionType: request.questionType,
+              resourceKind: request.resourceKind,
+              language: request.outputLanguage,
+            ),
+            now: now,
+          ),
+          title: bankTitle,
+          materialId: materialId,
+          questionType: request.questionType,
+          resourceKind: request.resourceKind,
+          language: request.outputLanguage,
+        );
+
+    String sourceFilePath = '';
+    if (request.isPdf) {
+      final Uint8List bytes = request.pdfBytes ?? Uint8List(0);
+      if (bytes.isEmpty) {
+        throw const AiGenerationException('missingSource');
+      }
+      final Directory directory = Directory(
+        _sourceDirectory ?? p.join(p.dirname(_db.path), 'ai_sources'),
+      );
+      await directory.create(recursive: true);
+      final String name =
+          '${now.microsecondsSinceEpoch}-${_random.nextInt(1 << 32)}.pdf';
+      final File file = File(p.join(directory.path, name));
+      await file.writeAsBytes(bytes, flush: true);
+      sourceFilePath = file.path;
+    }
+
+    final String id =
+        'ai-${now.microsecondsSinceEpoch}-${_random.nextInt(1 << 32)}';
+    final AiGenerationOperation operation = AiGenerationOperation(
+      id: id,
+      materialId: materialId,
+      materialTitle: material.title,
+      bankId: bank.id,
+      bankTitle: bank.title,
+      questionType: request.questionType,
+      difficulty: request.difficulty,
+      outputLanguage: request.outputLanguage,
+      requestedCount: request.questionCount,
+      generatedCount: 0,
+      completedBatches: 0,
+      rejectedDuplicates: 0,
+      status: AiGenerationStatus.running,
+      stage: AiGenerationStage.receivingContent,
+      model: config.model,
+      sourceKind: request.sourceKind,
+      sourceTitle: request.lectureTitle,
+      sourceText: request.isPdf ? '' : request.sourceText,
+      sourceFilePath: sourceFilePath,
+      resourceKind: request.resourceKind,
+      sourceLanguage: request.sourceLanguage,
+      targetLanguage: request.targetLanguage,
+      errorCode: '',
+      errorDetail: '',
+      createdAt: now,
+      updatedAt: now,
+      startedAt: now,
+    );
+    await _operations.insert(operation);
+    return operation;
+  }
+
+  /// Runs (or resumes) an operation. Progress is persisted after every real
+  /// event; the callback receives the persisted object for the UI.
+  Future<AiGenerationOperation> run({
+    required AiGenerationOperation operation,
+    required AiConfig config,
+    required String apiKey,
+    void Function(AiGenerationOperation operation)? onUpdate,
+  }) async {
+    AiGenerationOperation current = operation;
+    Future<void> stage(
+      AiGenerationStage next, {
+      int? generated,
+      int? batches,
+      int? rejected,
+    }) async {
+      current = current.copyWith(
+        status: AiGenerationStatus.running,
+        stage: next,
+        generatedCount: generated,
+        completedBatches: batches,
+        rejectedDuplicates: rejected,
+        updatedAt: _clock(),
+        errorCode: '',
+        errorDetail: '',
+      );
+      await _operations.update(current);
+      onUpdate?.call(current);
+    }
+
+    Future<void> fail(String code, String detail) async {
+      current = current.copyWith(
+        status: AiGenerationStatus.failed,
+        // Keep the stage that was actually active; the UI marks it failed.
+        stage: current.stage,
+        errorCode: code,
+        errorDetail: detail,
+        updatedAt: _clock(),
+        finishedAt: _clock(),
+      );
+      await _operations.update(current);
+      onUpdate?.call(current);
+    }
+
+    _stopRequests.remove(current.id);
+    Future<AiGenerationOperation> pause() async {
+      current = current.copyWith(
+        status: AiGenerationStatus.paused,
+        stage: current.stage,
+        updatedAt: _clock(),
+        finishedAt: _clock(),
+        errorCode: '',
+        errorDetail: '',
+      );
+      await _operations.update(current);
+      onUpdate?.call(current);
+      return current;
+    }
+
+    try {
+      if (current.bankId == null) {
+        throw const AiGenerationException('bankMissing');
+      }
+      final int bankId = current.bankId!;
+      await stage(AiGenerationStage.receivingContent);
+
+      if (current.sourceKind == 'pdf' && current.sourceFilePath.isEmpty) {
+        throw const AiGenerationException('missingSource');
+      }
+      await stage(AiGenerationStage.preparingText);
+      Uint8List? inlinePdf;
+      List<String> chunks = const <String>[];
+      if (current.sourceKind == 'pdf') {
+        final File file = File(current.sourceFilePath);
+        if (!file.existsSync()) {
+          throw const AiGenerationException('sourceFileMissing');
+        }
+        final Uint8List bytes = await file.readAsBytes();
+        if (bytes.isEmpty) {
+          throw const AiGenerationException('missingSource');
+        }
+        if (bytes.length > AppConstants.aiInlinePdfLimit) {
+          // Large PDFs go directly to the Gemini Files API; no proxy.
+          if (current.sourceRemoteUri.isEmpty) {
+            final String uri = await _ai.uploadPdfFile(
+              config: config,
+              apiKey: apiKey,
+              bytes: bytes,
+              displayName: current.sourceTitle.trim().isEmpty
+                  ? 'study.pdf'
+                  : current.sourceTitle.trim(),
+            );
+            current = current.copyWith(sourceRemoteUri: uri);
+            await _operations.update(current);
+            onUpdate?.call(current);
+          }
+          inlinePdf = null;
+        } else {
+          inlinePdf = bytes;
+        }
+      } else {
+        chunks = const TextChunker().split(current.sourceText);
+        if (chunks.isEmpty) {
+          throw const AiGenerationException('missingSource');
+        }
+      }
+
+      await stage(AiGenerationStage.analyzingContent);
+      final List<DedupeRecord> existing = <DedupeRecord>[];
+      final List<String> tested = <String>[];
+      if (current.isFlashcards) {
+        final List<FlashcardView> cards =
+            await _materialFlashcards(current.materialId);
+        for (final FlashcardView view in cards) {
+          final Flashcard card = view.flashcard;
+          existing.add(
+            DedupeRecord(
+              question: card.front,
+              answer: card.back,
+              learningObjective: card.explanation,
+            ),
+          );
+          tested.add(
+            _testedLabel(
+              question: card.front,
+              objective: card.explanation,
+              answer: card.back,
+            ),
+          );
+        }
+      } else {
+        final List<Question> materialQuestions =
+            await _materialQuestions(current.materialId);
+        for (final Question question in materialQuestions) {
+          existing.add(DedupeRecord.fromQuestion(question));
+          tested.add(
+            _testedLabel(
+              question: question.text,
+              objective: question.learningObjective,
+              answer: question.answerText.isNotEmpty
+                  ? question.answerText
+                  : (question.correctAnswerText ?? ''),
+            ),
+          );
+        }
+      }
+
+      await stage(AiGenerationStage.identifyingInformation);
+
+      int generated = current.generatedCount;
+      int batches = current.completedBatches;
+      int rejected = current.rejectedDuplicates;
+      int attempts = 0;
+      int maxBatches =
+          (current.requestedCount / AppConstants.aiBatchSize).ceil() + 4;
+      if (chunks.length > maxBatches) maxBatches = chunks.length;
+
+      while (generated < current.requestedCount && attempts < maxBatches) {
+        if (_consumeStop(current.id)) return await pause();
+        attempts++;
+        final int remaining = current.requestedCount - generated;
+        final int batchSize = min(AppConstants.aiBatchSize, remaining);
+        final int chunkIndex =
+            chunks.isEmpty ? 0 : (attempts - 1) % chunks.length;
+        final String sourceForBatch = chunks.length > 1
+            ? '[Source section ${chunkIndex + 1} of ${chunks.length}]\n'
+                '${chunks[chunkIndex]}'
+            : (chunks.isEmpty ? current.sourceText : chunks.first);
+        final AiGenerationRequest request = AiGenerationRequest(
+          materialId: current.materialId,
+          materialTitle: current.materialTitle,
+          questionType: current.questionType,
+          questionCount: current.requestedCount,
+          difficulty: current.difficulty,
+          outputLanguage: current.outputLanguage,
+          lectureTitle: current.sourceTitle,
+          sourceKind: current.sourceKind,
+          sourceText: current.sourceKind == 'pdf' ? '' : sourceForBatch,
+          pdfBytes: inlinePdf,
+          pdfFilename: current.sourceTitle,
+          sourceLanguage: current.sourceLanguage,
+          targetLanguage: current.targetLanguage,
+          resourceKind: current.resourceKind,
+        );
+        await stage(AiGenerationStage.generatingQuestions);
+        String raw;
+        String usedModel = current.model;
+        try {
+          final AiGenerationOutput output = await _ai.generateQuestionsDetailed(
+            config: config,
+            apiKey: apiKey,
+            prompt: current.isFlashcards
+                ? _promptEngine.buildFlashcardRequest(
+                    request: request,
+                    batchNumber: batches + 1,
+                    batchCount: max(1, maxBatches),
+                    batchSize: batchSize,
+                    alreadyTested: tested.length > 250
+                        ? tested.sublist(tested.length - 250)
+                        : tested,
+                  )
+                : _promptEngine.buildRequest(
+                    request: request,
+                    batchNumber: batches + 1,
+                    batchCount: max(1, maxBatches),
+                    batchSize: batchSize,
+                    alreadyTested: tested.length > 250
+                        ? tested.sublist(tested.length - 250)
+                        : tested,
+                  ),
+            pdfBytes: inlinePdf,
+            pdfFilename: current.sourceTitle,
+            responseJsonSchema: current.isFlashcards
+                ? _promptEngine.flashcardResponseSchema()
+                : _promptEngine.responseSchema(current.questionType),
+            fileUri: current.sourceRemoteUri.isEmpty
+                ? null
+                : current.sourceRemoteUri,
+            fileMimeType: 'application/pdf',
+          );
+          raw = output.text;
+          usedModel = output.model;
+        } on AiException catch (error) {
+          if (_consumeStop(current.id)) return await pause();
+          await fail(error.code, error.detail ?? '');
+          return current;
+        }
+        if (_consumeStop(current.id)) return await pause();
+        if (usedModel != current.model) {
+          current = current.copyWith(model: usedModel);
+          await _operations.update(current);
+          onUpdate?.call(current);
+        }
+
+        await stage(AiGenerationStage.validatingQuestions);
+        List<AiGeneratedQuestion> candidates = const <AiGeneratedQuestion>[];
+        List<String> issues = const <String>[];
+        if (current.isFlashcards) {
+          final AiFlashcardParseResult parsed = _parser.parseFlashcards(raw);
+          issues = parsed.issues;
+          candidates = <AiGeneratedQuestion>[
+            for (final AiGeneratedFlashcard card in parsed.cards)
+              AiGeneratedQuestion(
+                question: card.front,
+                correctAnswer: card.back,
+                explanation: card.explanation,
+                learningObjective: card.learningObjective,
+                questionType: AiQuestionType.multipleChoice,
+                difficulty: current.difficulty,
+              ),
+          ];
+        } else {
+          final AiBatchParseResult parsed = _parser.parse(
+            raw: raw,
+            request: request,
+          );
+          issues = parsed.issues;
+          candidates = parsed.questions;
+        }
+        if (candidates.isEmpty) {
+          if (issues.isNotEmpty) {
+            // One malformed batch does not destroy already saved batches.
+            current = current.copyWith(
+              errorDetail: issues.take(3).join(' '),
+            );
+          }
+          if (attempts >= maxBatches) {
+            await fail(
+              'invalidResponse',
+              issues.take(3).join(' '),
+            );
+            return current;
+          }
+          continue;
+        }
+
+        final List<AiGeneratedQuestion> accepted =
+            _deduplicator.filter(candidates, existing: existing);
+        final int duplicates = candidates.length - accepted.length;
+        rejected += duplicates;
+        if (accepted.isEmpty) {
+          current = current.copyWith(rejectedDuplicates: rejected);
+          if (attempts >= maxBatches) {
+            await fail(
+              'duplicatesOnly',
+              'No new, non-duplicate items could be generated.',
+            );
+            return current;
+          }
+          continue;
+        }
+
+        if (_consumeStop(current.id)) return await pause();
+        await stage(AiGenerationStage.savingBank);
+        final int toSave = min(accepted.length, remaining);
+        final List<AiGeneratedQuestion> saving =
+            accepted.take(toSave).toList(growable: false);
+        if (current.isFlashcards) {
+          await _saveFlashcardBatch(
+            bankId: bankId,
+            materialId: current.materialId,
+            questions: saving,
+          );
+        } else {
+          await _saveBatch(
+            operationId: current.id,
+            batchNumber: batches + 1,
+            bankId: bankId,
+            materialId: current.materialId,
+            questions: saving,
+          );
+        }
+        existing.addAll(saving.map(DedupeRecord.fromGenerated));
+        tested.addAll(
+          saving.map(
+            (AiGeneratedQuestion q) => _testedLabel(
+              question: q.question,
+              objective: q.learningObjective,
+              answer: q.answerText,
+            ),
+          ),
+        );
+        generated += saving.length;
+        batches++;
+        current = current.copyWith(
+          generatedCount: generated,
+          completedBatches: batches,
+          rejectedDuplicates: rejected,
+        );
+        await _operations.update(current);
+        onUpdate?.call(current);
+      }
+
+      current = current.copyWith(
+        status: AiGenerationStatus.completed,
+        stage: AiGenerationStage.completed,
+        generatedCount: generated,
+        completedBatches: batches,
+        rejectedDuplicates: rejected,
+        updatedAt: _clock(),
+        finishedAt: _clock(),
+        errorDetail: generated < current.requestedCount
+            ? 'The source supported $generated of ${current.requestedCount} '
+                'requested items.'
+            : '',
+      );
+      await _operations.update(current);
+      onUpdate?.call(current);
+      return current;
+    } on AiGenerationException catch (error) {
+      await fail(error.code, error.detail);
+      return current;
+    } catch (error) {
+      await fail('unexpected', '$error');
+      return current;
+    }
+  }
+
+  Future<AiGenerationOperation> resume({
+    required String operationId,
+    required AiConfig config,
+    required String apiKey,
+    void Function(AiGenerationOperation operation)? onUpdate,
+  }) async {
+    final AiGenerationOperation? operation =
+        await _operations.byId(operationId);
+    if (operation == null) {
+      throw const AiGenerationException('operationMissing');
+    }
+    if (operation.status == AiGenerationStatus.completed) return operation;
+    final AiGenerationOperation resumed = operation.copyWith(
+      status: AiGenerationStatus.running,
+      stage: AiGenerationStage.receivingContent,
+      updatedAt: _clock(),
+      startedAt: _clock(),
+    );
+    await _operations.update(resumed);
+    onUpdate?.call(resumed);
+    return run(
+      operation: resumed,
+      config: config,
+      apiKey: apiKey,
+      onUpdate: onUpdate,
+    );
+  }
+
+  Future<List<FlashcardView>> _materialFlashcards(int materialId) async {
+    final List<QuestionBank> banks =
+        await _banks.getAll(materialId: materialId);
+    final List<FlashcardView> cards = <FlashcardView>[];
+    for (final QuestionBank bank in banks) {
+      final int? id = bank.id;
+      if (id == null) continue;
+      cards.addAll(await _flashcards.allForBank(id));
+    }
+    return cards;
+  }
+
+  Future<void> _saveFlashcardBatch({
+    required int bankId,
+    required int materialId,
+    required List<AiGeneratedQuestion> questions,
+  }) async {
+    final DateTime stamp = _clock();
+    final List<Flashcard> cards = <Flashcard>[
+      for (final AiGeneratedQuestion q in questions)
+        Flashcard(
+          bankId: bankId,
+          front: q.question,
+          back: q.correctAnswer,
+          explanation: q.explanation,
+        ),
+    ];
+    await _db.transaction((Transaction txn) async {
+      await _flashcards.insertCards(cards, executor: txn, now: stamp);
+      await _banks.touch(bankId, now: stamp, executor: txn);
+      await _banks.touchMaterial(materialId, now: stamp, executor: txn);
+    });
+  }
+
+  Future<List<Question>> _materialQuestions(int materialId) async {
+    final List<QuestionBank> banks =
+        await _banks.getAll(materialId: materialId);
+    final List<Question> questions = <Question>[];
+    for (final QuestionBank bank in banks) {
+      final int? id = bank.id;
+      if (id == null) continue;
+      questions.addAll(await _questions.getByBank(id));
+    }
+    return questions;
+  }
+
+  Future<void> _saveBatch({
+    required String operationId,
+    required int batchNumber,
+    required int bankId,
+    required int materialId,
+    required List<AiGeneratedQuestion> questions,
+  }) async {
+    final DateTime stamp = _clock();
+    await _db.transaction((Transaction txn) async {
+      int index = 0;
+      for (final AiGeneratedQuestion question in questions) {
+        index++;
+        final String answer = question.correctAnswer.trim();
+        final String dedupe = _deduplicator.fingerprint(
+          question: question.question,
+          answer: answer,
+        );
+        final Question row = Question(
+          bankId: bankId,
+          externalId: '$operationId-b$batchNumber-$index',
+          text: question.question,
+          options: <QuestionOption>[
+            for (int i = 0; i < question.options.length; i++)
+              QuestionOption(position: i, text: question.options[i]),
+          ],
+          correctAnswerIndex: question.correctAnswerIndex,
+          explanation: question.explanation,
+          answerText: answer,
+          acceptedAnswers: question.acceptedAnswers,
+          learningObjective: question.learningObjective,
+          sourceLanguage: question.sourceLanguage,
+          targetLanguage: question.targetLanguage,
+          difficulty: question.difficulty,
+          type: question.questionType.storedType,
+          dedupeKey: dedupe,
+        );
+        try {
+          await _questions.insert(row, executor: txn, now: stamp);
+        } on DatabaseException catch (error) {
+          // A concurrent/previous insertion with the same fingerprint is a
+          // duplicate safeguard, not a failed operation.
+          final String text = error.toString();
+          if (!text.contains('dedupe_key') &&
+              !text.contains('idx_questions_dedupe')) {
+            rethrow;
+          }
+        }
+      }
+      await _banks.touch(bankId, now: stamp, executor: txn);
+      await _banks.touchMaterial(materialId, now: stamp, executor: txn);
+    });
+  }
+
+  String _testedLabel({
+    required String question,
+    required String objective,
+    required String answer,
+  }) {
+    final String objectiveText = objective.trim();
+    if (objectiveText.isNotEmpty) return objectiveText;
+    final String answerText = answer.trim();
+    if (answerText.isNotEmpty) return '$question => $answerText';
+    return question;
+  }
+
+  void _validate(AiGenerationRequest request) {
+    if (request.questionCount < AppConstants.aiMinQuestionCount ||
+        request.questionCount > AppConstants.aiMaxQuestionCount) {
+      throw const AiGenerationException('invalidCount');
+    }
+    if (request.materialId == null && request.materialTitle.trim().isEmpty) {
+      throw const AiGenerationException('materialTitleRequired');
+    }
+    if (request.lectureTitle.trim().isEmpty) {
+      throw const AiGenerationException('lectureTitleRequired');
+    }
+    if (request.isPdf) {
+      final int size = request.pdfBytes?.length ?? 0;
+      if (size <= 0) {
+        throw const AiGenerationException('missingSource');
+      }
+      if (size > AppConstants.aiMaxPdfBytes) {
+        throw const AiGenerationException('sourceTooLarge');
+      }
+    } else if (request.sourceText.trim().isEmpty) {
+      throw const AiGenerationException('missingSource');
+    }
+    if (request.outputLanguage != 'ar' && request.outputLanguage != 'en') {
+      throw const AiGenerationException('invalidLanguage');
+    }
+  }
+}

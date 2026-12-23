@@ -1,0 +1,246 @@
+import 'dart:convert';
+
+import '../entities/ai_generated_question.dart';
+import '../entities/ai_generation_request.dart';
+import '../entities/ai_question_type.dart';
+import 'generated_questions_parser.dart';
+
+/// Validates one type-specific AI batch before anything can be saved.
+///
+/// The application never trusts the prompt for correctness: required fields,
+/// exactly four balanced MCQ options, one exact correct option, True/False
+/// classification, and answer presence are all checked again here.
+class AiGeneratedQuestionsParser {
+  const AiGeneratedQuestionsParser();
+
+  AiBatchParseResult parse({
+    required String raw,
+    required AiGenerationRequest request,
+  }) {
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(extractJsonObject(raw));
+    } on FormatException {
+      return const AiBatchParseResult(
+        questions: <AiGeneratedQuestion>[],
+        issues: <String>['Response was not valid JSON.'],
+      );
+    }
+    if (decoded is! Map) {
+      return const AiBatchParseResult(
+        questions: <AiGeneratedQuestion>[],
+        issues: <String>['Response JSON was not an object.'],
+      );
+    }
+    final Object? rawQuestions = decoded['questions'];
+    if (rawQuestions is! List || rawQuestions.isEmpty) {
+      return const AiBatchParseResult(
+        questions: <AiGeneratedQuestion>[],
+        issues: <String>[
+          'Response did not contain a non-empty questions array.'
+        ],
+      );
+    }
+
+    final List<AiGeneratedQuestion> valid = <AiGeneratedQuestion>[];
+    final List<String> issues = <String>[];
+    for (int i = 0; i < rawQuestions.length; i++) {
+      final Object? item = rawQuestions[i];
+      final int number = i + 1;
+      if (item is! Map) {
+        issues.add('Question $number is not an object.');
+        continue;
+      }
+      final Map<String, Object?> row = item.map(
+        (Object? key, Object? value) =>
+            MapEntry<String, Object?>('$key', value),
+      );
+      final _Result result = _parseQuestion(row, request, number);
+      if (result.question != null) {
+        valid.add(result.question!);
+      }
+      issues.addAll(result.issues);
+    }
+    return AiBatchParseResult(questions: valid, issues: issues);
+  }
+
+  /// Validates one flashcard batch: front/back required, learning objective
+  /// preserved for duplicate prevention, explanation optional.
+  AiFlashcardParseResult parseFlashcards(String raw) {
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(extractJsonObject(raw));
+    } on FormatException {
+      return const AiFlashcardParseResult(
+        cards: <AiGeneratedFlashcard>[],
+        issues: <String>['Response was not valid JSON.'],
+      );
+    }
+    if (decoded is! Map) {
+      return const AiFlashcardParseResult(
+        cards: <AiGeneratedFlashcard>[],
+        issues: <String>['Response JSON was not an object.'],
+      );
+    }
+    final Object? rawCards = decoded['cards'];
+    if (rawCards is! List || rawCards.isEmpty) {
+      return const AiFlashcardParseResult(
+        cards: <AiGeneratedFlashcard>[],
+        issues: <String>['Response did not contain a non-empty cards array.'],
+      );
+    }
+    final List<AiGeneratedFlashcard> cards = <AiGeneratedFlashcard>[];
+    final List<String> issues = <String>[];
+    for (int i = 0; i < rawCards.length; i++) {
+      final Object? item = rawCards[i];
+      final int number = i + 1;
+      if (item is! Map) {
+        issues.add('Card $number is not an object.');
+        continue;
+      }
+      final String front = _text(item['front']);
+      final String back = _text(item['back']);
+      if (front.isEmpty || back.isEmpty) {
+        issues.add('Card $number must have front and back text.');
+        continue;
+      }
+      cards.add(
+        AiGeneratedFlashcard(
+          front: front,
+          back: back,
+          explanation: _text(item['explanation']),
+          learningObjective: _text(item['learning_objective']),
+        ),
+      );
+    }
+    return AiFlashcardParseResult(cards: cards, issues: issues);
+  }
+
+  _Result _parseQuestion(
+    Map<String, Object?> row,
+    AiGenerationRequest request,
+    int number,
+  ) {
+    final List<String> issues = <String>[];
+    final AiQuestionType type = request.questionType;
+    final String question = _text(row['question']);
+    if (question.isEmpty) {
+      issues.add('Question $number has no question text.');
+    }
+    final String answer = _text(row['correct_answer']);
+    if (answer.isEmpty) {
+      issues.add('Question $number has no correct answer.');
+    }
+    final String objective = _text(row['learning_objective']);
+    final String explanation = _text(row['explanation']);
+    final List<String> accepted = _stringList(row['accepted_answers']);
+
+    List<String> options = const <String>[];
+    int correctIndex = 0;
+    if (type == AiQuestionType.multipleChoice) {
+      options = _stringList(row['options']);
+      if (options.length != 4) {
+        issues.add('MCQ $number must have exactly four options.');
+      } else if (options.toSet().length != 4) {
+        issues.add('MCQ $number has duplicate options.');
+      } else {
+        final int match =
+            options.indexWhere((String option) => option == answer);
+        if (match == -1) {
+          issues.add(
+            'MCQ $number correct_answer must exactly match one option.',
+          );
+        } else {
+          correctIndex = match;
+        }
+        final String? balanceError = _optionBalanceError(options);
+        if (balanceError != null) {
+          issues.add('MCQ $number $balanceError');
+        }
+      }
+    } else if (type == AiQuestionType.trueFalse) {
+      final String normalized = answer.toLowerCase().trim();
+      final bool? truth =
+          normalized == 'true' || normalized == 'صحيح' || normalized == 'صح'
+              ? true
+              : (normalized == 'false' ||
+                      normalized == 'خطأ' ||
+                      normalized == 'خطا')
+                  ? false
+                  : null;
+      if (truth == null) {
+        issues.add('True/False $number correct_answer must be True or False.');
+      } else {
+        options = const <String>['True', 'False'];
+        correctIndex = truth ? 0 : 1;
+      }
+    }
+
+    if (issues.isNotEmpty) {
+      return _Result(question: null, issues: issues);
+    }
+
+    return _Result(
+      question: AiGeneratedQuestion(
+        question: question,
+        correctAnswer: answer,
+        options: options,
+        correctAnswerIndex: correctIndex,
+        explanation: explanation,
+        acceptedAnswers: accepted,
+        term: _text(row['term']),
+        learningObjective: objective,
+        sourceLanguage: _text(row['source_language']).isEmpty
+            ? request.sourceLanguage
+            : _text(row['source_language']),
+        targetLanguage: _text(row['target_language']).isEmpty
+            ? request.targetLanguage
+            : _text(row['target_language']),
+        questionType: type,
+        difficulty: request.difficulty,
+      ),
+      issues: issues,
+    );
+  }
+
+  /// Multiple-choice options must be comparable in length. This is a hard
+  /// validation rule, not a prompt suggestion: a visually long correct answer
+  /// or a much shorter distractor is rejected so the student cannot guess by
+  /// length. Both character and word counts are checked.
+  String? _optionBalanceError(List<String> options) {
+    final List<int> chars = options.map((String o) => o.trim().length).toList();
+    final List<int> words = options
+        .map((String o) => o.trim().split(RegExp(r'\s+')).length)
+        .toList();
+    final int minChars = chars.reduce((int a, int b) => a < b ? a : b);
+    final int maxChars = chars.reduce((int a, int b) => a > b ? a : b);
+    final int minWords = words.reduce((int a, int b) => a < b ? a : b);
+    final int maxWords = words.reduce((int a, int b) => a > b ? a : b);
+    final int allowedChars = (minChars * 0.5).round().clamp(8, 40);
+    final int allowedWords = minWords.clamp(1, 4);
+    if (maxChars - minChars > allowedChars) {
+      return 'options are not similar in length (characters).';
+    }
+    if (maxWords - minWords > allowedWords) {
+      return 'options are not similar in length (words).';
+    }
+    return null;
+  }
+
+  String _text(Object? value) => value is String ? value.trim() : '';
+
+  List<String> _stringList(Object? value) {
+    if (value is! List) return const <String>[];
+    return <String>[
+      for (final Object? item in value)
+        if (item is String && item.trim().isNotEmpty) item.trim(),
+    ];
+  }
+}
+
+class _Result {
+  const _Result({required this.question, required this.issues});
+
+  final AiGeneratedQuestion? question;
+  final List<String> issues;
+}

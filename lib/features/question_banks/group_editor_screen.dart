@@ -1,22 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_palette.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_page.dart';
+import '../../core/widgets/app_section.dart';
 import '../../core/widgets/bidi_text.dart';
 import '../../core/widgets/dialogs.dart';
-import '../../core/widgets/section_header.dart';
 import '../../data/repositories/study_group_repository.dart';
 import '../../domain/entities/group_summary.dart';
 import '../../domain/entities/question.dart';
 import '../../domain/entities/study_group.dart';
 import '../../domain/entities/study_plan.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ui/motion/motion.dart';
 import 'browse_questions_screen.dart';
 import 'group_style.dart';
 import 'question_picker_screen.dart';
 
-/// Creates or edits a study group and manages the questions it contains.
+/// Creates or edits a study group and manages the questions it contains in the
+/// approved design.
 class GroupEditorScreen extends ConsumerStatefulWidget {
   const GroupEditorScreen({
     super.key,
@@ -27,8 +33,6 @@ class GroupEditorScreen extends ConsumerStatefulWidget {
 
   final int bankId;
   final String bankTitle;
-
-  /// Null when creating a new group.
   final StudyGroup? group;
 
   @override
@@ -65,75 +69,79 @@ class _GroupEditorScreenState extends ConsumerState<GroupEditorScreen> {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_editing ? l10n.groupEditTitle : l10n.groupCreateTitle),
-        actions: <Widget>[
-          if (_editing)
-            IconButton(
-              tooltip: l10n.groupDelete,
-              onPressed: _saving ? null : _delete,
-              icon: const Icon(Icons.delete_outline),
-            ),
-          IconButton(
-            tooltip: l10n.groupSave,
-            onPressed: _saving ? null : _save,
-            icon: const Icon(Icons.check),
-          ),
-          const SizedBox(width: 4),
-        ],
+    final AppPalette palette = AppPalette.of(context);
+    return AppPage(
+      bottom: AppButton(
+        l10n.groupSave,
+        onPressed: _saving ? null : _save,
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppTheme.pagePadding,
-          16,
-          AppTheme.pagePadding,
-          40,
-        ),
-        children: <Widget>[
-          TextField(
-            controller: _name,
-            textInputAction: TextInputAction.next,
-            decoration: InputDecoration(
-              labelText: l10n.groupNameLabel,
-              errorText: _nameError,
-              border: const OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 14),
-          TextField(
-            controller: _description,
-            minLines: 2,
-            maxLines: 4,
-            decoration: InputDecoration(
-              labelText: l10n.groupDescriptionLabel,
-              border: const OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 20),
-          _FieldLabel(text: l10n.groupColorLabel),
-          const SizedBox(height: 10),
-          _ColorPicker(
-            selected: _color,
-            onSelected: (int value) => setState(() => _color = value),
-          ),
-          const SizedBox(height: 20),
-          _FieldLabel(text: l10n.groupIconLabel),
-          const SizedBox(height: 10),
-          _IconPicker(
-            selected: _icon,
-            color: Color(_color),
-            onSelected: (String key) => setState(() => _icon = key),
-          ),
-          if (_editing) ...<Widget>[
-            const SizedBox(height: AppTheme.sectionGap),
-            _GroupQuestions(
-              bankId: widget.bankId,
-              groupId: widget.group!.id!,
-            ),
+      children: <Widget>[
+        AppHeader(
+          title: _editing ? l10n.groupEditTitle : l10n.groupCreateTitle,
+          actions: <Widget>[
+            if (_editing)
+              IconButton(
+                tooltip: l10n.groupDelete,
+                onPressed: _saving ? null : _delete,
+                icon: Icon(LucideIcons.trash2, color: palette.danger),
+              ),
           ],
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _name,
+          textInputAction: TextInputAction.next,
+          style: TextStyle(color: palette.text, fontSize: 15),
+          decoration: InputDecoration(
+            labelText: l10n.groupNameLabel,
+            errorText: _nameError,
+            filled: true,
+            fillColor: palette.surface,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: BorderSide.none,
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        TextField(
+          controller: _description,
+          minLines: 2,
+          maxLines: 4,
+          style: TextStyle(color: palette.text, fontSize: 15),
+          decoration: InputDecoration(
+            labelText: l10n.groupDescriptionLabel,
+            filled: true,
+            fillColor: palette.surface,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: BorderSide.none,
+            ),
+          ),
+        ),
+        const SizedBox(height: 20),
+        _FieldLabel(text: l10n.groupColorLabel),
+        const SizedBox(height: 10),
+        _ColorPicker(
+          selected: _color,
+          onSelected: (int value) => setState(() => _color = value),
+        ),
+        const SizedBox(height: 20),
+        _FieldLabel(text: l10n.groupIconLabel),
+        const SizedBox(height: 10),
+        _IconPicker(
+          selected: _icon,
+          color: Color(_color),
+          onSelected: (String key) => setState(() => _icon = key),
+        ),
+        if (_editing) ...<Widget>[
+          const SizedBox(height: 8),
+          _GroupQuestions(
+            bankId: widget.bankId,
+            groupId: widget.group!.id!,
+          ),
         ],
-      ),
+      ],
     );
   }
 
@@ -175,10 +183,8 @@ class _GroupEditorScreenState extends ConsumerState<GroupEditorScreen> {
         );
         ref.invalidate(groupSummariesProvider(widget.bankId));
         if (!mounted) return;
-        // Go straight to the question picker so the group can be filled in one
-        // step. Skipping (or dismissing) creates the empty group.
         final List<int>? picked = await Navigator.of(context).push<List<int>>(
-          MaterialPageRoute<List<int>>(
+          AppPageRoute<List<int>>(
             builder: (_) => QuestionPickerScreen(
               bankId: widget.bankId,
               groupId: id,
@@ -234,42 +240,35 @@ class _GroupQuestions extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final AppPalette palette = AppPalette.of(context);
     final AsyncValue<StudyPlan> plan = ref.watch(studyPlanProvider(bankId));
     final AsyncValue<List<int>> ids =
         ref.watch(groupQuestionIdsProvider(groupId));
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        SectionHeader(
-          title: l10n.groupQuestionsTitle,
-          action: TextButton.icon(
+        AppSectionTitle(
+          l10n.groupQuestionsTitle,
+          action: TextButton(
             onPressed: () => _addQuestions(context, ref),
-            icon: const Icon(Icons.playlist_add),
-            label: Text(l10n.groupAddQuestions),
+            child: Text(l10n.groupAddQuestions),
           ),
         ),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: TextButton.icon(
-            onPressed: () =>
-                _browse(context, ref, ids.valueOrNull ?? const <int>[]),
-            icon: const Icon(Icons.menu_book_outlined),
-            label: Text(l10n.groupBrowseGroup),
-          ),
+        AppActionRow(
+          icon: LucideIcons.bookOpen,
+          title: l10n.groupBrowseGroup,
+          subtitle: l10n.groupQuestionsTitle,
+          onTap: () => _browse(context, ref, ids.value ?? const <int>[]),
         ),
-        const SizedBox(height: 4),
         plan.when(
-          loading: () => const Padding(
-            padding: EdgeInsets.symmetric(vertical: 16),
-            child: Center(child: CircularProgressIndicator()),
+          loading: () => const SizedBox(height: 24),
+          error: (Object error, StackTrace stack) => Text(
+            l10n.errorUnexpected,
+            style: TextStyle(color: palette.danger),
           ),
-          error: (Object error, StackTrace stack) => Text(l10n.errorUnexpected),
           data: (StudyPlan data) => ids.when(
-            loading: () => const Padding(
-              padding: EdgeInsets.symmetric(vertical: 16),
-              child: Center(child: CircularProgressIndicator()),
-            ),
+            loading: () => const SizedBox(height: 24),
             error: (Object error, StackTrace stack) =>
                 Text(l10n.errorUnexpected),
             data: (List<int> questionIds) {
@@ -282,12 +281,10 @@ class _GroupQuestions extends ConsumerWidget {
                   .toList(growable: false);
               if (present.isEmpty) {
                 return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Text(
                     l10n.groupQuestionsEmpty,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
+                    style: TextStyle(color: palette.sub, fontSize: 13),
                   ),
                 );
               }
@@ -311,10 +308,9 @@ class _GroupQuestions extends ConsumerWidget {
   Future<void> _addQuestions(BuildContext context, WidgetRef ref) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final List<int> current =
-        ref.read(groupQuestionIdsProvider(groupId)).valueOrNull ??
-            const <int>[];
+        ref.read(groupQuestionIdsProvider(groupId)).value ?? const <int>[];
     final List<int>? added = await Navigator.of(context).push<List<int>>(
-      MaterialPageRoute<List<int>>(
+      AppPageRoute<List<int>>(
         builder: (_) => QuestionPickerScreen(
           bankId: bankId,
           groupId: groupId,
@@ -338,8 +334,8 @@ class _GroupQuestions extends ConsumerWidget {
     final StudyGroup? group =
         await ref.read(studyGroupRepositoryProvider).byId(groupId);
     if (!context.mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+    await Navigator.of(context).push<void>(
+      AppPageRoute<void>(
         builder: (_) => BrowseQuestionsScreen(
           bankId: bankId,
           bankTitle: group?.name ?? '',
@@ -371,6 +367,7 @@ class _GroupQuestions extends ConsumerWidget {
     int questionId,
   ) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final AppPalette palette = AppPalette.of(context);
     final List<GroupSummary> all =
         await ref.read(groupSummariesProvider(bankId).future);
     final List<GroupSummary> others = all
@@ -383,31 +380,26 @@ class _GroupQuestions extends ConsumerWidget {
     }
     final int? target = await showModalBottomSheet<int>(
       context: context,
+      showDragHandle: true,
       builder: (BuildContext sheetContext) => SafeArea(
         child: ListView(
           shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
           children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                l10n.groupMoveTo,
-                style: Theme.of(sheetContext)
-                    .textTheme
-                    .titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w700),
+            Text(
+              l10n.groupMoveTo,
+              style: TextStyle(
+                color: palette.text,
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
               ),
             ),
+            const SizedBox(height: 12),
             for (final GroupSummary other in others)
-              ListTile(
-                leading: CircleAvatar(
-                  backgroundColor:
-                      groupColor(other.group).withValues(alpha: 0.16),
-                  child: Icon(
-                    groupIcon(other.group),
-                    color: groupColor(other.group),
-                  ),
-                ),
-                title: Text(other.group.name),
+              AppActionRow(
+                icon: groupIcon(other.group),
+                title: other.group.name,
+                subtitle: l10n.groupQuestions(other.total),
                 onTap: () => Navigator.of(sheetContext).pop(other.group.id),
               ),
           ],
@@ -442,40 +434,40 @@ class _QuestionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest.withValues(alpha: 0.3),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: BidiText(
-              question.text,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
+    final AppPalette palette = AppPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: AppCard(
+        padding: const EdgeInsets.fromLTRB(16, 10, 4, 10),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: BidiText(
+                question.text,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: palette.text),
+              ),
             ),
-          ),
-          PopupMenuButton<String>(
-            onSelected: (String value) {
-              if (value == 'remove') onRemove();
-              if (value == 'move') onMove();
-            },
-            itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
-              PopupMenuItem<String>(
-                value: 'move',
-                child: Text(l10n.groupMoveTo),
-              ),
-              PopupMenuItem<String>(
-                value: 'remove',
-                child: Text(l10n.groupRemoveQuestion),
-              ),
-            ],
-          ),
-        ],
+            PopupMenuButton<String>(
+              icon: Icon(LucideIcons.moreVertical, color: palette.sub),
+              onSelected: (String value) {
+                if (value == 'remove') onRemove();
+                if (value == 'move') onMove();
+              },
+              itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
+                PopupMenuItem<String>(
+                  value: 'move',
+                  child: Text(l10n.groupMoveTo),
+                ),
+                PopupMenuItem<String>(
+                  value: 'remove',
+                  child: Text(l10n.groupRemoveQuestion),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -488,12 +480,14 @@ class _FieldLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppPalette palette = AppPalette.of(context);
     return Text(
       text,
-      style: Theme.of(context)
-          .textTheme
-          .labelLarge
-          ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+      style: TextStyle(
+        color: palette.sub,
+        fontWeight: FontWeight.w600,
+        fontSize: 13,
+      ),
     );
   }
 }
@@ -506,6 +500,7 @@ class _ColorPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppPalette palette = AppPalette.of(context);
     return Wrap(
       spacing: 12,
       runSpacing: 12,
@@ -520,14 +515,12 @@ class _ColorPicker extends StatelessWidget {
                 color: Color(value),
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: selected == value
-                      ? Theme.of(context).colorScheme.onSurface
-                      : Colors.transparent,
+                  color: selected == value ? palette.text : Colors.transparent,
                   width: 3,
                 ),
               ),
               child: selected == value
-                  ? const Icon(Icons.check, color: Colors.white, size: 20)
+                  ? const Icon(LucideIcons.check, color: Colors.white, size: 20)
                   : null,
             ),
           ),
@@ -549,7 +542,7 @@ class _IconPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppPalette palette = AppPalette.of(context);
     return Wrap(
       spacing: 10,
       runSpacing: 10,
@@ -563,7 +556,7 @@ class _IconPicker extends StatelessWidget {
               decoration: BoxDecoration(
                 color: selected == entry.key
                     ? color.withValues(alpha: 0.16)
-                    : scheme.surfaceContainerHighest.withValues(alpha: 0.3),
+                    : palette.soft,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: selected == entry.key ? color : Colors.transparent,
@@ -572,7 +565,7 @@ class _IconPicker extends StatelessWidget {
               ),
               child: Icon(
                 entry.value,
-                color: selected == entry.key ? color : scheme.onSurfaceVariant,
+                color: selected == entry.key ? color : palette.sub,
               ),
             ),
           ),

@@ -5,18 +5,28 @@ import 'app/app.dart';
 import 'app/providers.dart';
 import 'core/theme/app_theme.dart';
 import 'data/database/app_database.dart';
+import 'data/repositories/ai_settings_repository.dart';
 import 'data/repositories/settings_repository.dart';
+import 'domain/entities/ai_config.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
     final AppDatabase database = await AppDatabase.open();
     final settings = await const SettingsRepository().load();
+    final AiSettingsRepository aiSettings = AiSettingsRepository();
+    final String? savedKey = await aiSettings.readApiKey(AiProviderKind.gemini);
+    final bool keySetupDone = await aiSettings.isKeySetupDone();
+    if (savedKey != null && !keySetupDone) {
+      await aiSettings.markKeySetupDone();
+    }
+    final bool needsKeySetup = savedKey == null && !keySetupDone;
     runApp(
       ProviderScope(
-        overrides: <Override>[
+        overrides: [
           appDatabaseProvider.overrideWithValue(database),
           bootstrapSettingsProvider.overrideWithValue(settings),
+          bootstrapNeedsKeySetupProvider.overrideWithValue(needsKeySetup),
         ],
         child: const KhiaratiApp(),
       ),
