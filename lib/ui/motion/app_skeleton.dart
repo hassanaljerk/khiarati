@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 
 import 'motion_tokens.dart';
 
 /// A lightweight pulsing placeholder used while real data loads. It never
 /// displays fake content and becomes completely static for reduced motion.
-class AppSkeleton extends StatelessWidget {
+class AppSkeleton extends StatefulWidget {
   const AppSkeleton({
     super.key,
     this.width,
@@ -18,25 +17,55 @@ class AppSkeleton extends StatelessWidget {
   final double radius;
 
   @override
+  State<AppSkeleton> createState() => _AppSkeletonState();
+}
+
+class _AppSkeletonState extends State<AppSkeleton>
+    with SingleTickerProviderStateMixin {
+  AnimationController? _controller;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final bool enabled = motionEnabled(context);
+    if (enabled && _controller == null) {
+      _controller = AnimationController(
+        vsync: this,
+        duration: MotionDurations.slow + MotionDurations.slow,
+      )..repeat(reverse: true);
+    } else if (!enabled && _controller != null) {
+      _controller!.dispose();
+      _controller = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final Color base = Theme.of(context).colorScheme.onSurface.withValues(
-          alpha: 0.10,
-        );
+    final Color base =
+        Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.10);
     final Widget box = Container(
-      width: width,
-      height: height,
+      width: widget.width,
+      height: widget.height,
       decoration: BoxDecoration(
         color: base,
-        borderRadius: BorderRadius.circular(radius),
+        borderRadius: BorderRadius.circular(widget.radius),
       ),
     );
-    if (!motionEnabled(context)) return box;
-    return box.animate(onPlay: (AnimationController controller) {
-      controller.repeat(reverse: true);
-    }).fadeIn(
-      begin: 0.45,
-      duration: MotionDurations.slow + MotionDurations.slow,
-      curve: MotionCurves.move,
+    final AnimationController? controller = _controller;
+    if (controller == null) return box;
+    return AnimatedBuilder(
+      animation: controller,
+      child: box,
+      builder: (BuildContext context, Widget? child) {
+        final double t = MotionCurves.move.transform(controller.value);
+        return Opacity(opacity: 0.45 + (t * 0.40), child: child);
+      },
     );
   }
 }
