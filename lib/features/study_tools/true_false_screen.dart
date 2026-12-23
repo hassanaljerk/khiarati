@@ -3,22 +3,27 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_palette.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_page.dart';
+import '../../core/widgets/app_section.dart';
 import '../../core/widgets/bidi_text.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/explanation_card.dart';
 import '../../core/widgets/progress_bar.dart';
+import '../../core/widgets/progress_ring.dart';
 import '../../data/repositories/question_repository.dart';
 import '../../domain/entities/question.dart';
 import '../../domain/entities/question_bank.dart';
 import '../../domain/entities/question_type.dart';
 import '../../l10n/app_localizations.dart';
-import 'true_false_manager_screen.dart';
 import '../../ui/motion/motion.dart';
+import 'true_false_manager_screen.dart';
 
-/// Dedicated True/False practice over stored True/False question types (not a
-/// restyled multiple-choice question). Answers are recorded through the shared
-/// learning repository so mastery, wrong notebook and statistics stay linked.
+/// Dedicated True/False practice over stored True/False question types in the
+/// approved design. Answers are recorded through the shared learning
+/// repository so mastery, wrong notebook and statistics stay linked.
 class TrueFalseScreen extends ConsumerStatefulWidget {
   const TrueFalseScreen({
     super.key,
@@ -79,62 +84,59 @@ class _TrueFalseScreenState extends ConsumerState<TrueFalseScreen> {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final AppPalette palette = AppPalette.of(context);
     if (_loading) {
       return Scaffold(
-        appBar: _appBar(l10n),
-        body: const AppSkeletonList(),
+        backgroundColor: palette.ground,
+        body: const SafeArea(child: AppSkeletonList()),
       );
     }
     if (_error != null) {
-      return Scaffold(
-        appBar: _appBar(l10n),
-        body: EmptyState(
-          icon: LucideIcons.circleAlert,
-          title: l10n.commonError,
-          body: l10n.errorUnexpected,
-          action: FilledButton(
-            onPressed: _load,
-            child: Text(l10n.commonRetry),
+      return AppPage(
+        children: <Widget>[
+          _header(l10n, palette),
+          EmptyState(
+            icon: LucideIcons.circleAlert,
+            title: l10n.commonError,
+            body: l10n.errorUnexpected,
+            action: AppButton(l10n.commonRetry, onPressed: _load),
           ),
-        ),
+        ],
       );
     }
     if (_items.isEmpty) {
-      return Scaffold(
-        appBar: _appBar(l10n),
-        body: EmptyState(
-          icon: LucideIcons.circleCheck,
-          title: l10n.tfEmptyTitle,
-          body: l10n.tfEmptyBody,
-          action: FilledButton.icon(
-            onPressed: _openManager,
-            icon: const Icon(LucideIcons.plus, size: 18),
-            label: Text(l10n.tfAdd),
+      return AppPage(
+        children: <Widget>[
+          _header(l10n, palette),
+          EmptyState(
+            icon: LucideIcons.circleCheck,
+            title: l10n.tfEmptyTitle,
+            body: l10n.tfEmptyBody,
+            action: AppButton(l10n.tfAdd, onPressed: _openManager),
           ),
-        ),
+        ],
       );
     }
-    if (_finished) return _buildSummary(context, l10n);
-    return _buildQuestion(context, l10n);
+    if (_finished) return _buildSummary(context, l10n, palette);
+    return _buildQuestion(context, l10n, palette);
   }
 
-  AppBar _appBar(AppLocalizations l10n) {
-    return AppBar(
-      title: Text(l10n.tfTitle),
+  Widget _header(AppLocalizations l10n, AppPalette palette) {
+    return AppHeader(
+      title: l10n.tfTitle,
       actions: <Widget>[
         IconButton(
           tooltip: l10n.tfManage,
           onPressed: _openManager,
-          icon: const Icon(LucideIcons.listChecks),
+          icon: Icon(LucideIcons.listChecks, color: palette.text),
         ),
-        const SizedBox(width: 4),
       ],
     );
   }
 
   Future<void> _openManager() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+    await Navigator.of(context).push<void>(
+      AppPageRoute<void>(
         builder: (_) => TrueFalseManagerScreen(
           bankId: widget.bankId,
           bankTitle: widget.bankTitle,
@@ -153,228 +155,151 @@ class _TrueFalseScreenState extends ConsumerState<TrueFalseScreen> {
     ref.invalidate(dailyReviewProvider);
   }
 
-  Widget _buildQuestion(BuildContext context, AppLocalizations l10n) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+  Widget _buildQuestion(
+    BuildContext context,
+    AppLocalizations l10n,
+    AppPalette palette,
+  ) {
     final Question question = _items[_index];
     final bool correctAnswerIsTrue = question.correctAnswerIndex == 0;
     final bool revealed = _selected != null;
     final bool judgedCorrect = revealed && _selected == correctAnswerIsTrue;
 
-    return Scaffold(
-      appBar: _appBar(l10n),
-      body: Column(
-        children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppTheme.pagePadding,
-              4,
-              AppTheme.pagePadding,
-              0,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  l10n.tfOf(_index + 1, _items.length),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
+    return AppPage(
+      bottom: revealed
+          ? AppButton(
+              _index >= _items.length - 1 ? l10n.tfFinish : l10n.tfNext,
+              onPressed: _next,
+            )
+          : null,
+      children: <Widget>[
+        _header(l10n, palette),
+        const SizedBox(height: 16),
+        Text(
+          l10n.tfOf(_index + 1, _items.length),
+          style: TextStyle(color: palette.sub, fontSize: 13),
+        ),
+        const SizedBox(height: 8),
+        AppProgressBar(
+          value: (_index + 1) / _items.length,
+          height: 6,
+          color: palette.primary,
+        ),
+        const SizedBox(height: 20),
+        AppCard(
+          child: SizedBox(
+            height: 200,
+            child: Center(
+              child: BidiText(
+                question.text,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: palette.text,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  height: 1.5,
                 ),
-                const SizedBox(height: 8),
-                AppProgressBar(
-                  value: (_index + 1) / _items.length,
-                  height: 6,
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
-                AppTheme.pagePadding,
-                18,
-                AppTheme.pagePadding,
-                16,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  Container(
-                    constraints: const BoxConstraints(minHeight: 180),
-                    padding: const EdgeInsets.all(22),
-                    decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF22424F) : AppTheme.ink,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Center(
-                      child: BidiText(
-                        question.text,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                          height: 1.45,
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (revealed) ...<Widget>[
-                    const SizedBox(height: 14),
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: (judgedCorrect ? AppTheme.success : scheme.error)
-                            .withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Row(
-                        children: <Widget>[
-                          Icon(
-                            judgedCorrect
-                                ? LucideIcons.circleCheck
-                                : LucideIcons.circleX,
-                            color:
-                                judgedCorrect ? AppTheme.success : scheme.error,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              judgedCorrect
-                                  ? l10n.tfCorrectFeedback
-                                  : l10n.tfIncorrectFeedback,
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                color: judgedCorrect
-                                    ? AppTheme.success
-                                    : scheme.error,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (question.explanation.isNotEmpty)
-                      ExplanationCard(
-                        text: question.explanation,
-                        margin: const EdgeInsets.only(top: 10),
-                      ),
-                  ],
-                ],
               ),
             ),
           ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppTheme.pagePadding,
-                8,
-                AppTheme.pagePadding,
-                16,
-              ),
-              child: revealed
-                  ? SizedBox(
-                      width: double.infinity,
-                      child: FilledButton(
-                        onPressed: _next,
-                        child: Text(
-                          _index >= _items.length - 1
-                              ? l10n.tfFinish
-                              : l10n.tfNext,
-                        ),
-                      ),
-                    )
-                  : Row(
-                      children: <Widget>[
-                        Expanded(
-                          child: _JudgeButton(
-                            key: const ValueKey<String>('tf-true'),
-                            label: l10n.tfTrue,
-                            color: AppTheme.success,
-                            icon: LucideIcons.check,
-                            onTap: _saving ? null : () => _answer(true),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _JudgeButton(
-                            key: const ValueKey<String>('tf-false'),
-                            label: l10n.tfFalse,
-                            color: AppTheme.danger,
-                            icon: LucideIcons.x,
-                            onTap: _saving ? null : () => _answer(false),
-                          ),
-                        ),
-                      ],
-                    ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSummary(BuildContext context, AppLocalizations l10n) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    final double rate = _items.isEmpty ? 0 : _correct / _items.length;
-    return Scaffold(
-      appBar: _appBar(l10n),
-      body: Padding(
-        padding: const EdgeInsets.all(AppTheme.pagePadding),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        ),
+        const SizedBox(height: 12),
+        Row(
           children: <Widget>[
-            const SizedBox(height: 20),
-            Text(
-              l10n.tfDoneTitle,
-              textAlign: TextAlign.center,
-              style: Theme.of(context)
-                  .textTheme
-                  .headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 20),
-            Container(
-              padding: const EdgeInsets.all(22),
-              decoration: BoxDecoration(
-                color: scheme.surface,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Column(
-                children: <Widget>[
-                  Text(
-                    '${(rate * 100).round()}%',
-                    style: TextStyle(
-                      fontSize: 46,
-                      fontWeight: FontWeight.w700,
-                      color: scheme.primary,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  AppProgressBar(value: rate, height: 6),
-                  const SizedBox(height: 14),
-                  Text(
-                    l10n.tfScore(_correct, _items.length),
-                    style: TextStyle(color: scheme.onSurfaceVariant),
-                  ),
-                ],
+            Expanded(
+              child: _ChoiceCard(
+                key: const ValueKey<String>('tf-true'),
+                value: true,
+                revealed: revealed,
+                picked: _selected == true,
+                correct: correctAnswerIsTrue,
+                onTap: revealed || _saving ? null : () => _answer(true),
               ),
             ),
-            const Spacer(),
-            FilledButton(
-              onPressed: _load,
-              child: Text(l10n.tfRestart),
-            ),
-            const SizedBox(height: 10),
-            OutlinedButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(l10n.commonDone),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _ChoiceCard(
+                key: const ValueKey<String>('tf-false'),
+                value: false,
+                revealed: revealed,
+                picked: _selected == false,
+                correct: !correctAnswerIsTrue,
+                onTap: revealed || _saving ? null : () => _answer(false),
+              ),
             ),
           ],
         ),
+        if (revealed) ...<Widget>[
+          const SizedBox(height: 16),
+          Text(
+            judgedCorrect ? l10n.tfCorrectFeedback : l10n.tfIncorrectFeedback,
+            style: TextStyle(
+              color: palette.text,
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              height: 1.5,
+            ),
+          ),
+          if (question.explanation.isNotEmpty)
+            ExplanationCard(
+              text: question.explanation,
+              margin: const EdgeInsets.only(top: 12),
+            ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildSummary(
+    BuildContext context,
+    AppLocalizations l10n,
+    AppPalette palette,
+  ) {
+    final double rate = _items.isEmpty ? 0 : _correct / _items.length;
+    return AppPage(
+      bottom: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          AppButton(l10n.tfRestart, onPressed: _load),
+          const SizedBox(height: 10),
+          AppButton(
+            l10n.commonDone,
+            onPressed: () => Navigator.of(context).pop(),
+            color: palette.soft,
+            foregroundColor: palette.text,
+          ),
+        ],
       ),
+      children: <Widget>[
+        _header(l10n, palette),
+        const SizedBox(height: 24),
+        Center(
+          child: ProgressRing(
+            value: rate,
+            color: palette.primary,
+            size: 140,
+            textColor: palette.primary,
+            fontSize: 22,
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          l10n.tfDoneTitle,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: palette.text,
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
+            height: 1.5,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          l10n.tfScore(_correct, _items.length),
+          textAlign: TextAlign.center,
+          style: TextStyle(color: palette.sub, fontSize: 15, height: 1.5),
+        ),
+      ],
     );
   }
 
@@ -449,53 +374,52 @@ Future<List<Question>> loadTrueFalseQuestions(
   return all;
 }
 
-class _JudgeButton extends StatelessWidget {
-  const _JudgeButton({
+class _ChoiceCard extends StatelessWidget {
+  const _ChoiceCard({
     super.key,
-    required this.label,
-    required this.color,
-    required this.icon,
+    required this.value,
+    required this.revealed,
+    required this.picked,
+    required this.correct,
     required this.onTap,
   });
 
-  final String label;
-  final Color color;
-  final IconData icon;
+  final bool value;
+  final bool revealed;
+  final bool picked;
+  final bool correct;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return DecoratedBox(
-      decoration: ShapeDecoration(
-        color: scheme.surface,
-        shape: const StadiumBorder(),
-        shadows: AppTheme.floatingShadow,
-      ),
-      child: Material(
-        color: Colors.transparent,
-        shape: const StadiumBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                Icon(icon, color: color, size: 20),
-                const SizedBox(width: 8),
-                Text(
-                  label,
-                  style: TextStyle(
-                    color: color,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final AppPalette palette = AppPalette.of(context);
+    final Color color = value ? palette.success : palette.danger;
+    final bool shown = revealed && (correct || picked);
+    return AppCard(
+      color: shown ? palette.tint(color) : null,
+      onTap: onTap,
+      child: SizedBox(
+        height: 100,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            Icon(
+              value ? LucideIcons.check : LucideIcons.x,
+              color: color,
+              size: 32,
             ),
-          ),
+            const SizedBox(height: 4),
+            Text(
+              value ? l10n.tfTrue : l10n.tfFalse,
+              style: TextStyle(
+                color: palette.text,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                height: 1.5,
+              ),
+            ),
+          ],
         ),
       ),
     );

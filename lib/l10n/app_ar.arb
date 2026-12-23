@@ -414,6 +414,7 @@
   "flashcardsTitle": "البطاقات",
   "flashcardsOf": "البطاقة {current} من {total}",
   "flashcardsFlip": "اقلب البطاقة",
+  "flashcardsShowFront": "عرض الوجه",
   "flashcardsAnswer": "الإجابة",
   "flashcardsRemembered": "حفظتها",
   "flashcardsForgot": "لم أحفظها",

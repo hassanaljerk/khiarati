@@ -444,6 +444,7 @@ class AppLocalizations {
   String get flashcardsTitle => _strings['flashcardsTitle']!;
   String flashcardsOf(Object current, Object total) => _strings['flashcardsOf']!.replaceAll('{current}', current.toString()).replaceAll('{total}', total.toString());
   String get flashcardsFlip => _strings['flashcardsFlip']!;
+  String get flashcardsShowFront => _strings['flashcardsShowFront']!;
   String get flashcardsAnswer => _strings['flashcardsAnswer']!;
   String get flashcardsRemembered => _strings['flashcardsRemembered']!;
   String get flashcardsForgot => _strings['flashcardsForgot']!;
@@ -1306,6 +1307,7 @@ const Map<String, String> _en = <String, String>{
   'flashcardsTitle': 'Flashcards',
   'flashcardsOf': 'Card {current} of {total}',
   'flashcardsFlip': 'Flip card',
+  'flashcardsShowFront': 'Show front',
   'flashcardsAnswer': 'Answer',
   'flashcardsRemembered': 'I knew it',
   'flashcardsForgot': 'I didn\'t know',
@@ -2151,6 +2153,7 @@ const Map<String, String> _ar = <String, String>{
   'flashcardsTitle': 'البطاقات',
   'flashcardsOf': 'البطاقة {current} من {total}',
   'flashcardsFlip': 'اقلب البطاقة',
+  'flashcardsShowFront': 'عرض الوجه',
   'flashcardsAnswer': 'الإجابة',
   'flashcardsRemembered': 'حفظتها',
   'flashcardsForgot': 'لم أحفظها',

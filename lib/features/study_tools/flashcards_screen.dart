@@ -1,12 +1,18 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_palette.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_page.dart';
+import '../../core/widgets/app_section.dart';
 import '../../core/widgets/bidi_text.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/explanation_card.dart';
+import '../../core/widgets/progress_ring.dart';
 import '../../domain/entities/flashcard.dart';
 import '../../domain/entities/question.dart';
 import '../../domain/entities/question_bank.dart';
@@ -14,8 +20,8 @@ import '../../domain/entities/question_stats.dart';
 import '../../domain/entities/question_type.dart';
 import '../../domain/services/smart_review.dart';
 import '../../l10n/app_localizations.dart';
-import 'flashcard_manager_screen.dart';
 import '../../ui/motion/motion.dart';
+import 'flashcard_manager_screen.dart';
 
 class _CardItem {
   const _CardItem({
@@ -37,10 +43,9 @@ class _CardItem {
   bool get isCustom => custom?.flashcard.id != null;
 }
 
-/// Flashcard practice over a subject (or All Subjects): custom student-created
-/// cards first (difficult cards first) and then auto cards derived from the
-/// subject's multiple-choice questions. Every known/unknown marks real
-/// persisted progress on the original card/question.
+/// Flashcard practice over a subject (or All Subjects) in the approved design:
+/// a dark flip card with a 3D turn, followed by forgot/remembered grading that
+/// records real progress.
 class FlashcardsScreen extends ConsumerStatefulWidget {
   const FlashcardsScreen({
     super.key,
@@ -89,7 +94,6 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
           : await ref
               .read(flashcardRepositoryProvider)
               .allForBank(widget.bankId!);
-      // Difficult cards (unknown reviews) first, mastered last.
       final List<FlashcardView> ordered = List<FlashcardView>.of(custom)
         ..sort((FlashcardView a, FlashcardView b) {
           final bool ma = a.stats?.isMastered ?? false;
@@ -126,7 +130,8 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
             .getByBank(id, type: QuestionType.mcq);
         questions.addAll(rows);
         stats.addAll(
-            await ref.read(learningRepositoryProvider).statsForBank(id));
+          await ref.read(learningRepositoryProvider).statsForBank(id),
+        );
       }
       final List<Question> orderedQuestions = const SmartReview().order(
         questions: questions,
@@ -160,8 +165,8 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
   }
 
   Future<void> _openManager() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+    await Navigator.of(context).push<void>(
+      AppPageRoute<void>(
         builder: (_) => FlashcardManagerScreen(
           bankId: widget.bankId,
           bankTitle: widget.bankTitle,
@@ -174,289 +179,221 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final AppPalette palette = AppPalette.of(context);
     if (_loading) {
       return Scaffold(
-        appBar: _appBar(l10n),
-        body: const AppSkeletonList(),
+        backgroundColor: palette.ground,
+        body: const SafeArea(child: AppSkeletonList()),
       );
     }
     if (_error != null) {
-      return Scaffold(
-        appBar: _appBar(l10n),
-        body: EmptyState(
-          icon: LucideIcons.circleAlert,
-          title: l10n.commonError,
-          body: l10n.errorUnexpected,
-          action: FilledButton(
-            onPressed: _load,
-            child: Text(l10n.commonRetry),
+      return AppPage(
+        children: <Widget>[
+          _header(l10n, palette),
+          EmptyState(
+            icon: LucideIcons.circleAlert,
+            title: l10n.commonError,
+            body: l10n.errorUnexpected,
+            action: AppButton(l10n.commonRetry, onPressed: _load),
           ),
-        ),
+        ],
       );
     }
     if (_items.isEmpty) {
-      return Scaffold(
-        appBar: _appBar(l10n),
-        body: EmptyState(
-          icon: LucideIcons.layers,
-          title: l10n.flashcardsEmpty,
-          body: l10n.flashcardsCustomEmptyBody,
-          action: FilledButton.icon(
-            onPressed: _openManager,
-            icon: const Icon(LucideIcons.plus, size: 18),
-            label: Text(l10n.flashcardAdd),
+      return AppPage(
+        children: <Widget>[
+          _header(l10n, palette),
+          EmptyState(
+            icon: LucideIcons.layers,
+            title: l10n.flashcardsEmpty,
+            body: l10n.flashcardsCustomEmptyBody,
+            action: AppButton(l10n.flashcardAdd, onPressed: _openManager),
           ),
-        ),
+        ],
       );
     }
-    if (_finished) return _buildSummary(context, l10n);
-    return _buildCard(context, l10n);
+    if (_finished) return _buildSummary(context, l10n, palette);
+    return _buildCard(context, l10n, palette);
   }
 
-  AppBar _appBar(AppLocalizations l10n) {
-    return AppBar(
-      title: Text(l10n.flashcardsTitle),
+  Widget _header(AppLocalizations l10n, AppPalette palette) {
+    return AppHeader(
+      title: l10n.flashcardsTitle,
       actions: <Widget>[
         IconButton(
           tooltip: l10n.flashcardsManage,
           onPressed: _openManager,
-          icon: const Icon(LucideIcons.notebookPen),
+          icon: Icon(LucideIcons.notebookPen, color: palette.text),
         ),
-        const SizedBox(width: 4),
       ],
     );
   }
 
-  Widget _buildCard(BuildContext context, AppLocalizations l10n) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+  Widget _buildCard(
+    BuildContext context,
+    AppLocalizations l10n,
+    AppPalette palette,
+  ) {
     final _CardItem item = _items[_index];
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              l10n.flashcardsTitle,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            Text(
-              l10n.flashcardsOf(_index + 1, _items.length),
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-            ),
-          ],
-        ),
-        actions: <Widget>[
-          IconButton(
-            tooltip: l10n.flashcardsManage,
-            onPressed: _openManager,
-            icon: const Icon(LucideIcons.notebookPen),
-          ),
-          const SizedBox(width: 4),
-        ],
-      ),
-      body: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppTheme.pagePadding,
-          12,
-          AppTheme.pagePadding,
-          16,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            if (widget.bankId == null && item.bankTitle.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Text(
-                  item.bankTitle,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: scheme.primary,
-                  ),
-                ),
-              ),
-            Expanded(
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+    final bool still = MediaQuery.disableAnimationsOf(context);
+    return AppPage(
+      bottom: !_flipped
+          ? AppButton(
+              l10n.flashcardsFlip,
+              key: const ValueKey<String>('flashcard-flip'),
+              onPressed: _saving ? null : () => setState(() => _flipped = true),
+            )
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Row(
                   children: <Widget>[
-                    Container(
-                      constraints: const BoxConstraints(minHeight: 320),
-                      padding: const EdgeInsets.all(24),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF22424F) : AppTheme.ink,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          BidiText(
-                            item.front,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 26,
-                              fontWeight: FontWeight.w700,
-                              height: 1.45,
-                            ),
-                          ),
-                          if (_flipped && item.back.isNotEmpty) ...<Widget>[
-                            const SizedBox(height: 22),
-                            Container(
-                              height: 1,
-                              color: Colors.white.withValues(alpha: 0.2),
-                            ),
-                            const SizedBox(height: 18),
-                            Text(
-                              l10n.flashcardsAnswer,
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.7),
-                                fontSize: 13,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            BidiText(
-                              item.back,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 20,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ],
+                    Expanded(
+                      child: AppButton(
+                        l10n.flashcardsForgot,
+                        key: const ValueKey<String>('flashcard-forgot'),
+                        color: palette.soft,
+                        foregroundColor: palette.danger,
+                        onPressed: _saving ? null : () => _answer(known: false),
                       ),
                     ),
-                    if (_flipped && item.explanation.isNotEmpty)
-                      ExplanationCard(
-                        text: item.explanation,
-                        margin: const EdgeInsets.only(top: 12),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: AppButton(
+                        l10n.flashcardsRemembered,
+                        key: const ValueKey<String>('flashcard-known'),
+                        color: palette.soft,
+                        foregroundColor: palette.success,
+                        onPressed: _saving ? null : () => _answer(known: true),
                       ),
+                    ),
                   ],
                 ),
+                const SizedBox(height: 6),
+                TextButton(
+                  onPressed:
+                      _saving ? null : () => setState(() => _flipped = false),
+                  child: Text(l10n.flashcardsShowFront),
+                ),
+              ],
+            ),
+      children: <Widget>[
+        _header(l10n, palette),
+        const SizedBox(height: 8),
+        Text(
+          l10n.flashcardsOf(_index + 1, _items.length),
+          style: TextStyle(color: palette.sub, fontSize: 13),
+        ),
+        if (widget.bankId == null && item.bankTitle.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              item.bankTitle,
+              style: TextStyle(
+                color: palette.primary,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(height: 16),
-            if (!_flipped)
-              FilledButton(
-                key: const ValueKey<String>('flashcard-flip'),
-                onPressed:
-                    _saving ? null : () => setState(() => _flipped = true),
-                child: Text(l10n.flashcardsFlip),
-              )
-            else
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: TextButton(
-                      key: const ValueKey<String>('flashcard-forgot'),
-                      onPressed: _saving ? null : () => _answer(known: false),
-                      style: TextButton.styleFrom(
-                        backgroundColor: scheme.surface,
-                        foregroundColor: AppTheme.danger,
-                        minimumSize: const Size(64, 52),
-                      ),
-                      child: Text(l10n.flashcardsForgot),
+          ),
+        const SizedBox(height: 24),
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: _saving ? null : () => setState(() => _flipped = !_flipped),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween<double>(end: _flipped ? 1 : 0),
+            duration: still ? Duration.zero : const Duration(milliseconds: 360),
+            curve: Curves.easeInOutCubic,
+            builder: (BuildContext context, double v, Widget? child) {
+              final bool second = v > 0.5;
+              return Transform(
+                alignment: Alignment.center,
+                transform: Matrix4.identity()
+                  ..setEntry(3, 2, 0.001)
+                  ..rotateY((second ? v - 1 : v) * math.pi),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 320),
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: palette.qBox,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: BidiText(
+                    second ? item.back : item.front,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: second ? 18 : 32,
+                      fontWeight: FontWeight.w700,
+                      height: 1.5,
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: TextButton(
-                      key: const ValueKey<String>('flashcard-known'),
-                      onPressed: _saving ? null : () => _answer(known: true),
-                      style: TextButton.styleFrom(
-                        backgroundColor: scheme.surface,
-                        foregroundColor: AppTheme.success,
-                        minimumSize: const Size(64, 52),
-                      ),
-                      child: Text(l10n.flashcardsRemembered),
-                    ),
-                  ),
-                ],
-              ),
-          ],
+                ),
+              );
+            },
+          ),
         ),
-      ),
+        if (_flipped && item.explanation.isNotEmpty)
+          ExplanationCard(
+            text: item.explanation,
+            margin: const EdgeInsets.only(top: 12),
+          ),
+      ],
     );
   }
 
-  Widget _buildSummary(BuildContext context, AppLocalizations l10n) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+  Widget _buildSummary(
+    BuildContext context,
+    AppLocalizations l10n,
+    AppPalette palette,
+  ) {
     final int total = _known + _unknown;
     final double rate = total == 0 ? 0 : _known / total;
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.flashcardsTitle)),
-      body: Padding(
-        padding: const EdgeInsets.all(AppTheme.pagePadding),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            const SizedBox(height: 20),
-            Text(
-              l10n.flashcardsDoneTitle,
-              textAlign: TextAlign.center,
-              style: Theme.of(context)
-                  .textTheme
-                  .headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 20),
-            Container(
-              padding: const EdgeInsets.all(22),
-              decoration: BoxDecoration(
-                color: scheme.surface,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Column(
-                children: <Widget>[
-                  Text(
-                    '${(rate * 100).round()}%',
-                    style: TextStyle(
-                      fontSize: 46,
-                      fontWeight: FontWeight.w700,
-                      color: scheme.primary,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(3),
-                    child: LinearProgressIndicator(
-                      value: rate,
-                      minHeight: 6,
-                      color: scheme.primary,
-                      backgroundColor: scheme.primary.withValues(alpha: 0.14),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    l10n.flashcardsDoneBody(_known, _unknown),
-                    style: TextStyle(color: scheme.onSurfaceVariant),
-                  ),
-                ],
-              ),
-            ),
-            const Spacer(),
-            FilledButton(
-              onPressed: _load,
-              child: Text(l10n.flashcardsRestart),
-            ),
-            const SizedBox(height: 10),
-            OutlinedButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(l10n.commonDone),
-            ),
-          ],
-        ),
+    return AppPage(
+      bottom: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          AppButton(l10n.flashcardsRestart, onPressed: _load),
+          const SizedBox(height: 10),
+          AppButton(
+            l10n.commonDone,
+            onPressed: () => Navigator.of(context).pop(),
+            color: palette.soft,
+            foregroundColor: palette.text,
+          ),
+        ],
       ),
+      children: <Widget>[
+        _header(l10n, palette),
+        const SizedBox(height: 24),
+        Center(
+          child: ProgressRing(
+            value: rate,
+            color: palette.primary,
+            size: 140,
+            textColor: palette.primary,
+            fontSize: 22,
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          l10n.flashcardsDoneTitle,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: palette.text,
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
+            height: 1.5,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          l10n.flashcardsDoneBody(_known, _unknown),
+          textAlign: TextAlign.center,
+          style: TextStyle(color: palette.sub, fontSize: 15, height: 1.5),
+        ),
+      ],
     );
   }
 

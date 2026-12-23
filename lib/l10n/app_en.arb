@@ -414,6 +414,7 @@
   "flashcardsTitle": "Flashcards",
   "flashcardsOf": "Card {current} of {total}",
   "flashcardsFlip": "Flip card",
+  "flashcardsShowFront": "Show front",
   "flashcardsAnswer": "Answer",
   "flashcardsRemembered": "I knew it",
   "flashcardsForgot": "I didn't know",
