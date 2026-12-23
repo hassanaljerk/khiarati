@@ -3,8 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_palette.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_page.dart';
+import '../../core/widgets/app_section.dart';
 import '../../core/widgets/bidi_text.dart';
+import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/segmented_progress_bar.dart';
 import '../../domain/entities/curriculum.dart';
@@ -14,12 +19,11 @@ import '../../domain/entities/question_stats.dart';
 import '../../domain/entities/study_mode.dart';
 import '../../domain/entities/study_plan.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ui/motion/motion.dart';
 import '../quiz/quiz_screen.dart';
 import 'question_picker_screen.dart';
-import '../../ui/motion/motion.dart';
 
-/// One lecture: its linked questions, progress and study action. Questions stay
-/// in the subject and keep their learning history when linked/unlinked.
+/// One lecture in the approved design: linked questions, progress and study.
 class LectureScreen extends ConsumerWidget {
   const LectureScreen({
     super.key,
@@ -35,160 +39,103 @@ class LectureScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final AppPalette palette = AppPalette.of(context);
     final AsyncValue<StudyPlan> plan = ref.watch(studyPlanProvider(bankId));
     final int? lectureId = lecture.id;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              lecture.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w700),
+    return plan.when(
+      loading: () => Scaffold(
+        backgroundColor: palette.ground,
+        body: const SafeArea(child: AppSkeletonList()),
+      ),
+      error: (Object error, StackTrace stack) => AppPage(
+        children: <Widget>[
+          AppHeader(title: lecture.title),
+          EmptyState(
+            icon: LucideIcons.circleAlert,
+            title: l10n.commonError,
+            body: l10n.errorUnexpected,
+            action: AppButton(
+              l10n.commonRetry,
+              onPressed: () => ref.invalidate(studyPlanProvider(bankId)),
             ),
-            Text(
-              bankTitle,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-            ),
-          ],
-        ),
-        actions: <Widget>[
-          IconButton(
-            tooltip: l10n.lectureAddQuestions,
-            onPressed: lectureId == null
-                ? null
-                : () => _addQuestions(context, ref, lectureId, plan.value),
-            icon: const Icon(LucideIcons.plus),
           ),
-          const SizedBox(width: 4),
         ],
       ),
-      body: plan.when(
-        loading: () => const AppSkeletonList(),
-        error: (Object error, StackTrace stack) => EmptyState(
-          icon: LucideIcons.circleAlert,
-          title: l10n.commonError,
-          body: l10n.errorUnexpected,
-          action: FilledButton(
-            onPressed: () => ref.invalidate(studyPlanProvider(bankId)),
-            child: Text(l10n.commonRetry),
+      data: (StudyPlan data) {
+        final List<Question> questions = data.questions
+            .where((Question q) => q.lectureId == lectureId)
+            .toList(growable: false);
+        int mastered = 0;
+        int initial = 0;
+        for (final Question q in questions) {
+          final QuestionStats? stats =
+              q.id == null ? null : data.statsByQuestionId[q.id];
+          if (stats == null) continue;
+          if (stats.isMastered) mastered++;
+          if (stats.correctAttempts > 0) initial++;
+        }
+        final ProgressBreakdown breakdown = ProgressBreakdown.fromCounts(
+          total: questions.length,
+          mastered: mastered,
+          initialMastery: initial,
+        );
+        return AppPage(
+          bottom: AppButton(
+            l10n.groupStart,
+            onPressed: questions.isEmpty
+                ? null
+                : () => _study(context, ref, questions),
           ),
-        ),
-        data: (StudyPlan data) {
-          final List<Question> questions = data.questions
-              .where((Question q) => q.lectureId == lectureId)
-              .toList(growable: false);
-          int mastered = 0;
-          int initial = 0;
-          for (final Question q in questions) {
-            final QuestionStats? stats =
-                q.id == null ? null : data.statsByQuestionId[q.id];
-            if (stats == null) continue;
-            if (stats.isMastered) mastered++;
-            if (stats.correctAttempts > 0) initial++;
-          }
-          final ProgressBreakdown breakdown = ProgressBreakdown.fromCounts(
-            total: questions.length,
-            mastered: mastered,
-            initialMastery: initial,
-          );
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(
-              AppTheme.pagePadding,
-              12,
-              AppTheme.pagePadding,
-              32,
+          children: <Widget>[
+            AppHeader(title: lecture.title),
+            const SizedBox(height: 4),
+            Text(
+              bankTitle,
+              style: TextStyle(color: palette.sub, fontSize: 13),
             ),
-            children: <Widget>[
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
-                  borderRadius: BorderRadius.circular(20),
+            const SizedBox(height: 16),
+            AppCard(
+              child: LearningProgressSummary(
+                breakdown: breakdown,
+                title: l10n.groupStatsTitle,
+                height: 8,
+              ),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: AppButton(
+                l10n.lectureAddQuestions,
+                color: palette.soft,
+                foregroundColor: palette.primary,
+                onPressed: lectureId == null
+                    ? null
+                    : () => _addQuestions(context, ref, lectureId, data),
+              ),
+            ),
+            AppSectionTitle(l10n.lectureQuestionsTitle),
+            if (questions.isEmpty)
+              AppCard(
+                child: Text(
+                  l10n.lectureQuestionsEmpty,
+                  style: TextStyle(color: palette.sub, fontSize: 13),
                 ),
-                child: LearningProgressSummary(
-                  breakdown: breakdown,
-                  title: l10n.groupStatsTitle,
-                  height: 8,
+              )
+            else
+              for (final Question question in questions)
+                _LectureQuestionTile(
+                  question: question,
+                  stats: question.id == null
+                      ? null
+                      : data.statsByQuestionId[question.id],
+                  onRemove: lectureId == null || question.id == null
+                      ? null
+                      : () => _removeQuestion(context, ref, question.id!),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: questions.isEmpty
-                          ? null
-                          : () => _study(context, ref, questions),
-                      icon: const Icon(LucideIcons.play, size: 18),
-                      label: Text(l10n.groupStart),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  OutlinedButton.icon(
-                    onPressed: lectureId == null
-                        ? null
-                        : () => _addQuestions(
-                              context,
-                              ref,
-                              lectureId,
-                              data,
-                            ),
-                    icon: const Icon(LucideIcons.plus, size: 18),
-                    label: Text(l10n.lectureAddQuestions),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              Text(
-                l10n.lectureQuestionsTitle,
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 10),
-              if (questions.isEmpty)
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surface,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    l10n.lectureQuestionsEmpty,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                )
-              else
-                for (final Question question in questions)
-                  _LectureQuestionTile(
-                    question: question,
-                    stats: question.id == null
-                        ? null
-                        : data.statsByQuestionId[question.id],
-                    onRemove: lectureId == null || question.id == null
-                        ? null
-                        : () => _removeQuestion(
-                              context,
-                              ref,
-                              question.id!,
-                            ),
-                  ),
-            ],
-          );
-        },
-      ),
+          ],
+        );
+      },
     );
   }
 
@@ -203,7 +150,7 @@ class LectureScreen extends ConsumerWidget {
         if (q.lectureId == lectureId && q.id != null) q.id!,
     ];
     final List<int>? picked = await Navigator.of(context).push<List<int>>(
-      MaterialPageRoute<List<int>>(
+      AppPageRoute<List<int>>(
         builder: (_) => QuestionPickerScreen(
           bankId: bankId,
           groupId: lectureId,
@@ -218,13 +165,8 @@ class LectureScreen extends ConsumerWidget {
     ref.invalidate(studyPlanProvider(bankId));
     ref.invalidate(curriculumProvider(bankId));
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-            content:
-                Text(AppLocalizations.of(context).lectureQuestionsAssigned)),
-      );
+    showAppSnack(
+        context, AppLocalizations.of(context).lectureQuestionsAssigned);
   }
 
   Future<void> _removeQuestion(
@@ -238,13 +180,7 @@ class LectureScreen extends ConsumerWidget {
     ref.invalidate(studyPlanProvider(bankId));
     ref.invalidate(curriculumProvider(bankId));
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-            content:
-                Text(AppLocalizations.of(context).lectureQuestionsRemoved)),
-      );
+    showAppSnack(context, AppLocalizations.of(context).lectureQuestionsRemoved);
   }
 
   Future<void> _study(
@@ -258,8 +194,8 @@ class LectureScreen extends ConsumerWidget {
     ];
     if (ids.isEmpty) return;
     final bool randomOrder = ref.read(settingsControllerProvider).randomOrder;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+    await Navigator.of(context).push<void>(
+      AppPageRoute<void>(
         builder: (_) => QuizScreen(
           bankId: bankId,
           bankTitle: lecture.title,
@@ -291,7 +227,7 @@ class _LectureQuestionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppPalette palette = AppPalette.of(context);
     final String status;
     if (stats == null || stats!.totalAttempts == 0) {
       status = l10n.browseNotAttempted;
@@ -300,45 +236,40 @@ class _LectureQuestionTile extends StatelessWidget {
     } else {
       status = l10n.browseStatusLearning;
     }
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.fromLTRB(18, 14, 8, 14),
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                BidiText(
-                  question.text,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  status,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                ),
-              ],
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: AppCard(
+        padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  BidiText(
+                    question.text,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: palette.text,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    status,
+                    style: TextStyle(color: palette.sub, fontSize: 12),
+                  ),
+                ],
+              ),
             ),
-          ),
-          IconButton(
-            tooltip: l10n.groupRemoveQuestion,
-            onPressed: onRemove,
-            icon: Icon(
-              LucideIcons.x,
-              size: 20,
-              color: scheme.onSurfaceVariant,
+            IconButton(
+              tooltip: l10n.groupRemoveQuestion,
+              onPressed: onRemove,
+              icon: Icon(LucideIcons.x, size: 20, color: palette.sub),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

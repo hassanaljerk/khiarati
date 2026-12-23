@@ -3,35 +3,39 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_palette.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_page.dart';
+import '../../core/widgets/app_section.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/segmented_progress_bar.dart';
-import '../../core/widgets/section_header.dart';
-import '../../domain/entities/curriculum.dart';
 import '../../domain/entities/ai_question_type.dart';
+import '../../domain/entities/curriculum.dart';
 import '../../domain/entities/question_bank.dart';
 import '../../domain/entities/study_mode.dart';
 import '../../domain/entities/study_plan.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ui/motion/motion.dart';
+import '../exam/exam_setup_screen.dart';
 import '../import_questions/import_screen.dart';
+import '../lecture_generation/upload_screen.dart';
 import '../quiz/quiz_screen.dart';
 import '../quiz/study_mode_text.dart';
+import '../study_tools/answer_bank_screen.dart';
 import '../study_tools/bookmarks_screen.dart';
 import '../study_tools/error_notebook_screen.dart';
 import '../study_tools/flashcards_screen.dart';
 import '../study_tools/notes_screen.dart';
-import '../study_tools/true_false_screen.dart';
 import '../study_tools/terms_screen.dart';
-import '../exam/exam_setup_screen.dart';
-import '../lecture_generation/upload_screen.dart';
-import '../study_tools/answer_bank_screen.dart';
+import '../study_tools/true_false_screen.dart';
 import 'browse_questions_screen.dart';
 import 'lecture_screen.dart';
 import 'study_groups_section.dart';
-import '../../ui/motion/motion.dart';
 
-/// A subject's overview: chapters > lectures, study modes, groups and tools.
+/// A subject's overview in the approved design: chapters > lectures, study
+/// modes, groups and study tools.
 class BankStudyScreen extends ConsumerWidget {
   const BankStudyScreen({
     super.key,
@@ -45,6 +49,7 @@ class BankStudyScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final AppPalette palette = AppPalette.of(context);
     final AsyncValue<StudyPlan> plan = ref.watch(studyPlanProvider(bankId));
     final AsyncValue<SubjectCurriculum> curriculum =
         ref.watch(curriculumProvider(bankId));
@@ -57,19 +62,47 @@ class BankStudyScreen extends ConsumerWidget {
     final String title =
         bankTitle.isNotEmpty ? bankTitle : (bankRow?.title ?? '');
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return plan.when(
+      loading: () => Scaffold(
+        backgroundColor: palette.ground,
+        body: const SafeArea(child: AppSkeletonList()),
+      ),
+      error: (Object error, StackTrace stack) => AppPage(
+        children: <Widget>[
+          AppHeader(title: title),
+          EmptyState(
+            icon: LucideIcons.circleAlert,
+            title: l10n.commonError,
+            body: l10n.errorUnexpected,
+            action: AppButton(
+              l10n.commonRetry,
+              onPressed: () => ref.invalidate(studyPlanProvider(bankId)),
+            ),
+          ),
+        ],
+      ),
+      data: (StudyPlan data) {
+        return AppPage(
+          onRefresh: () async {
+            ref.invalidate(studyPlanProvider(bankId));
+            ref.invalidate(curriculumProvider(bankId));
+            ref.invalidate(bankByIdProvider(bankId));
+            try {
+              await ref.read(studyPlanProvider(bankId).future);
+            } catch (_) {
+              // The error branch renders the failure.
+            }
+          },
           children: <Widget>[
-            Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w700),
+            AppHeader(
+              title: title,
+              actions: <Widget>[
+                IconButton(
+                  tooltip: l10n.homeImportQuestions,
+                  onPressed: () => _importIntoBank(context, ref),
+                  icon: Icon(LucideIcons.download, color: palette.text),
+                ),
+              ],
             ),
             if (curriculum.value != null)
               Text(
@@ -77,129 +110,81 @@ class BankStudyScreen extends ConsumerWidget {
                   curriculum.value!.chapterCount,
                   curriculum.value!.lectureCount,
                 ),
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+                style: TextStyle(color: palette.sub, fontSize: 13),
               ),
-          ],
-        ),
-        actions: <Widget>[
-          IconButton(
-            tooltip: l10n.homeImportQuestions,
-            onPressed: () => _importIntoBank(context, ref),
-            icon: const Icon(LucideIcons.download),
-          ),
-          const SizedBox(width: 4),
-        ],
-      ),
-      body: plan.when(
-        loading: () => const AppSkeletonList(),
-        error: (Object error, StackTrace stack) => EmptyState(
-          icon: LucideIcons.circleAlert,
-          title: l10n.commonError,
-          body: l10n.errorUnexpected,
-          action: FilledButton(
-            onPressed: () => ref.invalidate(studyPlanProvider(bankId)),
-            child: Text(l10n.commonRetry),
-          ),
-        ),
-        data: (StudyPlan data) {
-          return RefreshIndicator(
-            onRefresh: () async {
-              ref.invalidate(studyPlanProvider(bankId));
-              ref.invalidate(curriculumProvider(bankId));
-              ref.invalidate(bankByIdProvider(bankId));
-              try {
-                await ref.read(studyPlanProvider(bankId).future);
-              } catch (_) {
-                // The error branch renders the failure.
-              }
-            },
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(
-                AppTheme.pagePadding,
-                12,
-                AppTheme.pagePadding,
-                40,
-              ),
-              children: <Widget>[
-                _BankHeader(plan: data),
-                if (answerBased) ...<Widget>[
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => AnswerBankScreen(
-                            bankId: bankId,
-                            bankTitle: title,
-                            initialType: bankRow.questionType,
-                          ),
-                        ),
+            const SizedBox(height: 12),
+            _BankHeader(plan: data),
+            if (answerBased) ...<Widget>[
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: AppButton(
+                  l10n.answerPracticeTitle,
+                  onPressed: () => Navigator.of(context).push<void>(
+                    AppPageRoute<void>(
+                      builder: (_) => AnswerBankScreen(
+                        bankId: bankId,
+                        bankTitle: title,
+                        initialType: bankRow!.questionType,
                       ),
-                      icon: const Icon(LucideIcons.fileQuestion, size: 18),
-                      label: Text(l10n.answerPracticeTitle),
                     ),
                   ),
-                ],
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: () => _browse(context, ref),
-                    icon: const Icon(LucideIcons.bookOpen, size: 18),
-                    label: Text(l10n.browseEntry),
-                  ),
                 ),
-                const SizedBox(height: 14),
-                _SubjectTools(bankId: bankId, bankTitle: title),
-                const SizedBox(height: AppTheme.sectionGap),
-                _CurriculumSection(
-                  bankId: bankId,
-                  bankTitle: title,
-                  curriculum: curriculum.value,
-                  loading: curriculum.isLoading,
-                  error: curriculum.hasError,
-                  onRetry: () => ref.invalidate(curriculumProvider(bankId)),
-                ),
-                const SizedBox(height: 4),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: () => _addLectureFromPdf(context, ref, title),
-                    icon: const Icon(LucideIcons.fileUp, size: 18),
-                    label: Text(l10n.lectureAddFromPdf),
-                  ),
-                ),
-                const SizedBox(height: AppTheme.sectionGap),
-                SectionHeader(title: l10n.modeTitle),
-                const SizedBox(height: 12),
-                if (data.total == 0)
-                  _HintCard(
-                    text: l10n.modeEmptyHint,
-                    action: FilledButton.icon(
-                      onPressed: () => _importIntoBank(context, ref),
-                      icon: const Icon(LucideIcons.download, size: 18),
-                      label: Text(l10n.homeImportQuestions),
-                    ),
-                  )
-                else
-                  for (final StudyMode mode in StudyMode.values)
-                    _ModeCard(
-                      mode: mode,
-                      count: data.countFor(mode),
-                      onTap: data.countFor(mode) == 0
-                          ? null
-                          : () => _startQuiz(context, ref, mode, randomOrder),
-                    ),
-                const SizedBox(height: AppTheme.sectionGap),
-                StudyGroupsSection(bankId: bankId, bankTitle: title),
-              ],
+              ),
+            ],
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: AppButton(
+                l10n.browseEntry,
+                color: palette.soft,
+                foregroundColor: palette.primary,
+                onPressed: () => _browse(context, ref),
+              ),
             ),
-          );
-        },
-      ),
+            const SizedBox(height: 14),
+            _SubjectTools(bankId: bankId, bankTitle: title),
+            _CurriculumSection(
+              bankId: bankId,
+              bankTitle: title,
+              curriculum: curriculum.value,
+              loading: curriculum.isLoading,
+              error: curriculum.hasError,
+              onRetry: () => ref.invalidate(curriculumProvider(bankId)),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: AppButton(
+                l10n.lectureAddFromPdf,
+                color: palette.soft,
+                foregroundColor: palette.primary,
+                onPressed: () => _addLectureFromPdf(context, ref, title),
+              ),
+            ),
+            AppSectionTitle(l10n.modeTitle),
+            if (data.total == 0)
+              _HintCard(
+                text: l10n.modeEmptyHint,
+                action: AppButton(
+                  l10n.homeImportQuestions,
+                  onPressed: () => _importIntoBank(context, ref),
+                ),
+              )
+            else
+              for (final StudyMode mode in StudyMode.values)
+                _ModeCard(
+                  mode: mode,
+                  count: data.countFor(mode),
+                  onTap: data.countFor(mode) == 0
+                      ? null
+                      : () => _startQuiz(context, ref, mode, randomOrder),
+                ),
+            const SizedBox(height: 8),
+            StudyGroupsSection(bankId: bankId, bankTitle: title),
+          ],
+        );
+      },
     );
   }
 
@@ -211,8 +196,8 @@ class BankStudyScreen extends ConsumerWidget {
     List<int>? restrictToQuestionIds,
     String? sessionTitle,
   }) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+    await Navigator.of(context).push<void>(
+      AppPageRoute<void>(
         builder: (_) => QuizScreen(
           bankId: bankId,
           bankTitle: sessionTitle ?? bankTitle,
@@ -236,8 +221,8 @@ class BankStudyScreen extends ConsumerWidget {
   }
 
   Future<void> _browse(BuildContext context, WidgetRef ref) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+    await Navigator.of(context).push<void>(
+      AppPageRoute<void>(
         builder: (_) => BrowseQuestionsScreen(
           bankId: bankId,
           bankTitle: bankTitle,
@@ -254,7 +239,7 @@ class BankStudyScreen extends ConsumerWidget {
     String title,
   ) async {
     await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
+      AppPageRoute<bool>(
         builder: (_) => UploadScreen(bankId: bankId, bankTitle: title),
       ),
     );
@@ -262,8 +247,8 @@ class BankStudyScreen extends ConsumerWidget {
   }
 
   Future<void> _importIntoBank(BuildContext context, WidgetRef ref) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+    await Navigator.of(context).push<void>(
+      AppPageRoute<void>(
         builder: (_) =>
             ImportScreen(existingBankId: bankId, existingBankTitle: bankTitle),
       ),
@@ -281,6 +266,7 @@ class _SubjectTools extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final AppPalette palette = AppPalette.of(context);
     final List<(IconData, String, Widget)> tools = <(IconData, String, Widget)>[
       (
         LucideIcons.layers,
@@ -318,92 +304,52 @@ class _SubjectTools extends ConsumerWidget {
         BookmarksScreen(bankId: bankId, bankTitle: bankTitle),
       ),
     ];
-    final double extent = 90 *
-        MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.8).toDouble();
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: tools.length,
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
-        crossAxisSpacing: 8,
-        mainAxisSpacing: 8,
-        mainAxisExtent: extent,
-      ),
-      itemBuilder: (BuildContext context, int index) {
-        final (IconData icon, String label, Widget screen) = tools[index];
-        return _ToolTile(
-          icon: icon,
-          label: label,
-          onTap: () async {
-            await Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => screen),
-            );
-            ref.invalidate(studyPlanProvider(bankId));
-            ref.invalidate(curriculumProvider(bankId));
-            ref.invalidate(banksControllerProvider);
-            ref.invalidate(statisticsProvider);
-            ref.invalidate(statisticsForBankProvider);
-            ref.invalidate(dailyReviewProvider);
-          },
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints box) {
+        final double width =
+            box.maxWidth < 320 ? box.maxWidth : (box.maxWidth - 12) / 2;
+        return Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: <Widget>[
+            for (final (IconData icon, String label, Widget screen) in tools)
+              SizedBox(
+                width: width,
+                child: AppCard(
+                  onTap: () async {
+                    await Navigator.of(context).push<void>(
+                      AppPageRoute<void>(builder: (_) => screen),
+                    );
+                    ref.invalidate(studyPlanProvider(bankId));
+                    ref.invalidate(curriculumProvider(bankId));
+                    ref.invalidate(banksControllerProvider);
+                    ref.invalidate(statisticsProvider);
+                    ref.invalidate(statisticsForBankProvider);
+                    ref.invalidate(dailyReviewProvider);
+                  },
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Icon(icon, color: palette.primary),
+                      const SizedBox(height: 16),
+                      Text(
+                        label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: palette.text,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          height: 1.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
         );
       },
-    );
-  }
-}
-
-class _ToolTile extends StatelessWidget {
-  const _ToolTile({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.all(2),
-      child: DecoratedBox(
-        decoration: ShapeDecoration(
-          color: scheme.surface,
-          shape: const StadiumBorder(),
-          shadows: AppTheme.floatingShadow,
-        ),
-        child: Material(
-          color: Colors.transparent,
-          shape: const StadiumBorder(),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: <Widget>[
-                  Icon(icon, size: 22, color: scheme.onSurface),
-                  const SizedBox(height: 6),
-                  Text(
-                    label,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: scheme.onSurface,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -416,13 +362,8 @@ class _BankHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(20),
-      ),
+    final AppPalette palette = AppPalette.of(context);
+    return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -434,10 +375,7 @@ class _BankHeader extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             '${l10n.banksStatsLine(plan.mastered, plan.total)} · ${l10n.banksQuestionCount(plan.total)}',
-            style: Theme.of(context)
-                .textTheme
-                .bodySmall
-                ?.copyWith(color: scheme.onSurfaceVariant),
+            style: TextStyle(color: palette.sub, fontSize: 13),
           ),
         ],
       ),
@@ -465,38 +403,35 @@ class _CurriculumSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final AppPalette palette = AppPalette.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        SectionHeader(
-          title: l10n.chaptersTitle,
-          action: TextButton.icon(
+        AppSectionTitle(
+          l10n.chaptersTitle,
+          action: TextButton(
             onPressed: () => _addChapter(context, ref),
-            icon: const Icon(LucideIcons.plus, size: 18),
-            label: Text(l10n.chapterAdd),
+            child: Text(l10n.chapterAdd),
           ),
         ),
-        const SizedBox(height: 8),
         if (loading)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 20),
-            child: Center(child: CircularProgressIndicator()),
-          )
+          const AppSkeleton(height: 80)
         else if (error)
           _HintCard(
             text: l10n.errorUnexpected,
-            action: OutlinedButton(
+            action: AppButton(
+              l10n.commonRetry,
               onPressed: onRetry,
-              child: Text(l10n.commonRetry),
+              color: palette.soft,
+              foregroundColor: palette.primary,
             ),
           )
         else if (curriculum == null || curriculum!.chapters.isEmpty)
           _HintCard(
             text: l10n.chapterNoChapters,
-            action: FilledButton.icon(
+            action: AppButton(
+              l10n.chapterAdd,
               onPressed: () => _addChapter(context, ref),
-              icon: const Icon(LucideIcons.plus, size: 18),
-              label: Text(l10n.chapterAdd),
             ),
           )
         else
@@ -525,7 +460,7 @@ class _CurriculumSection extends ConsumerWidget {
         .createChapter(bankId, draft.title, description: draft.description);
     ref.invalidate(curriculumProvider(bankId));
     ref.invalidate(banksControllerProvider);
-    if (context.mounted) _showSavedSnack(context, l10n.chapterSaved);
+    if (context.mounted) showAppSnack(context, l10n.chapterSaved);
   }
 }
 
@@ -543,7 +478,7 @@ class _ChapterBlock extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppPalette palette = AppPalette.of(context);
     final int? chapterId = chapter.chapter.id;
     return Padding(
       padding: const EdgeInsets.only(bottom: 18),
@@ -555,24 +490,26 @@ class _ChapterBlock extends ConsumerWidget {
               Expanded(
                 child: Text(
                   chapter.chapter.title,
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w700),
+                  style: TextStyle(
+                    color: palette.text,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    height: 1.5,
+                  ),
                 ),
               ),
               Text(
                 _percent(chapter.progress),
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
-                  color: scheme.primary,
+                  color: palette.primary,
                 ),
               ),
               PopupMenuButton<String>(
                 icon: Icon(
                   LucideIcons.ellipsisVertical,
                   size: 20,
-                  color: scheme.onSurfaceVariant,
+                  color: palette.sub,
                 ),
                 onSelected: (String value) async {
                   if (chapterId == null) return;
@@ -592,7 +529,7 @@ class _ChapterBlock extends ConsumerWidget {
                         );
                     ref.invalidate(curriculumProvider(bankId));
                     if (context.mounted) {
-                      _showSavedSnack(context, l10n.chapterSaved);
+                      showAppSnack(context, l10n.chapterSaved);
                     }
                   } else if (value == 'delete') {
                     await _deleteChapter(context, ref, chapterId);
@@ -622,10 +559,7 @@ class _ChapterBlock extends ConsumerWidget {
               padding: const EdgeInsets.only(bottom: 6),
               child: Text(
                 l10n.lectureNoLectures,
-                style: Theme.of(context)
-                    .textTheme
-                    .bodySmall
-                    ?.copyWith(color: scheme.onSurfaceVariant),
+                style: TextStyle(color: palette.sub, fontSize: 13),
               ),
             ),
           for (final LectureSummary lecture in chapter.lectures)
@@ -636,12 +570,11 @@ class _ChapterBlock extends ConsumerWidget {
             ),
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
+            child: TextButton(
               onPressed: chapterId == null
                   ? null
                   : () => _addLecture(context, ref, chapterId),
-              icon: const Icon(LucideIcons.plus, size: 18),
-              label: Text(l10n.lectureAdd),
+              child: Text(l10n.lectureAdd),
             ),
           ),
         ],
@@ -668,7 +601,7 @@ class _ChapterBlock extends ConsumerWidget {
         .createLecture(chapterId, draft.title, description: draft.description);
     ref.invalidate(curriculumProvider(bankId));
     ref.invalidate(banksControllerProvider);
-    if (context.mounted) _showSavedSnack(context, l10n.lectureSaved);
+    if (context.mounted) showAppSnack(context, l10n.lectureSaved);
   }
 
   Future<void> _deleteChapter(
@@ -690,7 +623,7 @@ class _ChapterBlock extends ConsumerWidget {
     ref.invalidate(banksControllerProvider);
     ref.invalidate(statisticsProvider);
     ref.invalidate(statisticsForBankProvider);
-    if (context.mounted) _showSavedSnack(context, l10n.chapterDeleted);
+    if (context.mounted) showAppSnack(context, l10n.chapterDeleted);
   }
 }
 
@@ -708,116 +641,109 @@ class _LectureCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppPalette palette = AppPalette.of(context);
     final Lecture lecture = summary.lecture;
     final int? lectureId = lecture.id;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(20),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: lectureId == null
-              ? null
-              : () => _openLecture(context, ref, lecture),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 8, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: AppCard(
+        padding: const EdgeInsets.fromLTRB(16, 12, 4, 14),
+        onTap: lectureId == null
+            ? null
+            : () => _openLecture(context, ref, lecture),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
               children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Text(
-                        lecture.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+                Icon(LucideIcons.fileText, size: 18, color: palette.primary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    lecture.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: palette.text,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      height: 1.5,
                     ),
-                    Text(
-                      _percent(summary.progress),
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: scheme.primary,
-                      ),
-                    ),
-                    PopupMenuButton<String>(
-                      icon: Icon(
-                        LucideIcons.ellipsisVertical,
-                        size: 18,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                      onSelected: (String value) async {
-                        if (lectureId == null) return;
-                        if (value == 'manage') {
-                          await _openLecture(context, ref, lecture);
-                        } else if (value == 'rename') {
-                          final _TextDraft? draft =
-                              await _showChapterLectureDialog(
-                            context,
-                            title: l10n.lectureEditTitle,
-                            fieldLabel: l10n.lectureTitleLabel,
-                            requiredMessage: l10n.lectureTitleRequired,
-                            initial: lecture.title,
+                  ),
+                ),
+                Text(
+                  _percent(summary.progress),
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: palette.primary,
+                  ),
+                ),
+                PopupMenuButton<String>(
+                  icon: Icon(
+                    LucideIcons.ellipsisVertical,
+                    size: 18,
+                    color: palette.sub,
+                  ),
+                  onSelected: (String value) async {
+                    if (lectureId == null) return;
+                    if (value == 'manage') {
+                      await _openLecture(context, ref, lecture);
+                    } else if (value == 'rename') {
+                      final _TextDraft? draft = await _showChapterLectureDialog(
+                        context,
+                        title: l10n.lectureEditTitle,
+                        fieldLabel: l10n.lectureTitleLabel,
+                        requiredMessage: l10n.lectureTitleRequired,
+                        initial: lecture.title,
+                      );
+                      if (draft == null) return;
+                      await ref
+                          .read(curriculumRepositoryProvider)
+                          .updateLecture(
+                            lectureId,
+                            title: draft.title,
+                            description: draft.description,
                           );
-                          if (draft == null) return;
-                          await ref
-                              .read(curriculumRepositoryProvider)
-                              .updateLecture(
-                                lectureId,
-                                title: draft.title,
-                                description: draft.description,
-                              );
-                          ref.invalidate(curriculumProvider(bankId));
-                          if (context.mounted) {
-                            _showSavedSnack(context, l10n.lectureSaved);
-                          }
-                        } else if (value == 'delete') {
-                          await _deleteLecture(context, ref, lectureId);
-                        }
-                      },
-                      itemBuilder: (BuildContext context) =>
-                          <PopupMenuEntry<String>>[
-                        PopupMenuItem<String>(
-                          value: 'manage',
-                          child: Text(l10n.lectureManageQuestions),
-                        ),
-                        PopupMenuItem<String>(
-                          value: 'rename',
-                          child: Text(l10n.lectureEdit),
-                        ),
-                        PopupMenuItem<String>(
-                          value: 'delete',
-                          child: Text(l10n.lectureDelete),
-                        ),
-                      ],
+                      ref.invalidate(curriculumProvider(bankId));
+                      if (context.mounted) {
+                        showAppSnack(context, l10n.lectureSaved);
+                      }
+                    } else if (value == 'delete') {
+                      await _deleteLecture(context, ref, lectureId);
+                    }
+                  },
+                  itemBuilder: (BuildContext context) =>
+                      <PopupMenuEntry<String>>[
+                    PopupMenuItem<String>(
+                      value: 'manage',
+                      child: Text(l10n.lectureManageQuestions),
+                    ),
+                    PopupMenuItem<String>(
+                      value: 'rename',
+                      child: Text(l10n.lectureEdit),
+                    ),
+                    PopupMenuItem<String>(
+                      value: 'delete',
+                      child: Text(l10n.lectureDelete),
                     ),
                   ],
                 ),
-                Text(
-                  l10n.lectureMeta(summary.questionCount, summary.termCount),
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodySmall
-                      ?.copyWith(color: scheme.onSurfaceVariant),
-                ),
-                const SizedBox(height: 8),
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 12),
-                  child: SegmentedProgressBar(
-                    breakdown: summary.progressBreakdown,
-                    height: 5,
-                  ),
-                ),
               ],
             ),
-          ),
+            Text(
+              l10n.lectureMeta(summary.questionCount, summary.termCount),
+              style: TextStyle(color: palette.sub, fontSize: 12),
+            ),
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 12),
+              child: SegmentedProgressBar(
+                breakdown: summary.progressBreakdown,
+                height: 5,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -829,8 +755,8 @@ class _LectureCard extends ConsumerWidget {
     Lecture lecture,
   ) async {
     if (lecture.id == null) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+    await Navigator.of(context).push<void>(
+      AppPageRoute<void>(
         builder: (_) => LectureScreen(
           bankId: bankId,
           bankTitle: bankTitle,
@@ -864,7 +790,7 @@ class _LectureCard extends ConsumerWidget {
     ref.invalidate(banksControllerProvider);
     ref.invalidate(statisticsProvider);
     ref.invalidate(statisticsForBankProvider);
-    if (context.mounted) _showSavedSnack(context, l10n.lectureDeleted);
+    if (context.mounted) showAppSnack(context, l10n.lectureDeleted);
   }
 }
 
@@ -944,12 +870,6 @@ Future<_TextDraft?> _showChapterLectureDialog(
   );
 }
 
-void _showSavedSnack(BuildContext context, String message) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
-}
-
 String _percent(double fraction) {
   final int value = (fraction.clamp(0, 1) * 100).round();
   return '$value%';
@@ -963,27 +883,18 @@ class _HintCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(20),
-      ),
+    final AppPalette palette = AppPalette.of(context);
+    return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
             text,
-            style: Theme.of(context)
-                .textTheme
-                .bodyMedium
-                ?.copyWith(color: scheme.onSurfaceVariant),
+            style: TextStyle(color: palette.sub, fontSize: 13, height: 1.5),
           ),
           if (action != null) ...<Widget>[
             const SizedBox(height: 10),
-            action!,
+            SizedBox(width: double.infinity, child: action),
           ],
         ],
       ),
@@ -1005,78 +916,64 @@ class _ModeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppPalette palette = AppPalette.of(context);
     final bool enabled = onTap != null;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(20),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-            child: Row(
-              children: <Widget>[
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: enabled
-                        ? scheme.primary.withValues(alpha: 0.12)
-                        : scheme.onSurface.withValues(alpha: 0.06),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    studyModeIcon(mode),
-                    size: 20,
-                    color: enabled ? scheme.primary : scheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        studyModeTitle(l10n, mode),
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          color: enabled
-                              ? scheme.onSurface
-                              : scheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        studyModeDescription(l10n, mode),
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodySmall
-                            ?.copyWith(color: scheme.onSurfaceVariant),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  '$count',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: enabled ? scheme.primary : scheme.onSurfaceVariant,
-                  ),
-                ),
-                Icon(
-                  Directionality.of(context) == TextDirection.rtl
-                      ? LucideIcons.chevronLeft
-                      : LucideIcons.chevronRight,
-                  size: 18,
-                  color: scheme.onSurfaceVariant,
-                ),
-              ],
+      padding: const EdgeInsets.only(bottom: 12),
+      child: AppCard(
+        onTap: onTap,
+        child: Row(
+          children: <Widget>[
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: enabled ? palette.tint(palette.primary) : palette.soft,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                studyModeIcon(mode),
+                size: 20,
+                color: enabled ? palette.primary : palette.sub,
+              ),
             ),
-          ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    studyModeTitle(l10n, mode),
+                    style: TextStyle(
+                      color: enabled ? palette.text : palette.sub,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      height: 1.5,
+                    ),
+                  ),
+                  Text(
+                    studyModeDescription(l10n, mode),
+                    style: TextStyle(color: palette.sub, fontSize: 13),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              '$count',
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: enabled ? palette.primary : palette.sub,
+              ),
+            ),
+            Icon(
+              Directionality.of(context) == TextDirection.rtl
+                  ? LucideIcons.chevronLeft
+                  : LucideIcons.chevronRight,
+              size: 18,
+              color: palette.sub,
+            ),
+          ],
         ),
       ),
     );

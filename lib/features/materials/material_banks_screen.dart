@@ -4,7 +4,11 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_palette.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_page.dart';
+import '../../core/widgets/app_section.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/segmented_progress_bar.dart';
@@ -13,7 +17,8 @@ import '../../domain/entities/bank_overview.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/motion/motion.dart';
 
-/// The single-type question banks that belong to one material.
+/// The single-type question banks that belong to one material in the approved
+/// design.
 class MaterialBanksScreen extends ConsumerWidget {
   const MaterialBanksScreen({
     super.key,
@@ -27,62 +32,67 @@ class MaterialBanksScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final AppPalette palette = AppPalette.of(context);
     final AsyncValue<List<BankOverview>> banks =
         ref.watch(materialBanksProvider(materialId));
-    return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return banks.when(
+      loading: () => Scaffold(
+        backgroundColor: palette.ground,
+        body: const SafeArea(child: AppSkeletonList()),
+      ),
+      error: (Object error, StackTrace stack) => AppPage(
+        children: <Widget>[
+          AppHeader(title: materialTitle),
+          EmptyState(
+            icon: LucideIcons.circleAlert,
+            title: l10n.commonError,
+            body: l10n.errorUnexpected,
+            action: AppButton(
+              l10n.commonRetry,
+              onPressed: () =>
+                  ref.invalidate(materialBanksProvider(materialId)),
+            ),
+          ),
+        ],
+      ),
+      data: (List<BankOverview> allRaw) {
+        final List<BankOverview> all = allRaw
+            .where((BankOverview b) => b.resourceKind != 'flashcards')
+            .toList(growable: false);
+        return AppPage(
+          bottom: AppButton(
+            l10n.banksCreate,
+            onPressed: () async {
+              final List<BankOverview> current =
+                  (ref.read(materialBanksProvider(materialId)).value ??
+                          const <BankOverview>[])
+                      .where((BankOverview b) => b.resourceKind != 'flashcards')
+                      .toList(growable: false);
+              await _createBank(context, ref, current);
+            },
+          ),
           children: <Widget>[
-            Text(materialTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+            AppHeader(title: materialTitle),
+            const SizedBox(height: 4),
             Text(
               l10n.materialsBanksTitle,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+              style: TextStyle(color: palette.sub, fontSize: 13),
             ),
-          ],
-        ),
-      ),
-      body: banks.when(
-        loading: () => const AppSkeletonList(),
-        error: (Object error, StackTrace stack) => EmptyState(
-          icon: LucideIcons.circleAlert,
-          title: l10n.commonError,
-          body: l10n.errorUnexpected,
-          action: FilledButton(
-            onPressed: () => ref.invalidate(materialBanksProvider(materialId)),
-            child: Text(l10n.commonRetry),
-          ),
-        ),
-        data: (List<BankOverview> allRaw) {
-          final List<BankOverview> all = allRaw
-              .where((BankOverview b) => b.resourceKind != 'flashcards')
-              .toList(growable: false);
-          if (all.isEmpty) {
-            return EmptyState(
-              icon: LucideIcons.library,
-              title: l10n.materialsNoBanksTitle,
-              body: l10n.materialsNoBanksBody,
-              action: FilledButton.icon(
-                onPressed: () => _createBank(context, ref, all),
-                icon: const Icon(LucideIcons.plus, size: 18),
-                label: Text(l10n.banksCreate),
-              ),
-            );
-          }
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(
-              AppTheme.pagePadding,
-              12,
-              AppTheme.pagePadding,
-              24,
-            ),
-            children: <Widget>[
+            const SizedBox(height: 16),
+            if (all.isEmpty)
+              EmptyState(
+                icon: LucideIcons.library,
+                title: l10n.materialsNoBanksTitle,
+                body: l10n.materialsNoBanksBody,
+                action: AppButton(
+                  l10n.banksCreate,
+                  onPressed: () => _createBank(context, ref, all),
+                ),
+              )
+            else
               for (int i = 0; i < all.length; i++)
                 Reveal(
                   order: i,
-                  press: true,
                   child: _BankTypeCard(
                     bank: all[i],
                     typeLabel: _typeLabel(l10n, all[i].questionType),
@@ -94,37 +104,9 @@ class MaterialBanksScreen extends ConsumerWidget {
                     onDelete: () => _deleteBank(context, ref, all[i]),
                   ),
                 ),
-            ],
-          );
-        },
-      ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppTheme.pagePadding,
-            8,
-            AppTheme.pagePadding,
-            12,
-          ),
-          child: SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: () async {
-                final List<BankOverview> current = (ref
-                            .read(materialBanksProvider(materialId))
-                            .value ??
-                        const <BankOverview>[])
-                    .where((BankOverview b) => b.resourceKind != 'flashcards')
-                    .toList(growable: false);
-                await _createBank(context, ref, current);
-              },
-              icon: const Icon(LucideIcons.plus, size: 18),
-              label: Text(l10n.banksCreate),
-            ),
-          ),
-        ),
-      ),
+          ],
+        );
+      },
     );
   }
 
@@ -134,6 +116,7 @@ class MaterialBanksScreen extends ConsumerWidget {
     List<BankOverview> existing,
   ) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final AppPalette palette = AppPalette.of(context);
     final TextEditingController title = TextEditingController();
     AiQuestionType type = AiQuestionType.multipleChoice;
     String? error;
@@ -167,24 +150,29 @@ class MaterialBanksScreen extends ConsumerWidget {
                   TextField(
                     controller: title,
                     autofocus: true,
+                    style: TextStyle(color: palette.text, fontSize: 15),
                     decoration: InputDecoration(
                       labelText: l10n.banksNameLabel,
                       errorText: error,
+                      filled: true,
+                      fillColor: palette.soft,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide.none,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 12),
                   Text(
                     l10n.aiQuestionType,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+                    style: TextStyle(color: palette.sub, fontSize: 13),
                   ),
                   const SizedBox(height: 4),
                   DropdownButton<AiQuestionType>(
                     isExpanded: true,
                     value: type,
                     underline: const SizedBox.shrink(),
+                    dropdownColor: palette.surface,
                     items: <DropdownMenuItem<AiQuestionType>>[
                       for (final AiQuestionType item in AiQuestionType.values)
                         DropdownMenuItem<AiQuestionType>(
@@ -230,6 +218,7 @@ class MaterialBanksScreen extends ConsumerWidget {
     BankOverview bank,
   ) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final AppPalette palette = AppPalette.of(context);
     final TextEditingController controller =
         TextEditingController(text: bank.title);
     final String? name = await showDialog<String>(
@@ -239,7 +228,16 @@ class MaterialBanksScreen extends ConsumerWidget {
         content: TextField(
           controller: controller,
           autofocus: true,
-          decoration: InputDecoration(labelText: l10n.banksNameLabel),
+          style: TextStyle(color: palette.text, fontSize: 15),
+          decoration: InputDecoration(
+            labelText: l10n.banksNameLabel,
+            filled: true,
+            fillColor: palette.soft,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: BorderSide.none,
+            ),
+          ),
         ),
         actions: <Widget>[
           TextButton(
@@ -330,68 +328,66 @@ class _BankTypeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppPalette palette = AppPalette.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: Material(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(22),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onOpen,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: AppCard(
+        onTap: onOpen,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
               children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Text(
+                Icon(LucideIcons.folder, size: 20, color: palette.primary),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
                         bank.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
+                          color: palette.text,
                           fontSize: 16,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
+                          height: 1.5,
                         ),
                       ),
+                      Text(
+                        '$typeLabel · ${l10n.banksQuestionCount(bank.totalQuestions)}',
+                        style: TextStyle(color: palette.sub, fontSize: 13),
+                      ),
+                    ],
+                  ),
+                ),
+                PopupMenuButton<String>(
+                  icon: Icon(LucideIcons.moreVertical, color: palette.sub),
+                  onSelected: (String value) {
+                    if (value == 'rename') onRename();
+                    if (value == 'delete') onDelete();
+                  },
+                  itemBuilder: (BuildContext context) =>
+                      <PopupMenuEntry<String>>[
+                    PopupMenuItem<String>(
+                      value: 'rename',
+                      child: Text(l10n.banksRename),
                     ),
-                    PopupMenuButton<String>(
-                      onSelected: (String value) {
-                        if (value == 'rename') onRename();
-                        if (value == 'delete') onDelete();
-                      },
-                      itemBuilder: (BuildContext context) =>
-                          <PopupMenuEntry<String>>[
-                        PopupMenuItem<String>(
-                          value: 'rename',
-                          child: Text(l10n.banksRename),
-                        ),
-                        PopupMenuItem<String>(
-                          value: 'delete',
-                          child: Text(l10n.commonDelete),
-                        ),
-                      ],
+                    PopupMenuItem<String>(
+                      value: 'delete',
+                      child: Text(l10n.commonDelete),
                     ),
                   ],
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  '$typeLabel · ${l10n.banksQuestionCount(bank.totalQuestions)}',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                LearningProgressSummary(
-                  breakdown: bank.progressBreakdown,
-                  height: 7,
-                ),
               ],
             ),
-          ),
+            const SizedBox(height: 10),
+            LearningProgressSummary(
+              breakdown: bank.progressBreakdown,
+              height: 7,
+            ),
+          ],
         ),
       ),
     );

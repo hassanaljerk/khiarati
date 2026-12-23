@@ -3,7 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_palette.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_page.dart';
+import '../../core/widgets/app_section.dart';
+import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/bidi_text.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/explanation_card.dart';
@@ -12,13 +17,11 @@ import '../../domain/entities/question_difficulty.dart';
 import '../../domain/entities/question_stats.dart';
 import '../../domain/entities/study_plan.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ui/motion/motion.dart';
 import '../ai/ai_explain_button.dart';
 import '../quiz/study_mode_text.dart';
-import '../../ui/motion/motion.dart';
 
-/// A read-only list of every question in a bank, with the correct answer,
-/// explanations and the student's current status. Useful for revision before
-/// starting a session.
+/// A read-only list of every question in a bank in the approved design.
 class BrowseQuestionsScreen extends ConsumerStatefulWidget {
   const BrowseQuestionsScreen({
     super.key,
@@ -30,12 +33,7 @@ class BrowseQuestionsScreen extends ConsumerStatefulWidget {
 
   final int bankId;
   final String bankTitle;
-
-  /// When set, only these question ids are listed (used to browse a single
-  /// study group). Null means the whole bank.
   final List<int>? restrictToQuestionIds;
-
-  /// Optional header override (e.g. the group name).
   final String? title;
 
   @override
@@ -56,97 +54,78 @@ class _BrowseQuestionsScreenState extends ConsumerState<BrowseQuestionsScreen> {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final AppPalette palette = AppPalette.of(context);
     final AsyncValue<StudyPlan> plan =
         ref.watch(studyPlanProvider(widget.bankId));
     final Set<int> bookmarked =
         ref.watch(bookmarkedIdsProvider(widget.bankId)).value ?? const <int>{};
 
-    return Scaffold(
-      appBar: AppBar(title: Text(widget.title ?? l10n.browseTitle)),
-      body: plan.when(
-        loading: () => const AppSkeletonList(),
-        error: (Object error, StackTrace stack) => EmptyState(
-          icon: Icons.error_outline,
-          title: l10n.commonError,
-          body: l10n.errorUnexpected,
-          action: FilledButton(
-            onPressed: () => ref.invalidate(studyPlanProvider(widget.bankId)),
-            child: Text(l10n.commonRetry),
+    return plan.when(
+      loading: () => Scaffold(
+        backgroundColor: palette.ground,
+        body: const SafeArea(child: AppSkeletonList()),
+      ),
+      error: (Object error, StackTrace stack) => AppPage(
+        children: <Widget>[
+          AppHeader(title: widget.title ?? l10n.browseTitle),
+          EmptyState(
+            icon: LucideIcons.circleAlert,
+            title: l10n.commonError,
+            body: l10n.errorUnexpected,
+            action: AppButton(
+              l10n.commonRetry,
+              onPressed: () => ref.invalidate(studyPlanProvider(widget.bankId)),
+            ),
           ),
-        ),
-        data: (StudyPlan data) {
-          final List<int>? restrict = widget.restrictToQuestionIds;
-          final List<Question> source = restrict == null
-              ? data.questions
-              : data.questions
-                  .where(
-                    (Question q) => q.id != null && restrict.contains(q.id),
-                  )
-                  .toList(growable: false);
-          final List<Question> visible = _filter(source);
-          return Column(
-            children: <Widget>[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppTheme.pagePadding,
-                  12,
-                  AppTheme.pagePadding,
-                  8,
-                ),
-                child: TextField(
-                  controller: _search,
-                  onChanged: (String value) =>
-                      setState(() => _query = value.trim().toLowerCase()),
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.search),
-                    hintText: l10n.browseSearchHint,
-                    filled: true,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide.none,
-                    ),
+        ],
+      ),
+      data: (StudyPlan data) {
+        final List<int>? restrict = widget.restrictToQuestionIds;
+        final List<Question> source = restrict == null
+            ? data.questions
+            : data.questions
+                .where(
+                  (Question q) => q.id != null && restrict.contains(q.id),
+                )
+                .toList(growable: false);
+        final List<Question> visible = _filter(source);
+        return AppPage(
+          children: <Widget>[
+            AppHeader(title: widget.title ?? l10n.browseTitle),
+            const SizedBox(height: 12),
+            AppTextField(
+              l10n.browseSearchHint,
+              controller: _search,
+              onChanged: (String value) =>
+                  setState(() => _query = value.trim().toLowerCase()),
+            ),
+            const SizedBox(height: 12),
+            if (visible.isEmpty)
+              EmptyState(
+                icon: LucideIcons.searchX,
+                title: l10n.browseNoResults,
+                body: l10n.browseSearchHint,
+              )
+            else
+              for (int i = 0; i < visible.length; i++)
+                Reveal(
+                  order: i,
+                  child: _QuestionCard(
+                    number: source.indexOf(visible[i]) + 1,
+                    question: visible[i],
+                    stats: visible[i].id == null
+                        ? null
+                        : data.statsByQuestionId[visible[i].id],
+                    bookmarked: visible[i].id != null &&
+                        bookmarked.contains(visible[i].id),
+                    onToggleBookmark: visible[i].id == null
+                        ? null
+                        : () => _toggleBookmark(visible[i].id!),
                   ),
                 ),
-              ),
-              Expanded(
-                child: visible.isEmpty
-                    ? EmptyState(
-                        icon: Icons.search_off,
-                        title: l10n.browseNoResults,
-                        body: l10n.browseSearchHint,
-                      )
-                    : ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppTheme.pagePadding,
-                          4,
-                          AppTheme.pagePadding,
-                          32,
-                        ),
-                        itemCount: visible.length,
-                        itemBuilder: (BuildContext context, int index) {
-                          final Question question = visible[index];
-                          return Reveal(
-                            order: index,
-                            child: _QuestionCard(
-                              number: source.indexOf(question) + 1,
-                              question: question,
-                              stats: question.id == null
-                                  ? null
-                                  : data.statsByQuestionId[question.id],
-                              bookmarked: question.id != null &&
-                                  bookmarked.contains(question.id),
-                              onToggleBookmark: question.id == null
-                                  ? null
-                                  : () => _toggleBookmark(question.id!),
-                            ),
-                          );
-                        },
-                      ),
-              ),
-            ],
-          );
-        },
-      ),
+          ],
+        );
+      },
     );
   }
 
@@ -184,16 +163,12 @@ class _QuestionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppPalette palette = AppPalette.of(context);
     final int? lastAnswer = stats?.lastSelectedIndex;
 
-    return Card(
-      elevation: 0,
-      margin: const EdgeInsets.only(bottom: 14),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      color: scheme.surfaceContainerHighest.withValues(alpha: 0.3),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: AppCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -202,9 +177,7 @@ class _QuestionCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     l10n.browseQuestionNumber(number),
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
+                    style: TextStyle(color: palette.sub, fontSize: 13),
                   ),
                 ),
                 if (onToggleBookmark != null)
@@ -218,9 +191,7 @@ class _QuestionCard extends StatelessWidget {
                           ? LucideIcons.bookmarkCheck
                           : LucideIcons.bookmark,
                       size: 20,
-                      color: bookmarked
-                          ? AppTheme.accent
-                          : scheme.onSurfaceVariant,
+                      color: bookmarked ? palette.primary : palette.sub,
                     ),
                   ),
                 _StatusChip(stats: stats),
@@ -230,9 +201,7 @@ class _QuestionCard extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 l10n.browseAttempts(stats!.totalAttempts),
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
+                style: TextStyle(color: palette.sub, fontSize: 12),
               ),
             ],
             const SizedBox(height: 10),
@@ -255,10 +224,12 @@ class _QuestionCard extends StatelessWidget {
               ),
             BidiText(
               question.text,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    height: 1.4,
-                  ),
+              style: TextStyle(
+                color: palette.text,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                height: 1.4,
+              ),
             ),
             const SizedBox(height: 12),
             for (int i = 0; i < question.options.length; i++)
@@ -273,7 +244,7 @@ class _QuestionCard extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: AppTheme.success.withValues(alpha: 0.12),
+                  color: palette.tint(palette.success),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Column(
@@ -281,8 +252,8 @@ class _QuestionCard extends StatelessWidget {
                   children: <Widget>[
                     Text(
                       l10n.browseCorrect,
-                      style: const TextStyle(
-                        color: AppTheme.success,
+                      style: TextStyle(
+                        color: palette.success,
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                       ),
@@ -290,15 +261,15 @@ class _QuestionCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     BidiText(
                       question.answerText,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
+                      style: TextStyle(
+                        color: palette.text,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     if (question.acceptedAnswers.isNotEmpty)
                       Text(
                         question.acceptedAnswers.join(' · '),
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
+                        style: TextStyle(fontSize: 12, color: palette.sub),
                       ),
                   ],
                 ),
@@ -335,25 +306,22 @@ class _OptionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppPalette palette = AppPalette.of(context);
 
     Color background = Colors.transparent;
-    Color border = scheme.outlineVariant.withValues(alpha: 0.5);
-    Color foreground = scheme.onSurface;
+    Color border = palette.soft;
+    Color foreground = palette.text;
     Widget? trailing;
 
     if (isCorrect) {
-      background = AppTheme.success.withValues(alpha: 0.14);
-      border = AppTheme.success;
+      background = palette.tint(palette.success);
+      border = palette.success;
       trailing =
-          const Icon(Icons.check_circle, color: AppTheme.success, size: 20);
-      if (isLastAnswer) {
-        foreground = scheme.onSurface;
-      }
+          Icon(LucideIcons.circleCheck, color: palette.success, size: 20);
     } else if (isLastAnswer) {
-      background = scheme.errorContainer.withValues(alpha: 0.45);
-      border = scheme.error;
-      trailing = Icon(Icons.cancel, color: scheme.error, size: 20);
+      background = palette.tint(palette.danger);
+      border = palette.danger;
+      trailing = Icon(LucideIcons.circleX, color: palette.danger, size: 20);
     }
 
     return Container(
@@ -371,7 +339,7 @@ class _OptionRow extends StatelessWidget {
             String.fromCharCode(0x41 + index),
             style: TextStyle(
               fontWeight: FontWeight.w700,
-              color: scheme.onSurfaceVariant,
+              color: palette.sub,
             ),
           ),
           const SizedBox(width: 10),
@@ -383,8 +351,8 @@ class _OptionRow extends StatelessWidget {
                 if (isCorrect)
                   Text(
                     l10n.browseCorrect,
-                    style: const TextStyle(
-                      color: AppTheme.success,
+                    style: TextStyle(
+                      color: palette.success,
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                     ),
@@ -393,7 +361,7 @@ class _OptionRow extends StatelessWidget {
                   Text(
                     l10n.quizYourAnswer,
                     style: TextStyle(
-                      color: scheme.error,
+                      color: palette.danger,
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                     ),
@@ -416,26 +384,26 @@ class _StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppPalette palette = AppPalette.of(context);
 
     final Color color;
     final String label;
     if (stats == null) {
-      color = scheme.onSurfaceVariant;
+      color = palette.sub;
       label = l10n.browseNotAttempted;
     } else if (stats!.isMastered) {
-      color = AppTheme.success;
+      color = palette.success;
       label = l10n.browseStatusMastered;
     } else {
-      color = scheme.primary;
+      color = palette.primary;
       label = l10n.browseStatusLearning;
     }
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(24),
+        color: palette.tint(color),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         label,
@@ -456,19 +424,16 @@ class _MetaChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppPalette palette = AppPalette.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(24),
+        color: palette.soft,
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         label,
-        style: Theme.of(context)
-            .textTheme
-            .labelSmall
-            ?.copyWith(color: scheme.onSurfaceVariant),
+        style: TextStyle(color: palette.sub, fontSize: 12),
       ),
     );
   }
