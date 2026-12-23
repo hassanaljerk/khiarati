@@ -105,9 +105,10 @@ void main() {
     WidgetTester tester,
   ) async {
     await pumpApp(tester, const AppSettings(language: AppLanguage.english));
-    await pumpUntil(tester, find.text('Questions'));
+    await pumpUntil(tester, find.text('Today'));
 
-    expect(find.text('Questions'), findsWidgets);
+    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('Daily review'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
     final TextDirection direction = Directionality.of(
       tester.element(find.byType(FloatingNavBar)),
@@ -135,7 +136,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
     await pumpApp(tester, const AppSettings(language: AppLanguage.english));
-    await pumpUntil(tester, find.text('Questions'));
+    await pumpUntil(tester, find.text('Today'));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
@@ -196,7 +197,7 @@ void main() {
 
     await tester.tap(find.text('Skip'));
     await tester.pump();
-    await pumpUntil(tester, find.text('Questions'));
+    await pumpUntil(tester, find.text('Today'));
 
     expect(find.text('Home'), findsOneWidget);
     final SharedPreferences prefs = await SharedPreferences.getInstance();
@@ -228,7 +229,7 @@ void main() {
 
     await tester.tap(find.text('Get started'));
     await tester.pump();
-    await pumpUntil(tester, find.text('Questions'));
+    await pumpUntil(tester, find.text('Today'));
 
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool(AppConstants.prefOnboardingDone), isTrue);
