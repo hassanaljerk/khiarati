@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
@@ -9,6 +8,8 @@ import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../domain/entities/material.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ui/motion/motion.dart';
+import '../workspace/workspace_screen.dart';
 
 /// Materials are the highest level of the library. Students browse materials
 /// first, then open the single-type question banks inside each material.
@@ -43,7 +44,7 @@ class _MaterialsScreenState extends ConsumerState<MaterialsScreen> {
         ),
       ),
       body: materials.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const AppSkeletonList(rows: 4),
         error: (Object error, StackTrace stack) => EmptyState(
           icon: LucideIcons.circleAlert,
           title: l10n.commonError,
@@ -117,13 +118,26 @@ class _MaterialsScreenState extends ConsumerState<MaterialsScreen> {
                           ),
                           itemCount: visible.length,
                           itemBuilder: (BuildContext context, int index) =>
-                              _MaterialCard(
-                            overview: visible[index],
-                            onOpen: () => context.push<void>(
-                              '/material/${visible[index].material.id}',
-                              extra: visible[index].material.title,
+                              StaggeredEntrance(
+                            index: index,
+                            child: PressScale(
+                              child: _MaterialCard(
+                                overview: visible[index],
+                                onOpen: () {
+                                  final MaterialOverview overview =
+                                      visible[index];
+                                  Navigator.of(context).push<void>(
+                                    AppPageRoute<void>(
+                                      builder: (_) => WorkspaceScreen(
+                                        materialId: overview.material.id ?? 0,
+                                        initialTitle: overview.material.title,
+                                      ),
+                                    ),
+                                  );
+                                },
+                                onRename: () => _renameMaterial(visible[index]),
+                              ),
                             ),
-                            onRename: () => _renameMaterial(visible[index]),
                           ),
                         ),
                       ),

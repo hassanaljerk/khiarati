@@ -17,6 +17,8 @@ import '../../domain/entities/daily_review.dart';
 import '../../domain/entities/statistics.dart';
 import '../../domain/entities/study_mode.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ui/motion/motion.dart';
+import '../question_banks/bank_study_screen.dart';
 import '../exam/exam_setup_screen.dart';
 import '../quiz/quiz_screen.dart';
 import '../study_tools/bookmarks_screen.dart';
@@ -43,7 +45,7 @@ class HomeScreen extends ConsumerWidget {
       body: SafeArea(
         bottom: false,
         child: statistics.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const AppSkeletonList(rows: 4),
           error: (Object error, StackTrace stack) => _HomeError(
             onRetry: () {
               ref.invalidate(banksControllerProvider);
@@ -75,63 +77,93 @@ class HomeScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  _Header(
-                    readiness: snapshot.global.readiness.readiness,
-                    onImport: () => _openImport(context, ref),
+                  StaggeredEntrance(
+                    index: 0,
+                    child: _Header(
+                      readiness: snapshot.global.readiness.readiness,
+                      onImport: () => _openImport(context, ref),
+                    ),
                   ),
                   const SizedBox(height: 10),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      key: const ValueKey<String>('home-ai-generate'),
-                      onPressed: () async {
-                        await context.push<void>('/ai-generate');
-                        _refresh(ref);
-                      },
-                      icon: const Icon(LucideIcons.sparkles, size: 18),
-                      label: Text(l10n.aiGenerationTitle),
+                  StaggeredEntrance(
+                    index: 1,
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        key: const ValueKey<String>('home-ai-generate'),
+                        onPressed: () async {
+                          await context.push<void>('/ai-generate');
+                          _refresh(ref);
+                        },
+                        icon: const Icon(LucideIcons.sparkles, size: 18),
+                        label: Text(l10n.aiGenerationTitle),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 16),
-                  _ReviewCard(
-                    review: review.value ?? const DailyReview.empty(),
-                    onStart: () => _startReview(context, ref, review.value),
+                  StaggeredEntrance(
+                    index: 2,
+                    child: _ReviewCard(
+                      review: review.value ?? const DailyReview.empty(),
+                      onStart: () => _startReview(context, ref, review.value),
+                    ),
                   ),
                   const SizedBox(height: 20),
-                  SectionHeader(title: l10n.homeToolsTitle),
+                  StaggeredEntrance(
+                    index: 3,
+                    child: SectionHeader(title: l10n.homeToolsTitle),
+                  ),
                   const SizedBox(height: 10),
-                  _HomeTools(onDone: () => _refresh(ref)),
+                  StaggeredEntrance(
+                    index: 3,
+                    child: _HomeTools(onDone: () => _refresh(ref)),
+                  ),
                   const SizedBox(height: 20),
-                  SectionHeader(
-                    title: l10n.homeRecentBanks,
-                    action: TextButton(
-                      onPressed: () async {
-                        await context.push<void>('/banks');
-                        _refresh(ref);
-                      },
-                      child: Text(l10n.homeSeeAll),
+                  StaggeredEntrance(
+                    index: 4,
+                    child: SectionHeader(
+                      title: l10n.homeRecentBanks,
+                      action: TextButton(
+                        onPressed: () async {
+                          await context.push<void>('/banks');
+                          _refresh(ref);
+                        },
+                        child: Text(l10n.homeSeeAll),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 10),
                   if (snapshot.banks.isEmpty)
-                    EmptyState(
-                      icon: LucideIcons.libraryBig,
-                      title: l10n.homeEmptyTitle,
-                      body: l10n.homeEmptyBody,
-                      action: FilledButton.icon(
-                        onPressed: () => _openImport(context, ref),
-                        icon: const Icon(LucideIcons.download, size: 18),
-                        label: Text(l10n.homeImportQuestions),
+                    StaggeredEntrance(
+                      index: 4,
+                      child: EmptyState(
+                        icon: LucideIcons.libraryBig,
+                        title: l10n.homeEmptyTitle,
+                        body: l10n.homeEmptyBody,
+                        action: FilledButton.icon(
+                          onPressed: () => _openImport(context, ref),
+                          icon: const Icon(LucideIcons.download, size: 18),
+                          label: Text(l10n.homeImportQuestions),
+                        ),
                       ),
                     )
                   else
-                    for (final BankOverview bank in snapshot.banks.take(6))
-                      _SubjectCard(
-                        bank: bank,
-                        onTap: () => _openBank(context, ref, bank),
+                    for (int i = 0; i < snapshot.banks.take(6).length; i++)
+                      StaggeredEntrance(
+                        index: i,
+                        child: PressScale(
+                          child: _SubjectCard(
+                            bank: snapshot.banks[i],
+                            onTap: () =>
+                                _openBank(context, ref, snapshot.banks[i]),
+                          ),
+                        ),
                       ),
                   const SizedBox(height: AppTheme.sectionGap),
-                  _Metrics(global: snapshot.global),
+                  StaggeredEntrance(
+                    index: 5,
+                    child: _Metrics(global: snapshot.global),
+                  ),
                 ],
               ),
             ),
@@ -158,7 +190,14 @@ class HomeScreen extends ConsumerWidget {
     WidgetRef ref,
     BankOverview bank,
   ) async {
-    await context.push<void>('/bank/${bank.bankId}', extra: bank.title);
+    await Navigator.of(context).push<void>(
+      AppPageRoute<void>(
+        builder: (_) => BankStudyScreen(
+          bankId: bank.bankId,
+          bankTitle: bank.title,
+        ),
+      ),
+    );
     _refresh(ref);
   }
 
@@ -173,7 +212,7 @@ class HomeScreen extends ConsumerWidget {
     }
     final AppLocalizations l10n = AppLocalizations.of(context);
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      AppPageRoute<void>(
         builder: (_) => QuizScreen(
           bankId: 0,
           bankTitle: l10n.homeTodayReview,
@@ -339,7 +378,7 @@ class _HomeTools extends ConsumerWidget {
 
   Future<void> _push(BuildContext context, Widget screen) async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => screen),
+      AppPageRoute<void>(builder: (_) => screen),
     );
   }
 
