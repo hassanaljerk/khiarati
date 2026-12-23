@@ -4,22 +4,26 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_page.dart';
+import '../../core/widgets/app_section.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/progress_bar.dart';
 import '../../core/widgets/segmented_progress_bar.dart';
-import '../../core/widgets/section_header.dart';
 import '../../core/widgets/stat_tile.dart';
 import '../../domain/entities/bank_overview.dart';
 import '../../domain/entities/daily_review.dart';
+import '../../domain/entities/material.dart';
 import '../../domain/entities/statistics.dart';
 import '../../domain/entities/study_mode.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/motion/motion.dart';
-import '../question_banks/bank_study_screen.dart';
 import '../exam/exam_setup_screen.dart';
+import '../question_banks/bank_study_screen.dart';
 import '../quiz/quiz_screen.dart';
 import '../study_tools/bookmarks_screen.dart';
 import '../study_tools/error_notebook_screen.dart';
@@ -28,9 +32,10 @@ import '../study_tools/notes_screen.dart';
 import '../study_tools/terms_screen.dart';
 import '../study_tools/true_false_screen.dart';
 import '../subjects/subject_picker_screen.dart';
+import '../workspace/workspace_screen.dart';
 
-/// The dashboard: readiness, today's cross-subject Smart Review, subjects and
-/// library counters.
+/// The dashboard: the continue card, today's review and tools, materials,
+/// recent banks and library counters.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -40,136 +45,237 @@ class HomeScreen extends ConsumerWidget {
     final AsyncValue<StatisticsSnapshot> statistics =
         ref.watch(statisticsProvider);
     final AsyncValue<DailyReview> review = ref.watch(dailyReviewProvider);
+    final AsyncValue<List<MaterialOverview>> materials =
+        ref.watch(materialsProvider);
 
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: statistics.when(
-          loading: () => const AppSkeletonList(rows: 4),
-          error: (Object error, StackTrace stack) => _HomeError(
+    if (statistics.isLoading || materials.isLoading) {
+      return Scaffold(
+        backgroundColor: AppPalette.of(context).ground,
+        body: const SafeArea(bottom: false, child: AppSkeletonList(rows: 4)),
+      );
+    }
+    if (statistics.hasError || materials.hasError) {
+      return Scaffold(
+        backgroundColor: AppPalette.of(context).ground,
+        body: SafeArea(
+          bottom: false,
+          child: _HomeError(
             onRetry: () {
-              ref.invalidate(banksControllerProvider);
-              ref.invalidate(statisticsProvider);
-              ref.invalidate(statisticsForBankProvider);
-              ref.invalidate(dailyReviewProvider);
+              _refresh(ref);
             },
           ),
-          data: (StatisticsSnapshot snapshot) => RefreshIndicator(
-            onRefresh: () async {
-              ref.invalidate(banksControllerProvider);
-              ref.invalidate(statisticsProvider);
-              ref.invalidate(statisticsForBankProvider);
-              ref.invalidate(dailyReviewProvider);
-              try {
-                await ref.read(statisticsProvider.future);
-              } catch (_) {
-                // The error branch of the provider renders the failure.
-              }
-            },
-            child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(
-                AppTheme.pagePadding,
-                20,
-                AppTheme.pagePadding,
-                28,
+        ),
+      );
+    }
+
+    final AppPalette palette = AppPalette.of(context);
+    final StatisticsSnapshot snapshot = statistics.requireValue;
+    final List<MaterialOverview> allMaterials = materials.requireValue;
+    final DailyReview reviewValue = review.value ?? const DailyReview.empty();
+    final MaterialOverview? continueMaterial =
+        allMaterials.isEmpty ? null : allMaterials.first;
+    final BankOverview? continueBank =
+        continueMaterial == null && snapshot.banks.isNotEmpty
+            ? snapshot.banks.first
+            : null;
+
+    return AppPage(
+      bottomSafe: false,
+      onRefresh: () async {
+        _refresh(ref);
+        try {
+          await ref.read(statisticsProvider.future);
+        } catch (_) {
+          // The error branch of the provider renders the failure.
+        }
+      },
+      children: <Widget>[
+        StaggeredEntrance(
+          index: 0,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(
+                l10n.appName,
+                style: TextStyle(
+                  color: palette.text,
+                  fontSize: 28,
+                  fontWeight: FontWeight.w700,
+                  height: 1.5,
+                ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              Text(
+                l10n.homeWelcomeSubtitle,
+                style: TextStyle(
+                  color: palette.sub,
+                  fontSize: 15,
+                  height: 1.5,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
                 children: <Widget>[
-                  StaggeredEntrance(
-                    index: 0,
-                    child: _Header(
-                      readiness: snapshot.global.readiness.readiness,
-                      onImport: () => _openImport(context, ref),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  StaggeredEntrance(
-                    index: 1,
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        key: const ValueKey<String>('home-ai-generate'),
-                        onPressed: () async {
-                          await context.push<void>('/ai-generate');
-                          _refresh(ref);
-                        },
-                        icon: const Icon(LucideIcons.sparkles, size: 18),
-                        label: Text(l10n.aiGenerationTitle),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  StaggeredEntrance(
-                    index: 2,
-                    child: _ReviewCard(
-                      review: review.value ?? const DailyReview.empty(),
-                      onStart: () => _startReview(context, ref, review.value),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  StaggeredEntrance(
-                    index: 3,
-                    child: SectionHeader(title: l10n.homeToolsTitle),
-                  ),
-                  const SizedBox(height: 10),
-                  StaggeredEntrance(
-                    index: 3,
-                    child: _HomeTools(onDone: () => _refresh(ref)),
-                  ),
-                  const SizedBox(height: 20),
-                  StaggeredEntrance(
-                    index: 4,
-                    child: SectionHeader(
-                      title: l10n.homeRecentBanks,
-                      action: TextButton(
-                        onPressed: () async {
-                          await context.push<void>('/banks');
-                          _refresh(ref);
-                        },
-                        child: Text(l10n.homeSeeAll),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  if (snapshot.banks.isEmpty)
-                    StaggeredEntrance(
-                      index: 4,
-                      child: EmptyState(
-                        icon: LucideIcons.libraryBig,
-                        title: l10n.homeEmptyTitle,
-                        body: l10n.homeEmptyBody,
-                        action: FilledButton.icon(
-                          onPressed: () => _openImport(context, ref),
-                          icon: const Icon(LucideIcons.download, size: 18),
-                          label: Text(l10n.homeImportQuestions),
+                  Icon(LucideIcons.target, size: 18, color: palette.primary),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      l10n.homeReadinessLabel(
+                        formatPercent(
+                          context,
+                          snapshot.global.readiness.readiness,
                         ),
                       ),
-                    )
-                  else
-                    for (int i = 0; i < snapshot.banks.take(6).length; i++)
-                      StaggeredEntrance(
-                        index: i,
-                        child: PressScale(
-                          child: _SubjectCard(
-                            bank: snapshot.banks[i],
-                            onTap: () =>
-                                _openBank(context, ref, snapshot.banks[i]),
-                          ),
-                        ),
+                      style: TextStyle(
+                        color: palette.sub,
+                        fontSize: 13,
+                        height: 1.5,
                       ),
-                  const SizedBox(height: AppTheme.sectionGap),
-                  StaggeredEntrance(
-                    index: 5,
-                    child: _Metrics(global: snapshot.global),
+                    ),
                   ),
                 ],
               ),
-            ),
+              const SizedBox(height: 6),
+              AppProgressBar(
+                value: snapshot.global.readiness.readiness,
+                height: 6,
+                color: palette.primary,
+              ),
+            ],
           ),
         ),
-      ),
+        const SizedBox(height: 20),
+        StaggeredEntrance(
+          index: 1,
+          child: _HeroCard(
+            material: continueMaterial,
+            bank: continueBank,
+            onContinue: () {
+              if (continueMaterial != null) {
+                _openMaterial(context, ref, continueMaterial);
+              } else if (continueBank != null) {
+                _openBank(context, ref, continueBank);
+              }
+            },
+            onImport: () => _openImport(context, ref),
+          ),
+        ),
+        AppSectionTitle(l10n.homeTodaySection),
+        StaggeredEntrance(
+          index: 2,
+          child: Column(
+            children: <Widget>[
+              AppActionRow(
+                key: const ValueKey<String>('home-daily-review'),
+                icon: LucideIcons.calendarCheck,
+                title: l10n.homeDailyReview,
+                subtitle: reviewValue.isEmpty
+                    ? l10n.homeNoDueTitle
+                    : l10n.homeDueCount(reviewValue.dueCount),
+                onTap: () => _startReview(context, ref, review.value),
+              ),
+              AppActionRow(
+                key: const ValueKey<String>('home-error-notebook'),
+                icon: LucideIcons.bookX,
+                title: l10n.toolErrors,
+                subtitle: l10n.homeErrorNotebookSubtitle,
+                onTap: () => _openSubjectTool(
+                  context,
+                  ref,
+                  l10n.toolErrors,
+                  (SubjectChoice choice) => ErrorNotebookScreen(
+                    bankId: choice.bankId,
+                    bankTitle: choice.title,
+                  ),
+                ),
+              ),
+              AppActionRow(
+                key: const ValueKey<String>('home-ai-generate'),
+                icon: LucideIcons.sparkles,
+                title: l10n.aiGenerationTitle,
+                subtitle: l10n.homeAiGenerateSubtitle,
+                onTap: () async {
+                  await context.push<void>('/ai-generate');
+                  _refresh(ref);
+                },
+              ),
+              AppActionRow(
+                key: const ValueKey<String>('home-import'),
+                icon: LucideIcons.download,
+                title: l10n.homeImportQuestions,
+                subtitle: l10n.homeImportSubtitle,
+                onTap: () => _openImport(context, ref),
+              ),
+            ],
+          ),
+        ),
+        AppSectionTitle(l10n.homeMySubjectsSection),
+        if (allMaterials.isEmpty)
+          AppCard(
+            child: Text(
+              l10n.materialsEmptyBody,
+              style: TextStyle(
+                color: palette.sub,
+                fontSize: 13,
+                height: 1.5,
+              ),
+            ),
+          )
+        else
+          for (int i = 0; i < allMaterials.length; i++)
+            StaggeredEntrance(
+              index: i + 2,
+              child: AppActionRow(
+                icon: LucideIcons.flaskConical,
+                title: allMaterials[i].material.title,
+                subtitle:
+                    '${l10n.materialsBankCount(allMaterials[i].bankCount)} · '
+                    '${l10n.banksQuestionCount(allMaterials[i].totalQuestions)}',
+                onTap: () => _openMaterial(context, ref, allMaterials[i]),
+              ),
+            ),
+        AppSectionTitle(l10n.homeToolsTitle),
+        StaggeredEntrance(
+          index: 3,
+          child: _HomeTools(onDone: () => _refresh(ref)),
+        ),
+        AppSectionTitle(
+          l10n.homeRecentBanksSection,
+          action: TextButton(
+            onPressed: () async {
+              await context.push<void>('/banks');
+              _refresh(ref);
+            },
+            child: Text(l10n.homeSeeAll),
+          ),
+        ),
+        if (snapshot.banks.isEmpty)
+          StaggeredEntrance(
+            index: 4,
+            child: EmptyState(
+              icon: LucideIcons.libraryBig,
+              title: l10n.homeEmptyTitle,
+              body: l10n.homeEmptyBody,
+              action: AppButton(
+                l10n.homeImportQuestions,
+                onPressed: () => _openImport(context, ref),
+              ),
+            ),
+          )
+        else
+          for (int i = 0; i < snapshot.banks.take(6).length; i++)
+            StaggeredEntrance(
+              index: i,
+              child: _SubjectCard(
+                bank: snapshot.banks[i],
+                onTap: () => _openBank(context, ref, snapshot.banks[i]),
+              ),
+            ),
+        AppSectionTitle(l10n.homeOverallProgress),
+        StaggeredEntrance(
+          index: 5,
+          child: _Metrics(global: snapshot.global),
+        ),
+      ],
     );
   }
 
@@ -178,10 +284,29 @@ class HomeScreen extends ConsumerWidget {
     ref.invalidate(statisticsProvider);
     ref.invalidate(statisticsForBankProvider);
     ref.invalidate(dailyReviewProvider);
+    ref.invalidate(materialsProvider);
   }
 
   Future<void> _openImport(BuildContext context, WidgetRef ref) async {
     await context.push<void>('/import');
+    _refresh(ref);
+  }
+
+  Future<void> _openMaterial(
+    BuildContext context,
+    WidgetRef ref,
+    MaterialOverview overview,
+  ) async {
+    final int? id = overview.material.id;
+    if (id == null) return;
+    await Navigator.of(context).push<void>(
+      AppPageRoute<void>(
+        builder: (_) => WorkspaceScreen(
+          materialId: id,
+          initialTitle: overview.material.title,
+        ),
+      ),
+    );
     _refresh(ref);
   }
 
@@ -197,6 +322,23 @@ class HomeScreen extends ConsumerWidget {
           bankTitle: bank.title,
         ),
       ),
+    );
+    _refresh(ref);
+  }
+
+  Future<void> _openSubjectTool(
+    BuildContext context,
+    WidgetRef ref,
+    String featureTitle,
+    Widget Function(SubjectChoice choice) builder,
+  ) async {
+    final SubjectChoice? choice = await showSubjectPicker(
+      context,
+      featureTitle: featureTitle,
+    );
+    if (choice == null || !context.mounted) return;
+    await Navigator.of(context).push<void>(
+      AppPageRoute<void>(builder: (_) => builder(choice)),
     );
     _refresh(ref);
   }
@@ -226,6 +368,74 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
+class _HeroCard extends StatelessWidget {
+  const _HeroCard({
+    required this.material,
+    required this.bank,
+    required this.onContinue,
+    required this.onImport,
+  });
+
+  final MaterialOverview? material;
+  final BankOverview? bank;
+  final VoidCallback onContinue;
+  final VoidCallback onImport;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final bool hasContent = material != null || bank != null;
+    final String title =
+        material?.material.title ?? bank?.title ?? l10n.homeEmptyTitle;
+    final String subtitle;
+    if (material != null) {
+      subtitle = '${l10n.materialsBankCount(material!.bankCount)} · '
+          '${l10n.banksQuestionCount(material!.totalQuestions)}';
+    } else if (bank != null) {
+      subtitle =
+          '${l10n.subjectChaptersLectures(bank!.chapterCount, bank!.lectureCount)} · '
+          '${l10n.banksQuestionCount(bank!.totalQuestions)}';
+    } else {
+      subtitle = l10n.homeEmptyBody;
+    }
+    return AppCard(
+      color: AppPalette.subjectColor,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(
+            title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              height: 1.5,
+            ),
+          ),
+          Text(
+            subtitle,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 13,
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: 16),
+          AppButton(
+            hasContent ? l10n.homeContinueStudy : l10n.homeImportQuestions,
+            key: const ValueKey<String>('home-hero-action'),
+            onPressed: hasContent ? onContinue : onImport,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _HomeTools extends ConsumerWidget {
   const _HomeTools({required this.onDone});
 
@@ -234,6 +444,7 @@ class _HomeTools extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final AppPalette palette = AppPalette.of(context);
     final List<(IconData, String, Future<void> Function(SubjectChoice))> tools =
         <(IconData, String, Future<void> Function(SubjectChoice))>[
       (
@@ -298,79 +509,48 @@ class _HomeTools extends ConsumerWidget {
         (SubjectChoice c) => _startSmartReview(context, ref, c),
       ),
     ];
-    final double extent = 90 *
-        MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.8).toDouble();
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: tools.length,
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
-        crossAxisSpacing: 8,
-        mainAxisSpacing: 8,
-        mainAxisExtent: extent,
-      ),
-      itemBuilder: (BuildContext context, int index) {
-        final (
-          IconData icon,
-          String label,
-          Future<void> Function(SubjectChoice) onTap
-        ) = tools[index];
-        return Padding(
-          padding: const EdgeInsets.all(2),
-          child: DecoratedBox(
-            decoration: ShapeDecoration(
-              color: Theme.of(context).colorScheme.surface,
-              shape: const StadiumBorder(),
-              shadows: AppTheme.floatingShadow,
-            ),
-            child: Material(
-              color: Colors.transparent,
-              shape: const StadiumBorder(),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: () async {
-                  final SubjectChoice? choice = await showSubjectPicker(
-                    context,
-                    featureTitle: label,
-                  );
-                  if (choice == null || !context.mounted) return;
-                  await onTap(choice);
-                  onDone();
-                },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 8,
-                  ),
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints box) {
+        final double width =
+            box.maxWidth < 320 ? box.maxWidth : (box.maxWidth - 12) / 2;
+        return Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: <Widget>[
+            for (final tool in tools)
+              SizedBox(
+                width: width,
+                child: AppCard(
+                  onTap: () async {
+                    final SubjectChoice? choice = await showSubjectPicker(
+                      context,
+                      featureTitle: tool.$2,
+                    );
+                    if (choice == null || !context.mounted) return;
+                    await tool.$3(choice);
+                    onDone();
+                  },
                   child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Icon(
-                        icon,
-                        size: 22,
-                        color: Theme.of(context).colorScheme.onSurface,
-                      ),
-                      const SizedBox(height: 6),
-                      Flexible(
-                        child: Text(
-                          label,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: Theme.of(context).colorScheme.onSurface,
-                          ),
+                      Icon(tool.$1, color: palette.primary),
+                      const SizedBox(height: 16),
+                      Text(
+                        tool.$2,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: palette.text,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          height: 1.5,
                         ),
                       ),
                     ],
                   ),
                 ),
               ),
-            ),
-          ),
+          ],
         );
       },
     );
@@ -420,133 +600,6 @@ class _HomeTools extends ConsumerWidget {
   }
 }
 
-class _Header extends StatelessWidget {
-  const _Header({required this.readiness, required this.onImport});
-
-  final double readiness;
-  final VoidCallback onImport;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    final String percent = formatPercent(context, readiness);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    l10n.homeWelcomeBack,
-                    style: Theme.of(context)
-                        .textTheme
-                        .headlineSmall
-                        ?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    l10n.homeReadinessLabel(percent),
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                  ),
-                ],
-              ),
-            ),
-            IconButton(
-              tooltip: l10n.homeImportQuestions,
-              onPressed: onImport,
-              icon: const Icon(LucideIcons.download),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        AppProgressBar(value: readiness, height: 6),
-      ],
-    );
-  }
-}
-
-class _ReviewCard extends StatelessWidget {
-  const _ReviewCard({required this.review, required this.onStart});
-
-  final DailyReview review;
-  final VoidCallback onStart;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    final Color cardColor = isDark ? const Color(0xFF22424F) : AppTheme.ink;
-    final Color accentText = isDark ? const Color(0xFFE8F1F2) : AppTheme.ink;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 22),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(
-            l10n.homeTodayReview,
-            style: const TextStyle(color: Color(0xFFA7D8D0), fontSize: 14),
-          ),
-          const SizedBox(height: 10),
-          if (review.isEmpty) ...<Widget>[
-            Text(
-              l10n.homeNoDueTitle,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              l10n.homeNoDueBody,
-              style: const TextStyle(color: Color(0xFFCBDDE0), fontSize: 14),
-            ),
-          ] else ...<Widget>[
-            Text(
-              l10n.homeDueQuestions(review.dueCount),
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 26,
-                fontWeight: FontWeight.w700,
-                height: 1.3,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              l10n.homeDueWrong(review.wrongCount),
-              style: const TextStyle(color: Color(0xFFCBDDE0), fontSize: 14),
-            ),
-            const SizedBox(height: 14),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                key: const ValueKey<String>('home-start-review'),
-                onPressed: onStart,
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppTheme.accent,
-                  foregroundColor: accentText,
-                ),
-                child: Text(l10n.homeStartReview),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
 class _SubjectCard extends StatelessWidget {
   const _SubjectCard({required this.bank, required this.onTap});
 
@@ -556,65 +609,62 @@ class _SubjectCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppPalette palette = AppPalette.of(context);
     final Color accent = _accent(context, bank.progress);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(20),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.only(bottom: 12),
+      child: AppCard(
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
               children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Text(
-                        bank.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: scheme.onSurface,
-                        ),
-                      ),
+                Expanded(
+                  child: Text(
+                    bank.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: palette.text,
+                      height: 1.5,
                     ),
-                    const SizedBox(width: 10),
-                    Text(
-                      formatPercent(context, bank.progress),
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: accent,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(width: 10),
                 Text(
-                  '${l10n.subjectChaptersLectures(bank.chapterCount, bank.lectureCount)} · ${l10n.banksQuestionCount(bank.totalQuestions)}',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                ),
-                const SizedBox(height: 10),
-                SegmentedProgressBar(
-                  breakdown: bank.progressBreakdown,
-                  height: 6,
-                  completedColorOverride: accent,
-                  initialColorOverride: Color.lerp(accent, Colors.white, 0.45),
+                  formatPercent(context, bank.progress),
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: accent,
+                    height: 1.5,
+                  ),
                 ),
               ],
             ),
-          ),
+            const SizedBox(height: 4),
+            Text(
+              '${l10n.subjectChaptersLectures(bank.chapterCount, bank.lectureCount)} · '
+              '${l10n.banksQuestionCount(bank.totalQuestions)}',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 13,
+                color: palette.sub,
+                height: 1.5,
+              ),
+            ),
+            const SizedBox(height: 10),
+            SegmentedProgressBar(
+              breakdown: bank.progressBreakdown,
+              height: 6,
+              completedColorOverride: accent,
+              initialColorOverride: Color.lerp(accent, Colors.white, 0.45),
+            ),
+          ],
         ),
       ),
     );
@@ -622,7 +672,7 @@ class _SubjectCard extends StatelessWidget {
 
   Color _accent(BuildContext context, double progress) {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    if (progress >= 0.6) return Theme.of(context).colorScheme.primary;
+    if (progress >= 0.6) return AppPalette.of(context).primary;
     if (progress >= 0.35) {
       return isDark ? const Color(0xFFF59E0B) : const Color(0xFFB45309);
     }
@@ -661,7 +711,7 @@ class _Metrics extends StatelessWidget {
               icon: LucideIcons.circleCheck,
               label: l10n.homeMastered,
               value: '${global.masteredQuestions}',
-              accent: AppTheme.success,
+              accent: AppPalette.of(context).success,
             ),
             StatTile(
               icon: LucideIcons.clock,
@@ -687,7 +737,7 @@ class _HomeError extends StatelessWidget {
       icon: LucideIcons.circleAlert,
       title: l10n.commonError,
       body: l10n.errorUnexpected,
-      action: FilledButton(onPressed: onRetry, child: Text(l10n.commonRetry)),
+      action: AppButton(l10n.commonRetry, onPressed: onRetry),
     );
   }
 }
