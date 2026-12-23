@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../domain/entities/material.dart';
-import '../../features/subjects/subject_style.dart';
 import '../../l10n/app_localizations.dart';
 import '../theme/app_palette.dart';
 import '../utils/formatters.dart';

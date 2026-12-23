@@ -69,7 +69,6 @@ class HomeScreen extends ConsumerWidget {
     }
     final StatisticsSnapshot snapshot = statistics.requireValue;
     final DailyReview reviewValue = review.value ?? const DailyReview.empty();
-    final List<MaterialOverview> allMaterials = materials.requireValue;
     final BankOverview? lastBank =
         snapshot.banks.isEmpty ? null : snapshot.banks.first;
     final AiGenerationOperation? unfinished =
@@ -215,7 +214,7 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  List<Widget> _todayRows(
+  Widget _todayRows(
     BuildContext context,
     WidgetRef ref,
     AppLocalizations l10n,
