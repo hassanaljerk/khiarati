@@ -1,20 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_page.dart';
+import '../../core/widgets/app_section.dart';
 import '../../core/widgets/bidi_text.dart';
 import '../../core/widgets/explanation_card.dart';
-import '../../core/widgets/progress_bar.dart';
+import '../../core/widgets/progress_ring.dart';
 import '../../core/widgets/segmented_progress_bar.dart';
 import '../../domain/entities/progress_breakdown.dart';
 import '../../domain/entities/question.dart';
 import '../../domain/services/exam_scorer.dart';
 import '../../l10n/app_localizations.dart';
-import '../question_banks/browse_questions_screen.dart';
 import '../../ui/motion/motion.dart';
+import '../question_banks/browse_questions_screen.dart';
 
-/// Exam results: overall score, topic-by-topic accuracy (each with a bar) and
-/// a one-tap review of every wrong answer.
+/// Exam results in the approved design: a progress ring, topic-by-topic
+/// accuracy (each with a bar) and a one-tap review of every wrong answer.
 class ExamResultScreen extends StatelessWidget {
   const ExamResultScreen({
     super.key,
@@ -30,145 +35,98 @@ class ExamResultScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppPalette palette = AppPalette.of(context);
     final List<Question> wrong = result.wrongQuestions;
-    return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              l10n.examResultsTitle,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            Text(
-              l10n.examResultsSubtitle(
-                result.correctCount,
-                result.totalQuestions,
-              ),
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-            ),
-          ],
-        ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppTheme.pagePadding,
-          12,
-          AppTheme.pagePadding,
-          24,
-        ),
+    return AppPage(
+      bottom: Column(
+        mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Container(
-            padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(
-              color: scheme.surface,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Column(
-              children: <Widget>[
-                Text(
-                  formatPercent(context, result.accuracy),
-                  style: TextStyle(
-                    fontSize: 56,
-                    fontWeight: FontWeight.w700,
-                    color: scheme.primary,
-                  ),
+          if (wrong.isNotEmpty) ...<Widget>[
+            AppButton(
+              l10n.examReviewWrong,
+              color: palette.soft,
+              foregroundColor: palette.primary,
+              onPressed: () => Navigator.of(context).push<void>(
+                AppPageRoute<void>(
+                  builder: (_) => bankId == null
+                      ? _ExamWrongReviewScreen(
+                          bankTitle: bankTitle,
+                          result: result,
+                        )
+                      : BrowseQuestionsScreen(
+                          bankId: bankId!,
+                          bankTitle: bankTitle,
+                          restrictToQuestionIds: <int>[
+                            for (final Question q in wrong)
+                              if (q.id != null) q.id!,
+                          ],
+                          title: l10n.examReviewWrong,
+                        ),
                 ),
-                const SizedBox(height: 8),
-                AppProgressBar(value: result.accuracy, height: 6),
-                const SizedBox(height: 14),
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 16,
-                  runSpacing: 6,
-                  children: <Widget>[
-                    Text(
-                      '${l10n.statsCorrect}: ${result.correctCount}',
-                      style: const TextStyle(color: AppTheme.success),
-                    ),
-                    Text(
-                      '${l10n.statsIncorrect}: ${result.wrongCount}',
-                      style: TextStyle(color: scheme.error),
-                    ),
-                    if (result.unansweredCount > 0)
-                      Text(
-                        l10n.examUnanswered(result.unansweredCount),
-                        style: TextStyle(color: scheme.onSurfaceVariant),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          if (result.byTopic.isNotEmpty) ...<Widget>[
-            const SizedBox(height: 20),
-            Text(
-              l10n.examByTopic,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 10),
-            for (int i = 0; i < result.byTopic.length; i++)
-              Reveal(
-                order: i,
-                child: _TopicRow(topic: result.byTopic[i]),
               ),
+            ),
+            const SizedBox(height: 8),
           ],
+          AppButton(
+            l10n.examDone,
+            onPressed: () => Navigator.of(context).pop(true),
+          ),
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppTheme.pagePadding,
-            8,
-            AppTheme.pagePadding,
-            12,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              if (wrong.isNotEmpty) ...<Widget>[
-                FilledButton(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => bankId == null
-                          ? _ExamWrongReviewScreen(
-                              bankTitle: bankTitle,
-                              result: result,
-                            )
-                          : BrowseQuestionsScreen(
-                              bankId: bankId!,
-                              bankTitle: bankTitle,
-                              restrictToQuestionIds: <int>[
-                                for (final Question q in wrong)
-                                  if (q.id != null) q.id!,
-                              ],
-                              title: l10n.examReviewWrong,
-                            ),
-                    ),
-                  ),
-                  child: Text(l10n.examReviewWrong),
-                ),
-                const SizedBox(height: 10),
-              ],
-              OutlinedButton(
-                onPressed: () => Navigator.of(context).pop(true),
-                child: Text(l10n.examDone),
-              ),
-            ],
+      children: <Widget>[
+        AppHeader(title: l10n.examResultsTitle),
+        const SizedBox(height: 20),
+        Center(
+          child: ProgressRing(
+            value: result.accuracy,
+            color: palette.primary,
+            size: 160,
+            textColor: palette.primary,
+            fontSize: 24,
           ),
         ),
-      ),
+        const SizedBox(height: 12),
+        Text(
+          l10n.examResultsSubtitle(result.correctCount, result.totalQuestions),
+          textAlign: TextAlign.center,
+          style: TextStyle(color: palette.sub, fontSize: 15, height: 1.5),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 16,
+          runSpacing: 6,
+          children: <Widget>[
+            Text(
+              '${l10n.statsCorrect}: ${result.correctCount}',
+              style: TextStyle(
+                color: palette.success,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            Text(
+              '${l10n.statsIncorrect}: ${result.wrongCount}',
+              style: TextStyle(
+                color: palette.danger,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            if (result.unansweredCount > 0)
+              Text(
+                l10n.examUnanswered(result.unansweredCount),
+                style: TextStyle(color: palette.sub),
+              ),
+          ],
+        ),
+        if (result.byTopic.isNotEmpty) ...<Widget>[
+          AppSectionTitle(l10n.examByTopic),
+          for (int i = 0; i < result.byTopic.length; i++)
+            Reveal(
+              order: i,
+              child: _TopicRow(topic: result.byTopic[i]),
+            ),
+        ],
+      ],
     );
   }
 }
@@ -181,7 +139,7 @@ class _TopicRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppPalette palette = AppPalette.of(context);
     final String status;
     if (topic.accuracy >= 0.8) {
       status = l10n.examStrong;
@@ -195,67 +153,62 @@ class _TopicRow extends StatelessWidget {
       mastered: topic.correct,
       initialMastery: 0,
     );
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      topic.topic,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        topic.topic,
+                        style: TextStyle(
+                          color: palette.text,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          height: 1.5,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      status,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: scheme.onSurfaceVariant,
+                      Text(
+                        status,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: palette.sub,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              Text(
-                formatPercent(context, topic.accuracy),
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: scheme.primary,
+                Text(
+                  formatPercent(context, topic.accuracy),
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: palette.primary,
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          SegmentedProgressBar(breakdown: breakdown, height: 6),
-          const SizedBox(height: 8),
-          Text(
-            l10n.examResultsSubtitle(topic.correct, topic.total),
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-          ),
-        ],
+              ],
+            ),
+            const SizedBox(height: 10),
+            SegmentedProgressBar(breakdown: breakdown, height: 6),
+            const SizedBox(height: 8),
+            Text(
+              l10n.examResultsSubtitle(topic.correct, topic.total),
+              style: TextStyle(fontSize: 12, color: palette.sub),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-/// Read-only wrong-answer review for All Subjects exams (when there is no
-/// single bank to open in Browse).
+/// Read-only wrong-answer review for All Subjects exams.
 class _ExamWrongReviewScreen extends StatelessWidget {
   const _ExamWrongReviewScreen({
     required this.bankTitle,
@@ -268,35 +221,26 @@ class _ExamWrongReviewScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppPalette palette = AppPalette.of(context);
     final List<ExamQuestionResult> wrong = result.results
         .where((ExamQuestionResult r) => !r.correct)
         .toList(growable: false);
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.examReviewWrong)),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppTheme.pagePadding,
-          12,
-          AppTheme.pagePadding,
-          28,
-        ),
-        children: <Widget>[
-          for (final ExamQuestionResult item in wrong)
-            Container(
-              margin: const EdgeInsets.only(bottom: 12),
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: scheme.surface,
-                borderRadius: BorderRadius.circular(20),
-              ),
+    return AppPage(
+      children: <Widget>[
+        AppHeader(title: l10n.examReviewWrong),
+        const SizedBox(height: 12),
+        for (final ExamQuestionResult item in wrong)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: AppCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   BidiText(
                     item.question.text,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
+                    style: TextStyle(
+                      color: palette.text,
+                      fontWeight: FontWeight.w600,
                       height: 1.4,
                     ),
                   ),
@@ -309,23 +253,23 @@ class _ExamWrongReviewScreen extends StatelessWidget {
                         children: <Widget>[
                           Icon(
                             i == item.question.correctAnswerIndex
-                                ? Icons.check_circle
+                                ? LucideIcons.circleCheck
                                 : (i == item.selectedIndex
-                                    ? Icons.cancel
-                                    : Icons.circle_outlined),
+                                    ? LucideIcons.circleX
+                                    : LucideIcons.circle),
                             size: 18,
                             color: i == item.question.correctAnswerIndex
-                                ? AppTheme.success
+                                ? palette.success
                                 : (i == item.selectedIndex
-                                    ? scheme.error
-                                    : scheme.onSurfaceVariant),
+                                    ? palette.danger
+                                    : palette.sub),
                           ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: BidiText(
                               item.question.options[i].text,
                               style: TextStyle(
-                                color: scheme.onSurface,
+                                color: palette.text,
                                 fontWeight:
                                     i == item.question.correctAnswerIndex
                                         ? FontWeight.w700
@@ -338,16 +282,13 @@ class _ExamWrongReviewScreen extends StatelessWidget {
                     ),
                   if (item.question.explanation.isNotEmpty) ...<Widget>[
                     const SizedBox(height: 8),
-                    Reveal(
-                      order: 1,
-                      child: ExplanationCard(text: item.question.explanation),
-                    ),
+                    ExplanationCard(text: item.question.explanation),
                   ],
                 ],
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 }

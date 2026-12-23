@@ -6,8 +6,12 @@ import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_page.dart';
+import '../../core/widgets/app_section.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/progress_bar.dart';
 import '../../domain/entities/exam_record.dart';
@@ -15,11 +19,11 @@ import '../../domain/entities/question.dart';
 import '../../domain/entities/question_bank.dart';
 import '../../domain/entities/question_type.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ui/motion/motion.dart';
 import 'exam_screen.dart';
 
-/// Configures a timed exam from one subject (or a restricted lecture/group):
-/// number of questions and duration. Questions and options are randomized for
-/// each attempt, while history is still stored in canonical option order.
+/// Configures a timed exam from one subject (or a restricted group) in the
+/// approved row-based design.
 class ExamSetupScreen extends ConsumerStatefulWidget {
   const ExamSetupScreen({
     super.key,
@@ -119,124 +123,79 @@ class _ExamSetupScreenState extends ConsumerState<ExamSetupScreen> {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final AppPalette palette = AppPalette.of(context);
     if (_loading) {
       return Scaffold(
-        appBar: AppBar(title: Text(l10n.examSetupTitle)),
-        body: const Center(child: CircularProgressIndicator()),
+        backgroundColor: palette.ground,
+        body: const SafeArea(child: AppSkeletonList()),
       );
     }
     if (_error != null) {
-      return Scaffold(
-        appBar: AppBar(title: Text(l10n.examSetupTitle)),
-        body: EmptyState(
-          icon: LucideIcons.circleAlert,
-          title: l10n.commonError,
-          body: l10n.errorUnexpected,
-          action: FilledButton(
-            onPressed: _load,
-            child: Text(l10n.commonRetry),
+      return AppPage(
+        children: <Widget>[
+          AppHeader(title: l10n.examSetupTitle),
+          EmptyState(
+            icon: LucideIcons.circleAlert,
+            title: l10n.commonError,
+            body: l10n.errorUnexpected,
+            action: AppButton(l10n.commonRetry, onPressed: _load),
           ),
-        ),
+        ],
       );
     }
     if (_questions.isEmpty) {
-      return Scaffold(
-        appBar: AppBar(title: Text(l10n.examSetupTitle)),
-        body: EmptyState(
-          icon: LucideIcons.timer,
-          title: l10n.examNoQuestions,
-          body: l10n.modeEmptyHint,
-        ),
+      return AppPage(
+        children: <Widget>[
+          AppHeader(title: l10n.examSetupTitle),
+          EmptyState(
+            icon: LucideIcons.timer,
+            title: l10n.examNoQuestions,
+            body: l10n.modeEmptyHint,
+          ),
+        ],
       );
     }
-    final ColorScheme scheme = Theme.of(context).colorScheme;
     final List<int> options = _countOptions;
     final int selectedCount = _selectedCount;
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.examSetupTitle)),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppTheme.pagePadding,
-          12,
-          AppTheme.pagePadding,
-          24,
-        ),
-        children: <Widget>[
-          Text(
-            widget.bankTitle,
-            style: Theme.of(context)
-                .textTheme
-                .titleMedium
-                ?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 22),
-          Text(
-            l10n.examSetupQuestions,
-            style: TextStyle(color: scheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: <Widget>[
-              for (final int value in options)
-                ChoiceChip(
-                  label: Text(
-                    value == _questions.length ? l10n.examSetupAll : '$value',
-                  ),
-                  selected: value == selectedCount,
-                  onSelected: (_) => setState(() => _questionCount = value),
-                ),
-            ],
-          ),
-          const SizedBox(height: 22),
-          Text(
-            l10n.examSetupDuration,
-            style: TextStyle(color: scheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: <Widget>[
-              for (final int minutes in _durations)
-                ChoiceChip(
-                  label: Text(l10n.examMinutes(minutes)),
-                  selected: minutes == _duration,
-                  onSelected: (_) => setState(() => _duration = minutes),
-                ),
-            ],
-          ),
-          const SizedBox(height: 24),
-          Text(
-            l10n.examRecentTitle,
-            style: Theme.of(context)
-                .textTheme
-                .titleMedium
-                ?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 8),
-          _RecentExams(bankId: widget.bankId),
-        ],
+    return AppPage(
+      bottom: AppButton(
+        l10n.examStart,
+        onPressed: () => _start(selectedCount),
       ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppTheme.pagePadding,
-            8,
-            AppTheme.pagePadding,
-            12,
-          ),
-          child: SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: () => _start(selectedCount),
-              child: Text(l10n.examStart),
-            ),
+      children: <Widget>[
+        AppHeader(title: l10n.examSetupTitle),
+        const SizedBox(height: 8),
+        Text(
+          widget.bankTitle,
+          style: TextStyle(
+            color: palette.sub,
+            fontSize: 14,
+            height: 1.5,
           ),
         ),
-      ),
+        AppSectionTitle(l10n.examSetupQuestions),
+        for (final int value in options)
+          AppActionRow(
+            icon: value == selectedCount
+                ? LucideIcons.circleDot
+                : LucideIcons.circle,
+            title: value == _questions.length ? l10n.examSetupAll : '$value',
+            subtitle: l10n.banksQuestionCount(value),
+            onTap: () => setState(() => _questionCount = value),
+          ),
+        AppSectionTitle(l10n.examSetupDuration),
+        for (final int minutes in _durations)
+          AppActionRow(
+            icon: minutes == _duration
+                ? LucideIcons.circleDot
+                : LucideIcons.circle,
+            title: l10n.examMinutes(minutes),
+            subtitle: '',
+            onTap: () => setState(() => _duration = minutes),
+          ),
+        AppSectionTitle(l10n.examRecentTitle),
+        _RecentExams(bankId: widget.bankId),
+      ],
     );
   }
 
@@ -246,7 +205,7 @@ class _ExamSetupScreenState extends ConsumerState<ExamSetupScreen> {
     final List<Question> examQuestions =
         picked.take(count).toList(growable: false);
     final bool? done = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
+      AppPageRoute<bool>(
         builder: (_) => ExamScreen(
           bankId: widget.bankId,
           bankTitle: widget.bankTitle,
@@ -267,79 +226,79 @@ class _RecentExams extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppPalette palette = AppPalette.of(context);
     final AsyncValue<List<ExamRecord>> exams =
         ref.watch(recentExamsProvider(bankId));
     return exams.when(
-      loading: () => const Padding(
-        padding: EdgeInsets.symmetric(vertical: 12),
-        child: Center(child: CircularProgressIndicator()),
-      ),
+      loading: () => const SizedBox(height: 24),
       error: (Object error, StackTrace stack) => Text(
         l10n.errorUnexpected,
-        style: TextStyle(color: scheme.error),
+        style: TextStyle(color: palette.danger),
       ),
       data: (List<ExamRecord> records) {
         if (records.isEmpty) {
           return Text(
             l10n.examNoHistory,
-            style: TextStyle(color: scheme.onSurfaceVariant),
+            style: TextStyle(color: palette.sub, fontSize: 13),
           );
         }
         final String locale = Localizations.localeOf(context).toLanguageTag();
         return Column(
           children: <Widget>[
             for (final ExamRecord record in records.take(5))
-              Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
-                decoration: BoxDecoration(
-                  color: scheme.surface,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Row(
-                      children: <Widget>[
-                        Expanded(
-                          child: Text(
-                            bankId == null
-                                ? record.bankTitle
-                                : DateFormat.yMMMd(locale)
-                                    .format(record.finishedAt),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              bankId == null
+                                  ? record.bankTitle
+                                  : DateFormat.yMMMd(locale)
+                                      .format(record.finishedAt),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: palette.text,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
-                        ),
-                        Text(
-                          formatPercent(context, record.accuracy),
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: scheme.primary,
+                          const SizedBox(width: 10),
+                          Text(
+                            formatPercent(context, record.accuracy),
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: palette.primary,
+                            ),
                           ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        l10n.examResultsSubtitle(
+                          record.correctCount,
+                          record.totalQuestions,
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      l10n.examResultsSubtitle(
-                        record.correctCount,
-                        record.totalQuestions,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: palette.sub,
+                        ),
                       ),
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: scheme.onSurfaceVariant,
+                      const SizedBox(height: 8),
+                      AppProgressBar(
+                        value: record.accuracy,
+                        height: 5,
+                        color: palette.primary,
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    AppProgressBar(value: record.accuracy, height: 5),
-                  ],
+                    ],
+                  ),
                 ),
               ),
           ],

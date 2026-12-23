@@ -307,6 +307,7 @@ class AppLocalizations {
   String get importInsertExample => _strings['importInsertExample']!;
   String get groupSectionTitle => _strings['groupSectionTitle']!;
   String get groupSectionSubtitle => _strings['groupSectionSubtitle']!;
+  String get groupRemoveNote => _strings['groupRemoveNote']!;
   String get groupNew => _strings['groupNew']!;
   String get groupCreateTitle => _strings['groupCreateTitle']!;
   String get groupEditTitle => _strings['groupEditTitle']!;
@@ -499,6 +500,7 @@ class AppLocalizations {
   String get examNext => _strings['examNext']!;
   String get examPrevious => _strings['examPrevious']!;
   String get examFinish => _strings['examFinish']!;
+  String examSubmitRemaining(Object count) => _strings['examSubmitRemaining']!.replaceAll('{count}', count.toString());
   String get examFinishTitle => _strings['examFinishTitle']!;
   String examFinishBody(Object answered, Object total) => _strings['examFinishBody']!.replaceAll('{answered}', answered.toString()).replaceAll('{total}', total.toString());
   String get examFinishConfirm => _strings['examFinishConfirm']!;
@@ -1189,6 +1191,7 @@ const Map<String, String> _en = <String, String>{
   'importInsertExample': 'Insert example',
   'groupSectionTitle': 'Study Groups',
   'groupSectionSubtitle': 'Focus on part of this bank.',
+  'groupRemoveNote': 'Removing a question from a group does not delete it from the bank.',
   'groupNew': 'New group',
   'groupCreateTitle': 'Create study group',
   'groupEditTitle': 'Edit study group',
@@ -1381,6 +1384,7 @@ const Map<String, String> _en = <String, String>{
   'examNext': 'Next',
   'examPrevious': 'Previous',
   'examFinish': 'Finish exam',
+  'examSubmitRemaining': 'Submit — {count} unanswered',
   'examFinishTitle': 'Finish exam?',
   'examFinishBody': 'You answered {answered} of {total} questions. Unanswered questions count as wrong.',
   'examFinishConfirm': 'Finish',
@@ -2054,6 +2058,7 @@ const Map<String, String> _ar = <String, String>{
   'importInsertExample': 'إدراج مثال',
   'groupSectionTitle': 'مجموعات الدراسة',
   'groupSectionSubtitle': 'ركّز على جزء من هذا البنك.',
+  'groupRemoveNote': 'إزالة سؤال من مجموعة لا تحذفه من البنك.',
   'groupNew': 'مجموعة جديدة',
   'groupCreateTitle': 'إنشاء مجموعة دراسة',
   'groupEditTitle': 'تعديل مجموعة الدراسة',
@@ -2246,6 +2251,7 @@ const Map<String, String> _ar = <String, String>{
   'examNext': 'التالي',
   'examPrevious': 'السابق',
   'examFinish': 'إنهاء الامتحان',
+  'examSubmitRemaining': 'تسليم، بقي {count} دون إجابة',
   'examFinishTitle': 'إنهاء الامتحان؟',
   'examFinishBody': 'أجبت عن {answered} من {total} سؤالًا. ستُحسب الأسئلة غير المجابة خاطئة.',
   'examFinishConfirm': 'إنهاء',

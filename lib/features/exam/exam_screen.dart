@@ -5,7 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_palette.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_section.dart';
 import '../../core/widgets/bidi_text.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../domain/entities/exam_record.dart';
@@ -13,11 +16,12 @@ import '../../domain/entities/question.dart';
 import '../../domain/services/exam_scorer.dart';
 import '../../domain/services/option_shuffler.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ui/motion/motion.dart';
 import 'exam_result_screen.dart';
 
-/// A timed exam: no feedback while answering, navigation between questions,
-/// automatic submission when time runs out, and results by topic afterwards.
-/// Only answered questions are written to learning history.
+/// A timed exam in the approved design: no feedback while answering,
+/// navigation between questions, automatic submission when time runs out, and
+/// results by topic afterwards. Only answered questions are written to history.
 class ExamScreen extends ConsumerStatefulWidget {
   const ExamScreen({
     super.key,
@@ -79,12 +83,18 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final AppPalette palette = AppPalette.of(context);
+    final bool rtl = Directionality.of(context) == TextDirection.rtl;
     final ShuffledQuestion item = _shuffled[_index];
     final Question question = item.question;
     final int? selected = question.id == null ? null : _answers[question.id];
-    final bool rtl = Directionality.of(context) == TextDirection.rtl;
+    final bool isLast = _index >= _shuffled.length - 1;
+    final int unanswered = _shuffled.length - _answers.length;
+    final String actionLabel = !isLast
+        ? l10n.examNext
+        : (unanswered == 0
+            ? l10n.examFinish
+            : l10n.examSubmitRemaining(unanswered));
 
     return PopScope(
       canPop: false,
@@ -107,76 +117,61 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
         }
       },
       child: Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            icon: const Icon(LucideIcons.x),
-            onPressed: () => Navigator.of(context).maybePop(),
-          ),
-          title: Text(
-            l10n.examTitle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        body: Column(
-          children: <Widget>[
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
-                  AppTheme.pagePadding,
-                  4,
-                  AppTheme.pagePadding,
-                  16,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    Row(
+        backgroundColor: palette.ground,
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: Column(
+                children: <Widget>[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 4, 20, 0),
+                    child: Row(
                       children: <Widget>[
-                        if (_index > 0)
-                          IconButton(
-                            tooltip: l10n.examPrevious,
-                            visualDensity: VisualDensity.compact,
-                            onPressed: () => setState(() => _index--),
-                            icon: Icon(
-                              rtl
-                                  ? LucideIcons.chevronRight
-                                  : LucideIcons.chevronLeft,
-                              size: 22,
-                            ),
-                          ),
+                        IconButton(
+                          tooltip: l10n.commonClose,
+                          onPressed: () => Navigator.of(context).maybePop(),
+                          icon: Icon(LucideIcons.x, color: palette.text),
+                        ),
+                        const SizedBox(width: 4),
                         Expanded(
                           child: Text(
                             l10n.examQuestionOf(
                               _index + 1,
                               _shuffled.length,
                             ),
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodyMedium
-                                ?.copyWith(color: scheme.onSurfaceVariant),
+                            style: TextStyle(
+                              color: palette.text,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w700,
+                              height: 1.5,
+                            ),
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
-                    Container(
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                    child: AppCard(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 14,
-                      ),
-                      decoration: BoxDecoration(
-                        color: scheme.surface,
-                        borderRadius: BorderRadius.circular(20),
+                        horizontal: 16,
+                        vertical: 12,
                       ),
                       child: Row(
                         children: <Widget>[
+                          Icon(
+                            LucideIcons.timer,
+                            size: 20,
+                            color: palette.primary,
+                          ),
+                          const SizedBox(width: 10),
                           Expanded(
                             child: Text(
                               l10n.examTimeRemaining,
                               style: TextStyle(
-                                color: scheme.onSurfaceVariant,
-                                fontSize: 14,
+                                color: palette.sub,
+                                fontSize: 13,
                               ),
                             ),
                           ),
@@ -184,84 +179,87 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
                             _formattedTime,
                             key: const ValueKey<String>('exam-timer'),
                             style: TextStyle(
-                              fontSize: 26,
+                              fontSize: 24,
                               fontWeight: FontWeight.w700,
                               color: _remainingSeconds <= 60
-                                  ? AppTheme.danger
-                                  : scheme.primary,
+                                  ? palette.danger
+                                  : palette.primary,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    Container(
-                      constraints: const BoxConstraints(minHeight: 150),
-                      padding: const EdgeInsets.all(20),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF22424F) : AppTheme.ink,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: BidiText(
-                        question.text,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                          height: 1.4,
-                        ),
+                  ),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          Container(
+                            constraints: const BoxConstraints(minHeight: 180),
+                            alignment: Alignment.center,
+                            padding: const EdgeInsets.all(20),
+                            decoration: BoxDecoration(
+                              color: palette.qBox,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: BidiText(
+                              question.text,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                                height: 1.5,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          for (int i = 0; i < question.options.length; i++)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: _ExamOption(
+                                text: question.options[i].text,
+                                selected: selected == i,
+                                onTap: question.id == null
+                                    ? null
+                                    : () => setState(() {
+                                          _answers[question.id!] = i;
+                                        }),
+                              ),
+                            ),
+                          if (_index > 0)
+                            AppActionRow(
+                              icon: rtl
+                                  ? LucideIcons.arrowRight
+                                  : LucideIcons.arrowLeft,
+                              title: l10n.examPrevious,
+                              subtitle: '',
+                              onTap: () => setState(() => _index--),
+                            ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    for (int i = 0; i < question.options.length; i++)
-                      _ExamOption(
-                        text: question.options[i].text,
-                        selected: selected == i,
-                        onTap: question.id == null
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: AppButton(
+                        actionLabel,
+                        onPressed: _submitting
                             ? null
-                            : () => setState(() {
-                                  _answers[question.id!] = i;
-                                }),
+                            : (isLast
+                                ? _finish
+                                : () => setState(() => _index++)),
                       ),
-                  ],
-                ),
+                    ),
+                  ),
+                ],
               ),
             ),
-            SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppTheme.pagePadding,
-                  8,
-                  AppTheme.pagePadding,
-                  16,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    FilledButton(
-                      onPressed: _index < _shuffled.length - 1
-                          ? () => setState(() => _index++)
-                          : null,
-                      child: Text(l10n.examNext),
-                    ),
-                    const SizedBox(height: 10),
-                    TextButton(
-                      onPressed: _submitting ? null : () => _finish(),
-                      style: TextButton.styleFrom(
-                        backgroundColor: scheme.surface,
-                        foregroundColor: AppTheme.danger,
-                        minimumSize: const Size(64, 52),
-                      ),
-                      child: Text(l10n.examFinish),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -293,8 +291,6 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
         answers: _answers,
         fallbackTopic: widget.bankTitle,
       );
-      // Exams are stored separately from ordinary practice attempts: they are
-      // identifiable in exam history and never change practice mastery stats.
       await ref.read(examRepositoryProvider).saveExam(
         exam: ExamRecord(
           bankId: widget.bankId,
@@ -326,7 +322,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
       }
       ref.invalidate(recentExamsProvider(null));
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(
+        AppPageRoute<void>(
           builder: (_) => ExamResultScreen(
             bankId: widget.bankId,
             bankTitle: widget.bankTitle,
@@ -365,53 +361,30 @@ class _ExamOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: DecoratedBox(
-        decoration: ShapeDecoration(
-          color: selected
-              ? Color.alphaBlend(
-                  scheme.primary.withValues(alpha: 0.18),
-                  scheme.surface,
-                )
-              : scheme.surface,
-          shape: const StadiumBorder(),
-          shadows: AppTheme.floatingShadow,
-        ),
-        child: Material(
-          color: Colors.transparent,
-          shape: const StadiumBorder(),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 24,
-                vertical: 15,
-              ),
-              child: Row(
-                children: <Widget>[
-                  Expanded(
-                    child: BidiText(
-                      text,
-                      style: TextStyle(
-                        fontSize: 15,
-                        color: scheme.onSurface,
-                        fontWeight:
-                            selected ? FontWeight.w700 : FontWeight.w400,
-                      ),
-                    ),
-                  ),
-                  if (selected) ...<Widget>[
-                    const SizedBox(width: 8),
-                    Icon(LucideIcons.check, size: 20, color: scheme.primary),
-                  ],
-                ],
+    final AppPalette palette = AppPalette.of(context);
+    return AppCard(
+      color: selected ? palette.tint(palette.primary) : null,
+      onTap: onTap,
+      child: Row(
+        children: <Widget>[
+          Icon(
+            selected ? LucideIcons.circleDot : LucideIcons.circle,
+            size: 20,
+            color: palette.primary,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: BidiText(
+              text,
+              style: TextStyle(
+                fontSize: 16,
+                color: palette.text,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                height: 1.5,
               ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }
