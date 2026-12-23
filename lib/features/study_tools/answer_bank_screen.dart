@@ -3,8 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_palette.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_page.dart';
+import '../../core/widgets/app_section.dart';
 import '../../core/widgets/bidi_text.dart';
+import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/explanation_card.dart';
 import '../../domain/entities/ai_question_type.dart';
@@ -12,11 +17,11 @@ import '../../domain/entities/question.dart';
 import '../../domain/entities/question_difficulty.dart';
 import '../../domain/entities/question_type.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ui/motion/motion.dart';
 import 'answer_practice_screen.dart';
 
-/// Collection manager + practice entry for answer-based generated banks
-/// (fill in the blanks, question and answer, English information writing,
-/// definitions and terminology, understanding and analysis).
+/// Collection manager + practice entry for answer-based generated banks in the
+/// approved design.
 class AnswerBankScreen extends ConsumerStatefulWidget {
   const AnswerBankScreen({
     super.key,
@@ -67,142 +72,119 @@ class _AnswerBankScreenState extends ConsumerState<AnswerBankScreen> {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(widget.bankTitle)),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : Column(
-              children: <Widget>[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppTheme.pagePadding,
-                    10,
-                    AppTheme.pagePadding,
-                    6,
-                  ),
-                  child: Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: _questions.isEmpty
-                              ? null
-                              : () => _practice(context),
-                          icon: const Icon(LucideIcons.play, size: 18),
-                          label: Text(l10n.answerPracticeTitle),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: FilledButton.icon(
-                          onPressed: () => _edit(context, null),
-                          icon: const Icon(LucideIcons.plus, size: 18),
-                          label: Text(l10n.answerAddQuestion),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: _questions.isEmpty
-                      ? EmptyState(
-                          icon: LucideIcons.fileQuestion,
-                          title: l10n.answerEmptyTitle,
-                          body: l10n.answerEmptyBody,
-                          action: FilledButton.icon(
-                            onPressed: () => _edit(context, null),
-                            icon: const Icon(LucideIcons.plus, size: 18),
-                            label: Text(l10n.answerAddQuestion),
-                          ),
-                        )
-                      : ListView.builder(
-                          padding: const EdgeInsets.fromLTRB(
-                            AppTheme.pagePadding,
-                            6,
-                            AppTheme.pagePadding,
-                            28,
-                          ),
-                          itemCount: _questions.length,
-                          itemBuilder: (BuildContext context, int index) =>
-                              _questionCard(context, _questions[index], index),
-                        ),
-                ),
-              ],
+    final AppPalette palette = AppPalette.of(context);
+    if (_loading) {
+      return Scaffold(
+        backgroundColor: palette.ground,
+        body: const SafeArea(child: AppSkeletonList()),
+      );
+    }
+    return AppPage(
+      bottom: AppButton(
+        l10n.answerAddQuestion,
+        onPressed: () => _edit(context, null),
+      ),
+      children: <Widget>[
+        AppHeader(title: widget.bankTitle),
+        const SizedBox(height: 12),
+        if (_questions.isEmpty)
+          EmptyState(
+            icon: LucideIcons.fileQuestion,
+            title: l10n.answerEmptyTitle,
+            body: l10n.answerEmptyBody,
+            action: AppButton(
+              l10n.answerAddQuestion,
+              onPressed: () => _edit(context, null),
             ),
+          )
+        else ...<Widget>[
+          AppButton(
+            l10n.answerPracticeTitle,
+            onPressed: () => _practice(context),
+          ),
+          const SizedBox(height: 16),
+          for (int i = 0; i < _questions.length; i++)
+            _questionCard(context, _questions[i], i, l10n, palette),
+        ],
+      ],
     );
   }
 
-  Widget _questionCard(BuildContext context, Question q, int index) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(22),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  l10n.browseQuestionNumber(index + 1),
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: scheme.onSurfaceVariant,
+  Widget _questionCard(
+    BuildContext context,
+    Question q,
+    int index,
+    AppLocalizations l10n,
+    AppPalette palette,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    l10n.browseQuestionNumber(index + 1),
+                    style: TextStyle(fontSize: 12, color: palette.sub),
                   ),
                 ),
-              ),
-              IconButton(
-                tooltip: l10n.answerEditQuestion,
-                onPressed: () => _edit(context, q),
-                icon: const Icon(LucideIcons.pencil, size: 18),
-              ),
-              IconButton(
-                tooltip: l10n.commonDelete,
-                onPressed: () => _delete(context, q),
-                icon: Icon(LucideIcons.trash2, size: 18, color: scheme.error),
-              ),
-            ],
-          ),
-          BidiText(
-            q.text,
-            style: const TextStyle(fontWeight: FontWeight.w700, height: 1.4),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            q.answerText,
-            style: const TextStyle(
-              color: AppTheme.success,
-              fontWeight: FontWeight.w700,
+                IconButton(
+                  tooltip: l10n.answerEditQuestion,
+                  onPressed: () => _edit(context, q),
+                  icon: Icon(LucideIcons.pencil, size: 18, color: palette.sub),
+                ),
+                IconButton(
+                  tooltip: l10n.commonDelete,
+                  onPressed: () => _delete(context, q),
+                  icon: Icon(
+                    LucideIcons.trash2,
+                    size: 18,
+                    color: palette.danger,
+                  ),
+                ),
+              ],
             ),
-          ),
-          if (q.acceptedAnswers.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                q.acceptedAnswers.join(' · '),
-                style: TextStyle(
-                  fontSize: 12,
-                  color: scheme.onSurfaceVariant,
+            BidiText(
+              q.text,
+              style: TextStyle(
+                color: palette.text,
+                fontWeight: FontWeight.w700,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              q.answerText,
+              style: TextStyle(
+                color: palette.success,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            if (q.acceptedAnswers.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  q.acceptedAnswers.join(' · '),
+                  style: TextStyle(fontSize: 12, color: palette.sub),
                 ),
               ),
-            ),
-          if (q.explanation.isNotEmpty)
-            ExplanationCard(
-              text: q.explanation,
-              margin: const EdgeInsets.only(top: 8),
-            ),
-        ],
+            if (q.explanation.isNotEmpty)
+              ExplanationCard(
+                text: q.explanation,
+                margin: const EdgeInsets.only(top: 8),
+              ),
+          ],
+        ),
       ),
     );
   }
 
   void _practice(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
+    Navigator.of(context).push<void>(
+      AppPageRoute<void>(
         builder: (_) => AnswerPracticeScreen(
           bankId: widget.bankId,
           bankTitle: widget.bankTitle,
@@ -213,24 +195,13 @@ class _AnswerBankScreenState extends ConsumerState<AnswerBankScreen> {
 
   Future<void> _delete(BuildContext context, Question q) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final bool? ok = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext dialogContext) => AlertDialog(
-        title: Text(l10n.answerDeleteTitle),
-        content: Text(l10n.answerDeleteBody),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.commonCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l10n.commonDelete),
-          ),
-        ],
-      ),
+    final bool confirmed = await showConfirmDialog(
+      context,
+      title: l10n.answerDeleteTitle,
+      message: l10n.answerDeleteBody,
+      confirmLabel: l10n.commonDelete,
     );
-    if (ok != true || q.id == null) return;
+    if (!confirmed || q.id == null) return;
     await ref
         .read(questionRepositoryProvider)
         .softDeleteInBank(widget.bankId, <int>[q.id!]);
@@ -301,9 +272,12 @@ class _AnswerBankScreenState extends ConsumerState<AnswerBankScreen> {
                       ),
                       if (error != null) ...<Widget>[
                         const SizedBox(height: 8),
-                        Text(error!,
-                            style: TextStyle(
-                                color: Theme.of(context).colorScheme.error)),
+                        Text(
+                          error!,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                        ),
                       ],
                     ],
                   ),
