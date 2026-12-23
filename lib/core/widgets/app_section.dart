@@ -45,12 +45,16 @@ class AppActionRow extends StatelessWidget {
     required this.title,
     required this.subtitle,
     this.onTap,
+    this.iconColor,
+    this.titleColor,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
   final VoidCallback? onTap;
+  final Color? iconColor;
+  final Color? titleColor;
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +65,7 @@ class AppActionRow extends StatelessWidget {
         onTap: onTap,
         child: Row(
           children: <Widget>[
-            Icon(icon, size: 20, color: palette.primary),
+            Icon(icon, size: 20, color: iconColor ?? palette.primary),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -72,7 +76,7 @@ class AppActionRow extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: palette.text,
+                      color: titleColor ?? palette.text,
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                       height: 1.5,
