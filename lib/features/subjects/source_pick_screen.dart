@@ -8,7 +8,8 @@ import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_page.dart';
 import '../../core/widgets/app_section.dart';
-import '../../core/widgets/app_tile.dart';
+import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/source_card.dart';
 import '../../domain/entities/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/motion/motion.dart';
@@ -17,8 +18,8 @@ import 'subject_source_actions.dart';
 import 'subject_style.dart';
 import 'type_grid_screen.dart';
 
-/// Step 2 of the v2 flow: list the subject's sources, let the student add
-/// more, and pick one or more sources for generation.
+/// Step 2 of the generation flow: choose one or more existing sources of the
+/// current material, or import a new source without leaving the material.
 class SourcePickScreen extends ConsumerStatefulWidget {
   const SourcePickScreen({
     super.key,
@@ -91,9 +92,14 @@ class _SourcePickScreenState extends ConsumerState<SourcePickScreen> {
         ...sources.when(
           loading: () => <Widget>[const AppSkeleton(height: 72)],
           error: (Object error, StackTrace stack) => <Widget>[
-            Text(
-              l10n.errorUnexpected,
-              style: TextStyle(color: palette.danger),
+            EmptyState(
+              icon: LucideIcons.circleAlert,
+              title: l10n.commonError,
+              body: l10n.errorUnexpected,
+              action: AppButton(
+                l10n.commonRetry,
+                onPressed: () => ref.invalidate(sourcesProvider(materialId)),
+              ),
             ),
           ],
           data: (List<SubjectSource> list) {
@@ -101,9 +107,10 @@ class _SourcePickScreenState extends ConsumerState<SourcePickScreen> {
               return <Widget>[
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
-                  child: Text(
-                    l10n.v2NoSources,
-                    style: TextStyle(color: palette.sub),
+                  child: EmptyState(
+                    icon: LucideIcons.fileText,
+                    title: l10n.v2NoSources,
+                    body: l10n.materialEmptyHint,
                   ),
                 ),
               ];
@@ -111,85 +118,54 @@ class _SourcePickScreenState extends ConsumerState<SourcePickScreen> {
             return <Widget>[
               for (int i = 0; i < list.length; i++)
                 if (list[i].id != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Reveal(
-                      order: i,
-                      child: AppCard(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        onTap: () {
-                          final int id = list[i].id!;
-                          setState(() {
-                            if (!_picked.add(id)) _picked.remove(id);
-                          });
-                        },
-                        child: Row(
-                          children: <Widget>[
-                            Icon(
-                              list[i].isPdf
-                                  ? LucideIcons.fileUp
-                                  : LucideIcons.fileText,
-                              size: 20,
-                              color: palette.primary,
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  Text(
-                                    list[i].title,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: palette.text,
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  Text(
-                                    list[i].isPdf
-                                        ? l10n.workspaceSourcePdfType
-                                        : l10n.workspaceSourceTextType,
-                                    style: TextStyle(
-                                      color: palette.sub,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Checkbox(
-                              value: _picked.contains(list[i].id),
-                              onChanged: (bool? value) {
-                                final int id = list[i].id!;
-                                setState(() {
-                                  if (value == true) {
-                                    _picked.add(id);
-                                  } else {
-                                    _picked.remove(id);
-                                  }
-                                });
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
+                  Reveal(
+                    order: i,
+                    child: SourceCard(
+                      source: list[i],
+                      selectable: true,
+                      selected: _picked.contains(list[i].id),
+                      onTap: () {
+                        final int id = list[i].id!;
+                        setState(() {
+                          if (!_picked.add(id)) _picked.remove(id);
+                        });
+                      },
+                      onPreview: () => previewSource(context, list[i]),
                     ),
                   ),
             ];
           },
         ),
         const SizedBox(height: 4),
-        AppTile(
-          icon: LucideIcons.upload,
-          title: l10n.v2ImportSource,
-          info: l10n.v2ImportSourceSubtitle,
-          color: const Color(0xFF0F766E),
+        AppCard(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
           onTap: _import,
+          child: Row(
+            children: <Widget>[
+              Icon(LucideIcons.upload, color: palette.primary, size: 20),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      l10n.v2ImportSource,
+                      style: TextStyle(
+                        color: palette.text,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      l10n.v2ImportSourceSubtitle,
+                      style: TextStyle(color: palette.sub, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(LucideIcons.chevronRight, color: palette.sub, size: 18),
+            ],
+          ),
         ),
       ],
     );

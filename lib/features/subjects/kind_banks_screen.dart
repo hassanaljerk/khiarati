@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_fab.dart';
 import '../../core/widgets/app_page.dart';
 import '../../core/widgets/app_section.dart';
-import '../../core/widgets/app_tile.dart';
-import '../../domain/entities/bank_overview.dart';
+import '../../core/widgets/dialogs.dart';
+import '../../core/widgets/empty_state.dart';
 import '../../domain/entities/ai_generation_operation.dart';
+import '../../domain/entities/bank_overview.dart';
 import '../../domain/entities/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/motion/motion.dart';
@@ -18,7 +22,9 @@ import 'source_pick_screen.dart';
 import 'subject_style.dart';
 import 'subject_widgets.dart';
 
-/// Lists the banks of one kind inside a subject, with a create-new action.
+/// Dedicated list of question banks belonging to one question type inside the
+/// current material only, with contextual rename/delete and a compact FAB to
+/// create a new bank.
 class KindBanksScreen extends ConsumerWidget {
   const KindBanksScreen({
     super.key,
@@ -38,35 +44,91 @@ class KindBanksScreen extends ConsumerWidget {
         ref.watch(materialBanksProvider(materialId));
     final SubjectKindInfo info = subjectKindInfo(kind);
     return AppPage(
-      bottom: AppButton(
-        l10n.v2CreateNew,
+      floatingActionButton: AppFab(
+        key: const ValueKey<String>('kind-create-bank-fab'),
+        label: l10n.v2CreateNew,
         onPressed: () => _openSourcePick(context, ref),
       ),
       children: <Widget>[
-        AppHeader(title: subjectKindLabelFor(context, l10n, kind)),
-        Text(
-          material.title,
-          style: TextStyle(color: palette.sub, fontSize: 14),
+        AppHeader(
+          title: subjectKindLabelFor(context, l10n, kind),
+          leading: Hero(
+            tag: 'kind-icon-$materialId-${kind.name}',
+            child: Container(
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: palette.tint(info.color),
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: Icon(info.icon, color: info.color, size: 22),
+            ),
+          ),
         ),
-        const SizedBox(height: 16),
+        Text(
+          '${material.title} · ${subjectKindDescription(context, l10n, kind)}',
+          style: TextStyle(color: palette.sub, fontSize: 13, height: 1.5),
+        ),
+        const SizedBox(height: 12),
         ...banks.when(
           loading: () => <Widget>[const AppSkeleton(height: 120)],
           error: (Object error, StackTrace stack) => <Widget>[
-            Text(l10n.errorUnexpected, style: TextStyle(color: palette.danger)),
+            EmptyState(
+              icon: LucideIcons.circleAlert,
+              title: l10n.commonError,
+              body: l10n.errorUnexpected,
+              action: AppButton(
+                l10n.commonRetry,
+                onPressed: () =>
+                    ref.invalidate(materialBanksProvider(materialId)),
+              ),
+            ),
           ],
           data: (List<BankOverview> all) {
             final List<BankOverview> list = all
                 .where(
-                    (BankOverview bank) => SubjectKind.fromBank(bank) == kind)
+                  (BankOverview bank) => SubjectKind.fromBank(bank) == kind,
+                )
                 .toList(growable: false);
             if (list.isEmpty) {
               return <Widget>[
-                AppTile(
-                  icon: info.icon,
-                  title: l10n.v2NoBankYet,
-                  info: l10n.v2CreateFirstBank,
-                  color: info.color,
-                  onTap: () => _openSourcePick(context, ref),
+                AppCard(
+                  child: Column(
+                    children: <Widget>[
+                      Container(
+                        width: 56,
+                        height: 56,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: palette.tint(info.color),
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: Icon(info.icon, color: info.color, size: 28),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        l10n.v2NoBankYet,
+                        style: TextStyle(
+                          color: palette.text,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        l10n.v2CreateFirstBank,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: palette.sub, fontSize: 13),
+                      ),
+                      const SizedBox(height: 14),
+                      AppButton(
+                        l10n.v2CreateNew,
+                        key: const ValueKey<String>('kind-empty-create'),
+                        onPressed: () => _openSourcePick(context, ref),
+                      ),
+                    ],
+                  ),
                 ),
               ];
             }
@@ -77,6 +139,8 @@ class KindBanksScreen extends ConsumerWidget {
                   child: SubjectBankTile(
                     bank: list[i],
                     onTap: () => _openBank(context, ref, list[i]),
+                    onRename: () => _renameBank(context, ref, list[i]),
+                    onDelete: () => _deleteBank(context, ref, list[i]),
                   ),
                 ),
             ];
@@ -102,10 +166,9 @@ class KindBanksScreen extends ConsumerWidget {
     BankOverview bank,
   ) async {
     if (bank.isIncomplete) {
-      final AiGenerationOperation? operation =
-          await ref.read(aiGenerationOperationRepositoryProvider).latestForBank(
-                bank.bankId,
-              );
+      final AiGenerationOperation? operation = await ref
+          .read(aiGenerationOperationRepositoryProvider)
+          .latestForBank(bank.bankId);
       if (!context.mounted) return;
       if (operation != null) {
         await Navigator.of(context).push<void>(
@@ -132,5 +195,68 @@ class KindBanksScreen extends ConsumerWidget {
     );
     ref.invalidate(materialBanksProvider(material.id ?? 0));
     ref.invalidate(materialsProvider);
+    ref.invalidate(statisticsProvider);
+    ref.invalidate(statisticsForBankProvider);
+  }
+
+  Future<void> _renameBank(
+    BuildContext context,
+    WidgetRef ref,
+    BankOverview bank,
+  ) async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final TextEditingController controller =
+        TextEditingController(text: bank.title);
+    final String? name = await showDialog<String>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: Text(l10n.banksRenameTitle),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: InputDecoration(labelText: l10n.banksNameLabel),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () {
+              final String value = controller.text.trim();
+              if (value.isEmpty) return;
+              Navigator.of(dialogContext).pop(value);
+            },
+            child: Text(l10n.commonSave),
+          ),
+        ],
+      ),
+    );
+    if (name == null || !context.mounted) return;
+    await ref
+        .read(banksControllerProvider.notifier)
+        .renameBank(bank.bankId, name);
+    ref.invalidate(materialBanksProvider(material.id ?? 0));
+    ref.invalidate(materialsProvider);
+  }
+
+  Future<void> _deleteBank(
+    BuildContext context,
+    WidgetRef ref,
+    BankOverview bank,
+  ) async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final bool confirmed = await showConfirmDialog(
+      context,
+      title: l10n.banksDeleteTitle,
+      message: l10n.banksDeleteBody(bank.title),
+      confirmLabel: l10n.commonDelete,
+    );
+    if (!confirmed || !context.mounted) return;
+    await ref.read(banksControllerProvider.notifier).deleteBank(bank.bankId);
+    ref.invalidate(materialBanksProvider(material.id ?? 0));
+    ref.invalidate(materialsProvider);
+    if (!context.mounted) return;
+    showAppSnack(context, l10n.banksDeleted);
   }
 }

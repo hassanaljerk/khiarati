@@ -13,12 +13,14 @@ class AppPage extends StatelessWidget {
     this.onRefresh,
     this.padding = const EdgeInsets.all(20),
     this.bottomSafe = true,
+    this.floatingActionButton,
   });
 
   final List<Widget> children;
   final Widget? bottom;
   final RefreshCallback? onRefresh;
   final EdgeInsetsGeometry padding;
+  final Widget? floatingActionButton;
 
   /// Whether the bottom system inset is applied to the page itself. Screens
   /// inside the shell pass `false` because the floating navigation bar already
@@ -28,9 +30,12 @@ class AppPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = AppPalette.of(context);
+    final EdgeInsetsGeometry effectivePadding = floatingActionButton == null
+        ? padding
+        : padding.add(const EdgeInsets.only(bottom: 88));
     Widget list = SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: padding,
+      padding: effectivePadding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: children,
@@ -46,6 +51,10 @@ class AppPage extends StatelessWidget {
     }
     return Scaffold(
       backgroundColor: palette.ground,
+      floatingActionButton: floatingActionButton,
+      floatingActionButtonLocation: floatingActionButton == null
+          ? null
+          : FloatingActionButtonLocation.endFloat,
       body: SafeArea(
         bottom: bottomSafe,
         child: Center(

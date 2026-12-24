@@ -7,17 +7,15 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../app/providers.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_page.dart';
 import '../../core/widgets/app_section.dart';
 import '../../core/widgets/app_tile.dart';
 import '../../domain/entities/ai_config.dart';
 import '../../l10n/app_localizations.dart';
 
-/// One-time first-launch Gemini key screen from the v2 design.
-///
-/// The key is stored only via [AiSettingsRepository] in
-/// flutter_secure_storage. Saving marks the one-time setup as complete, so the
-/// screen never appears again; Settings keeps the key editable.
+/// One-time first-launch Gemini API key setup. The key is stored only in
+/// flutter_secure_storage; after saving, the main application opens directly.
 class KeySetupScreen extends ConsumerStatefulWidget {
   const KeySetupScreen({super.key});
 
@@ -29,6 +27,7 @@ class _KeySetupScreenState extends ConsumerState<KeySetupScreen> {
   final TextEditingController _input = TextEditingController();
   String? _error;
   bool _saving = false;
+  bool _obscure = true;
 
   @override
   void dispose() {
@@ -78,6 +77,10 @@ class _KeySetupScreenState extends ConsumerState<KeySetupScreen> {
           .read(aiSettingsRepositoryProvider)
           .saveApiKey(AiProviderKind.gemini, key);
       ref.invalidate(aiApiKeyProvider(AiProviderKind.gemini));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(l10n.keySetupSaved)));
       await ref.read(keySetupRequiredProvider.notifier).complete();
     } catch (_) {
       if (!mounted) return;
@@ -93,16 +96,11 @@ class _KeySetupScreenState extends ConsumerState<KeySetupScreen> {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final AppPalette palette = AppPalette.of(context);
     return AppPage(
-      bottom: AppButton(
-        l10n.keySetupSave,
-        key: const ValueKey<String>('key-setup-save'),
-        onPressed: _input.text.trim().isEmpty || _saving ? null : _save,
-      ),
       children: <Widget>[
         AppHeader(title: l10n.keySetupTitle),
         Text(
           l10n.keySetupHint,
-          style: TextStyle(color: palette.sub, fontSize: 14),
+          style: TextStyle(color: palette.sub, fontSize: 14, height: 1.5),
         ),
         const SizedBox(height: 16),
         AppTile(
@@ -116,29 +114,50 @@ class _KeySetupScreenState extends ConsumerState<KeySetupScreen> {
           child: AppButton(
             l10n.keySetupOpenStudio,
             key: const ValueKey<String>('key-setup-open-studio'),
-            color: palette.soft,
-            foregroundColor: palette.primary,
             onPressed: _openStudio,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Center(
+          child: Text(
+            'aistudio.google.com/apikey',
+            textDirection: TextDirection.ltr,
+            style: TextStyle(color: palette.sub, fontSize: 12),
           ),
         ),
         const SizedBox(height: 16),
         TextField(
           key: const ValueKey<String>('key-setup-key'),
           controller: _input,
-          obscureText: true,
+          obscureText: _obscure,
           textDirection: TextDirection.ltr,
+          minLines: 1,
           onChanged: (_) => setState(() => _error = null),
-          style: TextStyle(color: palette.text, fontSize: 15),
+          style: TextStyle(color: palette.text, fontSize: 16, height: 1.4),
           decoration: InputDecoration(
             labelText: l10n.keySetupKeyLabel,
+            hintText: l10n.keySetupKeyHint,
+            hintStyle: TextStyle(color: palette.sub, fontSize: 15),
             filled: true,
             fillColor: palette.surface,
+            contentPadding: const EdgeInsets.all(18),
+            suffixIcon: IconButton(
+              key: const ValueKey<String>('key-setup-visibility'),
+              tooltip: _obscure ? l10n.aiShowKey : l10n.aiHideKey,
+              onPressed: () => setState(() => _obscure = !_obscure),
+              icon: Icon(
+                _obscure ? LucideIcons.eye : LucideIcons.eyeOff,
+                size: 20,
+                color: palette.sub,
+              ),
+            ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
               borderSide: BorderSide.none,
             ),
           ),
         ),
+        const SizedBox(height: 8),
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: TextButton(
@@ -146,12 +165,29 @@ class _KeySetupScreenState extends ConsumerState<KeySetupScreen> {
             child: Text(l10n.keySetupPaste),
           ),
         ),
-        if (_error != null)
-          Text(
-            _error!,
-            style:
-                TextStyle(color: palette.danger, fontWeight: FontWeight.w600),
+        if (_error != null) ...<Widget>[
+          const SizedBox(height: 4),
+          AppCard(
+            color: palette.tint(palette.danger),
+            padding: const EdgeInsets.all(12),
+            child: Text(
+              _error!,
+              style: TextStyle(
+                color: palette.danger,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
+        ],
+        const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          child: AppButton(
+            l10n.keySetupSave,
+            key: const ValueKey<String>('key-setup-save'),
+            onPressed: _input.text.trim().isEmpty || _saving ? null : _save,
+          ),
+        ),
       ],
     );
   }

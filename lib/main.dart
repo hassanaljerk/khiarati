@@ -20,7 +20,9 @@ Future<void> main() async {
     if (savedKey != null && !keySetupDone) {
       await aiSettings.markKeySetupDone();
     }
-    final bool needsKeySetup = savedKey == null && !keySetupDone;
+    // Setup is required whenever no saved key is available. Removing the key
+    // later from Settings brings this screen back.
+    final bool needsKeySetup = savedKey == null;
     runApp(
       ProviderScope(
         overrides: [

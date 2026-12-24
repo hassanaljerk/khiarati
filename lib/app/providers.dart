@@ -82,6 +82,10 @@ class KeySetupController extends Notifier<bool> {
     await ref.read(aiSettingsRepositoryProvider).markKeySetupDone();
     state = false;
   }
+
+  void requireSetup() {
+    state = true;
+  }
 }
 
 final Provider<AiSettingsRepository> aiSettingsRepositoryProvider =

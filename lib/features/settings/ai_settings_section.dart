@@ -181,7 +181,10 @@ class _AiSettingsSectionState extends ConsumerState<AiSettingsSection> {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final _KeyAction? action = await showDialog<_KeyAction>(
       context: context,
-      builder: (_) => _ApiKeyDialog(hasKey: currentKey != null),
+      builder: (_) => _ApiKeyDialog(
+        hasKey: currentKey != null,
+        currentKey: currentKey,
+      ),
     );
     if (action == null) return;
     final AiSettingsRepository repo = ref.read(aiSettingsRepositoryProvider);
@@ -370,9 +373,10 @@ class _KeyAction {
 }
 
 class _ApiKeyDialog extends StatefulWidget {
-  const _ApiKeyDialog({required this.hasKey});
+  const _ApiKeyDialog({required this.hasKey, this.currentKey});
 
   final bool hasKey;
+  final String? currentKey;
 
   @override
   State<_ApiKeyDialog> createState() => _ApiKeyDialogState();
@@ -381,6 +385,7 @@ class _ApiKeyDialog extends StatefulWidget {
 class _ApiKeyDialogState extends State<_ApiKeyDialog> {
   final TextEditingController _key = TextEditingController();
   bool _obscure = true;
+  bool _showCurrent = false;
   String? _error;
 
   @override
@@ -404,6 +409,30 @@ class _ApiKeyDialogState extends State<_ApiKeyDialog> {
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
+          if (widget.hasKey) ...<Widget>[
+            const SizedBox(height: 10),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    _showCurrent
+                        ? (widget.currentKey ?? '')
+                        : maskApiKey(widget.currentKey),
+                    textDirection: TextDirection.ltr,
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
+                IconButton(
+                  tooltip: _showCurrent ? l10n.aiHideKey : l10n.aiShowKey,
+                  onPressed: () => setState(() => _showCurrent = !_showCurrent),
+                  icon: Icon(
+                    _showCurrent ? LucideIcons.eyeOff : LucideIcons.eye,
+                    size: 18,
+                  ),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 12),
           TextField(
             key: const ValueKey<String>('ai-api-key-field'),

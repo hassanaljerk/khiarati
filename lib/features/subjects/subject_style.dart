@@ -136,9 +136,88 @@ const List<SubjectKindInfo> kSubjectKinds = <SubjectKindInfo>[
   ),
 ];
 
+/// The seven generation question types shown prominently in a material
+/// workspace. Flashcards remain available as another learning tool.
+const List<SubjectKindInfo> kGenerationKinds = <SubjectKindInfo>[
+  SubjectKindInfo(
+    SubjectKind.multipleChoice,
+    LucideIcons.listChecks,
+    Color(0xFF4F46E5),
+    'اختيار من متعدد',
+    'Multiple Choice',
+  ),
+  SubjectKindInfo(
+    SubjectKind.trueFalse,
+    LucideIcons.toggleLeft,
+    Color(0xFF15803D),
+    'صح وخطأ',
+    'True or False',
+  ),
+  SubjectKindInfo(
+    SubjectKind.fillBlank,
+    LucideIcons.textCursorInput,
+    Color(0xFF0F766E),
+    'املأ الفراغ',
+    'Fill in the Blanks',
+  ),
+  SubjectKindInfo(
+    SubjectKind.questionAnswer,
+    LucideIcons.messagesSquare,
+    Color(0xFF7C3AED),
+    'سؤال وجواب',
+    'Question and Answer',
+  ),
+  SubjectKindInfo(
+    SubjectKind.translationWriting,
+    LucideIcons.languages,
+    Color(0xFF0369A1),
+    'الكتابة الإنكليزية',
+    'English Writing',
+  ),
+  SubjectKindInfo(
+    SubjectKind.definitions,
+    LucideIcons.bookA,
+    Color(0xFFBE185D),
+    'التعاريف',
+    'Definitions',
+  ),
+  SubjectKindInfo(
+    SubjectKind.understandingAnalysis,
+    LucideIcons.brain,
+    Color(0xFFB91C1C),
+    'الفهم والتحليل',
+    'Understanding and Analysis',
+  ),
+];
+
 SubjectKindInfo subjectKindInfo(SubjectKind kind) => kSubjectKinds.firstWhere(
       (SubjectKindInfo info) => info.kind == kind,
     );
+
+String subjectKindDescription(
+  BuildContext context,
+  AppLocalizations l10n,
+  SubjectKind kind,
+) {
+  switch (kind) {
+    case SubjectKind.multipleChoice:
+      return l10n.v2TypeMultipleChoiceDesc;
+    case SubjectKind.trueFalse:
+      return l10n.v2TypeTrueFalseDesc;
+    case SubjectKind.flashcards:
+      return l10n.v2FlashcardsDesc;
+    case SubjectKind.fillBlank:
+      return l10n.v2TypeFillBlankDesc;
+    case SubjectKind.questionAnswer:
+      return l10n.v2TypeQuestionAnswerDesc;
+    case SubjectKind.translationWriting:
+      return l10n.v2TypeTranslationDesc;
+    case SubjectKind.definitions:
+      return l10n.v2TypeDefinitionsDesc;
+    case SubjectKind.understandingAnalysis:
+      return l10n.v2TypeUnderstandingDesc;
+  }
+}
 
 /// Localized kind label. The v2 Arabic labels are used in Arabic; the
 /// existing localized type names are used in English for consistency with the
@@ -190,6 +269,14 @@ const List<SubjectIconChoice> kSubjectIcons = <SubjectIconChoice>[
   SubjectIconChoice('scale', LucideIcons.scale),
   SubjectIconChoice('globe', LucideIcons.globe),
   SubjectIconChoice('microscope', LucideIcons.microscope),
+  SubjectIconChoice('bookOpen', LucideIcons.bookOpen),
+  SubjectIconChoice('chartColumn', LucideIcons.chartColumn),
+  SubjectIconChoice('lightbulb', LucideIcons.lightbulb),
+  SubjectIconChoice('shieldCheck', LucideIcons.shieldCheck),
+  SubjectIconChoice('notebookPen', LucideIcons.notebookPen),
+  SubjectIconChoice('timer', LucideIcons.timer),
+  SubjectIconChoice('target', LucideIcons.target),
+  SubjectIconChoice('messagesSquare', LucideIcons.messagesSquare),
 ];
 
 IconData subjectIconData(String key) {
@@ -199,11 +286,20 @@ IconData subjectIconData(String key) {
   return LucideIcons.flaskConical;
 }
 
-/// Mastery colour scale from the v2 design: slate for untested, red below
-/// 40%, amber below 70%, green at or above 70%.
+/// Gradual mastery colour scale: slate for untested, then red → orange →
+/// yellow → light green → green as real mastery rises from 0 to 100%.
 Color masteryColor(double? mastery) {
   if (mastery == null) return const Color(0xFF64748B);
-  if (mastery < 0.4) return const Color(0xFFB91C1C);
-  if (mastery < 0.7) return const Color(0xFFB45309);
-  return const Color(0xFF15803D);
+  final double value = mastery.clamp(0.0, 1.0).toDouble();
+  const List<Color> stops = <Color>[
+    Color(0xFFB91C1C),
+    Color(0xFFEA580C),
+    Color(0xFFCA8A04),
+    Color(0xFF65A30D),
+    Color(0xFF15803D),
+  ];
+  final double scaled = value * (stops.length - 1);
+  final int index = scaled.floor().clamp(0, stops.length - 2);
+  final double t = scaled - index;
+  return Color.lerp(stops[index], stops[index + 1], t)!;
 }
