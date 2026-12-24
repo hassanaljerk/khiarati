@@ -36,6 +36,7 @@ class QuizScreen extends ConsumerStatefulWidget {
     required this.randomOrder,
     this.restrictToQuestionIds,
     this.presetQuestions,
+    this.onSessionStarted,
   });
 
   final int bankId;
@@ -51,18 +52,34 @@ class QuizScreen extends ConsumerStatefulWidget {
   /// selected and ordered, e.g. the cross-subject daily Smart Review).
   final List<Question>? presetQuestions;
 
+  /// Called once after this session has successfully loaded at least one
+  /// question. Group sessions use it to record a session only when a real
+  /// quiz opens (never for empty/deleted-only groups or failed loads).
+  final Future<void> Function()? onSessionStarted;
+
   @override
-  ConsumerState<QuizScreen> createState() => _QuizScreenState();
+  ConsumerState<QuizScreen> createState() => QuizScreenState();
 }
 
-class _QuizScreenState extends ConsumerState<QuizScreen> {
+class QuizScreenState extends ConsumerState<QuizScreen> {
   bool _loading = true;
   Object? _error;
   QuizController? _controller;
+  int _loadRequestId = 0;
+  bool _sessionRecorded = false;
 
   /// Display -> canonical option indexes for the current session, keyed by
   /// question id. Kept so "retry missed" reuses the same shuffled view.
   Map<int, List<int>> _canonicalOptions = const <int, List<int>>{};
+
+  @visibleForTesting
+  bool get loadingForTesting => _loading;
+
+  @visibleForTesting
+  Object? get errorForTesting => _error;
+
+  @visibleForTesting
+  void reloadForTesting() => _retry();
 
   @override
   void initState() {
@@ -77,6 +94,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
   }
 
   Future<void> _load() async {
+    final int requestId = ++_loadRequestId;
     try {
       final List<Question>? preset = widget.presetQuestions;
       if (preset != null) {
@@ -87,7 +105,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
             if (item.question.id != null)
               item.question.id!: item.canonicalIndexes,
         };
-        if (!mounted) return;
+        if (!mounted || requestId != _loadRequestId) return;
         setState(() {
           _canonicalOptions = canonical;
           _controller = _makeController(
@@ -103,6 +121,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
       }
       final List<Question> all =
           await ref.read(questionRepositoryProvider).getByBank(widget.bankId);
+      if (!mounted || requestId != _loadRequestId) return;
       final List<int>? restrict = widget.restrictToQuestionIds;
       final List<Question> scoped = restrict == null
           ? all
@@ -112,6 +131,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
       final stats = await ref
           .read(learningRepositoryProvider)
           .statsForBank(widget.bankId);
+      if (!mounted || requestId != _loadRequestId) return;
       final selected = ref.read(questionSelectorProvider).select(
             questions: scoped,
             statsByQuestionId: stats,
@@ -125,7 +145,15 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
           if (item.question.id != null)
             item.question.id!: item.canonicalIndexes,
       };
-      if (!mounted) return;
+      if (!mounted || requestId != _loadRequestId) return;
+      if (selected.isNotEmpty &&
+          !_sessionRecorded &&
+          widget.onSessionStarted != null) {
+        await widget.onSessionStarted!();
+        if (!mounted || requestId != _loadRequestId) return;
+        _sessionRecorded = true;
+      }
+      if (!mounted || requestId != _loadRequestId) return;
       setState(() {
         _canonicalOptions = canonical;
         _controller = _makeController(
@@ -138,7 +166,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
         _error = null;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || requestId != _loadRequestId) return;
       setState(() {
         _error = error;
         _loading = false;
@@ -164,6 +192,9 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
       canonicalOptionIndexes: canonicalOptions,
       learningRepository: ref.read(learningRepositoryProvider),
       masteryThreshold: ref.read(settingsControllerProvider).masteryThreshold,
+      onHistoryChanged: () {
+        if (mounted) ref.invalidateLibraryCaches();
+      },
     );
   }
 

@@ -9,9 +9,16 @@ class Attempt {
     required this.attemptedAt,
   });
 
+  /// Sentinel stored in [selectedIndex] when a re-import changed the option
+  /// list so the historical choice can no longer be mapped to a current option
+  /// reliably. The attempt itself and its correctness remain untouched.
+  static const int unknownSelectedIndex = -1;
+
   final int? id;
   final int questionId;
   final int selectedIndex;
   final bool isCorrect;
   final DateTime attemptedAt;
+
+  bool get hasKnownSelectedIndex => selectedIndex >= 0;
 }

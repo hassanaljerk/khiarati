@@ -106,11 +106,48 @@ void main() {
       expect(promoted.totalAttempts, 1);
     });
 
-    test('does not change counts', () {
+    test('revokes mastery when the threshold is raised above the streak', () {
+      QuestionStats stats = answer(null, correct: true, threshold: 2);
+      stats = answer(stats, correct: true, threshold: 2);
+      expect(stats.isMastered, isTrue);
+      final QuestionStats revoked = engine.reevaluateMastery(stats, 3);
+      expect(revoked.isMastered, isFalse);
+      expect(revoked.totalAttempts, 2);
+      expect(revoked.correctAttempts, 2);
+      expect(revoked.consecutiveCorrect, 2);
+    });
+
+    test('keeps mastery when the streak still meets the new threshold', () {
+      QuestionStats stats = answer(null, correct: true, threshold: 2);
+      stats = answer(stats, correct: true, threshold: 2);
+      stats = answer(stats, correct: true, threshold: 2);
+      final QuestionStats kept = engine.reevaluateMastery(stats, 3);
+      expect(kept.isMastered, isTrue);
+      expect(kept.totalAttempts, 3);
+    });
+
+    test('promotes when lowering and revokes when raising in both directions',
+        () {
+      QuestionStats stats = answer(null, correct: true, threshold: 3);
+      stats = answer(stats, correct: true, threshold: 3);
+      expect(stats.isMastered, isFalse);
+      final QuestionStats promoted = engine.reevaluateMastery(stats, 2);
+      expect(promoted.isMastered, isTrue);
+      final QuestionStats revoked = engine.reevaluateMastery(promoted, 4);
+      expect(revoked.isMastered, isFalse);
+      expect(revoked.totalAttempts, 2);
+      expect(revoked.correctAttempts, 2);
+    });
+
+    test('does not change counts or attempts metadata', () {
       QuestionStats stats = answer(null, correct: false);
       final QuestionStats same = engine.reevaluateMastery(stats, 3);
       expect(same.isMastered, isFalse);
       expect(same.totalAttempts, 1);
+      expect(same.incorrectAttempts, 1);
+      expect(same.consecutiveIncorrect, 1);
+      expect(same.firstAttemptedAt, now);
+      expect(same.lastAttemptedAt, now);
     });
   });
 }

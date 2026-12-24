@@ -17,14 +17,17 @@ import '../../data/services/ai_generation_service.dart';
 import '../../domain/entities/ai_config.dart';
 import '../../domain/entities/ai_generation_operation.dart';
 import '../../domain/entities/ai_generation_request.dart';
+import '../../domain/entities/bank_overview.dart';
 import '../../domain/entities/material.dart';
 import '../../domain/entities/question_difficulty.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/motion/motion.dart';
 import '../ai_generation/generation_progress_screen.dart';
+import 'source_picker_sheet.dart';
 import 'subject_style.dart';
 
-/// Step 4 of the v2 flow: bank name, count, difficulty and the real start.
+/// Focused generation configuration: bank name, source confirmation, count,
+/// difficulty and language. Starts the real incremental generation.
 class SetupScreen extends ConsumerStatefulWidget {
   const SetupScreen({
     super.key,
@@ -44,21 +47,31 @@ class SetupScreen extends ConsumerStatefulWidget {
 class _SetupScreenState extends ConsumerState<SetupScreen> {
   final TextEditingController _name = TextEditingController();
   final TextEditingController _count = TextEditingController(text: '10');
+  late List<SubjectSource> _sources;
   QuestionDifficulty _difficulty = QuestionDifficulty.medium;
   String _outputLanguage = 'ar';
   String _sourceLanguage = 'ar';
   String _targetLanguage = 'en';
-  bool _languageInitialized = false;
+  bool _initialized = false;
   bool _busy = false;
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    _sources = List<SubjectSource>.from(widget.selectedSources);
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!_languageInitialized) {
-      _languageInitialized = true;
+    if (!_initialized) {
+      _initialized = true;
+      final AppLocalizations l10n = AppLocalizations.of(context);
       _outputLanguage =
           Localizations.localeOf(context).languageCode == 'ar' ? 'ar' : 'en';
+      _name.text =
+          '${widget.material.title} — ${subjectKindLabelFor(context, l10n, widget.kind)}';
     }
   }
 
@@ -74,6 +87,17 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final AppPalette palette = AppPalette.of(context);
     final SubjectKindInfo info = subjectKindInfo(widget.kind);
+    final int materialId = widget.material.id ?? 0;
+    final List<BankOverview> materialBanks =
+        ref.watch(materialBanksProvider(materialId)).value ??
+            const <BankOverview>[];
+    BankOverview? existingBank;
+    for (final BankOverview bank in materialBanks) {
+      if (SubjectKind.fromBank(bank) == widget.kind) {
+        existingBank = bank;
+        break;
+      }
+    }
     return AppPage(
       bottom: AppButton(
         _busy ? l10n.aiGenerating : l10n.v2StartGeneration,
@@ -83,15 +107,80 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
       children: <Widget>[
         AppHeader(title: subjectKindLabelFor(context, l10n, widget.kind)),
         Text(
-          '${widget.material.title} · ${l10n.v2SelectedSources(widget.selectedSources.length)}',
+          widget.material.title,
           style: TextStyle(color: palette.sub, fontSize: 14),
         ),
         const SizedBox(height: 16),
+        _Label(l10n.v2BankName),
+        const SizedBox(height: 8),
         AppTextField(
           l10n.v2BankName,
           key: const ValueKey<String>('subject-bank-name'),
           controller: _name,
           onChanged: (_) => setState(() {}),
+        ),
+        if (existingBank != null) ...<Widget>[
+          const SizedBox(height: 8),
+          AppCard(
+            color: palette.tint(info.color),
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: <Widget>[
+                Icon(LucideIcons.info, color: info.color, size: 18),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    l10n.setupReuseExisting(existingBank.title),
+                    style: TextStyle(
+                      color: palette.text,
+                      fontSize: 12,
+                      height: 1.5,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 18),
+        _Label(l10n.setupSourceSection),
+        const SizedBox(height: 8),
+        AppCard(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  Icon(LucideIcons.fileText, color: palette.primary, size: 20),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      l10n.v2SelectedSources(_sources.length),
+                      style: TextStyle(
+                        color: palette.text,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _busy ? null : _changeSources,
+                    child: Text(l10n.sourceChange),
+                  ),
+                ],
+              ),
+              for (final SubjectSource source in _sources)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    '• ${source.title}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: palette.sub, fontSize: 13),
+                  ),
+                ),
+            ],
+          ),
         ),
         const SizedBox(height: 18),
         _Label(l10n.v2Count),
@@ -213,29 +302,8 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
             ],
           ),
         ],
-        const SizedBox(height: 18),
-        AppCard(
-          color: palette.tint(info.color),
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: <Widget>[
-              Icon(info.icon, color: info.color, size: 22),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  l10n.v2SelectedSources(widget.selectedSources.length),
-                  style: TextStyle(
-                    color: palette.text,
-                    fontSize: 13,
-                    height: 1.5,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
         if (_error != null) ...<Widget>[
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           AppCard(
             color: palette.tint(palette.danger),
             padding: const EdgeInsets.all(14),
@@ -252,17 +320,29 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
     );
   }
 
+  Future<void> _changeSources() async {
+    final List<SubjectSource>? picked = await showSourcePickerSheet(
+      context,
+      material: widget.material,
+      initialSelected: _sources,
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _sources = picked;
+      _error = null;
+    });
+  }
+
   String _difficultyLabel(
       AppLocalizations l10n, QuestionDifficulty difficulty) {
     switch (difficulty) {
       case QuestionDifficulty.easy:
         return l10n.v2Easy;
       case QuestionDifficulty.medium:
+      case QuestionDifficulty.unspecified:
         return l10n.v2Medium;
       case QuestionDifficulty.hard:
         return l10n.v2Hard;
-      case QuestionDifficulty.unspecified:
-        return l10n.v2Medium;
     }
   }
 
@@ -286,7 +366,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
       setState(() => _error = l10n.aiCountInvalid);
       return;
     }
-    if (widget.selectedSources.isEmpty) {
+    if (_sources.isEmpty) {
       setState(() => _error = l10n.aiSourceMissing);
       return;
     }
@@ -295,11 +375,11 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
     String sourceText = '';
     Uint8List? pdfBytes;
     String pdfFilename = '';
-    final List<SubjectSource> pdfSources = widget.selectedSources
+    final List<SubjectSource> pdfSources = _sources
         .where((SubjectSource source) => source.isPdf)
         .toList(growable: false);
     if (pdfSources.isNotEmpty) {
-      if (widget.selectedSources.length != 1 || pdfSources.length != 1) {
+      if (_sources.length != 1 || pdfSources.length != 1) {
         setState(() => _error = l10n.v2SourcePdfOnlyOne);
         return;
       }
@@ -320,7 +400,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
           pdf.fileName.trim().isEmpty ? pdf.title : pdf.fileName.trim();
     } else {
       final StringBuffer buffer = StringBuffer();
-      for (final SubjectSource source in widget.selectedSources) {
+      for (final SubjectSource source in _sources) {
         final String text = source.text.trim();
         if (text.isEmpty) continue;
         if (buffer.isNotEmpty) buffer.writeln();

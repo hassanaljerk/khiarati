@@ -127,6 +127,296 @@ void main() {
     expect((await questions.getByBank(bankId)).length, 3);
   });
 
+  test('successful movement keeps unrelated source and destination memberships',
+      () async {
+    final int bankId = await seedBank(count: 4);
+    final List<int> ids = await questionIdsOf(bankId);
+    final int g1 = await groups.create(StudyGroup(bankId: bankId, name: 'A'));
+    final int g2 = await groups.create(StudyGroup(bankId: bankId, name: 'B'));
+    await groups.addQuestions(g1, <int>[ids[0], ids[1], ids[2]]);
+    await groups.addQuestions(g2, <int>[ids[3]]);
+
+    await groups.moveQuestions(
+      <int>[ids[1]],
+      fromGroupId: g1,
+      toGroupId: g2,
+    );
+
+    expect(await groups.questionIds(g1), <int>[ids[0], ids[2]]);
+    expect(await groups.questionIds(g2), <int>[ids[3], ids[1]]);
+    expect((await questions.getByBank(bankId)).length, 4);
+  });
+
+  test('moving multiple questions preserves their requested order', () async {
+    final int bankId = await seedBank(count: 4);
+    final List<int> ids = await questionIdsOf(bankId);
+    final int g1 = await groups.create(StudyGroup(bankId: bankId, name: 'A'));
+    final int g2 = await groups.create(StudyGroup(bankId: bankId, name: 'B'));
+    await groups.addQuestions(g1, <int>[ids[0], ids[1], ids[2]]);
+    await groups.addQuestions(g2, <int>[ids[3]]);
+
+    await groups.moveQuestions(
+      <int>[ids[0], ids[2]],
+      fromGroupId: g1,
+      toGroupId: g2,
+    );
+
+    expect(await groups.questionIds(g1), <int>[ids[1]]);
+    expect(await groups.questionIds(g2), <int>[ids[3], ids[0], ids[2]]);
+  });
+
+  test('moving questions to the same group is a safe no-op', () async {
+    final int bankId = await seedBank(count: 2);
+    final List<int> ids = await questionIdsOf(bankId);
+    final int g1 = await groups.create(StudyGroup(bankId: bankId, name: 'A'));
+    await groups.addQuestions(g1, ids);
+
+    await groups.moveQuestions(ids, fromGroupId: g1, toGroupId: g1);
+
+    expect(await groups.questionIds(g1), ids);
+    final List<Map<String, Object?>> rows = await database.db.rawQuery(
+      'SELECT COUNT(*) AS c FROM group_questions WHERE group_id = ?',
+      <Object?>[g1],
+    );
+    expect(rows.first['c'], 2);
+  });
+
+  test('duplicate question ids are moved once', () async {
+    final int bankId = await seedBank(count: 2);
+    final List<int> ids = await questionIdsOf(bankId);
+    final int g1 = await groups.create(StudyGroup(bankId: bankId, name: 'A'));
+    final int g2 = await groups.create(StudyGroup(bankId: bankId, name: 'B'));
+    await groups.addQuestions(g1, ids);
+
+    await groups.moveQuestions(
+      <int>[ids[0], ids[0], ids[1], ids[0]],
+      fromGroupId: g1,
+      toGroupId: g2,
+    );
+
+    expect(await groups.questionIds(g1), isEmpty);
+    expect(await groups.questionIds(g2), <int>[ids[0], ids[1]]);
+    final List<Map<String, Object?>> rows = await database.db.rawQuery(
+      'SELECT COUNT(*) AS c FROM group_questions WHERE group_id = ?',
+      <Object?>[g2],
+    );
+    expect(rows.first['c'], 2);
+  });
+
+  test('moving a question already in destination keeps one membership',
+      () async {
+    final int bankId = await seedBank(count: 2);
+    final List<int> ids = await questionIdsOf(bankId);
+    final int g1 = await groups.create(StudyGroup(bankId: bankId, name: 'A'));
+    final int g2 = await groups.create(StudyGroup(bankId: bankId, name: 'B'));
+    await groups.addQuestions(g1, <int>[ids[0], ids[1]]);
+    await groups.addQuestions(g2, <int>[ids[0]]);
+
+    await groups.moveQuestions(
+      <int>[ids[0]],
+      fromGroupId: g1,
+      toGroupId: g2,
+    );
+
+    expect(await groups.questionIds(g1), <int>[ids[1]]);
+    expect(await groups.questionIds(g2), <int>[ids[0]]);
+    final List<Map<String, Object?>> rows = await database.db.rawQuery(
+      'SELECT COUNT(*) AS c FROM group_questions '
+      'WHERE group_id = ? AND question_id = ?',
+      <Object?>[g2, ids[0]],
+    );
+    expect(rows.first['c'], 1);
+  });
+
+  test('moving to a missing destination group leaves source unchanged',
+      () async {
+    final int bankId = await seedBank(count: 1);
+    final List<int> ids = await questionIdsOf(bankId);
+    final int g1 = await groups.create(StudyGroup(bankId: bankId, name: 'A'));
+    await groups.addQuestions(g1, ids);
+
+    await expectLater(
+      groups.moveQuestions(ids, fromGroupId: g1, toGroupId: 9999),
+      throwsArgumentError,
+    );
+
+    expect(await groups.questionIds(g1), ids);
+    final List<Map<String, Object?>> rows = await database.db.rawQuery(
+      'SELECT COUNT(*) AS c FROM group_questions',
+    );
+    expect(rows.first['c'], 1);
+  });
+
+  test('invalid groups, questions and cross-bank moves are rejected safely',
+      () async {
+    final int bankId = await seedBank(count: 3);
+    final List<int> ids = await questionIdsOf(bankId);
+    final int g1 = await groups.create(StudyGroup(bankId: bankId, name: 'A'));
+    final int g2 = await groups.create(StudyGroup(bankId: bankId, name: 'B'));
+    await groups.addQuestions(g1, <int>[ids[0]]);
+
+    final int otherBankId = await seedBank(count: 1);
+    final List<int> otherIds = await questionIdsOf(otherBankId);
+    final int otherGroup =
+        await groups.create(StudyGroup(bankId: otherBankId, name: 'Other'));
+
+    await expectLater(
+      groups.moveQuestions(<int>[ids[0]], fromGroupId: 9999, toGroupId: g2),
+      throwsArgumentError,
+    );
+    await expectLater(
+      groups.moveQuestions(<int>[ids[0]], fromGroupId: g1, toGroupId: 9999),
+      throwsArgumentError,
+    );
+    await expectLater(
+      groups.moveQuestions(
+        <int>[ids[0]],
+        fromGroupId: g1,
+        toGroupId: otherGroup,
+      ),
+      throwsArgumentError,
+    );
+    await expectLater(
+      groups.moveQuestions(<int>[99999], fromGroupId: g1, toGroupId: g2),
+      throwsArgumentError,
+    );
+    await expectLater(
+      groups.moveQuestions(
+        <int>[otherIds[0]],
+        fromGroupId: g1,
+        toGroupId: g2,
+      ),
+      throwsArgumentError,
+    );
+    // Existing question that is not a member of the source group.
+    await expectLater(
+      groups.moveQuestions(<int>[ids[1]], fromGroupId: g1, toGroupId: g2),
+      throwsArgumentError,
+    );
+
+    expect(await groups.questionIds(g1), <int>[ids[0]]);
+    expect(await groups.questionIds(g2), isEmpty);
+    expect(await groups.questionIds(otherGroup), isEmpty);
+  });
+
+  test('database failure during destination insertion rolls back movement',
+      () async {
+    final int bankId = await seedBank(count: 2);
+    final List<int> ids = await questionIdsOf(bankId);
+    final int g1 = await groups.create(StudyGroup(bankId: bankId, name: 'A'));
+    final int g2 = await groups.create(StudyGroup(bankId: bankId, name: 'B'));
+    await groups.addQuestions(g1, ids);
+
+    await database.db.execute('''
+      CREATE TRIGGER fail_move_insert BEFORE INSERT ON group_questions
+      BEGIN
+        SELECT RAISE(ABORT, 'forced insert failure');
+      END
+    ''');
+
+    await expectLater(
+      groups.moveQuestions(
+        <int>[ids[0]],
+        fromGroupId: g1,
+        toGroupId: g2,
+      ),
+      throwsA(isA<DatabaseException>()),
+    );
+
+    expect(await groups.questionIds(g1), ids);
+    expect(await groups.questionIds(g2), isEmpty);
+  });
+
+  test('failure while removing source membership rolls back insertions',
+      () async {
+    final int bankId = await seedBank(count: 2);
+    final List<int> ids = await questionIdsOf(bankId);
+    final int g1 = await groups.create(StudyGroup(bankId: bankId, name: 'A'));
+    final int g2 = await groups.create(StudyGroup(bankId: bankId, name: 'B'));
+    await groups.addQuestions(g1, ids);
+
+    await database.db.execute('''
+      CREATE TRIGGER fail_move_delete BEFORE DELETE ON group_questions
+      BEGIN
+        SELECT RAISE(ABORT, 'forced delete failure');
+      END
+    ''');
+
+    await expectLater(
+      groups.moveQuestions(
+        <int>[ids[0]],
+        fromGroupId: g1,
+        toGroupId: g2,
+      ),
+      throwsA(isA<DatabaseException>()),
+    );
+
+    expect(await groups.questionIds(g1), ids);
+    expect(await groups.questionIds(g2), isEmpty);
+    final List<Map<String, Object?>> rows = await database.db.rawQuery(
+      'SELECT COUNT(*) AS c FROM group_questions',
+    );
+    expect(rows.first['c'], 2);
+  });
+
+  test('addQuestions validates bank and does not duplicate memberships',
+      () async {
+    final int bankId = await seedBank(count: 2);
+    final List<int> ids = await questionIdsOf(bankId);
+    final int otherBankId = await seedBank(count: 1);
+    final List<int> otherIds = await questionIdsOf(otherBankId);
+    final int groupId =
+        await groups.create(StudyGroup(bankId: bankId, name: 'A'));
+
+    await groups.addQuestions(groupId, <int>[ids[0], ids[0]]);
+    expect(await groups.questionIds(groupId), <int>[ids[0]]);
+
+    await expectLater(
+      groups.addQuestions(groupId, <int>[otherIds[0]]),
+      throwsArgumentError,
+    );
+    await expectLater(
+      groups.addQuestions(9999, <int>[ids[0]]),
+      throwsArgumentError,
+    );
+    expect(await groups.questionIds(groupId), <int>[ids[0]]);
+  });
+
+  test('reorder rejects duplicate, unknown and cross-bank group ids', () async {
+    final int bankId = await seedBank(count: 1);
+    final int g1 = await groups.create(StudyGroup(bankId: bankId, name: 'A'));
+    final int g2 = await groups.create(StudyGroup(bankId: bankId, name: 'B'));
+    final int otherBankId = await seedBank(count: 1);
+    final int otherGroup =
+        await groups.create(StudyGroup(bankId: otherBankId, name: 'Other'));
+
+    await expectLater(groups.reorder(<int>[g1, g1]), throwsArgumentError);
+    await expectLater(groups.reorder(<int>[g1, 9999]), throwsArgumentError);
+    await expectLater(
+      groups.reorder(<int>[g1, otherGroup]),
+      throwsArgumentError,
+    );
+
+    final List<StudyGroup> list = await groups.forBank(bankId);
+    expect(list.map((StudyGroup g) => g.id), <int>[g1, g2]);
+  });
+
+  test('removeQuestions only removes membership from the target group',
+      () async {
+    final int bankId = await seedBank(count: 1);
+    final List<int> ids = await questionIdsOf(bankId);
+    final int g1 = await groups.create(StudyGroup(bankId: bankId, name: 'A'));
+    final int g2 = await groups.create(StudyGroup(bankId: bankId, name: 'B'));
+    await groups.addQuestions(g1, ids);
+    await groups.addQuestions(g2, ids);
+
+    await groups.removeQuestions(g1, ids);
+
+    expect(await groups.questionIds(g1), isEmpty);
+    expect(await groups.questionIds(g2), ids);
+    expect((await questions.getByBank(bankId)).length, 1);
+  });
+
   test('a question in two groups shares one progress record', () async {
     final int bankId = await seedBank();
     final List<int> ids = await questionIdsOf(bankId);

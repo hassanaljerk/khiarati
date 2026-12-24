@@ -182,6 +182,8 @@ class AppLocalizations {
   String get importIssueSyntax => _strings['importIssueSyntax']!;
   String get importIssueNotAnObject => _strings['importIssueNotAnObject']!;
   String importIssueFormatId(Object detail) => _strings['importIssueFormatId']!.replaceAll('{detail}', detail.toString());
+  String importIssueUnsupportedLanguage(Object language) => _strings['importIssueUnsupportedLanguage']!.replaceAll('{language}', language.toString());
+  String importIssueInvalidField(Object field) => _strings['importIssueInvalidField']!.replaceAll('{field}', field.toString());
   String get importIssueMissingTitle => _strings['importIssueMissingTitle']!;
   String get importIssueNoQuestions => _strings['importIssueNoQuestions']!;
   String get importIssueQuestionNotObject => _strings['importIssueQuestionNotObject']!;
@@ -970,6 +972,103 @@ class AppLocalizations {
   String get aiGenerationStoppedBody => _strings['aiGenerationStoppedBody']!;
   String get aiGenerationStopping => _strings['aiGenerationStopping']!;
   String get aiGenerationPausedStatus => _strings['aiGenerationPausedStatus']!;
+  String get keySetupKeyHint => _strings['keySetupKeyHint']!;
+  String get keySetupSaved => _strings['keySetupSaved']!;
+  String get homeContinueLearning => _strings['homeContinueLearning']!;
+  String get homeNoBankTitle => _strings['homeNoBankTitle']!;
+  String get homeNoBankBody => _strings['homeNoBankBody']!;
+  String get homeUnfinishedTitle => _strings['homeUnfinishedTitle']!;
+  String homeUnfinishedBody(Object generated, Object requested) => _strings['homeUnfinishedBody']!.replaceAll('{generated}', generated.toString()).replaceAll('{requested}', requested.toString());
+  String get homeResume => _strings['homeResume']!;
+  String get homeNewMaterial => _strings['homeNewMaterial']!;
+  String get homeManageMaterials => _strings['homeManageMaterials']!;
+  String get homeLibrarySummary => _strings['homeLibrarySummary']!;
+  String materialLastActivity(Object time) => _strings['materialLastActivity']!.replaceAll('{time}', time.toString());
+  String get materialEmptyHint => _strings['materialEmptyHint']!;
+  String get materialEmptyAction => _strings['materialEmptyAction']!;
+  String get materialDeleteTitle => _strings['materialDeleteTitle']!;
+  String materialDeleteBody(Object name) => _strings['materialDeleteBody']!.replaceAll('{name}', name.toString());
+  String get materialDeleted => _strings['materialDeleted']!;
+  String get materialMenu => _strings['materialMenu']!;
+  String get materialActivityTitle => _strings['materialActivityTitle']!;
+  String materialActivityLine(Object sources, Object banks, Object questions) => _strings['materialActivityLine']!.replaceAll('{sources}', sources.toString()).replaceAll('{banks}', banks.toString()).replaceAll('{questions}', questions.toString());
+  String get v2TypeMultipleChoiceDesc => _strings['v2TypeMultipleChoiceDesc']!;
+  String get v2TypeTrueFalseDesc => _strings['v2TypeTrueFalseDesc']!;
+  String get v2TypeFillBlankDesc => _strings['v2TypeFillBlankDesc']!;
+  String get v2TypeQuestionAnswerDesc => _strings['v2TypeQuestionAnswerDesc']!;
+  String get v2TypeTranslationDesc => _strings['v2TypeTranslationDesc']!;
+  String get v2TypeDefinitionsDesc => _strings['v2TypeDefinitionsDesc']!;
+  String get v2TypeUnderstandingDesc => _strings['v2TypeUnderstandingDesc']!;
+  String v2TypeBankSummary(Object banks, Object questions) => _strings['v2TypeBankSummary']!.replaceAll('{banks}', banks.toString()).replaceAll('{questions}', questions.toString());
+  String get v2OtherLearningTools => _strings['v2OtherLearningTools']!;
+  String get v2FlashcardsDesc => _strings['v2FlashcardsDesc']!;
+  String get v2WeakTopicsGood => _strings['v2WeakTopicsGood']!;
+  String get v2PracticeWeakTopic => _strings['v2PracticeWeakTopic']!;
+  String get sourceRenameTitle => _strings['sourceRenameTitle']!;
+  String get sourceNameLabel => _strings['sourceNameLabel']!;
+  String get sourceUpdated => _strings['sourceUpdated']!;
+  String get sourceReplace => _strings['sourceReplace']!;
+  String get sourceReplaceTitle => _strings['sourceReplaceTitle']!;
+  String sourceReplaceBody(Object name) => _strings['sourceReplaceBody']!.replaceAll('{name}', name.toString());
+  String get sourceDeleteTitle => _strings['sourceDeleteTitle']!;
+  String sourceDeleteBody(Object name) => _strings['sourceDeleteBody']!.replaceAll('{name}', name.toString());
+  String get sourceDeleted => _strings['sourceDeleted']!;
+  String get sourcePreview => _strings['sourcePreview']!;
+  String get sourceReady => _strings['sourceReady']!;
+  String get sourceMissing => _strings['sourceMissing']!;
+  String get sourceTextReady => _strings['sourceTextReady']!;
+  String sourceChars(Object count) => _strings['sourceChars']!.replaceAll('{count}', count.toString());
+  String sourceSizeKb(Object kb) => _strings['sourceSizeKb']!.replaceAll('{kb}', kb.toString());
+  String sourceUpdatedAt(Object time) => _strings['sourceUpdatedAt']!.replaceAll('{time}', time.toString());
+  String get sourceSelect => _strings['sourceSelect']!;
+  String get sourceChange => _strings['sourceChange']!;
+  String get sourcePdfDirect => _strings['sourcePdfDirect']!;
+  String get sourceOptions => _strings['sourceOptions']!;
+  String get sourcePreviewEmpty => _strings['sourcePreviewEmpty']!;
+  String get sourceReplaceTextTitle => _strings['sourceReplaceTextTitle']!;
+  String setupReuseExisting(Object name) => _strings['setupReuseExisting']!.replaceAll('{name}', name.toString());
+  String get setupSourceSection => _strings['setupSourceSection']!;
+  String progressCurrentStage(Object stage) => _strings['progressCurrentStage']!.replaceAll('{stage}', stage.toString());
+  String progressCurrentSource(Object source) => _strings['progressCurrentSource']!.replaceAll('{source}', source.toString());
+  String progressSourceSection(Object current, Object total) => _strings['progressSourceSection']!.replaceAll('{current}', current.toString()).replaceAll('{total}', total.toString());
+  String get progressCancel => _strings['progressCancel']!;
+  String get progressCancelTitle => _strings['progressCancelTitle']!;
+  String get progressCancelBody => _strings['progressCancelBody']!;
+  String get progressCancelKeep => _strings['progressCancelKeep']!;
+  String get progressSaved => _strings['progressSaved']!;
+  String get progressDuplicates => _strings['progressDuplicates']!;
+  String get statsOverallSummary => _strings['statsOverallSummary']!;
+  String get statsCompletedQuestions => _strings['statsCompletedQuestions']!;
+  String get statsPerformanceBySubject => _strings['statsPerformanceBySubject']!;
+  String get statsPerformanceByType => _strings['statsPerformanceByType']!;
+  String get statsTrends => _strings['statsTrends']!;
+  String get statsStudyHistory => _strings['statsStudyHistory']!;
+  String get statsNoHistory => _strings['statsNoHistory']!;
+  String get statsNoPerformanceData => _strings['statsNoPerformanceData']!;
+  String statsAttemptsLine(Object correct, Object wrong) => _strings['statsAttemptsLine']!.replaceAll('{correct}', correct.toString()).replaceAll('{wrong}', wrong.toString());
+  String statsQuestionsAnswered(Object answered, Object total) => _strings['statsQuestionsAnswered']!.replaceAll('{answered}', answered.toString()).replaceAll('{total}', total.toString());
+  String get statsTrendImproving => _strings['statsTrendImproving']!;
+  String get statsTrendStable => _strings['statsTrendStable']!;
+  String get statsTrendNeedsWork => _strings['statsTrendNeedsWork']!;
+  String statsRecentAttempts(Object attempts, Object accuracy) => _strings['statsRecentAttempts']!.replaceAll('{attempts}', attempts.toString()).replaceAll('{accuracy}', accuracy.toString());
+  String statsExamMeta(Object total, Object duration) => _strings['statsExamMeta']!.replaceAll('{total}', total.toString()).replaceAll('{duration}', duration.toString());
+  String statsMinutes(Object minutes) => _strings['statsMinutes']!.replaceAll('{minutes}', minutes.toString());
+  String get statsScopeAllMaterials => _strings['statsScopeAllMaterials']!;
+  String get statsScopeLabel => _strings['statsScopeLabel']!;
+  String get bankNeedsAttention => _strings['bankNeedsAttention']!;
+  String get commonCreate => _strings['commonCreate']!;
+  String get homeStudyToolsSubtitle => _strings['homeStudyToolsSubtitle']!;
+  String get homeLastActivity => _strings['homeLastActivity']!;
+  String get toolFlashcardsDesc => _strings['toolFlashcardsDesc']!;
+  String get toolErrorsDesc => _strings['toolErrorsDesc']!;
+  String get toolNotesDesc => _strings['toolNotesDesc']!;
+  String get toolBookmarksDesc => _strings['toolBookmarksDesc']!;
+  String get toolTrueFalseDesc => _strings['toolTrueFalseDesc']!;
+  String get toolTermsDesc => _strings['toolTermsDesc']!;
+  String get toolExamDesc => _strings['toolExamDesc']!;
+  String get toolSmartReviewDesc => _strings['toolSmartReviewDesc']!;
+  String get aiShowKey => _strings['aiShowKey']!;
+  String get aiHideKey => _strings['aiHideKey']!;
 }
 
 class _AppLocalizationsDelegate
@@ -1142,6 +1241,8 @@ const Map<String, String> _en = <String, String>{
   'importIssueSyntax': 'The JSON is not valid.',
   'importIssueNotAnObject': 'The JSON must be an object.',
   'importIssueFormatId': 'The format must be KQ2 (or legacy KHIARATI_MCQ_V1); found “{detail}”.',
+  'importIssueUnsupportedLanguage': 'Unsupported language “{language}”. Use ar, en, or mixed.',
+  'importIssueInvalidField': 'Field “{field}” has an invalid type.',
   'importIssueMissingTitle': 'A bank title is required.',
   'importIssueNoQuestions': 'At least one question is required.',
   'importIssueQuestionNotObject': 'This question is not an object.',
@@ -1854,14 +1955,14 @@ const Map<String, String> _en = <String, String>{
   'answerShow': 'Show answer',
   'answerAcceptedPrefix': 'Also accepted: {answers}',
   'answerSessionDone': '{correct} of {total} correct',
-  'keySetupTitle': 'Gemini key',
-  'keySetupHint': 'Needed once to generate questions',
+  'keySetupTitle': 'Gemini Setup',
+  'keySetupHint': 'A Gemini API key is required to generate questions with AI.',
   'keySetupStepsTitle': 'Three steps',
-  'keySetupStepsBody': 'Open the link, create a key and copy it, then come back and paste it',
-  'keySetupOpenStudio': 'Create a key from Google AI Studio',
-  'keySetupKeyLabel': 'Key',
+  'keySetupStepsBody': 'Open the official page, create a key and copy it, then return and paste it here.',
+  'keySetupOpenStudio': 'Create Gemini Key',
+  'keySetupKeyLabel': 'Gemini API key',
   'keySetupPaste': 'Paste from clipboard',
-  'keySetupSave': 'Save key',
+  'keySetupSave': 'Save Key',
   'keySetupRequired': 'Enter the Gemini key first',
   'keySetupUrlError': 'Could not open the link: aistudio.google.com/apikey',
   'v2GenerateQuestions': 'Generate questions',
@@ -1930,6 +2031,103 @@ const Map<String, String> _en = <String, String>{
   'aiGenerationStoppedBody': 'Saved batches are kept. Tap Resume to continue where you left off.',
   'aiGenerationStopping': 'Stopping…',
   'aiGenerationPausedStatus': 'Paused',
+  'keySetupKeyHint': 'Paste your Gemini key here',
+  'keySetupSaved': 'Key saved successfully',
+  'homeContinueLearning': 'Continue Learning',
+  'homeNoBankTitle': 'No bank to continue yet',
+  'homeNoBankBody': 'Create a material, add a source, and generate your first questions.',
+  'homeUnfinishedTitle': 'Unfinished generation',
+  'homeUnfinishedBody': 'Saved {generated} of {requested}',
+  'homeResume': 'Resume',
+  'homeNewMaterial': 'Create New Material',
+  'homeManageMaterials': 'Manage materials',
+  'homeLibrarySummary': 'Library summary',
+  'materialLastActivity': 'Last activity: {time}',
+  'materialEmptyHint': 'No sources or banks yet — add a source to start generating.',
+  'materialEmptyAction': 'Add a source',
+  'materialDeleteTitle': 'Delete material?',
+  'materialDeleteBody': '“{name}” and its sources, banks, questions and learning history will be permanently deleted.',
+  'materialDeleted': 'Material deleted',
+  'materialMenu': 'Material options',
+  'materialActivityTitle': 'Material activity',
+  'materialActivityLine': '{sources} sources · {banks} banks · {questions} questions',
+  'v2TypeMultipleChoiceDesc': 'Four-option questions with one correct answer',
+  'v2TypeTrueFalseDesc': 'Statements you judge true or false',
+  'v2TypeFillBlankDesc': 'Incomplete sentences you complete with the right answer',
+  'v2TypeQuestionAnswerDesc': 'Open questions with model answers',
+  'v2TypeTranslationDesc': 'Translate and write information in English',
+  'v2TypeDefinitionsDesc': 'Scientific terms and definitions',
+  'v2TypeUnderstandingDesc': 'Understanding, analysis and comparison of ideas',
+  'v2TypeBankSummary': '{banks} banks · {questions} questions',
+  'v2OtherLearningTools': 'Other learning tools',
+  'v2FlashcardsDesc': 'Cards for quick review',
+  'v2WeakTopicsGood': 'No weak topics in this material.',
+  'v2PracticeWeakTopic': 'Practice topic',
+  'sourceRenameTitle': 'Rename source',
+  'sourceNameLabel': 'Source name',
+  'sourceUpdated': 'Source updated',
+  'sourceReplace': 'Replace source',
+  'sourceReplaceTitle': 'Replace source content?',
+  'sourceReplaceBody': 'Only “{name}” will be replaced; other sources stay unchanged.',
+  'sourceDeleteTitle': 'Delete source?',
+  'sourceDeleteBody': '“{name}” will be removed from this material.',
+  'sourceDeleted': 'Source deleted',
+  'sourcePreview': 'Preview source',
+  'sourceReady': 'Ready',
+  'sourceMissing': 'File unavailable',
+  'sourceTextReady': 'Text ready',
+  'sourceChars': '{count} characters',
+  'sourceSizeKb': '{kb} KB',
+  'sourceUpdatedAt': 'Updated: {time}',
+  'sourceSelect': 'Select generation sources',
+  'sourceChange': 'Change sources',
+  'sourcePdfDirect': 'PDF is sent directly to Gemini without local extraction.',
+  'sourceOptions': 'Source options',
+  'sourcePreviewEmpty': 'No text to preview.',
+  'sourceReplaceTextTitle': 'Replace text',
+  'setupReuseExisting': 'This will add to the existing bank for this type: {name}',
+  'setupSourceSection': 'Generation source',
+  'progressCurrentStage': 'Current stage: {stage}',
+  'progressCurrentSource': 'Current source: {source}',
+  'progressSourceSection': 'Section {current} of {total}',
+  'progressCancel': 'Cancel operation',
+  'progressCancelTitle': 'Cancel generation?',
+  'progressCancelBody': 'Generation will stop and saved questions remain. You can resume later.',
+  'progressCancelKeep': 'Keep generating',
+  'progressSaved': 'Saved',
+  'progressDuplicates': 'Duplicates rejected',
+  'statsOverallSummary': 'Overall performance summary',
+  'statsCompletedQuestions': 'Completed questions',
+  'statsPerformanceBySubject': 'Performance by subject',
+  'statsPerformanceByType': 'Performance by question type',
+  'statsTrends': 'Performance trends',
+  'statsStudyHistory': 'Study sessions and history',
+  'statsNoHistory': 'No study sessions recorded yet.',
+  'statsNoPerformanceData': 'Not enough performance data yet.',
+  'statsAttemptsLine': '{correct} correct · {wrong} wrong',
+  'statsQuestionsAnswered': '{answered} of {total} questions',
+  'statsTrendImproving': 'Performance is improving compared with earlier days.',
+  'statsTrendStable': 'Performance is stable recently.',
+  'statsTrendNeedsWork': 'Performance needs more review.',
+  'statsRecentAttempts': '{attempts} attempts · {accuracy} accuracy',
+  'statsExamMeta': '{total} questions · {duration}',
+  'statsMinutes': '{minutes} min',
+  'statsScopeAllMaterials': 'All materials',
+  'statsScopeLabel': 'Statistics scope',
+  'bankNeedsAttention': 'Needs review',
+  'commonCreate': 'Create',
+  'homeStudyToolsSubtitle': 'All study tools in one place',
+  'homeLastActivity': 'Last Activity',
+  'toolFlashcardsDesc': 'Review with quick question cards',
+  'toolErrorsDesc': 'Review questions you answered wrong',
+  'toolNotesDesc': 'Write and review your study notes',
+  'toolBookmarksDesc': 'Open your bookmarked questions',
+  'toolTrueFalseDesc': 'Practice true or false statements',
+  'toolTermsDesc': 'Practice bilingual terminology',
+  'toolExamDesc': 'Take a timed exam and review results',
+  'toolSmartReviewDesc': 'Smart review that brings mistakes first',
+  'aiShowKey': 'Show key',
+  'aiHideKey': 'Hide key',
 };
 
 const Map<String, String> _ar = <String, String>{
@@ -2085,6 +2283,8 @@ const Map<String, String> _ar = <String, String>{
   'importIssueSyntax': 'ملف JSON غير صالح.',
   'importIssueNotAnObject': 'يجب أن يكون JSON كائنًا.',
   'importIssueFormatId': 'يجب أن تكون الصيغة KQ2 (أو KHIARATI_MCQ_V1 القديمة)؛ وُجدت «{detail}».',
+  'importIssueUnsupportedLanguage': 'اللغة «{language}» غير مدعومة. استخدم ar أو en أو mixed.',
+  'importIssueInvalidField': 'الحقل «{field}» يحتوي على نوع غير صالح.',
   'importIssueMissingTitle': 'اسم بنك مطلوب.',
   'importIssueNoQuestions': 'مطلوب سؤال واحد على الأقل.',
   'importIssueQuestionNotObject': 'هذا السؤال ليس كائنًا.',
@@ -2797,12 +2997,12 @@ const Map<String, String> _ar = <String, String>{
   'answerShow': 'اعرض الإجابة',
   'answerAcceptedPrefix': 'تُقبل أيضًا: {answers}',
   'answerSessionDone': '{correct} من {total} صحيحة',
-  'keySetupTitle': 'مفتاح Gemini',
-  'keySetupHint': 'تحتاجه مرة واحدة لتوليد الأسئلة',
+  'keySetupTitle': 'إعداد Gemini',
+  'keySetupHint': 'مفتاح Gemini API مطلوب لتوليد الأسئلة بالذكاء الاصطناعي.',
   'keySetupStepsTitle': 'ثلاث خطوات',
-  'keySetupStepsBody': 'افتح الرابط، أنشئ مفتاحاً وانسخه، ثم ارجع والصقه',
-  'keySetupOpenStudio': 'إنشاء مفتاح من Google AI Studio',
-  'keySetupKeyLabel': 'المفتاح',
+  'keySetupStepsBody': 'افتح الصفحة الرسمية، أنشئ مفتاحًا وانسخه، ثم ارجع وألصقه هنا.',
+  'keySetupOpenStudio': 'إنشاء مفتاح Gemini',
+  'keySetupKeyLabel': 'مفتاح Gemini API',
   'keySetupPaste': 'لصق من الحافظة',
   'keySetupSave': 'حفظ المفتاح',
   'keySetupRequired': 'أدخل مفتاح Gemini أولًا',
@@ -2873,4 +3073,101 @@ const Map<String, String> _ar = <String, String>{
   'aiGenerationStoppedBody': 'حُفظت الدفعات السابقة. اضغط «أكمل» لمتابعة التوليد من حيث توقف.',
   'aiGenerationStopping': 'جارٍ الإيقاف…',
   'aiGenerationPausedStatus': 'متوقف مؤقتًا',
+  'keySetupKeyHint': 'ألصق مفتاح Gemini هنا',
+  'keySetupSaved': 'تم حفظ المفتاح بنجاح',
+  'homeContinueLearning': 'متابعة التعلم',
+  'homeNoBankTitle': 'لا يوجد بنك لمتابعته بعد',
+  'homeNoBankBody': 'أنشئ مادة، أضف مصدرًا، وولّد أسئلتك الأولى.',
+  'homeUnfinishedTitle': 'عملية توليد غير مكتملة',
+  'homeUnfinishedBody': 'حُفظ {generated} من {requested}',
+  'homeResume': 'متابعة',
+  'homeNewMaterial': 'إنشاء مادة جديدة',
+  'homeManageMaterials': 'إدارة المواد',
+  'homeLibrarySummary': 'ملخص المكتبة',
+  'materialLastActivity': 'آخر نشاط: {time}',
+  'materialEmptyHint': 'لا توجد مصادر أو بنوك بعد — أضف مصدرًا لبدء التوليد.',
+  'materialEmptyAction': 'أضف مصدرًا',
+  'materialDeleteTitle': 'حذف المادة؟',
+  'materialDeleteBody': 'سيتم حذف المادة «{name}» ومصادرها وبنوكها وأسئلتها وتاريخ تعلمها نهائيًا.',
+  'materialDeleted': 'تم حذف المادة',
+  'materialMenu': 'خيارات المادة',
+  'materialActivityTitle': 'نشاط المادة',
+  'materialActivityLine': '{sources} مصدر · {banks} بنك · {questions} سؤال',
+  'v2TypeMultipleChoiceDesc': 'أسئلة بأربعة خيارات وإجابة واحدة صحيحة',
+  'v2TypeTrueFalseDesc': 'عبارات تقيّمها بالصح أو الخطأ',
+  'v2TypeFillBlankDesc': 'جمل ناقصة تكملها بالإجابة الصحيحة',
+  'v2TypeQuestionAnswerDesc': 'أسئلة مفتوحة بإجابات نموذجية',
+  'v2TypeTranslationDesc': 'ترجمة وكتابة المعلومات بالإنجليزية',
+  'v2TypeDefinitionsDesc': 'مصطلحات وتعريفات علمية',
+  'v2TypeUnderstandingDesc': 'فهم وتحليل ومقارنة الأفكار',
+  'v2TypeBankSummary': '{banks} بنك · {questions} سؤال',
+  'v2OtherLearningTools': 'أدوات تعلم أخرى',
+  'v2FlashcardsDesc': 'بطاقات للمراجعة السريعة',
+  'v2WeakTopicsGood': 'لا توجد موضوعات ضعيفة في هذه المادة.',
+  'v2PracticeWeakTopic': 'تدرب على الموضوع',
+  'sourceRenameTitle': 'إعادة تسمية المصدر',
+  'sourceNameLabel': 'اسم المصدر',
+  'sourceUpdated': 'تم تحديث المصدر',
+  'sourceReplace': 'استبدال المصدر',
+  'sourceReplaceTitle': 'استبدال محتوى المصدر؟',
+  'sourceReplaceBody': 'سيُستبدل محتوى «{name}» فقط، وتبقى بقية المصادر كما هي.',
+  'sourceDeleteTitle': 'حذف المصدر؟',
+  'sourceDeleteBody': 'سيتم حذف المصدر «{name}» من هذه المادة.',
+  'sourceDeleted': 'تم حذف المصدر',
+  'sourcePreview': 'معاينة المصدر',
+  'sourceReady': 'جاهز',
+  'sourceMissing': 'الملف غير متوفر',
+  'sourceTextReady': 'نص جاهز',
+  'sourceChars': '{count} حرف',
+  'sourceSizeKb': '{kb} كيلوبايت',
+  'sourceUpdatedAt': 'آخر تحديث: {time}',
+  'sourceSelect': 'اختر مصادر التوليد',
+  'sourceChange': 'تغيير المصادر',
+  'sourcePdfDirect': 'ملف PDF يُرسل مباشرة إلى Gemini دون استخراج محلي.',
+  'sourceOptions': 'خيارات المصدر',
+  'sourcePreviewEmpty': 'لا يوجد نص لعرضه.',
+  'sourceReplaceTextTitle': 'استبدال النص',
+  'setupReuseExisting': 'سيُضاف إلى البنك الموجود لهذا النوع: {name}',
+  'setupSourceSection': 'مصدر التوليد',
+  'progressCurrentStage': 'المرحلة الحالية: {stage}',
+  'progressCurrentSource': 'المصدر الحالي: {source}',
+  'progressSourceSection': 'القسم {current} من {total}',
+  'progressCancel': 'إلغاء العملية',
+  'progressCancelTitle': 'إلغاء التوليد؟',
+  'progressCancelBody': 'سيتم إيقاف العملية مع الاحتفاظ بالأسئلة المحفوظة. يمكنك متابعتها لاحقًا.',
+  'progressCancelKeep': 'مواصلة التوليد',
+  'progressSaved': 'المحفوظ',
+  'progressDuplicates': 'المكرر المرفوض',
+  'statsOverallSummary': 'ملخص الأداء العام',
+  'statsCompletedQuestions': 'الأسئلة المكتملة',
+  'statsPerformanceBySubject': 'الأداء حسب المادة',
+  'statsPerformanceByType': 'الأداء حسب نوع السؤال',
+  'statsTrends': 'اتجاهات الأداء',
+  'statsStudyHistory': 'سجل الجلسات والامتحانات',
+  'statsNoHistory': 'لا توجد جلسات مسجلة بعد.',
+  'statsNoPerformanceData': 'لا توجد بيانات أداء كافية بعد.',
+  'statsAttemptsLine': '{correct} صحيحة · {wrong} خاطئة',
+  'statsQuestionsAnswered': '{answered} من {total} سؤالًا',
+  'statsTrendImproving': 'الأداء يتحسن مقارنة بالأيام السابقة.',
+  'statsTrendStable': 'الأداء مستقر خلال الفترة الأخيرة.',
+  'statsTrendNeedsWork': 'الأداء يحتاج إلى مزيد من المراجعة.',
+  'statsRecentAttempts': '{attempts} محاولة · الدقة {accuracy}',
+  'statsExamMeta': '{total} سؤالًا · {duration}',
+  'statsMinutes': '{minutes} دقيقة',
+  'statsScopeAllMaterials': 'كل المواد',
+  'statsScopeLabel': 'نطاق الإحصاءات',
+  'bankNeedsAttention': 'يحتاج إلى مراجعة',
+  'commonCreate': 'إنشاء',
+  'homeStudyToolsSubtitle': 'كل أدوات الدراسة في مكان واحد',
+  'homeLastActivity': 'آخر نشاط',
+  'toolFlashcardsDesc': 'راجع ببطاقات سريعة',
+  'toolErrorsDesc': 'راجع الأسئلة التي أخطأت فيها',
+  'toolNotesDesc': 'اكتب ملاحظاتك وراجعها',
+  'toolBookmarksDesc': 'افتح أسئلتك المحفوظة',
+  'toolTrueFalseDesc': 'تدرب على عبارات الصح والخطأ',
+  'toolTermsDesc': 'تدرب على المصطلحات بلغتين',
+  'toolExamDesc': 'اختبر نفسك بوقت محدد',
+  'toolSmartReviewDesc': 'مراجعة ذكية تبدأ بالأخطاء',
+  'aiShowKey': 'إظهار المفتاح',
+  'aiHideKey': 'إخفاء المفتاح',
 };

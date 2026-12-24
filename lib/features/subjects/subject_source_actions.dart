@@ -214,3 +214,255 @@ Future<SubjectSource?> pickAndAddSource(
   }
   return addTextSourceToSubject(context, ref, material);
 }
+
+/// Renames a source without touching its content or material ownership.
+Future<void> renameSource(
+  BuildContext context,
+  WidgetRef ref,
+  SubjectSource source,
+) async {
+  final AppLocalizations l10n = AppLocalizations.of(context);
+  final int? id = source.id;
+  if (id == null) return;
+  final TextEditingController controller =
+      TextEditingController(text: source.title);
+  final String? title = await showDialog<String>(
+    context: context,
+    builder: (BuildContext dialogContext) => AlertDialog(
+      title: Text(l10n.sourceRenameTitle),
+      content: TextField(
+        key: const ValueKey<String>('source-rename-field'),
+        controller: controller,
+        autofocus: true,
+        decoration: InputDecoration(labelText: l10n.sourceNameLabel),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(),
+          child: Text(l10n.commonCancel),
+        ),
+        FilledButton(
+          onPressed: () {
+            final String value = controller.text.trim();
+            if (value.isEmpty) return;
+            Navigator.of(dialogContext).pop(value);
+          },
+          child: Text(l10n.commonSave),
+        ),
+      ],
+    ),
+  );
+  if (title == null || !context.mounted) return;
+  await ref
+      .read(bankRepositoryProvider)
+      .updateSource(source.copyWith(title: title));
+  ref.invalidate(sourcesProvider(source.materialId));
+  ref.invalidate(materialsProvider);
+  if (context.mounted) showAppSnack(context, l10n.sourceUpdated);
+}
+
+/// Deletes one source after an explicit confirmation dialog.
+Future<void> deleteSourceWithConfirmation(
+  BuildContext context,
+  WidgetRef ref,
+  SubjectSource source,
+) async {
+  final AppLocalizations l10n = AppLocalizations.of(context);
+  final int? id = source.id;
+  if (id == null) return;
+  final bool confirmed = await showConfirmDialog(
+    context,
+    title: l10n.sourceDeleteTitle,
+    message: l10n.sourceDeleteBody(source.title),
+    confirmLabel: l10n.commonDelete,
+  );
+  if (!confirmed || !context.mounted) return;
+  await ref.read(bankRepositoryProvider).deleteSource(id);
+  ref.invalidate(sourcesProvider(source.materialId));
+  ref.invalidate(materialsProvider);
+  if (context.mounted) showAppSnack(context, l10n.sourceDeleted);
+}
+
+/// Previews source content: real text for written sources, and file facts for
+/// PDFs (which are sent directly to Gemini without local extraction).
+Future<void> previewSource(
+  BuildContext context,
+  SubjectSource source,
+) async {
+  final AppLocalizations l10n = AppLocalizations.of(context);
+  await showDialog<void>(
+    context: context,
+    builder: (BuildContext dialogContext) => AlertDialog(
+      title: Text(source.title),
+      content: SizedBox(
+        width: 480,
+        child: SingleChildScrollView(
+          child: source.isPdf
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(l10n.workspaceSourcePdfType),
+                    const SizedBox(height: 8),
+                    Text(l10n.sourcePdfDirect),
+                    if (source.filePath.trim().isEmpty ||
+                        !File(source.filePath).existsSync()) ...<Widget>[
+                      const SizedBox(height: 8),
+                      Text(
+                        l10n.sourceMissing,
+                        style: TextStyle(
+                          color: Theme.of(dialogContext).colorScheme.error,
+                        ),
+                      ),
+                    ],
+                  ],
+                )
+              : SelectableText(
+                  source.text.trim().isEmpty
+                      ? l10n.sourcePreviewEmpty
+                      : source.text.trim(),
+                ),
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(),
+          child: Text(l10n.commonClose),
+        ),
+      ],
+    ),
+  );
+}
+
+Future<void> _replaceTextContent(
+  BuildContext context,
+  WidgetRef ref,
+  SubjectSource source,
+) async {
+  final AppLocalizations l10n = AppLocalizations.of(context);
+  final TextEditingController body = TextEditingController(text: source.text);
+  String? error;
+  final String? text = await showDialog<String>(
+    context: context,
+    builder: (BuildContext dialogContext) => StatefulBuilder(
+      builder: (BuildContext context, StateSetter setDialogState) =>
+          AlertDialog(
+        title: Text(l10n.sourceReplaceTextTitle),
+        content: SizedBox(
+          width: 480,
+          child: TextField(
+            key: const ValueKey<String>('source-replace-text'),
+            controller: body,
+            minLines: 8,
+            maxLines: 14,
+            decoration: InputDecoration(
+              hintText: l10n.v2SourceTextHint,
+              errorText: error,
+            ),
+          ),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () {
+              final String value = body.text.trim();
+              if (value.isEmpty) {
+                setDialogState(() => error = l10n.v2SourceContentRequired);
+                return;
+              }
+              Navigator.of(dialogContext).pop(value);
+            },
+            child: Text(l10n.commonSave),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (text == null || !context.mounted) return;
+  await ref.read(bankRepositoryProvider).updateSource(
+        source.copyWith(kind: 'text', text: text, fileName: '', filePath: ''),
+      );
+  ref.invalidate(sourcesProvider(source.materialId));
+  ref.invalidate(materialsProvider);
+  if (context.mounted) showAppSnack(context, l10n.sourceUpdated);
+}
+
+Future<void> _replacePdfContent(
+  BuildContext context,
+  WidgetRef ref,
+  SubjectSource source,
+) async {
+  final AppLocalizations l10n = AppLocalizations.of(context);
+  try {
+    const XTypeGroup group = XTypeGroup(
+      label: 'PDF',
+      extensions: <String>['pdf'],
+      mimeTypes: <String>['application/pdf'],
+    );
+    final XFile? file = await openFile(
+      acceptedTypeGroups: const <XTypeGroup>[group],
+    );
+    if (file == null || !context.mounted) return;
+    final Uint8List bytes = await file.readAsBytes();
+    if (!context.mounted) return;
+    if (bytes.isEmpty) {
+      showAppSnack(context, l10n.aiSourceMissing);
+      return;
+    }
+    if (bytes.length > AppConstants.aiMaxPdfBytes) {
+      showAppSnack(context, l10n.aiSourceTooLarge);
+      return;
+    }
+    final String dbPath = ref.read(appDatabaseProvider).db.path;
+    final Directory dir = Directory(
+      p.join(p.dirname(dbPath), 'material_sources'),
+    );
+    await dir.create(recursive: true);
+    final File target = File(
+      p.join(
+        dir.path,
+        'material_${source.materialId}_${DateTime.now().microsecondsSinceEpoch}.pdf',
+      ),
+    );
+    await target.writeAsBytes(bytes, flush: true);
+    await ref.read(bankRepositoryProvider).updateSource(
+          source.copyWith(
+            kind: 'pdf',
+            text: '',
+            fileName: file.name,
+            filePath: target.path,
+          ),
+        );
+    ref.invalidate(sourcesProvider(source.materialId));
+    ref.invalidate(materialsProvider);
+    if (context.mounted) showAppSnack(context, l10n.sourceUpdated);
+  } catch (_) {
+    if (context.mounted) showAppSnack(context, l10n.errorUnexpected);
+  }
+}
+
+/// Explicitly replaces one source's content after confirmation. Other sources
+/// are never touched.
+Future<void> replaceSource(
+  BuildContext context,
+  WidgetRef ref,
+  SubjectSource source,
+) async {
+  final AppLocalizations l10n = AppLocalizations.of(context);
+  final bool confirmed = await showConfirmDialog(
+    context,
+    title: l10n.sourceReplaceTitle,
+    message: l10n.sourceReplaceBody(source.title),
+    confirmLabel: l10n.sourceReplace,
+    destructive: false,
+  );
+  if (!confirmed || !context.mounted) return;
+  if (source.isPdf) {
+    await _replacePdfContent(context, ref, source);
+  } else {
+    await _replaceTextContent(context, ref, source);
+  }
+}

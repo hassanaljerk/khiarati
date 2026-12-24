@@ -10,10 +10,11 @@ import '../../core/widgets/app_text_field.dart';
 import '../../domain/entities/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/motion/motion.dart';
-import 'source_pick_screen.dart';
 import 'subject_style.dart';
+import 'subject_view_screen.dart';
 
-/// Step 1 of the v2 generation flow: name the subject and pick an icon.
+/// Create Material -> Enter Material Name -> Create -> Open Material Workspace.
+/// A material can exist before any source is added.
 class NewSubjectScreen extends ConsumerStatefulWidget {
   const NewSubjectScreen({super.key});
 
@@ -32,26 +33,27 @@ class _NewSubjectScreenState extends ConsumerState<NewSubjectScreen> {
     super.dispose();
   }
 
-  Future<void> _next() async {
+  Future<void> _create() async {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final String title = _name.text.trim();
     if (title.isEmpty || _saving) return;
-    setState(() => _saving = true);
+    setState(() {
+      _saving = true;
+      _name.text = title;
+    });
     try {
       final int id = await ref.read(bankRepositoryProvider).createMaterial(
             StudyMaterial(title: title, icon: _iconKey),
           );
       ref.invalidate(materialsProvider);
+      ref.invalidate(banksControllerProvider);
       if (!mounted) return;
-      setState(() => _saving = false);
-      final StudyMaterial material = StudyMaterial(
-        id: id,
-        title: title,
-        icon: _iconKey,
-      );
       await Navigator.of(context).pushReplacement<void, void>(
         AppPageRoute<void>(
-          builder: (_) => SourcePickScreen(material: material),
+          builder: (_) => SubjectViewScreen(
+            materialId: id,
+            initialTitle: title,
+          ),
         ),
       );
     } catch (_) {
@@ -68,16 +70,11 @@ class _NewSubjectScreenState extends ConsumerState<NewSubjectScreen> {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final AppPalette palette = AppPalette.of(context);
     return AppPage(
-      bottom: AppButton(
-        l10n.v2Next,
-        key: const ValueKey<String>('new-subject-next'),
-        onPressed: _name.text.trim().isEmpty || _saving ? null : _next,
-      ),
       children: <Widget>[
         AppHeader(title: l10n.v2NewSubjectTitle),
         Text(
-          l10n.v2StepOf(1, 4),
-          style: TextStyle(color: palette.sub, fontSize: 14),
+          l10n.materialsEmptyBody,
+          style: TextStyle(color: palette.sub, fontSize: 14, height: 1.5),
         ),
         const SizedBox(height: 16),
         AppTextField(
@@ -99,9 +96,12 @@ class _NewSubjectScreenState extends ConsumerState<NewSubjectScreen> {
                 label: choice.key,
                 child: GestureDetector(
                   onTap: () => setState(() => _iconKey = choice.key),
-                  child: Container(
-                    width: 56,
-                    height: 56,
+                  child: AnimatedContainer(
+                    duration: motionEnabled(context)
+                        ? MotionDurations.fast
+                        : Duration.zero,
+                    width: 54,
+                    height: 54,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: choice.key == _iconKey
@@ -120,6 +120,15 @@ class _NewSubjectScreenState extends ConsumerState<NewSubjectScreen> {
                 ),
               ),
           ],
+        ),
+        const SizedBox(height: 20),
+        SizedBox(
+          width: double.infinity,
+          child: AppButton(
+            l10n.commonCreate,
+            key: const ValueKey<String>('new-subject-create'),
+            onPressed: _name.text.trim().isEmpty || _saving ? null : _create,
+          ),
         ),
       ],
     );

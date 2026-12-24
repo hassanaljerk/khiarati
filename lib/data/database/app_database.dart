@@ -58,7 +58,7 @@ class AppDatabase {
 
   static Future<void> _createCoreTables(DatabaseExecutor db) async {
     await db.execute('''
-      CREATE TABLE materials (
+      CREATE TABLE IF NOT EXISTS materials (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         title TEXT NOT NULL,
         description TEXT NOT NULL DEFAULT '',
@@ -73,7 +73,7 @@ class AppDatabase {
     ''');
 
     await db.execute('''
-      CREATE TABLE banks (
+      CREATE TABLE IF NOT EXISTS banks (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         material_id INTEGER REFERENCES materials(id) ON DELETE CASCADE,
         title TEXT NOT NULL,
@@ -88,7 +88,7 @@ class AppDatabase {
     ''');
 
     await db.execute('''
-      CREATE TABLE questions (
+      CREATE TABLE IF NOT EXISTS questions (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         bank_id INTEGER NOT NULL REFERENCES banks(id) ON DELETE CASCADE,
         external_id TEXT NOT NULL,
@@ -113,7 +113,7 @@ class AppDatabase {
     ''');
 
     await db.execute('''
-      CREATE TABLE options (
+      CREATE TABLE IF NOT EXISTS options (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         question_id INTEGER NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
         position INTEGER NOT NULL,
@@ -123,7 +123,7 @@ class AppDatabase {
     ''');
 
     await db.execute('''
-      CREATE TABLE question_stats (
+      CREATE TABLE IF NOT EXISTS question_stats (
         question_id INTEGER PRIMARY KEY REFERENCES questions(id) ON DELETE CASCADE,
         total_attempts INTEGER NOT NULL DEFAULT 0,
         correct_attempts INTEGER NOT NULL DEFAULT 0,
@@ -138,7 +138,7 @@ class AppDatabase {
     ''');
 
     await db.execute('''
-      CREATE TABLE attempts (
+      CREATE TABLE IF NOT EXISTS attempts (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         question_id INTEGER NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
         selected_index INTEGER NOT NULL,
@@ -147,21 +147,22 @@ class AppDatabase {
       )
     ''');
 
-    await db.execute('CREATE INDEX idx_questions_bank ON questions(bank_id)');
     await db.execute(
-      'CREATE UNIQUE INDEX idx_questions_dedupe ON questions(bank_id, dedupe_key) '
+        'CREATE INDEX IF NOT EXISTS idx_questions_bank ON questions(bank_id)');
+    await db.execute(
+      'CREATE UNIQUE INDEX IF NOT EXISTS idx_questions_dedupe ON questions(bank_id, dedupe_key) '
       "WHERE dedupe_key <> ''",
     );
-    await db
-        .execute('CREATE INDEX idx_questions_lecture ON questions(lecture_id)');
     await db.execute(
-      'CREATE INDEX idx_options_question ON options(question_id)',
+        'CREATE INDEX IF NOT EXISTS idx_questions_lecture ON questions(lecture_id)');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_options_question ON options(question_id)',
     );
     await db.execute(
-      'CREATE INDEX idx_attempts_question ON attempts(question_id)',
+      'CREATE INDEX IF NOT EXISTS idx_attempts_question ON attempts(question_id)',
     );
-    await db
-        .execute('CREATE INDEX idx_attempts_time ON attempts(attempted_at)');
+    await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_attempts_time ON attempts(attempted_at)');
   }
 
   /// Multiple study sources (text and PDF) that belong to one subject
@@ -169,7 +170,7 @@ class AppDatabase {
   /// the v9 migration runs, and remain for backward-compatible readers.
   static Future<void> _createSubjectSourceTable(DatabaseExecutor db) async {
     await db.execute('''
-      CREATE TABLE sources (
+      CREATE TABLE IF NOT EXISTS sources (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         material_id INTEGER NOT NULL REFERENCES materials(id) ON DELETE CASCADE,
         kind TEXT NOT NULL DEFAULT 'text',
@@ -182,7 +183,7 @@ class AppDatabase {
       )
     ''');
     await db.execute(
-      'CREATE INDEX idx_sources_material ON sources(material_id)',
+      'CREATE INDEX IF NOT EXISTS idx_sources_material ON sources(material_id)',
     );
   }
 
@@ -191,7 +192,7 @@ class AppDatabase {
   /// join table; progress is never duplicated — it stays on the question.
   static Future<void> _createStudyGroupTables(DatabaseExecutor db) async {
     await db.execute('''
-      CREATE TABLE study_groups (
+      CREATE TABLE IF NOT EXISTS study_groups (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         bank_id INTEGER NOT NULL REFERENCES banks(id) ON DELETE CASCADE,
         name TEXT NOT NULL,
@@ -207,7 +208,7 @@ class AppDatabase {
     ''');
 
     await db.execute('''
-      CREATE TABLE group_questions (
+      CREATE TABLE IF NOT EXISTS group_questions (
         group_id INTEGER NOT NULL REFERENCES study_groups(id) ON DELETE CASCADE,
         question_id INTEGER NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
         position INTEGER NOT NULL DEFAULT 0,
@@ -216,10 +217,10 @@ class AppDatabase {
     ''');
 
     await db.execute(
-      'CREATE INDEX idx_study_groups_bank ON study_groups(bank_id)',
+      'CREATE INDEX IF NOT EXISTS idx_study_groups_bank ON study_groups(bank_id)',
     );
     await db.execute(
-      'CREATE INDEX idx_group_questions_question ON group_questions(question_id)',
+      'CREATE INDEX IF NOT EXISTS idx_group_questions_question ON group_questions(question_id)',
     );
   }
 
@@ -228,7 +229,7 @@ class AppDatabase {
   /// the question and its history (lecture_id becomes NULL).
   static Future<void> _createCurriculumTables(DatabaseExecutor db) async {
     await db.execute('''
-      CREATE TABLE chapters (
+      CREATE TABLE IF NOT EXISTS chapters (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         bank_id INTEGER NOT NULL REFERENCES banks(id) ON DELETE CASCADE,
         title TEXT NOT NULL,
@@ -240,7 +241,7 @@ class AppDatabase {
     ''');
 
     await db.execute('''
-      CREATE TABLE lectures (
+      CREATE TABLE IF NOT EXISTS lectures (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         chapter_id INTEGER NOT NULL REFERENCES chapters(id) ON DELETE CASCADE,
         title TEXT NOT NULL,
@@ -252,10 +253,10 @@ class AppDatabase {
     ''');
 
     await db.execute(
-      'CREATE INDEX idx_chapters_bank ON chapters(bank_id)',
+      'CREATE INDEX IF NOT EXISTS idx_chapters_bank ON chapters(bank_id)',
     );
     await db.execute(
-      'CREATE INDEX idx_lectures_chapter ON lectures(chapter_id)',
+      'CREATE INDEX IF NOT EXISTS idx_lectures_chapter ON lectures(chapter_id)',
     );
   }
 
@@ -272,7 +273,7 @@ class AppDatabase {
             '        question_id INTEGER REFERENCES questions(id) ON DELETE SET NULL,\n'
         : '';
     await db.execute('''
-      CREATE TABLE notes (
+      CREATE TABLE IF NOT EXISTS notes (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         bank_id INTEGER NOT NULL REFERENCES banks(id) ON DELETE CASCADE,
         lecture_id INTEGER REFERENCES lectures(id) ON DELETE SET NULL,
@@ -284,16 +285,17 @@ $v6Columns        title TEXT NOT NULL,
     ''');
 
     await db.execute('''
-      CREATE TABLE bookmarks (
+      CREATE TABLE IF NOT EXISTS bookmarks (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         question_id INTEGER NOT NULL UNIQUE REFERENCES questions(id) ON DELETE CASCADE,
         created_at INTEGER NOT NULL
       )
     ''');
 
-    await db.execute('CREATE INDEX idx_notes_bank ON notes(bank_id)');
+    await db
+        .execute('CREATE INDEX IF NOT EXISTS idx_notes_bank ON notes(bank_id)');
     await db.execute(
-      'CREATE INDEX idx_bookmarks_question ON bookmarks(question_id)',
+      'CREATE INDEX IF NOT EXISTS idx_bookmarks_question ON bookmarks(question_id)',
     );
   }
 
@@ -302,7 +304,7 @@ $v6Columns        title TEXT NOT NULL,
   /// touches learning history.
   static Future<void> _createTermTables(DatabaseExecutor db) async {
     await db.execute('''
-      CREATE TABLE terms (
+      CREATE TABLE IF NOT EXISTS terms (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         bank_id INTEGER NOT NULL REFERENCES banks(id) ON DELETE CASCADE,
         lecture_id INTEGER REFERENCES lectures(id) ON DELETE SET NULL,
@@ -313,14 +315,16 @@ $v6Columns        title TEXT NOT NULL,
         updated_at INTEGER NOT NULL
       )
     ''');
-    await db.execute('CREATE INDEX idx_terms_bank ON terms(bank_id)');
-    await db.execute('CREATE INDEX idx_terms_lecture ON terms(lecture_id)');
+    await db
+        .execute('CREATE INDEX IF NOT EXISTS idx_terms_bank ON terms(bank_id)');
+    await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_terms_lecture ON terms(lecture_id)');
   }
 
   /// Custom flashcards, review history, and separate exam history (v6).
   static Future<void> _createV6Tables(DatabaseExecutor db) async {
     await db.execute('''
-      CREATE TABLE flashcards (
+      CREATE TABLE IF NOT EXISTS flashcards (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         bank_id INTEGER NOT NULL REFERENCES banks(id) ON DELETE CASCADE,
         lecture_id INTEGER REFERENCES lectures(id) ON DELETE SET NULL,
@@ -332,7 +336,7 @@ $v6Columns        title TEXT NOT NULL,
       )
     ''');
     await db.execute('''
-      CREATE TABLE flashcard_reviews (
+      CREATE TABLE IF NOT EXISTS flashcard_reviews (
         flashcard_id INTEGER PRIMARY KEY REFERENCES flashcards(id) ON DELETE CASCADE,
         known_count INTEGER NOT NULL DEFAULT 0,
         unknown_count INTEGER NOT NULL DEFAULT 0,
@@ -342,7 +346,7 @@ $v6Columns        title TEXT NOT NULL,
       )
     ''');
     await db.execute('''
-      CREATE TABLE exams (
+      CREATE TABLE IF NOT EXISTS exams (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         bank_id INTEGER,
         bank_title TEXT NOT NULL,
@@ -356,7 +360,7 @@ $v6Columns        title TEXT NOT NULL,
       )
     ''');
     await db.execute('''
-      CREATE TABLE exam_questions (
+      CREATE TABLE IF NOT EXISTS exam_questions (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         exam_id INTEGER NOT NULL REFERENCES exams(id) ON DELETE CASCADE,
         question_id INTEGER,
@@ -368,16 +372,18 @@ $v6Columns        title TEXT NOT NULL,
         position INTEGER NOT NULL DEFAULT 0
       )
     ''');
-    await db.execute('CREATE INDEX idx_flashcards_bank ON flashcards(bank_id)');
     await db.execute(
-      'CREATE INDEX idx_flashcard_reviews_flashcard ON flashcard_reviews(flashcard_id)',
+        'CREATE INDEX IF NOT EXISTS idx_flashcards_bank ON flashcards(bank_id)');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_flashcard_reviews_flashcard ON flashcard_reviews(flashcard_id)',
     );
-    await db.execute('CREATE INDEX idx_exams_bank ON exams(bank_id)');
+    await db
+        .execute('CREATE INDEX IF NOT EXISTS idx_exams_bank ON exams(bank_id)');
     await db.execute(
-      'CREATE INDEX idx_exam_questions_exam ON exam_questions(exam_id)',
+      'CREATE INDEX IF NOT EXISTS idx_exam_questions_exam ON exam_questions(exam_id)',
     );
     await db.execute(
-      'CREATE INDEX idx_questions_type_deleted ON questions(question_type, is_deleted)',
+      'CREATE INDEX IF NOT EXISTS idx_questions_type_deleted ON questions(question_type, is_deleted)',
     );
   }
 
@@ -390,7 +396,7 @@ $v6Columns        title TEXT NOT NULL,
     bool includeV8Columns = true,
   }) async {
     await db.execute('''
-      CREATE TABLE ai_generation_operations (
+      CREATE TABLE IF NOT EXISTS ai_generation_operations (
         id TEXT PRIMARY KEY,
         material_id INTEGER NOT NULL REFERENCES materials(id) ON DELETE CASCADE,
         material_title TEXT NOT NULL,
@@ -423,17 +429,47 @@ $v6Columns        title TEXT NOT NULL,
       )
     ''');
     await db.execute(
-      'CREATE INDEX idx_ai_ops_material ON ai_generation_operations(material_id)',
+      'CREATE INDEX IF NOT EXISTS idx_ai_ops_material ON ai_generation_operations(material_id)',
     );
     await db.execute(
-      'CREATE INDEX idx_ai_ops_status ON ai_generation_operations(status)',
+      'CREATE INDEX IF NOT EXISTS idx_ai_ops_status ON ai_generation_operations(status)',
     );
+  }
+
+  static Future<bool> _columnExists(
+    DatabaseExecutor db,
+    String table,
+    String column,
+  ) async {
+    final List<Map<String, Object?>> rows = await db.rawQuery(
+      'PRAGMA table_info($table)',
+    );
+    for (final Map<String, Object?> row in rows) {
+      if (row['name'] == column) return true;
+    }
+    return false;
+  }
+
+  static Future<void> _ensureColumn(
+    DatabaseExecutor db,
+    String table,
+    String column,
+    String definition,
+  ) async {
+    if (await _columnExists(db, table, column)) return;
+    await db.execute('ALTER TABLE $table ADD COLUMN $column $definition');
   }
 
   /// Forward-only migrations. Every schema change appends an
   /// `if (oldVersion < N)` block here and bumps [AppConstants.databaseVersion].
   /// Migrations must be additive or must copy data forward; they may never drop
   /// a student's learning history.
+  ///
+  /// They are also **idempotent**: v1.0.1 shipped schema v2 and may have lowered
+  /// `PRAGMA user_version` to 2 on a database whose tables were already at v9.
+  /// Re-running a block must therefore detect existing tables/columns, never
+  /// duplicate materials or sources, never reassign a non-null material_id, and
+  /// give every bank created under v1.0.1 (NULL material_id) its own material.
   static Future<void> _onUpgrade(
     Database db,
     int oldVersion,
@@ -449,12 +485,15 @@ $v6Columns        title TEXT NOT NULL,
       // subjects; existing questions stay in their bank with no lecture and
       // keep all learning history.
       await _createCurriculumTables(db);
-      await db.execute(
-        'ALTER TABLE questions ADD COLUMN '
-        'lecture_id INTEGER REFERENCES lectures(id) ON DELETE SET NULL',
+      await _ensureColumn(
+        db,
+        'questions',
+        'lecture_id',
+        'INTEGER REFERENCES lectures(id) ON DELETE SET NULL',
       );
       await db.execute(
-        'CREATE INDEX idx_questions_lecture ON questions(lecture_id)',
+        'CREATE INDEX IF NOT EXISTS idx_questions_lecture '
+        'ON questions(lecture_id)',
       );
     }
     if (oldVersion < 4) {
@@ -470,19 +509,29 @@ $v6Columns        title TEXT NOT NULL,
       // note relationships to chapters/questions, custom flashcards with their
       // own review stats, and exam history kept separate from practice
       // attempts. Purely additive: existing rows keep all history.
-      await db.execute(
-        "ALTER TABLE questions ADD COLUMN question_type TEXT NOT NULL DEFAULT 'mcq'",
+      await _ensureColumn(
+        db,
+        'questions',
+        'question_type',
+        "TEXT NOT NULL DEFAULT 'mcq'",
       );
-      await db.execute(
-        'ALTER TABLE questions ADD COLUMN is_deleted INTEGER NOT NULL DEFAULT 0',
+      await _ensureColumn(
+        db,
+        'questions',
+        'is_deleted',
+        'INTEGER NOT NULL DEFAULT 0',
       );
-      await db.execute(
-        'ALTER TABLE notes ADD COLUMN chapter_id INTEGER '
-        'REFERENCES chapters(id) ON DELETE SET NULL',
+      await _ensureColumn(
+        db,
+        'notes',
+        'chapter_id',
+        'INTEGER REFERENCES chapters(id) ON DELETE SET NULL',
       );
-      await db.execute(
-        'ALTER TABLE notes ADD COLUMN question_id INTEGER '
-        'REFERENCES questions(id) ON DELETE SET NULL',
+      await _ensureColumn(
+        db,
+        'notes',
+        'question_id',
+        'INTEGER REFERENCES questions(id) ON DELETE SET NULL',
       );
       await _createV6Tables(db);
     }
@@ -493,7 +542,7 @@ $v6Columns        title TEXT NOT NULL,
       // existing bank becomes its own material with one bank (legacy flat
       // behavior preserved), and no question or learning history is touched.
       await db.execute('''
-        CREATE TABLE materials (
+        CREATE TABLE IF NOT EXISTS materials (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           title TEXT NOT NULL,
           description TEXT NOT NULL DEFAULT '',
@@ -501,17 +550,33 @@ $v6Columns        title TEXT NOT NULL,
           updated_at INTEGER NOT NULL
         )
       ''');
-      await db.execute(
-        'ALTER TABLE banks ADD COLUMN material_id INTEGER '
-        'REFERENCES materials(id) ON DELETE CASCADE',
+      await _ensureColumn(
+        db,
+        'banks',
+        'material_id',
+        'INTEGER REFERENCES materials(id) ON DELETE CASCADE',
       );
-      await db.execute(
-        'ALTER TABLE banks ADD COLUMN question_type TEXT NOT NULL '
-        "DEFAULT 'multipleChoice'",
+      await _ensureColumn(
+        db,
+        'banks',
+        'question_type',
+        "TEXT NOT NULL DEFAULT 'multipleChoice'",
       );
-      final List<Map<String, Object?>> banks =
-          await db.query('banks', orderBy: 'id ASC');
-      for (final Map<String, Object?> bank in banks) {
+      // Existing rows keep their material_id. Only banks created under v1.0.1
+      // (which had no material_id column and wrote NULL) get a new material.
+      final List<Map<String, Object?>> banksWithoutMaterial = await db.query(
+        'banks',
+        columns: <String>[
+          'id',
+          'title',
+          'description',
+          'created_at',
+          'updated_at',
+        ],
+        where: 'material_id IS NULL',
+        orderBy: 'id ASC',
+      );
+      for (final Map<String, Object?> bank in banksWithoutMaterial) {
         final int materialId = await db.insert('materials', <String, Object?>{
           'title': (bank['title'] as String?) ?? '',
           'description': (bank['description'] as String?) ?? '',
@@ -521,35 +586,49 @@ $v6Columns        title TEXT NOT NULL,
         await db.update(
           'banks',
           <String, Object?>{'material_id': materialId},
-          where: 'id = ?',
+          where: 'id = ? AND material_id IS NULL',
           whereArgs: <Object?>[bank['id']],
         );
       }
-      await db.execute(
-        "ALTER TABLE questions ADD COLUMN answer_text TEXT NOT NULL DEFAULT ''",
+      await _ensureColumn(
+        db,
+        'questions',
+        'answer_text',
+        "TEXT NOT NULL DEFAULT ''",
+      );
+      await _ensureColumn(
+        db,
+        'questions',
+        'accepted_answers',
+        "TEXT NOT NULL DEFAULT '[]'",
+      );
+      await _ensureColumn(
+        db,
+        'questions',
+        'learning_objective',
+        "TEXT NOT NULL DEFAULT ''",
+      );
+      await _ensureColumn(
+        db,
+        'questions',
+        'source_language',
+        "TEXT NOT NULL DEFAULT ''",
+      );
+      await _ensureColumn(
+        db,
+        'questions',
+        'target_language',
+        "TEXT NOT NULL DEFAULT ''",
+      );
+      await _ensureColumn(
+        db,
+        'questions',
+        'dedupe_key',
+        "TEXT NOT NULL DEFAULT ''",
       );
       await db.execute(
-        'ALTER TABLE questions ADD COLUMN accepted_answers TEXT NOT NULL '
-        "DEFAULT '[]'",
-      );
-      await db.execute(
-        'ALTER TABLE questions ADD COLUMN learning_objective TEXT NOT NULL '
-        "DEFAULT ''",
-      );
-      await db.execute(
-        'ALTER TABLE questions ADD COLUMN source_language TEXT NOT NULL '
-        "DEFAULT ''",
-      );
-      await db.execute(
-        'ALTER TABLE questions ADD COLUMN target_language TEXT NOT NULL '
-        "DEFAULT ''",
-      );
-      await db.execute(
-        "ALTER TABLE questions ADD COLUMN dedupe_key TEXT NOT NULL DEFAULT ''",
-      );
-      await db.execute(
-        'CREATE UNIQUE INDEX idx_questions_dedupe ON questions(bank_id, '
-        "dedupe_key) WHERE dedupe_key <> ''",
+        'CREATE UNIQUE INDEX IF NOT EXISTS idx_questions_dedupe '
+        "ON questions(bank_id, dedupe_key) WHERE dedupe_key <> ''",
       );
       await _createAiGenerationTables(db, includeV8Columns: false);
     }
@@ -558,30 +637,46 @@ $v6Columns        title TEXT NOT NULL,
       // and operations (questions vs flashcards), and remote file references
       // for large PDFs uploaded through the direct Gemini Files API. Purely
       // additive; existing rows and history are untouched.
-      await db.execute(
-        "ALTER TABLE materials ADD COLUMN source_kind TEXT NOT NULL DEFAULT ''",
-      );
-      await db.execute(
-        "ALTER TABLE materials ADD COLUMN source_text TEXT NOT NULL DEFAULT ''",
-      );
-      await db.execute(
-        'ALTER TABLE materials ADD COLUMN source_file_name TEXT NOT NULL '
-        "DEFAULT ''",
-      );
-      await db.execute(
-        'ALTER TABLE materials ADD COLUMN source_file_path TEXT NOT NULL '
-        "DEFAULT ''",
-      );
-      await db.execute(
-        'ALTER TABLE banks ADD COLUMN resource_kind TEXT NOT NULL '
-        "DEFAULT 'questions'",
-      );
-      await db.execute(
-        'ALTER TABLE ai_generation_operations ADD COLUMN source_remote_uri '
+      await _ensureColumn(
+        db,
+        'materials',
+        'source_kind',
         "TEXT NOT NULL DEFAULT ''",
       );
-      await db.execute(
-        'ALTER TABLE ai_generation_operations ADD COLUMN resource_kind '
+      await _ensureColumn(
+        db,
+        'materials',
+        'source_text',
+        "TEXT NOT NULL DEFAULT ''",
+      );
+      await _ensureColumn(
+        db,
+        'materials',
+        'source_file_name',
+        "TEXT NOT NULL DEFAULT ''",
+      );
+      await _ensureColumn(
+        db,
+        'materials',
+        'source_file_path',
+        "TEXT NOT NULL DEFAULT ''",
+      );
+      await _ensureColumn(
+        db,
+        'banks',
+        'resource_kind',
+        "TEXT NOT NULL DEFAULT 'questions'",
+      );
+      await _ensureColumn(
+        db,
+        'ai_generation_operations',
+        'source_remote_uri',
+        "TEXT NOT NULL DEFAULT ''",
+      );
+      await _ensureColumn(
+        db,
+        'ai_generation_operations',
+        'resource_kind',
         "TEXT NOT NULL DEFAULT 'questions'",
       );
     }
@@ -589,16 +684,20 @@ $v6Columns        title TEXT NOT NULL,
       // v9 adds subject icons, per-bank generation targets and a dedicated
       // multi-source table belonging to each subject. Existing legacy source
       // fields are copied forward into source rows; questions and history are
-      // untouched.
-      await db.execute(
-        "ALTER TABLE materials ADD COLUMN icon TEXT NOT NULL DEFAULT ''",
-      );
-      await db.execute(
-        'ALTER TABLE banks ADD COLUMN target_count INTEGER NOT NULL DEFAULT 0',
+      // untouched. A material that already has source rows is never given a
+      // duplicate copy when this block is replayed.
+      await _ensureColumn(db, 'materials', 'icon', "TEXT NOT NULL DEFAULT ''");
+      await _ensureColumn(
+        db,
+        'banks',
+        'target_count',
+        'INTEGER NOT NULL DEFAULT 0',
       );
       await _createSubjectSourceTable(db);
-      final List<Map<String, Object?>> legacy =
-          await db.query('materials', orderBy: 'id ASC');
+      final List<Map<String, Object?>> legacy = await db.query(
+        'materials',
+        orderBy: 'id ASC',
+      );
       for (final Map<String, Object?> material in legacy) {
         final String kind = (material['source_kind'] as String?) ?? '';
         final String text = (material['source_text'] as String?) ?? '';
@@ -608,6 +707,14 @@ $v6Columns        title TEXT NOT NULL,
         final bool hasFile =
             fileName.trim().isNotEmpty || filePath.trim().isNotEmpty;
         if (!hasText && !hasFile) continue;
+        final List<Map<String, Object?>> existing = await db.query(
+          'sources',
+          columns: <String>['id'],
+          where: 'material_id = ?',
+          whereArgs: <Object?>[material['id']],
+          limit: 1,
+        );
+        if (existing.isNotEmpty) continue;
         final String resolvedKind = kind == 'pdf' ? 'pdf' : 'text';
         final String title = resolvedKind == 'pdf'
             ? (fileName.trim().isEmpty ? 'PDF' : fileName.trim())

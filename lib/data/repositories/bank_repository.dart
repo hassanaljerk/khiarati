@@ -233,8 +233,45 @@ class BankRepository {
     return id;
   }
 
+  Future<void> updateSource(SubjectSource source, {DateTime? now}) async {
+    final int? id = source.id;
+    if (id == null) return;
+    final DateTime stamp = now ?? DateTime.now();
+    await _db.transaction((Transaction txn) async {
+      await txn.update(
+        'sources',
+        <String, Object?>{
+          'kind': source.isPdf ? 'pdf' : 'text',
+          'title': source.title.trim().isEmpty
+              ? (source.isPdf ? 'PDF' : 'Text source')
+              : source.title.trim(),
+          'text': source.isPdf ? '' : source.text,
+          'file_name': source.isPdf ? source.fileName : '',
+          'file_path': source.isPdf ? source.filePath : '',
+          'updated_at': stamp.millisecondsSinceEpoch,
+        },
+        where: 'id = ?',
+        whereArgs: <Object?>[id],
+      );
+      await touchMaterial(source.materialId, now: stamp, executor: txn);
+    });
+  }
+
   Future<void> deleteSource(int id) async {
+    final List<Map<String, Object?>> rows = await _db.query(
+      'sources',
+      columns: <String>['material_id'],
+      where: 'id = ?',
+      whereArgs: <Object?>[id],
+      limit: 1,
+    );
     await _db.delete('sources', where: 'id = ?', whereArgs: <Object?>[id]);
+    if (rows.isNotEmpty) {
+      final int? materialId = rows.first['material_id'] as int?;
+      if (materialId != null) {
+        await touchMaterial(materialId, now: DateTime.now());
+      }
+    }
   }
 
   Future<int> createMaterial(

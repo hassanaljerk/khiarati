@@ -31,16 +31,19 @@ class QuizController extends ChangeNotifier {
     this.updateHistory = true,
     Map<int, List<int>> canonicalOptionIndexes = const <int, List<int>>{},
     DateTime Function()? clock,
+    void Function()? onHistoryChanged,
   })  : _questions = questions,
         _learning = learningRepository,
         _canonicalOptionIndexes = canonicalOptionIndexes,
-        _clock = clock ?? DateTime.now;
+        _clock = clock ?? DateTime.now,
+        _onHistoryChanged = onHistoryChanged;
 
   final String bankTitle;
   final int masteryThreshold;
   final bool updateHistory;
   final LearningRepository _learning;
   final DateTime Function() _clock;
+  final void Function()? _onHistoryChanged;
   final List<Question> _questions;
 
   /// For each question id, `canonicalOptionIndexes[id][displayIndex]` is the
@@ -130,6 +133,7 @@ class QuizController extends ChangeNotifier {
           masteryThreshold: masteryThreshold,
         );
         if (stats.isMastered) _masteredNow.add(questionId);
+        _onHistoryChanged?.call();
       }
 
       if (correct) _correct++;

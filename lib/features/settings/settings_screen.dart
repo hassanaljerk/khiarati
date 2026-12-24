@@ -360,22 +360,7 @@ class SettingsScreen extends ConsumerWidget {
             .read(settingsControllerProvider.notifier)
             .adoptSettings(report.settings!);
       }
-      ref.invalidate(banksControllerProvider);
-      ref.invalidate(statisticsProvider);
-      ref.invalidate(statisticsForBankProvider);
-      ref.invalidate(dailyReviewProvider);
-      ref.invalidate(allStudyPlanProvider);
-      ref.invalidate(bankTitlesProvider);
-      ref.invalidate(allNotesProvider);
-      ref.invalidate(allTermsProvider);
-      ref.invalidate(studyPlanProvider);
-      ref.invalidate(curriculumProvider);
-      ref.invalidate(notesProvider);
-      ref.invalidate(termsProvider);
-      ref.invalidate(bookmarkedIdsProvider);
-      ref.invalidate(activeBookmarkedIdsProvider);
-      ref.invalidate(customFlashcardsProvider);
-      ref.invalidate(recentExamsProvider);
+      ref.invalidateLibraryCaches();
       if (!context.mounted) return;
       showAppSnack(
         context,
@@ -408,10 +393,7 @@ class SettingsScreen extends ConsumerWidget {
       await ref
           .read(settingsControllerProvider.notifier)
           .resetLearningPreferences();
-      ref.invalidate(banksControllerProvider);
-      ref.invalidate(statisticsProvider);
-      ref.invalidate(statisticsForBankProvider);
-      ref.invalidate(dailyReviewProvider);
+      ref.invalidateLibraryCaches();
       if (!context.mounted) return;
       showAppSnack(context, l10n.settingsResetDone);
     } catch (_) {

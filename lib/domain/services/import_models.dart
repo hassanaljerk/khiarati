@@ -14,6 +14,8 @@ enum ImportIssueCode {
   syntax,
   notAnObject,
   formatId,
+  unsupportedLanguage,
+  invalidField,
   missingTitle,
   noQuestions,
   questionNotObject,

@@ -82,6 +82,10 @@ class KeySetupController extends Notifier<bool> {
     await ref.read(aiSettingsRepositoryProvider).markKeySetupDone();
     state = false;
   }
+
+  void requireSetup() {
+    state = true;
+  }
 }
 
 final Provider<AiSettingsRepository> aiSettingsRepositoryProvider =
@@ -309,9 +313,7 @@ class SettingsController extends Notifier<AppSettings> {
       await ref
           .read(learningRepositoryProvider)
           .reevaluateMastery(next.masteryThreshold);
-      ref.invalidate(banksControllerProvider);
-      ref.invalidate(statisticsProvider);
-      ref.invalidate(statisticsForBankProvider);
+      ref.invalidateLibraryCaches();
     }
   }
 
@@ -387,29 +389,27 @@ class BanksController extends AsyncNotifier<List<BankOverview>> {
           ),
         );
     ref.invalidateSelf();
-    ref.invalidate(statisticsProvider);
-    ref.invalidate(statisticsForBankProvider);
+    ref.invalidateLibraryCaches(includeBanksController: false);
     return id;
   }
 
   Future<void> renameBank(int id, String title) async {
     await ref.read(bankRepositoryProvider).rename(id, title);
     ref.invalidateSelf();
+    ref.invalidateLibraryCaches(includeBanksController: false);
   }
 
   Future<void> deleteBank(int id) async {
     await ref.read(bankRepositoryProvider).delete(id);
     ref.invalidateSelf();
-    ref.invalidate(statisticsProvider);
-    ref.invalidate(statisticsForBankProvider);
+    ref.invalidateLibraryCaches(includeBanksController: false);
   }
 
   /// Called after a study session so mastery counts on the home and bank lists
   /// reflect the new history.
   void refresh() {
     ref.invalidateSelf();
-    ref.invalidate(statisticsProvider);
-    ref.invalidate(statisticsForBankProvider);
+    ref.invalidateLibraryCaches(includeBanksController: false);
   }
 }
 
@@ -612,3 +612,73 @@ final groupQuestionIdsProvider = FutureProvider.family<List<int>, int>(
   (Ref ref, int groupId) =>
       ref.watch(studyGroupRepositoryProvider).questionIds(groupId),
 );
+
+/// Invalidates every cached query that depends on database contents (bank,
+/// group, material, import, restore/wipe, or learning-progress changes).
+///
+/// Keeping the list in one place prevents a mutation from refreshing only half
+/// of the UI: bank lists, details, study plans, statistics, group summaries,
+/// import targets and study tools all read the same SQLite tables.
+extension WidgetLibraryCacheInvalidation on WidgetRef {
+  void invalidateLibraryCaches() {
+    invalidate(materialsProvider);
+    invalidate(sourcesProvider);
+    invalidate(materialTotalsProvider);
+    invalidate(materialBanksProvider);
+    invalidate(incompleteAiOperationsProvider);
+    invalidate(banksControllerProvider);
+    invalidate(statisticsProvider);
+    invalidate(statisticsForBankProvider);
+    invalidate(bankQuestionsProvider);
+    invalidate(bankByIdProvider);
+    invalidate(dailyReviewProvider);
+    invalidate(notesProvider);
+    invalidate(bookmarkedIdsProvider);
+    invalidate(curriculumProvider);
+    invalidate(allNotesProvider);
+    invalidate(customFlashcardsProvider);
+    invalidate(recentExamsProvider);
+    invalidate(termsProvider);
+    invalidate(studyPlanProvider);
+    invalidate(allStudyPlanProvider);
+    invalidate(bankTitlesProvider);
+    invalidate(activeBookmarkedIdsProvider);
+    invalidate(allTermsProvider);
+    invalidate(groupSummariesProvider);
+    invalidate(groupQuestionIdsProvider);
+    invalidate(importGroupTargetsProvider);
+  }
+}
+
+extension RefLibraryCacheInvalidation on Ref {
+  void invalidateLibraryCaches({bool includeBanksController = true}) {
+    invalidate(materialsProvider);
+    invalidate(sourcesProvider);
+    invalidate(materialTotalsProvider);
+    invalidate(materialBanksProvider);
+    invalidate(incompleteAiOperationsProvider);
+    if (includeBanksController) {
+      invalidate(banksControllerProvider);
+    }
+    invalidate(statisticsProvider);
+    invalidate(statisticsForBankProvider);
+    invalidate(bankQuestionsProvider);
+    invalidate(bankByIdProvider);
+    invalidate(dailyReviewProvider);
+    invalidate(notesProvider);
+    invalidate(bookmarkedIdsProvider);
+    invalidate(curriculumProvider);
+    invalidate(allNotesProvider);
+    invalidate(customFlashcardsProvider);
+    invalidate(recentExamsProvider);
+    invalidate(termsProvider);
+    invalidate(studyPlanProvider);
+    invalidate(allStudyPlanProvider);
+    invalidate(bankTitlesProvider);
+    invalidate(activeBookmarkedIdsProvider);
+    invalidate(allTermsProvider);
+    invalidate(groupSummariesProvider);
+    invalidate(groupQuestionIdsProvider);
+    invalidate(importGroupTargetsProvider);
+  }
+}

@@ -6,6 +6,34 @@ release tags (`vMAJOR.MINOR.PATCH`).
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-24
+
+### Added
+- **Port of the v1.0.1 improvements onto the redesigned application:**
+  hardened KQ2/legacy import validation (strict `ar`/`en`/`mixed` languages,
+  explicit `f`/`format` detection, field-type checks and duplicate legacy
+  option rejection); additive, transactional backup merge for the full v9
+  schema with id-remapping and duplicate-attempt skipping; re-import option
+  history remapping by option text; study-group integrity validation; default
+  study mode for bank and group sessions; mastery promotion/revocation when the
+  threshold changes; statistics empty-state actions; and consistent Riverpod
+  cache invalidation after data changes.
+- **Idempotent schema v9 migrations** — replaying migrations on a database
+  whose `user_version` was lowered to 2 by v1.0.1 preserves existing
+  `material_id` values, never duplicates materials or sources, and gives each
+  bank created under v1.0.1 (NULL `material_id`) its own material.
+- **Extended regression coverage** — migration repair, backup merge, study
+  groups, mastery, re-import, provider invalidation, parser validation, quiz
+  async races, session lifecycle, localization and theme consistency tests.
+
+### Changed
+- **Dependency, font and document consistency** — `intl` is constrained to
+  `>=0.19.0 <0.21.0`; the documented interface font is IBM Plex Sans Arabic
+  (Almarai files are unreferenced legacy assets); documentation now states the
+  current `useMaterial3: false` custom theme instead of claiming Material 3
+  Expressive/dynamic colours/fade-forwards transitions.
+
+
 ### Added
 - **Redesign foundation:** no Material 3, light/dark palettes, RTL first, IBM
   Plex Sans Arabic and Lucide icons; floating capsule bottom bar; square dark
@@ -42,6 +70,28 @@ release tags (`vMAJOR.MINOR.PATCH`).
   subject export/re-import with conflict preview, schema-versioned backup
   preview/merge/rollback, and Gemini-only model selection documented from
   official docs (`gemini-3.8-flash` default; OpenAI-compatible removed).
+
+## [1.0.0] - 2026-12-24
+
+### Added
+- **First official 1.0.0 release** of the redesigned Khiarati application on
+  the approved custom design system: materials → sources → question types →
+  setup → progress flow, dedicated workspace, seven AI question types plus
+  flashcards, direct Gemini generation with reliability/backoff, large PDF
+  files via the Gemini Files API, duplicate prevention, resume/restart,
+  enriched statistics and weak-topic practice.
+- **First-launch Gemini key screen**, editable later in Settings, with the key
+  kept only in secure storage and an explicit security disclosure.
+- **Versioned, verified release pipeline** with APK ZIP/EOCD validation,
+  manifest/DEX/package/version checks, zipalign, signature verification, and
+  artifact + release-asset round-trip SHA-256 verification.
+
+### Fixed
+- APK delivery clarity: workflow artifacts are ZIP bundles of the APK; the
+  GitHub Release asset is the directly installable `khiarati-v1.0.0.apk` and
+  is checksum-verified after upload. Version code continues from 3000 to 3001
+  so 1.0.0 installs as an update over previous releases signed with the same
+  key.
 
 ## [0.6.2] - 2026-12-12
 

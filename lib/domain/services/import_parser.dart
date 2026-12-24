@@ -58,23 +58,63 @@ class ImportParser {
     }
 
     final Map<String, Object?> root = _stringKeyed(decoded);
+    final Object? rawF = root['f'];
+    final Object? rawFormat = root['format'];
+    final bool kq2Signature = rawF == AppConstants.importProtocolIdKq2;
+    final bool legacySignature = rawFormat == AppConstants.importProtocolId;
 
-    if (root.containsKey('f') || root['format'] == null) {
-      return _parseKq2(root);
+    if (kq2Signature && legacySignature) {
+      return _formatFailure(
+        'conflicting f=KQ2 and format=KHIARATI_MCQ_V1',
+      );
     }
-    if (root['format'] == AppConstants.importProtocolId) {
-      return _parseLegacy(root);
+    if (kq2Signature) return _parseKq2(root);
+    if (legacySignature) return _parseLegacy(root);
+
+    if (rawF != null) return _formatFailure('$rawF');
+    if (rawFormat != null) return _formatFailure('$rawFormat');
+    if (root.containsKey('title') || root.containsKey('questions')) {
+      return _formatFailure('missing format KHIARATI_MCQ_V1');
     }
-    if (root['format'] == AppConstants.importProtocolIdKq2) {
-      return _parseKq2(root);
+    if (root.containsKey('n') ||
+        root.containsKey('q') ||
+        root.containsKey('l')) {
+      return _formatFailure('missing f KQ2');
     }
+    return _formatFailure('');
+  }
+
+  ImportPreview _formatFailure(String detail) {
     return ImportPreview.fatal(
       ImportIssue(
         code: ImportIssueCode.formatId,
         severity: ImportIssueSeverity.error,
-        detail: '${root['format']}',
+        detail: detail,
       ),
     );
+  }
+
+  ImportPreview _unsupportedLanguageFailure(Object? raw) {
+    return ImportPreview.fatal(
+      ImportIssue(
+        code: ImportIssueCode.unsupportedLanguage,
+        severity: ImportIssueSeverity.error,
+        detail: raw is String ? raw : '$raw',
+      ),
+    );
+  }
+
+  /// Returns the normalized supported language, or null when [raw] is
+  /// unsupported. A missing/null language defaults to English for backward
+  /// compatibility with existing payloads.
+  String? _parseLanguage(Object? raw) {
+    if (raw == null) return 'en';
+    if (raw is! String) return null;
+    final String normalized = raw.trim().toLowerCase();
+    if (normalized == 'ar' || normalized == 'en' || normalized == 'mixed') {
+      return normalized;
+    }
+    return null;
   }
 
   // -------------------------------------------------------------------------
@@ -82,17 +122,8 @@ class ImportParser {
   // -------------------------------------------------------------------------
 
   ImportPreview _parseKq2(Map<String, Object?> root) {
-    final Object? rawFormat =
-        root.containsKey('f') ? root['f'] : root['format'];
-    final String format = rawFormat == null ? '' : '$rawFormat';
-    if (format != AppConstants.importProtocolIdKq2) {
-      return ImportPreview.fatal(
-        ImportIssue(
-          code: ImportIssueCode.formatId,
-          severity: ImportIssueSeverity.error,
-          detail: format,
-        ),
-      );
+    if (root['f'] != AppConstants.importProtocolIdKq2) {
+      return _formatFailure('${root['f']}');
     }
 
     final String title = _string(root['n'])?.trim() ?? '';
@@ -104,6 +135,9 @@ class ImportParser {
         ),
       );
     }
+
+    final String? language = _parseLanguage(root['l']);
+    if (language == null) return _unsupportedLanguageFailure(root['l']);
 
     final Object? rawQuestions = root['q'];
     if (rawQuestions is! List || rawQuestions.isEmpty) {
@@ -208,7 +242,7 @@ class ImportParser {
 
     return ImportPreview(
       title: title,
-      language: _languageOf(root['l']),
+      language: language,
       description: '',
       totalQuestions: rawQuestions.length,
       validQuestions: valid,
@@ -320,6 +354,23 @@ class ImportParser {
       );
     }
 
+    final String? language = _parseLanguage(root['language']);
+    if (language == null) {
+      return _unsupportedLanguageFailure(root['language']);
+    }
+
+    final Object? rawDescription = root['description'];
+    if (rawDescription != null && rawDescription is! String) {
+      return ImportPreview.fatal(
+        const ImportIssue(
+          code: ImportIssueCode.invalidField,
+          severity: ImportIssueSeverity.error,
+          detail: 'description',
+        ),
+      );
+    }
+    final String description = (rawDescription as String?)?.trim() ?? '';
+
     final Object? rawQuestions = root['questions'];
     if (rawQuestions is! List || rawQuestions.isEmpty) {
       return ImportPreview.fatal(
@@ -394,13 +445,59 @@ class ImportParser {
       final int? correctIndex =
           _legacyCorrectIndexOf(q, options, index, id, local);
 
+      final Object? rawExplanation = q['explanation'];
+      String explanation = '';
+      if (rawExplanation != null) {
+        if (rawExplanation is String) {
+          explanation = rawExplanation.trim();
+        } else {
+          local.add(
+            ImportIssue(
+              code: ImportIssueCode.invalidField,
+              severity: ImportIssueSeverity.error,
+              questionIndex: index,
+              questionId: id,
+              detail: 'explanation',
+            ),
+          );
+        }
+      }
+
+      final Object? rawTopic = q['topic'];
+      String topic = '';
+      if (rawTopic != null) {
+        if (rawTopic is String) {
+          topic = rawTopic.trim();
+        } else {
+          local.add(
+            ImportIssue(
+              code: ImportIssueCode.invalidField,
+              severity: ImportIssueSeverity.error,
+              questionIndex: index,
+              questionId: id,
+              detail: 'topic',
+            ),
+          );
+        }
+      }
+
       // Difficulty is metadata: an unknown label is reported as a warning and
-      // the question is still imported, marked unspecified.
+      // the question is still imported, marked unspecified. A wrong type is an
+      // error and rejects the question.
       QuestionDifficulty difficulty = QuestionDifficulty.unspecified;
       final Object? rawDifficulty = q['difficulty'];
       if (rawDifficulty != null) {
-        if (rawDifficulty is String &&
-            QuestionDifficulty.isValidProtocolValue(rawDifficulty)) {
+        if (rawDifficulty is! String) {
+          local.add(
+            ImportIssue(
+              code: ImportIssueCode.invalidField,
+              severity: ImportIssueSeverity.error,
+              questionIndex: index,
+              questionId: id,
+              detail: 'difficulty',
+            ),
+          );
+        } else if (QuestionDifficulty.isValidProtocolValue(rawDifficulty)) {
           difficulty = QuestionDifficulty.fromName(rawDifficulty);
         } else {
           issues.add(
@@ -409,7 +506,7 @@ class ImportParser {
               severity: ImportIssueSeverity.warning,
               questionIndex: index,
               questionId: id,
-              detail: '$rawDifficulty',
+              detail: rawDifficulty,
             ),
           );
         }
@@ -426,8 +523,8 @@ class ImportParser {
           text: questionText,
           options: options,
           correctAnswerIndex: correctIndex!,
-          explanation: _string(q['explanation'])?.trim() ?? '',
-          topic: _string(q['topic'])?.trim() ?? '',
+          explanation: explanation,
+          topic: topic,
           difficulty: difficulty,
           sourceIndex: index,
         ),
@@ -436,8 +533,8 @@ class ImportParser {
 
     return ImportPreview(
       title: title,
-      language: _languageOf(root['language']),
-      description: _string(root['description'])?.trim() ?? '',
+      language: language,
+      description: description,
       totalQuestions: rawQuestions.length,
       validQuestions: valid,
       issues: issues,
@@ -480,6 +577,7 @@ class ImportParser {
       return const <String>[];
     }
     final List<String> options = <String>[];
+    final Set<String> seen = <String>{};
     for (final Object? option in raw) {
       if (option is! String || option.trim().isEmpty) {
         local.add(
@@ -492,7 +590,20 @@ class ImportParser {
         );
         continue;
       }
-      options.add(option.trim());
+      final String trimmed = option.trim();
+      if (!seen.add(trimmed)) {
+        local.add(
+          ImportIssue(
+            code: ImportIssueCode.duplicateOption,
+            severity: ImportIssueSeverity.error,
+            questionIndex: index,
+            questionId: id,
+            detail: trimmed,
+          ),
+        );
+        continue;
+      }
+      options.add(trimmed);
     }
     return options;
   }
@@ -536,14 +647,6 @@ class ImportParser {
       return null;
     }
     return resolved;
-  }
-
-  String _languageOf(Object? raw) {
-    final String value = (_string(raw) ?? '').trim().toLowerCase();
-    if (value.startsWith('ar')) return 'ar';
-    if (value.startsWith('en')) return 'en';
-    if (value.startsWith('mix')) return 'mixed';
-    return value.isEmpty ? 'en' : value;
   }
 
   String? _string(Object? value) => value is String ? value : null;

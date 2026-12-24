@@ -324,8 +324,12 @@ adds a Maven mirror for CI.
 3. `flutter pub get`, verify localizations are in sync, check formatting;
 4. `flutter analyze` and `flutter test`;
 5. build the universal release APK;
-6. upload them as a workflow artifact;
-7. on a tag, publish a GitHub Release with the APKs, `SHA256SUMS.txt` and notes.
+6. validate the built APK (ZIP integrity/EOCD, `AndroidManifest.xml` and DEX
+   files, package name `com.aljerk.khiarati`, version name/code, `zipalign`,
+   `apksigner`) and verify the uploaded workflow artifact round-trip;
+7. on a tag, publish a GitHub Release with the verified APK,
+   `SHA256SUMS.txt` and notes, then download the published release asset again
+   and verify its SHA-256 and ZIP integrity.
 
 Signing is configured for this repository: the `ANDROID_KEYSTORE_*` secrets are
 set, so tagged releases are signed with Khiarati's own key
@@ -334,15 +338,22 @@ build falls back to the debug key.
 
 ## Release instructions
 
+Versioning follows semantic releases: patch updates `1.0.1`, `1.0.2`, …;
+feature updates `1.1.0`, `1.2.0`, …; major updates `2.0.0`, …. The build number
+after `+` is the Android `versionCode` and is always incremented, never reset
+(v1.0.0 uses `1.0.0+3001` after v0.6.2's `3000`).
+
 ```bash
-# bump version in pubspec.yaml and AppConstants.appVersion, then
-git tag v0.1.0
-git push origin v0.1.0
+# bump version in pubspec.yaml and AppConstants.appVersion, commit, then
+git tag v1.0.0
+git push origin v1.0.0
 ```
 
-The tag push runs the workflow and creates the release with the APKs attached.
-To build without releasing, run the workflow manually from the Actions tab (it
-produces an artifact, not a release).
+The tag push runs the workflow and creates the release with the verified APK
+attached. The tag must match the pubspec version or the workflow fails. To
+build without releasing, run the workflow manually from the Actions tab (it
+produces a workflow artifact ZIP containing the APK and `SHA256SUMS.txt`, not a
+release and not an installable file itself).
 
 ## License
 

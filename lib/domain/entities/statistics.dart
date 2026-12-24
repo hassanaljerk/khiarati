@@ -148,6 +148,41 @@ class WeakTopic {
       totalAttempts == 0 ? 0 : correctAttempts / totalAttempts;
 }
 
+/// Aggregate performance for one grouped dimension (material or question
+/// type), calculated from stored questions and attempt records.
+class PerformanceBreakdown {
+  const PerformanceBreakdown({
+    required this.label,
+    required this.totalQuestions,
+    required this.attemptedQuestions,
+    required this.masteredQuestions,
+    required this.initialMasteryQuestions,
+    required this.totalAttempts,
+    required this.correctAttempts,
+    required this.incorrectAttempts,
+  });
+
+  final String label;
+  final int totalQuestions;
+  final int attemptedQuestions;
+  final int masteredQuestions;
+  final int initialMasteryQuestions;
+  final int totalAttempts;
+  final int correctAttempts;
+  final int incorrectAttempts;
+
+  double get accuracy =>
+      totalAttempts == 0 ? 0 : correctAttempts / totalAttempts;
+
+  ProgressBreakdown get progressBreakdown => ProgressBreakdown.fromCounts(
+        total: totalQuestions,
+        mastered: masteredQuestions,
+        initialMastery: initialMasteryQuestions,
+      );
+
+  double get progress => progressBreakdown.overallFraction;
+}
+
 /// Everything the Statistics screen renders, gathered in one place.
 class StatisticsSnapshot {
   const StatisticsSnapshot({
@@ -156,6 +191,8 @@ class StatisticsSnapshot {
     required this.recentActivity,
     required this.weakQuestions,
     this.weakTopics = const <WeakTopic>[],
+    this.subjectBreakdown = const <PerformanceBreakdown>[],
+    this.questionTypeBreakdown = const <PerformanceBreakdown>[],
   });
 
   const StatisticsSnapshot.empty()
@@ -163,11 +200,15 @@ class StatisticsSnapshot {
         banks = const <BankOverview>[],
         recentActivity = const <DailyActivity>[],
         weakQuestions = const <WeakQuestion>[],
-        weakTopics = const <WeakTopic>[];
+        weakTopics = const <WeakTopic>[],
+        subjectBreakdown = const <PerformanceBreakdown>[],
+        questionTypeBreakdown = const <PerformanceBreakdown>[];
 
   final GlobalStatistics global;
   final List<BankOverview> banks;
   final List<DailyActivity> recentActivity;
   final List<WeakQuestion> weakQuestions;
   final List<WeakTopic> weakTopics;
+  final List<PerformanceBreakdown> subjectBreakdown;
+  final List<PerformanceBreakdown> questionTypeBreakdown;
 }

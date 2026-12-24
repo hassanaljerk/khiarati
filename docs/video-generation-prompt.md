@@ -26,9 +26,10 @@ premium explainer for an Android study app named "Khiarati" (Arabic: خيارا�
 BRAND
 - Primary colour: teal #0F766E. Surfaces: soft mint-tinted white #F4FAF9.
 - Accent: cyan #0E7490. Success: green #15803D. Error: red #B91C1C.
-- Rounded corners (24 px), soft shadows, generous spacing, Material 3 look.
-- Arabic UI, right-to-left. Rounded Arabic typeface (Almarai-like), bold
-  headings. Subtle animated gradient background, no clutter.
+- Rounded corners (24 px), soft shadows, generous spacing, custom flat
+  non-Material-3 design with floating capsule navigation.
+- Arabic UI, right-to-left. IBM Plex Sans Arabic typeface, bold headings.
+  Subtle animated gradient background, no clutter.
 
 STORY BEATS (keep the phone centred; text animates in cleanly)
 1) 0:00–0:06  App icon scales in, wordmark "خياراتي" writes itself.

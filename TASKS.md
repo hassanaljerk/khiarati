@@ -167,11 +167,17 @@ Last updated: 2026-12-20.
 - [x] Signed `v0.5.2` release published (run 48804152279): arm64 19,390,123 B,
   arm32 17,239,543 B, SHA256SUMS verified against mirror downloads.
 
-## Phase 14 — Material 3 Expressive + prompt library (v0.6.0)
+## Phase 14 — Theme + prompt library (v0.6.0)
 
-- [x] Adopt Material 3 Expressive: expressive dynamic colour variant, rounder
-  shapes, stadium buttons, taller navigation bar, fade-forwards page
-  transition and floating snackbars.
+> Historical note: the current `lib/core/theme/app_theme.dart` uses the custom
+> `useMaterial3: false` visual system (flat surfaces, stadium buttons, floating
+> capsule navigation, floating snackbars). Material 3 Expressive dynamic colour
+> variants and fade-forwards page transitions are not implemented in the
+> current tree.
+
+- [x] Historical v0.6.0 theme work (later superseded by the current custom
+  non-Material-3 `AppTheme`): dynamic colour claims from that release do not
+  describe the current code.
 - [x] Normalise card/field corner radii across the app to the expressive scale.
 - [x] Fix the four home statistics cards overflowing their container: they are
   now intrinsic-height pairs, with scaling values and ellipsizing labels.
@@ -397,6 +403,31 @@ verification is via `.github/workflows/android-release.yml` on `redesign-ui`
   (JSON import/export/copy/delete, backup/restore, Gemini, study tools, history).
 - [x] CI green on `redesign-ui` (analyze, format, l10n sync, tests, universal
   APK artifact) at run `51324124580`; no merge to `main`, tag or release.
+
+## Phase 25 — Official 1.0.0 release + APK installation fix
+
+- [x] Version set consistently to 1.0.0: pubspec `1.0.0+3001` (versionCode
+  continues from 3000 without reset), AppConstants.appVersion 1.0.0, release
+  notes, CHANGELOG, README/AGENTS release docs; tag must match pubspec or CI
+  fails.
+- [x] Workflow hardened: APK ZIP header + EOCD check, zipfile testzip,
+  AndroidManifest.xml and classes*.dex presence, zipalign -c, aapt badging
+  package/versionName/versionCode check, sha256sum -c, mandatory apksigner
+  verification (release-signed required on tags), workflow artifact download
+  round-trip comparison, and post-release asset download round-trip comparison.
+- [x] Root-cause investigation of the reported parse failure: the v0.6.2
+  GitHub Release asset metadata already matched its reported size/digest, while
+  a truncated/incomplete APK download has a PK header without EOCD and a
+  different hash; workflow artifacts are ZIP bundles rather than directly
+  installable APKs. Release notes now point to the release APK and checksum
+  verification and no longer tell users to uninstall first.
+- [x] Official release v1.0.0 published from tag `v1.0.0` (run
+  `51442447867`, commit `9b9ad82`): analyze clean, 236 tests passed,
+  APK 62,674,032 bytes, SHA-256
+  `b9d6d34938a2a79b810b59cea6f62afacfa53375b1e8c43620b8c4946c07920c`,
+  ZIP/manifest/DEX valid, package com.aljerk.khiarati, versionName 1.0.0,
+  versionCode 3001, V2 signer CN=Khiarati, release asset re-downloaded and
+  matched byte-for-byte; branch main untouched.
 
 ## Known limitations / decisions needing future attention
 - **No local compile check.** Everything is validated by CI. If CI is

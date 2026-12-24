@@ -14,22 +14,52 @@ class SettingsRepository {
 
   Future<AppSettings> load() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
-    final int threshold = prefs.getInt(AppConstants.prefMasteryThreshold) ??
-        AppConstants.defaultMasteryThreshold;
+    final int savedThreshold =
+        _readInt(prefs, AppConstants.prefMasteryThreshold) ??
+            AppConstants.defaultMasteryThreshold;
+    final int threshold =
+        AppConstants.masteryThresholdOptions.contains(savedThreshold)
+            ? savedThreshold
+            : AppConstants.defaultMasteryThreshold;
     return AppSettings(
       language: AppLanguage.fromName(
-        prefs.getString(AppConstants.prefLanguage),
+        _readString(prefs, AppConstants.prefLanguage),
       ),
-      theme: ThemePreference.fromName(prefs.getString(AppConstants.prefTheme)),
-      masteryThreshold:
-          threshold < 1 ? AppConstants.defaultMasteryThreshold : threshold,
+      theme: ThemePreference.fromName(
+        _readString(prefs, AppConstants.prefTheme),
+      ),
+      masteryThreshold: threshold,
       defaultStudyMode: StudyMode.fromName(
-        prefs.getString(AppConstants.prefDefaultMode),
+        _readString(prefs, AppConstants.prefDefaultMode),
       ),
-      randomOrder: prefs.getBool(AppConstants.prefRandomOrder) ?? false,
+      randomOrder: _readBool(prefs, AppConstants.prefRandomOrder) ?? false,
       showOnboarding:
-          !(prefs.getBool(AppConstants.prefOnboardingDone) ?? false),
+          !(_readBool(prefs, AppConstants.prefOnboardingDone) ?? false),
     );
+  }
+
+  String? _readString(SharedPreferences prefs, String key) {
+    try {
+      return prefs.getString(key);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  int? _readInt(SharedPreferences prefs, String key) {
+    try {
+      return prefs.getInt(key);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  bool? _readBool(SharedPreferences prefs, String key) {
+    try {
+      return prefs.getBool(key);
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<void> save(AppSettings settings) async {

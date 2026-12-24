@@ -202,7 +202,8 @@ void main() {
     expect(loaded.language.name, 'arabic');
     expect(loaded.masteryThreshold, 4);
 
-    // A conflicting existing row is reported and never overwritten.
+    // A conflicting existing row is preserved and the incoming row is
+    // inserted under a fresh id instead of overwriting local data.
     final Map<String, Object?> conflictDoc =
         jsonDecode(raw) as Map<String, Object?>;
     final List<Object?> bankRows =
@@ -212,8 +213,12 @@ void main() {
     bankRow['title'] = 'Conflicting title';
     final BackupRestoreReport conflictReport =
         await backup.restore(jsonEncode(conflictDoc));
-    expect(conflictReport.conflicts, greaterThanOrEqualTo(1));
+    expect(conflictReport.conflicts, 0);
     expect((await banks.getById(bankId))!.title, 'Biology');
+    expect(
+      (await banks.getAll()).map((QuestionBank b) => b.title).toSet(),
+      <String>{'Biology', 'Conflicting title'},
+    );
   });
 
   test('failed restore rolls back completely and keeps existing data',

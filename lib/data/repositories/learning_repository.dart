@@ -115,8 +115,8 @@ class LearningRepository {
     });
   }
 
-  /// Re-evaluates mastery after the threshold changed. Counts are untouched;
-  /// only the mastered flag may be promoted.
+  /// Re-evaluates mastery after the threshold changed. Counts, streaks and
+  /// attempts are untouched; only the mastered flag may be promoted or revoked.
   Future<void> reevaluateMastery(int masteryThreshold) async {
     await _db.transaction((Transaction txn) async {
       final List<Map<String, Object?>> rows = await txn.query('question_stats');
@@ -130,7 +130,9 @@ class LearningRepository {
         if (updated.isMastered != stats.isMastered) {
           await txn.update(
             'question_stats',
-            <String, Object?>{'is_mastered': 1},
+            <String, Object?>{
+              'is_mastered': updated.isMastered ? 1 : 0,
+            },
             where: 'question_id = ?',
             whereArgs: <Object?>[stats.questionId],
           );
