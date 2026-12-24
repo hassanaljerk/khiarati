@@ -10,11 +10,11 @@ import '../../core/widgets/app_text_field.dart';
 import '../../domain/entities/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/motion/motion.dart';
+import 'source_pick_screen.dart';
 import 'subject_style.dart';
-import 'subject_view_screen.dart';
 
-/// Create Material -> Enter Material Name -> Create -> Open Material Workspace.
-/// A material can exist before any source is added.
+/// Generation flow step 1: create Material -> Enter Material Name -> Create
+/// -> Sources step (then question type grid and setup).
 class NewSubjectScreen extends ConsumerStatefulWidget {
   const NewSubjectScreen({super.key});
 
@@ -48,12 +48,14 @@ class _NewSubjectScreenState extends ConsumerState<NewSubjectScreen> {
       ref.invalidate(materialsProvider);
       ref.invalidate(banksControllerProvider);
       if (!mounted) return;
+      final StudyMaterial created = StudyMaterial(
+        id: id,
+        title: title,
+        icon: _iconKey,
+      );
       await Navigator.of(context).pushReplacement<void, void>(
         AppPageRoute<void>(
-          builder: (_) => SubjectViewScreen(
-            materialId: id,
-            initialTitle: title,
-          ),
+          builder: (_) => SourcePickScreen(material: created),
         ),
       );
     } catch (_) {

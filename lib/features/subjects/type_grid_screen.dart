@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 
 import '../../core/theme/app_palette.dart';
 import '../../core/widgets/app_page.dart';
@@ -10,7 +11,8 @@ import '../../ui/motion/motion.dart';
 import 'setup_screen.dart';
 import 'subject_style.dart';
 
-/// Step 3 of the v2 flow after a new subject: choose what to generate.
+/// Step 3 of the v2 flow after making a new subject: choose the question type
+/// to generate from a staggered grid of icon tiles.
 class TypeGridScreen extends StatelessWidget {
   const TypeGridScreen({
     super.key,
@@ -35,25 +37,32 @@ class TypeGridScreen extends StatelessWidget {
         const SizedBox(height: 16),
         LayoutBuilder(
           builder: (BuildContext context, BoxConstraints box) {
-            final double width =
-                box.maxWidth < 320 ? box.maxWidth : (box.maxWidth - 12) / 2;
-            return Wrap(
-              spacing: 12,
-              runSpacing: 12,
+            final int columns = box.maxWidth < 320 ? 1 : 2;
+            return StaggeredGrid.count(
+              crossAxisCount: columns,
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
               children: <Widget>[
-                for (final SubjectKindInfo info in kSubjectKinds)
-                  SizedBox(
-                    width: width,
+                for (int i = 0; i < kGenerationKinds.length; i++)
+                  Reveal(
+                    order: i,
                     child: AppTile(
-                      icon: info.icon,
-                      title: subjectKindLabelFor(context, l10n, info.kind),
+                      key: ValueKey<String>(
+                        'generation-type-${kGenerationKinds[i].kind.name}',
+                      ),
+                      icon: kGenerationKinds[i].icon,
+                      title: subjectKindLabelFor(
+                        context,
+                        l10n,
+                        kGenerationKinds[i].kind,
+                      ),
                       info: l10n.v2GenerateAction,
-                      color: info.color,
+                      color: kGenerationKinds[i].color,
                       onTap: () => Navigator.of(context).push<void>(
                         AppPageRoute<void>(
                           builder: (_) => SetupScreen(
                             material: material,
-                            kind: info.kind,
+                            kind: kGenerationKinds[i].kind,
                             selectedSources: selectedSources,
                           ),
                         ),

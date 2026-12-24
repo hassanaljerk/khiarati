@@ -28,6 +28,12 @@ No internet connection is needed after installation.
 - Added regression coverage for migrations, backups, study groups, mastery,
   re-import, provider invalidation, parser validation, quiz async races,
   session lifecycle, localization and theme consistency.
+- Completed the A–I UI audit: guided generation flow (subject → sources → icon
+  type grid → count/difficulty/bank name), subject type containers → banks +
+  create from source/import, home last/unfinished banks, mastery-coloured bank
+  tiles, expanded subject icons, fuller containers and floating options, plus
+  motion/chart/sheet integrations (`flutter_animate`, Rive, Lottie, staggered
+  grid, page indicator, `fl_chart`, `smooth_sheets`, `shimmer`).
 
 ## What is inside
 

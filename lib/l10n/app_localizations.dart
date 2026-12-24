@@ -1058,6 +1058,7 @@ class AppLocalizations {
   String get bankNeedsAttention => _strings['bankNeedsAttention']!;
   String get commonCreate => _strings['commonCreate']!;
   String get homeStudyToolsSubtitle => _strings['homeStudyToolsSubtitle']!;
+  String get homeUnfinishedBanks => _strings['homeUnfinishedBanks']!;
   String get homeLastActivity => _strings['homeLastActivity']!;
   String get toolFlashcardsDesc => _strings['toolFlashcardsDesc']!;
   String get toolErrorsDesc => _strings['toolErrorsDesc']!;
@@ -2117,6 +2118,7 @@ const Map<String, String> _en = <String, String>{
   'bankNeedsAttention': 'Needs review',
   'commonCreate': 'Create',
   'homeStudyToolsSubtitle': 'All study tools in one place',
+  'homeUnfinishedBanks': 'Unfinished banks',
   'homeLastActivity': 'Last Activity',
   'toolFlashcardsDesc': 'Review with quick question cards',
   'toolErrorsDesc': 'Review questions you answered wrong',
@@ -3159,6 +3161,7 @@ const Map<String, String> _ar = <String, String>{
   'bankNeedsAttention': 'يحتاج إلى مراجعة',
   'commonCreate': 'إنشاء',
   'homeStudyToolsSubtitle': 'كل أدوات الدراسة في مكان واحد',
+  'homeUnfinishedBanks': 'بنوك غير مكتملة',
   'homeLastActivity': 'آخر نشاط',
   'toolFlashcardsDesc': 'راجع ببطاقات سريعة',
   'toolErrorsDesc': 'راجع الأسئلة التي أخطأت فيها',

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/widgets/app_button.dart';
 import '../../l10n/app_localizations.dart';
-import '../../ui/motion/motion_tokens.dart';
 
 /// The first-launch welcome tour in the approved design.
 ///
@@ -115,12 +115,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         _OnboardingSlide(page: pages[index]),
                   ),
                 ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: <Widget>[
-                    for (int i = 0; i < pages.length; i++)
-                      _PageDot(active: i == _page),
-                  ],
+                SmoothPageIndicator(
+                  controller: _controller,
+                  count: pages.length,
+                  axisDirection: Axis.horizontal,
+                  effect: ExpandingDotsEffect(
+                    activeDotColor: palette.primary,
+                    dotColor: palette.soft,
+                    dotHeight: 8,
+                    dotWidth: 8,
+                    spacing: 6,
+                    expansionFactor: 3,
+                  ),
                 ),
                 const SizedBox(height: 20),
                 Padding(
@@ -203,27 +209,6 @@ class _OnboardingSlide extends StatelessWidget {
           ),
           const SizedBox(height: 24),
         ],
-      ),
-    );
-  }
-}
-
-class _PageDot extends StatelessWidget {
-  const _PageDot({required this.active});
-
-  final bool active;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppPalette palette = AppPalette.of(context);
-    return AnimatedContainer(
-      duration: motionEnabled(context) ? MotionDurations.medium : Duration.zero,
-      margin: const EdgeInsets.all(3),
-      width: active ? 24 : 8,
-      height: 8,
-      decoration: BoxDecoration(
-        color: active ? palette.primary : palette.soft,
-        borderRadius: BorderRadius.circular(999),
       ),
     );
   }

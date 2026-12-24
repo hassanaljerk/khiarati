@@ -15,6 +15,7 @@ import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_page.dart';
 import '../../core/widgets/app_section.dart';
+import '../../core/widgets/app_tile.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/progress_ring.dart';
@@ -33,6 +34,7 @@ import '../question_banks/bank_study_screen.dart';
 import '../study_tools/answer_bank_screen.dart';
 import '../study_tools/flashcard_manager_screen.dart';
 import '../study_tools/flashcards_screen.dart';
+import '../subjects/subject_widgets.dart';
 
 /// The material workspace from the approved design: a coloured header with a
 /// progress ring, six section tabs, and every existing workspace feature
@@ -307,12 +309,8 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
             for (int i = 0; i < questionBanks.length; i++)
               Reveal(
                 order: i,
-                child: AppActionRow(
-                  icon: LucideIcons.folder,
-                  title: questionBanks[i].title,
-                  subtitle:
-                      '${_typeLabel(l10n, questionBanks[i].questionType)} · '
-                      '${l10n.banksQuestionCount(questionBanks[i].totalQuestions)}',
+                child: SubjectBankTile(
+                  bank: questionBanks[i],
                   onTap: () => _openBank(context, questionBanks[i]),
                 ),
               ),
@@ -400,10 +398,9 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
             for (int i = 0; i < questionBanks.length; i++)
               Reveal(
                 order: i,
-                child: _BankCard(
+                child: SubjectBankTile(
                   bank: questionBanks[i],
-                  typeLabel: _typeLabel(l10n, questionBanks[i].questionType),
-                  onOpen: () => _openBank(context, questionBanks[i]),
+                  onTap: () => _openBank(context, questionBanks[i]),
                 ),
               ),
           AppSectionTitle(l10n.workspaceReviewTools),
@@ -444,25 +441,6 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
             onTap: () => setState(() => _tab = 5),
           ),
         ];
-    }
-  }
-
-  String _typeLabel(AppLocalizations l10n, AiQuestionType type) {
-    switch (type) {
-      case AiQuestionType.multipleChoice:
-        return l10n.aiTypeMultipleChoice;
-      case AiQuestionType.trueFalse:
-        return l10n.aiTypeTrueFalse;
-      case AiQuestionType.fillBlank:
-        return l10n.aiTypeFillBlank;
-      case AiQuestionType.questionAnswer:
-        return l10n.aiTypeQuestionAnswer;
-      case AiQuestionType.translationWriting:
-        return l10n.aiTypeTranslation;
-      case AiQuestionType.definitions:
-        return l10n.aiTypeDefinitions;
-      case AiQuestionType.understandingAnalysis:
-        return l10n.aiTypeUnderstanding;
     }
   }
 
@@ -999,113 +977,20 @@ class _ToolsGrid extends StatelessWidget {
           spacing: 12,
           runSpacing: 12,
           children: <Widget>[
-            for (final (String label, IconData icon, VoidCallback onTap)
-                in tools)
+            for (int i = 0; i < tools.length; i++)
               SizedBox(
                 width: width,
-                child: AppCard(
-                  onTap: onTap,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Icon(icon, color: palette.primary),
-                      const SizedBox(height: 16),
-                      Text(
-                        label,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: palette.text,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          height: 1.5,
-                        ),
-                      ),
-                      Text(
-                        l10n.workspaceToolSubtitle,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: palette.sub,
-                          fontSize: 13,
-                          height: 1.5,
-                        ),
-                      ),
-                    ],
-                  ),
+                child: AppTile(
+                  icon: tools[i].$2,
+                  title: tools[i].$1,
+                  info: l10n.workspaceToolSubtitle,
+                  color: AppPalette.materialColor(i),
+                  onTap: tools[i].$3,
                 ),
               ),
           ],
         );
       },
-    );
-  }
-}
-
-class _BankCard extends StatelessWidget {
-  const _BankCard({
-    required this.bank,
-    required this.typeLabel,
-    required this.onOpen,
-  });
-
-  final BankOverview bank;
-  final String typeLabel;
-  final VoidCallback onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final AppPalette palette = AppPalette.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: AppCard(
-        onTap: onOpen,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                Icon(LucideIcons.library, color: palette.primary, size: 20),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        bank.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: palette.text,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          height: 1.5,
-                        ),
-                      ),
-                      Text(
-                        '$typeLabel · ${l10n.banksQuestionCount(bank.totalQuestions)}',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: palette.sub,
-                          fontSize: 13,
-                          height: 1.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            LearningProgressSummary(
-              breakdown: bank.progressBreakdown,
-              height: 7,
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

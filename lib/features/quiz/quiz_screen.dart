@@ -4,10 +4,12 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
 import '../../core/theme/app_palette.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_page.dart';
+import '../../core/widgets/app_motion_art.dart';
 import '../../core/widgets/app_section.dart';
 import '../../core/widgets/bidi_text.dart';
 import '../../core/widgets/dialogs.dart';
@@ -554,41 +556,47 @@ class _OptionTile extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: Semantics(
         selected: selected,
-        child: AppCard(
-          color: on ? palette.tint(mark) : null,
-          onTap: onTap,
-          child: Row(
-            children: <Widget>[
-              Text(
-                letter,
-                style: TextStyle(
-                  color: mark,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  height: 1.5,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: BidiText(
-                  text,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: palette.isDark ? null : AppTheme.floatingShadow,
+          ),
+          child: AppCard(
+            color: on ? palette.tint(mark) : null,
+            onTap: onTap,
+            child: Row(
+              children: <Widget>[
+                Text(
+                  letter,
                   style: TextStyle(
-                    color: revealed && !right && !wrong
-                        ? palette.text.withValues(alpha: 0.7)
-                        : palette.text,
+                    color: mark,
                     fontSize: 16,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                     height: 1.5,
                   ),
                 ),
-              ),
-              if (right)
-                Icon(LucideIcons.check, color: palette.success, size: 20)
-              else if (wrong)
-                Icon(LucideIcons.x, color: palette.danger, size: 20)
-              else if (picked)
-                Icon(LucideIcons.circleDot, color: palette.primary, size: 20),
-            ],
+                const SizedBox(width: 16),
+                Expanded(
+                  child: BidiText(
+                    text,
+                    style: TextStyle(
+                      color: revealed && !right && !wrong
+                          ? palette.text.withValues(alpha: 0.7)
+                          : palette.text,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      height: 1.5,
+                    ),
+                  ),
+                ),
+                if (right)
+                  Icon(LucideIcons.check, color: palette.success, size: 20)
+                else if (wrong)
+                  Icon(LucideIcons.x, color: palette.danger, size: 20)
+                else if (picked)
+                  Icon(LucideIcons.circleDot, color: palette.primary, size: 20),
+              ],
+            ),
           ),
         ),
       ),
@@ -688,7 +696,10 @@ class _ResultsView extends StatelessWidget {
       bottom: AppButton(l10n.quizDone, onPressed: onDone),
       children: <Widget>[
         AppHeader(title: l10n.quizResultsTitle, showBack: false),
-        const SizedBox(height: 24),
+        const SizedBox(height: 8),
+        const Center(
+            child: AppMotionArt(kind: AppMotionKind.success, size: 92)),
+        const SizedBox(height: 12),
         Center(
           child: ProgressRing(
             value: accuracy,

@@ -33,6 +33,21 @@ release tags (`vMAJOR.MINOR.PATCH`).
   current `useMaterial3: false` custom theme instead of claiming Material 3
   Expressive/dynamic colours/fade-forwards transitions.
 
+### UI & motion (A–I audit)
+- **Guided generation flow** — subject name → sources → icon question-type
+  grid → count, difficulty and bank name; subject type containers open banks
+  with create-from-existing-source or import; incremental 1–3 question batches
+  keep auto-saving with visible persisted progress.
+- **Home & subjects** — Home shows the last active bank and unfinished banks;
+  bank tiles use mastery colours; Statistics remains statistics-only; subject
+  icon choices expanded to 40; fuller coloured containers and floating answer
+  options; dark mode, no Material 3, IBM Plex Sans Arabic and floating bottom
+  navigation retained.
+- **Motion/UI libraries** — integrated `flutter_animate`, `rive`, `lottie`,
+  `flutter_staggered_grid_view`, `smooth_page_indicator`, `fl_chart`,
+  `smooth_sheets` and `shimmer` with versions checked against Flutter
+  3.22–3.50 / Dart 3.4–3.14; bundled offline Rive/Lottie assets.
+
 
 ### Added
 - **Redesign foundation:** no Material 3, light/dark palettes, RTL first, IBM

@@ -9,6 +9,7 @@ import '../../app/providers.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_motion_art.dart';
 import '../../core/widgets/app_page.dart';
 import '../../core/widgets/app_section.dart';
 import '../../core/widgets/empty_state.dart';
@@ -346,6 +347,13 @@ class _GenerationProgressScreenState
           ],
         ),
         const SizedBox(height: 8),
+        if (completed)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 12),
+            child: Center(
+              child: AppMotionArt(kind: AppMotionKind.rocket, size: 92),
+            ),
+          ),
         AppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

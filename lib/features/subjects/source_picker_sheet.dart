@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:smooth_sheets/smooth_sheets.dart';
 
 import '../../app/providers.dart';
 import '../../core/theme/app_palette.dart';
@@ -19,21 +20,33 @@ Future<List<SubjectSource>?> showSourcePickerSheet(
   required StudyMaterial material,
   required List<SubjectSource> initialSelected,
 }) {
-  return showModalBottomSheet<List<SubjectSource>>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    builder: (BuildContext sheetContext) => Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
-      ),
-      child: SizedBox(
-        height: MediaQuery.sizeOf(sheetContext).height * 0.78,
-        child: _SourcePickerSheet(
-          material: material,
-          initialSelected: initialSelected,
-        ),
-      ),
+  return Navigator.of(context).push<List<SubjectSource>>(
+    ModalSheetRoute<List<SubjectSource>>(
+      barrierDismissible: true,
+      swipeDismissible: true,
+      builder: (BuildContext sheetContext) {
+        final AppPalette palette = AppPalette.of(sheetContext);
+        return Sheet(
+          decoration: MaterialSheetDecoration(
+            size: SheetSize.fit,
+            color: palette.ground,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            clipBehavior: Clip.antiAlias,
+          ),
+          child: Padding(
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
+            ),
+            child: SizedBox(
+              height: MediaQuery.sizeOf(sheetContext).height * 0.78,
+              child: _SourcePickerSheet(
+                material: material,
+                initialSelected: initialSelected,
+              ),
+            ),
+          ),
+        );
+      },
     ),
   );
 }

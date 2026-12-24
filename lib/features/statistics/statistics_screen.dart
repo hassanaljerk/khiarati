@@ -1,3 +1,4 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
@@ -426,6 +427,20 @@ class _ActivityChart extends StatelessWidget {
       if (day.attempts > maxAttempts) maxAttempts = day.attempts;
     }
     final DailyActivity today = days.last;
+    final List<BarChartGroupData> groups = <BarChartGroupData>[
+      for (int i = 0; i < days.length; i++)
+        BarChartGroupData(
+          x: i,
+          barRods: <BarChartRodData>[
+            BarChartRodData(
+              toY: days[i].attempts.toDouble(),
+              width: 10,
+              color: days[i].attempts == 0 ? palette.soft : palette.primary,
+              borderRadius: BorderRadius.circular(6),
+            ),
+          ],
+        ),
+    ];
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -449,38 +464,31 @@ class _ActivityChart extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
+          SizedBox(
+            height: 160,
+            child: BarChart(
+              BarChartData(
+                maxY: maxAttempts.toDouble(),
+                alignment: BarChartAlignment.spaceAround,
+                barGroups: groups,
+                gridData: const FlGridData(show: false),
+                borderData: FlBorderData(show: false),
+                titlesData: const FlTitlesData(show: false),
+                barTouchData: BarTouchData(enabled: false),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
           Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
             children: <Widget>[
               for (final DailyActivity day in days)
                 Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Text(
-                        '${day.attempts}',
-                        style: TextStyle(color: palette.sub, fontSize: 12),
-                      ),
-                      const SizedBox(height: 4),
-                      Container(
-                        height: 4 + (day.attempts / maxAttempts) * 60,
-                        margin: const EdgeInsets.symmetric(horizontal: 4),
-                        decoration: BoxDecoration(
-                          color: day.attempts == 0
-                              ? palette.soft
-                              : palette.primary,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        DateFormat.E(locale).format(day.date),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: palette.sub, fontSize: 11),
-                      ),
-                    ],
+                  child: Text(
+                    DateFormat.E(locale).format(day.date),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: palette.sub, fontSize: 11),
                   ),
                 ),
             ],

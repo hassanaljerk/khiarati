@@ -29,6 +29,7 @@ import '../subjects/choose_subject_screen.dart';
 import '../subjects/new_subject_screen.dart';
 import '../subjects/subject_picker_screen.dart';
 import '../subjects/subject_style.dart';
+import '../subjects/subject_widgets.dart';
 
 /// Redesigned Home: only Today (two cards per row), a single Study Tools
 /// container opening a dedicated tools screen, and the Last Activity section
@@ -71,6 +72,9 @@ class HomeScreen extends ConsumerWidget {
     final DailyReview reviewValue = review.value ?? const DailyReview.empty();
     final BankOverview? lastBank =
         snapshot.banks.isEmpty ? null : snapshot.banks.first;
+    final List<BankOverview> unfinishedBanks = snapshot.banks
+        .where((BankOverview bank) => bank.isIncomplete)
+        .toList(growable: false);
     final AiGenerationOperation? unfinished =
         incomplete.value == null || incomplete.value!.isEmpty
             ? null
@@ -162,7 +166,28 @@ class HomeScreen extends ConsumerWidget {
                     _refresh(ref);
                   },
                 ),
-              if (unfinished == null && lastBank == null)
+              if (unfinishedBanks.isNotEmpty) ...<Widget>[
+                const SizedBox(height: 4),
+                AppSectionTitle(l10n.homeUnfinishedBanks),
+                for (final BankOverview bank in unfinishedBanks.take(3))
+                  SubjectBankTile(
+                    bank: bank,
+                    onTap: () async {
+                      await Navigator.of(context).push<void>(
+                        AppPageRoute<void>(
+                          builder: (_) => BankStudyScreen(
+                            bankId: bank.bankId,
+                            bankTitle: bank.title,
+                          ),
+                        ),
+                      );
+                      _refresh(ref);
+                    },
+                  ),
+              ],
+              if (unfinished == null &&
+                  lastBank == null &&
+                  unfinishedBanks.isEmpty)
                 AppCard(
                   child: Column(
                     children: <Widget>[
@@ -388,6 +413,7 @@ class _TodayCard extends StatelessWidget {
     final AppPalette palette = AppPalette.of(context);
     return AppCard(
       onTap: onTap,
+      color: palette.tint(color),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -653,7 +679,9 @@ class _ContinueLearningCard extends StatelessWidget {
               Text(
                 formatPercent(context, bank.progress),
                 style: TextStyle(
-                  color: palette.primary,
+                  color: masteryColor(
+                    bank.attemptedQuestions == 0 ? null : bank.progress,
+                  ),
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                 ),
@@ -664,7 +692,9 @@ class _ContinueLearningCard extends StatelessWidget {
           AppProgressBar(
             value: bank.progress,
             height: 6,
-            color: palette.primary,
+            color: masteryColor(
+              bank.attemptedQuestions == 0 ? null : bank.progress,
+            ),
           ),
           const SizedBox(height: 10),
           AppButton(l10n.homeContinue, onPressed: onContinue),
