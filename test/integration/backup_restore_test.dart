@@ -734,7 +734,7 @@ void main() {
 
     await expectLater(
       local.backup.restore(exported),
-      throwsA(isA<DatabaseException>()),
+      throwsA(isA<BackupException>()),
     );
 
     expect(await local.allCounts(), equals(before));

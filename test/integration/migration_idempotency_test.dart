@@ -214,7 +214,7 @@ void main() {
       hasLength(1),
     );
     expect(
-      await _rawScalar(path, 'PRAGMA user_version'),
+      await _dbScalar(database.db, 'PRAGMA user_version'),
       AppConstants.databaseVersion,
     );
 
@@ -223,8 +223,8 @@ void main() {
     await database.close();
     await lowerUserVersion(path, 2);
     database = await AppDatabase.open(factory: databaseFactoryFfi, path: path);
-    expect(await _rawScalar(path, 'SELECT COUNT(*) FROM materials'), 3);
-    expect(await _rawScalar(path, 'SELECT COUNT(*) FROM sources'), 2);
+    expect(await _dbScalar(database.db, 'SELECT COUNT(*) FROM materials'), 3);
+    expect(await _dbScalar(database.db, 'SELECT COUNT(*) FROM sources'), 2);
     final List<Map<String, Object?>> banksAgain = await database.db.query(
       'banks',
       orderBy: 'id ASC',
@@ -434,7 +434,7 @@ void main() {
       materials.map((Map<String, Object?> m) => m['title']).toSet(),
       <String>{'Bank A', 'Bank B'},
     );
-    expect(await _rawScalar(path, 'SELECT COUNT(*) FROM sources'), 0);
+    expect(await _dbScalar(database.db, 'SELECT COUNT(*) FROM sources'), 0);
 
     expect(
       (await banks.getById(bankA))!.materialId,
@@ -453,7 +453,7 @@ void main() {
     expect(stats.correctAttempts, 1);
     expect(await learning.attemptsForQuestion(questionA), hasLength(1));
     expect(
-      await _rawScalar(path, 'PRAGMA user_version'),
+      await _dbScalar(database.db, 'PRAGMA user_version'),
       AppConstants.databaseVersion,
     );
 
@@ -461,7 +461,7 @@ void main() {
     await database.close();
     await lowerUserVersion(path, 2);
     database = await AppDatabase.open(factory: databaseFactoryFfi, path: path);
-    expect(await _rawScalar(path, 'SELECT COUNT(*) FROM materials'), 2);
+    expect(await _dbScalar(database.db, 'SELECT COUNT(*) FROM materials'), 2);
     final List<Map<String, Object?>> bankRowsAgain = await database.db.query(
       'banks',
       orderBy: 'id ASC',
@@ -470,6 +470,15 @@ void main() {
     expect(bankRowsAgain[1]['material_id'], bankRows[1]['material_id']);
     await database.close();
   });
+}
+
+Future<int> _dbScalar(
+  Database db,
+  String sql, [
+  List<Object?>? args,
+]) async {
+  final List<Map<String, Object?>> rows = await db.rawQuery(sql, args);
+  return rows.first.values.first as int;
 }
 
 Future<int> _rawScalar(String path, String sql, [List<Object?>? args]) async {
