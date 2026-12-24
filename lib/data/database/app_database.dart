@@ -1,0 +1,179 @@
+import 'package:path/path.dart' as p;
+import 'package:sqflite/sqflite.dart';
+
+import '../../core/constants/app_constants.dart';
+
+/// Owns the SQLite connection and its schema.
+///
+/// The database is the local store of record: question banks, questions,
+/// options, learning history, attempts and study groups all live here and
+/// survive app restarts and upgrades. Learning history is protected by foreign
+/// keys that cascade only from a bank or question the user explicitly deleted.
+class AppDatabase {
+  AppDatabase._(this.db);
+
+  final Database db;
+
+  /// Opens (and, on first run, creates) the database.
+  ///
+  /// A [factory] and [path] can be supplied so tests can run the real SQLite
+  /// engine through `sqflite_common_ffi` against a temporary file.
+  static Future<AppDatabase> open({
+    DatabaseFactory? factory,
+    String? path,
+  }) async {
+    final DatabaseFactory effectiveFactory = factory ?? databaseFactory;
+    final String databasePath = path ??
+        p.join(
+          await effectiveFactory.getDatabasesPath(),
+          AppConstants.databaseName,
+        );
+
+    final Database database = await effectiveFactory.openDatabase(
+      databasePath,
+      options: OpenDatabaseOptions(
+        version: AppConstants.databaseVersion,
+        onConfigure: (Database db) async {
+          await db.execute('PRAGMA foreign_keys = ON');
+        },
+        onCreate: _onCreate,
+        onUpgrade: _onUpgrade,
+      ),
+    );
+    return AppDatabase._(database);
+  }
+
+  Future<void> close() => db.close();
+
+  static Future<void> _onCreate(Database db, int version) async {
+    await _createCoreTables(db);
+    await _createStudyGroupTables(db);
+  }
+
+  static Future<void> _createCoreTables(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE banks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        language TEXT NOT NULL DEFAULT 'en',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE questions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        bank_id INTEGER NOT NULL REFERENCES banks(id) ON DELETE CASCADE,
+        external_id TEXT NOT NULL,
+        text TEXT NOT NULL,
+        correct_index INTEGER NOT NULL DEFAULT 0,
+        explanation TEXT NOT NULL DEFAULT '',
+        topic TEXT NOT NULL DEFAULT '',
+        difficulty TEXT NOT NULL DEFAULT 'unspecified',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        UNIQUE(bank_id, external_id)
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE options (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        question_id INTEGER NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
+        position INTEGER NOT NULL,
+        text TEXT NOT NULL,
+        UNIQUE(question_id, position)
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE question_stats (
+        question_id INTEGER PRIMARY KEY REFERENCES questions(id) ON DELETE CASCADE,
+        total_attempts INTEGER NOT NULL DEFAULT 0,
+        correct_attempts INTEGER NOT NULL DEFAULT 0,
+        incorrect_attempts INTEGER NOT NULL DEFAULT 0,
+        consecutive_correct INTEGER NOT NULL DEFAULT 0,
+        consecutive_incorrect INTEGER NOT NULL DEFAULT 0,
+        is_mastered INTEGER NOT NULL DEFAULT 0,
+        last_attempted_at INTEGER,
+        last_selected_index INTEGER,
+        first_attempted_at INTEGER
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE attempts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        question_id INTEGER NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
+        selected_index INTEGER NOT NULL,
+        is_correct INTEGER NOT NULL,
+        attempted_at INTEGER NOT NULL
+      )
+    ''');
+
+    await db.execute('CREATE INDEX idx_questions_bank ON questions(bank_id)');
+    await db.execute(
+      'CREATE INDEX idx_options_question ON options(question_id)',
+    );
+    await db.execute(
+      'CREATE INDEX idx_attempts_question ON attempts(question_id)',
+    );
+    await db
+        .execute('CREATE INDEX idx_attempts_time ON attempts(attempted_at)');
+  }
+
+  /// Study groups are organizational collections of a bank's questions. A
+  /// question may belong to several groups, so membership is a many-to-many
+  /// join table; progress is never duplicated — it stays on the question.
+  static Future<void> _createStudyGroupTables(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE study_groups (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        bank_id INTEGER NOT NULL REFERENCES banks(id) ON DELETE CASCADE,
+        name TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        color INTEGER,
+        icon TEXT,
+        position INTEGER NOT NULL DEFAULT 0,
+        session_count INTEGER NOT NULL DEFAULT 0,
+        last_studied_at INTEGER,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE group_questions (
+        group_id INTEGER NOT NULL REFERENCES study_groups(id) ON DELETE CASCADE,
+        question_id INTEGER NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
+        position INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (group_id, question_id)
+      )
+    ''');
+
+    await db.execute(
+      'CREATE INDEX idx_study_groups_bank ON study_groups(bank_id)',
+    );
+    await db.execute(
+      'CREATE INDEX idx_group_questions_question ON group_questions(question_id)',
+    );
+  }
+
+  /// Forward-only migrations. Every schema change appends an
+  /// `if (oldVersion < N)` block here and bumps [AppConstants.databaseVersion].
+  /// Migrations must be additive or must copy data forward; they may never drop
+  /// a student's learning history.
+  static Future<void> _onUpgrade(
+    Database db,
+    int oldVersion,
+    int newVersion,
+  ) async {
+    if (oldVersion < 2) {
+      // v2 adds study groups. Purely additive: existing banks, questions and
+      // learning history are untouched.
+      await _createStudyGroupTables(db);
+    }
+  }
+}

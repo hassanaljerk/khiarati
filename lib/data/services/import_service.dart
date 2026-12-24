@@ -1,0 +1,294 @@
+import 'package:sqflite/sqflite.dart';
+
+import '../../domain/entities/question.dart';
+import '../../domain/entities/question_bank.dart';
+import '../../domain/entities/study_group.dart';
+import '../../domain/services/import_models.dart';
+import '../../domain/services/option_history_mapper.dart';
+import '../database/app_database.dart';
+import '../repositories/bank_repository.dart';
+import '../repositories/question_repository.dart';
+import '../repositories/study_group_repository.dart';
+
+/// Commits a validated [ImportPreview] to the database.
+///
+/// Duplicate identity is the pair (bank, `externalId`). Policy, chosen to
+/// protect the student's history:
+///  * A new `externalId` is inserted.
+///  * An existing `externalId` with identical content is skipped.
+///  * An existing `externalId` whose content changed is updated **in place**;
+///    its row id (and therefore all learning history) is preserved. If the
+///    question text or the correct answer changed, mastery is revoked but the
+///    counts and attempts remain, so the student must earn mastery again.
+///  * Questions with the same text but a different `externalId` are kept as
+///    distinct questions (the app never guesses that they are duplicates).
+///  * Existing questions absent from the new payload are left untouched.
+///
+/// An import may target a study group. The group is organizational only: the
+/// questions are still written once into the bank and the same transaction adds
+/// the `group_questions` membership rows. No question or progress is copied.
+class ImportService {
+  ImportService(this._appDatabase, this._banks, this._questions, this._groups);
+
+  final AppDatabase _appDatabase;
+  final BankRepository _banks;
+  final QuestionRepository _questions;
+  final StudyGroupRepository _groups;
+
+  static const OptionHistoryMapper _optionMapper = OptionHistoryMapper();
+
+  /// Projects what [commit] would do for the chosen destination without
+  /// writing anything. Used by the preview to show real counts.
+  Future<ImportResolution> resolve(
+    ImportPreview preview, {
+    int? existingBankId,
+    int? groupId,
+    String? newBankTitle,
+  }) async {
+    final StudyGroup? group = await _loadGroup(
+      groupId,
+      existingBankId: existingBankId,
+    );
+    final int? bankId = existingBankId ?? group?.bankId;
+    final Map<String, Question> existing = await _existingByExternalId(bankId);
+    final String bankTitle = bankId == null
+        ? _approvedTitle(preview, newBankTitle)
+        : (await _banks.getById(bankId))?.title ?? '';
+    final Set<int> inGroup = group == null
+        ? const <int>{}
+        : (await _groups.questionIds(group.id!)).toSet();
+
+    int newQuestions = 0;
+    int existingQuestions = 0;
+    int alreadyInGroup = 0;
+    for (final ParsedQuestion parsed in preview.validQuestions) {
+      final Question? match = existing[parsed.externalId];
+      if (match == null) {
+        newQuestions++;
+        continue;
+      }
+      existingQuestions++;
+      final int? id = match.id;
+      if (id != null && inGroup.contains(id)) alreadyInGroup++;
+    }
+
+    return ImportResolution(
+      bankId: bankId,
+      bankTitle: bankTitle,
+      groupId: group?.id,
+      groupName: group?.name,
+      totalQuestions: preview.totalQuestions,
+      validQuestions: preview.validCount,
+      newQuestions: newQuestions,
+      existingQuestions: existingQuestions,
+      toLink: group == null ? 0 : preview.validCount - alreadyInGroup,
+      alreadyInGroup: alreadyInGroup,
+      invalidQuestions: preview.invalidCount,
+      duplicateIds: preview.duplicateCount,
+    );
+  }
+
+  Future<ImportReport> commit(
+    ImportPreview preview, {
+    int? existingBankId,
+    int? groupId,
+    String? newBankTitle,
+    DateTime? now,
+  }) async {
+    if (!preview.canImport) {
+      throw ArgumentError('Cannot import a preview with no valid questions');
+    }
+    final DateTime stamp = now ?? DateTime.now();
+
+    final StudyGroup? group = await _loadGroup(
+      groupId,
+      existingBankId: existingBankId,
+    );
+    final int? targetBankId = existingBankId ?? group?.bankId;
+    final String approvedTitle = _approvedTitle(preview, newBankTitle);
+
+    // Read the existing rows outside the write transaction; the app is
+    // single-user, so there is no concurrent writer to race with.
+    final Map<String, Question> existing =
+        await _existingByExternalId(targetBankId);
+    final String targetBankTitle = targetBankId == null
+        ? approvedTitle
+        : (await _banks.getById(targetBankId))?.title ?? preview.title;
+
+    return _appDatabase.db.transaction<ImportReport>((Transaction txn) async {
+      final int bankId = targetBankId ??
+          await _banks.create(
+            QuestionBank(
+              title: approvedTitle,
+              description: preview.description,
+              language: preview.language,
+            ),
+            now: stamp,
+            executor: txn,
+          );
+      if (targetBankId != null) {
+        await _banks.touch(targetBankId, now: stamp, executor: txn);
+      }
+
+      // Read the group's current membership inside the transaction so the
+      // report and the inserts agree.
+      final Set<int> alreadyLinked = group == null
+          ? const <int>{}
+          : (await _groups.questionIds(group.id!, executor: txn)).toSet();
+      final List<int> toLink = <int>[];
+
+      int inserted = 0;
+      int updated = 0;
+      int skipped = 0;
+      int linked = 0;
+      int alreadyInGroup = 0;
+
+      for (final ParsedQuestion parsed in preview.validQuestions) {
+        final Question incoming = Question(
+          bankId: bankId,
+          externalId: parsed.externalId,
+          text: parsed.text,
+          options: <QuestionOption>[
+            for (int i = 0; i < parsed.options.length; i++)
+              QuestionOption(position: i, text: parsed.options[i]),
+          ],
+          correctAnswerIndex: parsed.correctAnswerIndex,
+          explanation: parsed.explanation,
+          topic: parsed.topic,
+          difficulty: parsed.difficulty,
+        );
+
+        final Question? match = existing[parsed.externalId];
+        final int questionId;
+        if (match == null) {
+          questionId = await _questions.insert(
+            incoming,
+            executor: txn,
+            now: stamp,
+          );
+          inserted++;
+        } else {
+          questionId = match.id!;
+          if (_sameContent(match, incoming)) {
+            skipped++;
+          } else {
+            final OptionHistoryMapping mapping = _optionMapper.map(
+              previousOptions: <String>[
+                for (final QuestionOption option in match.options) option.text,
+              ],
+              nextOptions: <String>[
+                for (final QuestionOption option in incoming.options)
+                  option.text,
+              ],
+            );
+            final bool significant =
+                _significantChange(match, incoming, mapping);
+            await _questions.updateContent(
+              incoming.copyWith(id: match.id),
+              executor: txn,
+              now: stamp,
+              optionHistoryMapping: mapping,
+              revokeMastery: significant,
+            );
+            updated++;
+          }
+        }
+
+        if (group == null) continue;
+        if (alreadyLinked.contains(questionId)) {
+          alreadyInGroup++;
+        } else {
+          alreadyLinked.add(questionId);
+          toLink.add(questionId);
+          linked++;
+        }
+      }
+
+      // Group membership joins the same transaction as the questions: either
+      // everything is stored, or a failure rolls the whole import back.
+      if (group != null && toLink.isNotEmpty) {
+        await _groups.addQuestions(group.id!, toLink, executor: txn);
+      }
+
+      return ImportReport(
+        bankId: bankId,
+        bankTitle: targetBankTitle,
+        inserted: inserted,
+        updated: updated,
+        skipped: skipped,
+        groupId: group?.id,
+        groupName: group?.name,
+        linked: linked,
+        alreadyInGroup: alreadyInGroup,
+        invalid: preview.invalidCount,
+        totalProcessed: preview.totalQuestions,
+      );
+    });
+  }
+
+  /// The user-approved name for a brand-new bank, falling back to the title
+  /// suggested by the payload when no override is supplied.
+  String _approvedTitle(ImportPreview preview, String? newBankTitle) {
+    final String override = newBankTitle?.trim() ?? '';
+    final String title = override.isNotEmpty ? override : preview.title.trim();
+    if (title.isEmpty) {
+      throw ArgumentError('A non-empty bank name is required');
+    }
+    return title;
+  }
+
+  /// Loads and validates the destination group. A group that does not exist, or
+  /// that belongs to a different bank than the one being imported into, is
+  /// rejected before anything is written.
+  Future<StudyGroup?> _loadGroup(
+    int? groupId, {
+    required int? existingBankId,
+  }) async {
+    if (groupId == null) return null;
+    final StudyGroup? group = await _groups.byId(groupId);
+    if (group == null) {
+      throw ArgumentError('Unknown study group $groupId');
+    }
+    if (existingBankId != null && group.bankId != existingBankId) {
+      throw ArgumentError(
+        'Study group $groupId does not belong to bank $existingBankId',
+      );
+    }
+    return group;
+  }
+
+  Future<Map<String, Question>> _existingByExternalId(int? bankId) async {
+    final Map<String, Question> existing = <String, Question>{};
+    if (bankId == null) return existing;
+    for (final Question question in await _questions.getByBank(bankId)) {
+      existing[question.externalId] = question;
+    }
+    return existing;
+  }
+
+  bool _sameContent(Question a, Question b) {
+    if (a.text != b.text) return false;
+    if (a.explanation != b.explanation) return false;
+    if (a.topic != b.topic) return false;
+    if (a.difficulty != b.difficulty) return false;
+    if (a.correctAnswerIndex != b.correctAnswerIndex) return false;
+    if (a.options.length != b.options.length) return false;
+    for (int i = 0; i < a.options.length; i++) {
+      if (a.options[i].text != b.options[i].text) return false;
+    }
+    return true;
+  }
+
+  /// A change to the question wording, the correct answer text, or the option
+  /// set (added, removed, or modified option text) can invalidate prior
+  /// mastery. Pure option reordering with the same texts is not significant.
+  bool _significantChange(
+    Question a,
+    Question b,
+    OptionHistoryMapping mapping,
+  ) {
+    if (a.text != b.text) return true;
+    if (a.correctAnswerText != b.correctAnswerText) return true;
+    return mapping.optionsChanged;
+  }
+}

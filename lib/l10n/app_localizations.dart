@@ -1,0 +1,1124 @@
+// GENERATED FILE — do not edit by hand.
+// Source of truth: lib/l10n/app_en.arb and lib/l10n/app_ar.arb.
+// Regenerate with: node tool/gen_l10n.mjs
+import 'package:flutter/widgets.dart';
+
+/// Localized interface strings.
+///
+/// Question content keeps its own language and is never translated by this
+/// class; only the shell, labels and feedback are localized.
+class AppLocalizations {
+  const AppLocalizations(this.locale);
+
+  final Locale locale;
+
+  static AppLocalizations of(BuildContext context) {
+    final AppLocalizations? instance =
+        Localizations.of<AppLocalizations>(context, AppLocalizations);
+    assert(instance != null, 'No AppLocalizations found in the widget tree.');
+    return instance!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('ar'),
+  ];
+
+  Map<String, String> get _strings =>
+      locale.languageCode == 'ar' ? _ar : _en;
+
+  String get appName => _strings['appName']!;
+  String get appTagline => _strings['appTagline']!;
+  String get onboardingSkip => _strings['onboardingSkip']!;
+  String get onboardingNext => _strings['onboardingNext']!;
+  String get onboardingStart => _strings['onboardingStart']!;
+  String get onboardingTitle1 => _strings['onboardingTitle1']!;
+  String get onboardingBody1 => _strings['onboardingBody1']!;
+  String get onboardingTitle2 => _strings['onboardingTitle2']!;
+  String get onboardingBody2 => _strings['onboardingBody2']!;
+  String get onboardingTitle3 => _strings['onboardingTitle3']!;
+  String get onboardingBody3 => _strings['onboardingBody3']!;
+  String onboardingBuiltBy(Object name) => _strings['onboardingBuiltBy']!.replaceAll('{name}', name.toString());
+  String get commonOk => _strings['commonOk']!;
+  String get commonCancel => _strings['commonCancel']!;
+  String get commonDelete => _strings['commonDelete']!;
+  String get commonSave => _strings['commonSave']!;
+  String get commonClose => _strings['commonClose']!;
+  String get commonDone => _strings['commonDone']!;
+  String get commonRetry => _strings['commonRetry']!;
+  String get commonSearch => _strings['commonSearch']!;
+  String get commonBack => _strings['commonBack']!;
+  String get commonConfirm => _strings['commonConfirm']!;
+  String get commonLoading => _strings['commonLoading']!;
+  String get commonError => _strings['commonError']!;
+  String commonPercent(Object value) => _strings['commonPercent']!.replaceAll('{value}', value.toString());
+  String commonAvailable(Object count) => _strings['commonAvailable']!.replaceAll('{count}', count.toString());
+  String get navHome => _strings['navHome']!;
+  String get navBanks => _strings['navBanks']!;
+  String get navStatistics => _strings['navStatistics']!;
+  String get navSettings => _strings['navSettings']!;
+  String get homeWelcomeBack => _strings['homeWelcomeBack']!;
+  String get homeGreeting => _strings['homeGreeting']!;
+  String get homeTotalQuestions => _strings['homeTotalQuestions']!;
+  String get homeTotalBanks => _strings['homeTotalBanks']!;
+  String get homeMastered => _strings['homeMastered']!;
+  String get homeRemaining => _strings['homeRemaining']!;
+  String get homeOverallProgress => _strings['homeOverallProgress']!;
+  String get homeRecentBanks => _strings['homeRecentBanks']!;
+  String get homeQuickStudy => _strings['homeQuickStudy']!;
+  String get homeImportQuestions => _strings['homeImportQuestions']!;
+  String get homeViewStatistics => _strings['homeViewStatistics']!;
+  String get homeEmptyTitle => _strings['homeEmptyTitle']!;
+  String get homeEmptyBody => _strings['homeEmptyBody']!;
+  String get homeNoRecent => _strings['homeNoRecent']!;
+  String get homeSeeAll => _strings['homeSeeAll']!;
+  String get homeContinue => _strings['homeContinue']!;
+  String get modeTitle => _strings['modeTitle']!;
+  String get modeSmartRetry => _strings['modeSmartRetry']!;
+  String get modeSmartRetryDesc => _strings['modeSmartRetryDesc']!;
+  String get modeFullReview => _strings['modeFullReview']!;
+  String get modeFullReviewDesc => _strings['modeFullReviewDesc']!;
+  String get modeWrongOnly => _strings['modeWrongOnly']!;
+  String get modeWrongOnlyDesc => _strings['modeWrongOnlyDesc']!;
+  String get modeAllQuestions => _strings['modeAllQuestions']!;
+  String get modeAllQuestionsDesc => _strings['modeAllQuestionsDesc']!;
+  String get modeMastered => _strings['modeMastered']!;
+  String get modeMasteredDesc => _strings['modeMasteredDesc']!;
+  String get modeNeedsPractice => _strings['modeNeedsPractice']!;
+  String get modeNeedsPracticeDesc => _strings['modeNeedsPracticeDesc']!;
+  String get modeEmpty => _strings['modeEmpty']!;
+  String get modeEmptyHint => _strings['modeEmptyHint']!;
+  String get banksTitle => _strings['banksTitle']!;
+  String get banksSearchHint => _strings['banksSearchHint']!;
+  String get banksSort => _strings['banksSort']!;
+  String get banksSortRecent => _strings['banksSortRecent']!;
+  String get banksSortName => _strings['banksSortName']!;
+  String get banksSortProgress => _strings['banksSortProgress']!;
+  String get banksCreate => _strings['banksCreate']!;
+  String get banksCreateTitle => _strings['banksCreateTitle']!;
+  String get banksNameLabel => _strings['banksNameLabel']!;
+  String get banksDescriptionLabel => _strings['banksDescriptionLabel']!;
+  String get banksNameRequired => _strings['banksNameRequired']!;
+  String get banksDeleteTitle => _strings['banksDeleteTitle']!;
+  String banksDeleteBody(Object name) => _strings['banksDeleteBody']!.replaceAll('{name}', name.toString());
+  String get banksDeleted => _strings['banksDeleted']!;
+  String get banksRenameTitle => _strings['banksRenameTitle']!;
+  String get banksRenamed => _strings['banksRenamed']!;
+  String get banksEmptyTitle => _strings['banksEmptyTitle']!;
+  String get banksEmptyBody => _strings['banksEmptyBody']!;
+  String banksStatsLine(Object mastered, Object total) => _strings['banksStatsLine']!.replaceAll('{mastered}', mastered.toString()).replaceAll('{total}', total.toString());
+  String banksQuestionCount(Object count) => _strings['banksQuestionCount']!.replaceAll('{count}', count.toString());
+  String get banksRename => _strings['banksRename']!;
+  String get banksDelete => _strings['banksDelete']!;
+  String get banksNoResults => _strings['banksNoResults']!;
+  String get banksCreated => _strings['banksCreated']!;
+  String quizQuestionOf(Object current, Object total) => _strings['quizQuestionOf']!.replaceAll('{current}', current.toString()).replaceAll('{total}', total.toString());
+  String get quizSubmit => _strings['quizSubmit']!;
+  String get quizNext => _strings['quizNext']!;
+  String get quizFinish => _strings['quizFinish']!;
+  String get quizCorrect => _strings['quizCorrect']!;
+  String get quizIncorrect => _strings['quizIncorrect']!;
+  String quizCorrectAnswer(Object answer) => _strings['quizCorrectAnswer']!.replaceAll('{answer}', answer.toString());
+  String get quizExplanation => _strings['quizExplanation']!;
+  String get quizExitTitle => _strings['quizExitTitle']!;
+  String get quizExitBody => _strings['quizExitBody']!;
+  String get quizExit => _strings['quizExit']!;
+  String get quizContinue => _strings['quizContinue']!;
+  String get quizSelectAnswer => _strings['quizSelectAnswer']!;
+  String get quizResultsTitle => _strings['quizResultsTitle']!;
+  String quizScore(Object correct, Object total) => _strings['quizScore']!.replaceAll('{correct}', correct.toString()).replaceAll('{total}', total.toString());
+  String get quizAccuracy => _strings['quizAccuracy']!;
+  String get quizMasteredNow => _strings['quizMasteredNow']!;
+  String get quizStillLearning => _strings['quizStillLearning']!;
+  String get quizRetryWrong => _strings['quizRetryWrong']!;
+  String get quizDone => _strings['quizDone']!;
+  String quizAnswered(Object answered) => _strings['quizAnswered']!.replaceAll('{answered}', answered.toString());
+  String get importTitle => _strings['importTitle']!;
+  String get importIntro => _strings['importIntro']!;
+  String get promptTitle => _strings['promptTitle']!;
+  String get promptIntro => _strings['promptIntro']!;
+  String get promptCopy => _strings['promptCopy']!;
+  String get promptCopied => _strings['promptCopied']!;
+  String get promptOpenDesc => _strings['promptOpenDesc']!;
+  String get promptNote => _strings['promptNote']!;
+  String get importHint => _strings['importHint']!;
+  String get importPaste => _strings['importPaste']!;
+  String get importClear => _strings['importClear']!;
+  String get importValidate => _strings['importValidate']!;
+  String get importImport => _strings['importImport']!;
+  String get importPreviewTitle => _strings['importPreviewTitle']!;
+  String get importValidating => _strings['importValidating']!;
+  String get importImporting => _strings['importImporting']!;
+  String get importPasteEmpty => _strings['importPasteEmpty']!;
+  String get importSuccessTitle => _strings['importSuccessTitle']!;
+  String importSuccessBody(Object title, Object inserted, Object updated, Object skipped) => _strings['importSuccessBody']!.replaceAll('{title}', title.toString()).replaceAll('{inserted}', inserted.toString()).replaceAll('{updated}', updated.toString()).replaceAll('{skipped}', skipped.toString());
+  String get importErrorTitle => _strings['importErrorTitle']!;
+  String importSummary(Object valid, Object invalid, Object duplicates) => _strings['importSummary']!.replaceAll('{valid}', valid.toString()).replaceAll('{invalid}', invalid.toString()).replaceAll('{duplicates}', duplicates.toString());
+  String get importOverviewTitle => _strings['importOverviewTitle']!;
+  String get importBankTitle => _strings['importBankTitle']!;
+  String get importLanguage => _strings['importLanguage']!;
+  String get importQuestionsDetected => _strings['importQuestionsDetected']!;
+  String get importValidQuestions => _strings['importValidQuestions']!;
+  String get importInvalidQuestions => _strings['importInvalidQuestions']!;
+  String get importDuplicateQuestions => _strings['importDuplicateQuestions']!;
+  String get importTopics => _strings['importTopics']!;
+  String get importNoTopics => _strings['importNoTopics']!;
+  String get importIssuePayload => _strings['importIssuePayload']!;
+  String importIssueQuestion(Object index) => _strings['importIssueQuestion']!.replaceAll('{index}', index.toString());
+  String get importIssueEmptyInput => _strings['importIssueEmptyInput']!;
+  String get importIssueSyntax => _strings['importIssueSyntax']!;
+  String get importIssueNotAnObject => _strings['importIssueNotAnObject']!;
+  String importIssueFormatId(Object detail) => _strings['importIssueFormatId']!.replaceAll('{detail}', detail.toString());
+  String importIssueUnsupportedLanguage(Object language) => _strings['importIssueUnsupportedLanguage']!.replaceAll('{language}', language.toString());
+  String importIssueInvalidField(Object field) => _strings['importIssueInvalidField']!.replaceAll('{field}', field.toString());
+  String get importIssueMissingTitle => _strings['importIssueMissingTitle']!;
+  String get importIssueNoQuestions => _strings['importIssueNoQuestions']!;
+  String get importIssueQuestionNotObject => _strings['importIssueQuestionNotObject']!;
+  String get importIssueMissingQuestionId => _strings['importIssueMissingQuestionId']!;
+  String get importIssueMissingQuestionText => _strings['importIssueMissingQuestionText']!;
+  String get importIssueTooFewOptions => _strings['importIssueTooFewOptions']!;
+  String get importIssueEmptyOption => _strings['importIssueEmptyOption']!;
+  String get importIssueBadCorrectIndex => _strings['importIssueBadCorrectIndex']!;
+  String importIssueBadDifficulty(Object detail) => _strings['importIssueBadDifficulty']!.replaceAll('{detail}', detail.toString());
+  String importIssueDuplicateId(Object detail) => _strings['importIssueDuplicateId']!.replaceAll('{detail}', detail.toString());
+  String get importCannotImport => _strings['importCannotImport']!;
+  String get importWarningTitle => _strings['importWarningTitle']!;
+  String get importDestinationTitle => _strings['importDestinationTitle']!;
+  String get importDestinationBank => _strings['importDestinationBank']!;
+  String get importDestinationNewBank => _strings['importDestinationNewBank']!;
+  String get importDestinationGroup => _strings['importDestinationGroup']!;
+  String get importDestinationBankHint => _strings['importDestinationBankHint']!;
+  String get importDestinationNewBankHint => _strings['importDestinationNewBankHint']!;
+  String get importDestinationGroupHint => _strings['importDestinationGroupHint']!;
+  String get importChooseGroup => _strings['importChooseGroup']!;
+  String get importNoGroups => _strings['importNoGroups']!;
+  String get importGroupRequired => _strings['importGroupRequired']!;
+  String importGroupOption(Object bank, Object group) => _strings['importGroupOption']!.replaceAll('{bank}', bank.toString()).replaceAll('{group}', group.toString());
+  String get importPreviewGroup => _strings['importPreviewGroup']!;
+  String get importPreviewNewQuestions => _strings['importPreviewNewQuestions']!;
+  String get importPreviewExistingQuestions => _strings['importPreviewExistingQuestions']!;
+  String get importPreviewToLink => _strings['importPreviewToLink']!;
+  String get importPreviewExistingToLink => _strings['importPreviewExistingToLink']!;
+  String get importPreviewAlreadyInGroup => _strings['importPreviewAlreadyInGroup']!;
+  String get importPreviewChooseGroup => _strings['importPreviewChooseGroup']!;
+  String importSuccessGroupBody(Object title, Object group, Object inserted, Object updated, Object skipped) => _strings['importSuccessGroupBody']!.replaceAll('{title}', title.toString()).replaceAll('{group}', group.toString()).replaceAll('{inserted}', inserted.toString()).replaceAll('{updated}', updated.toString()).replaceAll('{skipped}', skipped.toString());
+  String get importReportProcessed => _strings['importReportProcessed']!;
+  String get importReportNew => _strings['importReportNew']!;
+  String get importReportUpdated => _strings['importReportUpdated']!;
+  String get importReportUnchanged => _strings['importReportUnchanged']!;
+  String get importReportLinked => _strings['importReportLinked']!;
+  String get importReportExistingLinked => _strings['importReportExistingLinked']!;
+  String get importReportAlreadyInGroup => _strings['importReportAlreadyInGroup']!;
+  String get importReportInvalid => _strings['importReportInvalid']!;
+  String get importReportFailed => _strings['importReportFailed']!;
+  String get importOpenGroup => _strings['importOpenGroup']!;
+  String get importFailedBody => _strings['importFailedBody']!;
+  String get statsTitle => _strings['statsTitle']!;
+  String get statsTotalQuestions => _strings['statsTotalQuestions']!;
+  String get statsMastered => _strings['statsMastered']!;
+  String get statsUnmastered => _strings['statsUnmastered']!;
+  String get statsUnanswered => _strings['statsUnanswered']!;
+  String get statsRemaining => _strings['statsRemaining']!;
+  String get statsTotalAttempts => _strings['statsTotalAttempts']!;
+  String get statsCorrect => _strings['statsCorrect']!;
+  String get statsIncorrect => _strings['statsIncorrect']!;
+  String get statsAccuracy => _strings['statsAccuracy']!;
+  String get statsMasteryRate => _strings['statsMasteryRate']!;
+  String get statsPerBank => _strings['statsPerBank']!;
+  String get statsRecentActivity => _strings['statsRecentActivity']!;
+  String get statsMostWrong => _strings['statsMostWrong']!;
+  String statsWeakLine(Object incorrect, Object total) => _strings['statsWeakLine']!.replaceAll('{incorrect}', incorrect.toString()).replaceAll('{total}', total.toString());
+  String get statsEmptyTitle => _strings['statsEmptyTitle']!;
+  String get statsEmptyBody => _strings['statsEmptyBody']!;
+  String get statsNoWeak => _strings['statsNoWeak']!;
+  String get statsEmptyBankHint => _strings['statsEmptyBankHint']!;
+  String statsAttemptsShort(Object count) => _strings['statsAttemptsShort']!.replaceAll('{count}', count.toString());
+  String statsBankLine(Object mastered, Object total) => _strings['statsBankLine']!.replaceAll('{mastered}', mastered.toString()).replaceAll('{total}', total.toString());
+  String get statsToday => _strings['statsToday']!;
+  String statsDayLine(Object correct, Object attempts) => _strings['statsDayLine']!.replaceAll('{correct}', correct.toString()).replaceAll('{attempts}', attempts.toString());
+  String get settingsTitle => _strings['settingsTitle']!;
+  String get settingsAppearance => _strings['settingsAppearance']!;
+  String get settingsLanguage => _strings['settingsLanguage']!;
+  String get settingsLanguageSystem => _strings['settingsLanguageSystem']!;
+  String get settingsLanguageArabic => _strings['settingsLanguageArabic']!;
+  String get settingsLanguageEnglish => _strings['settingsLanguageEnglish']!;
+  String get settingsTheme => _strings['settingsTheme']!;
+  String get settingsThemeSystem => _strings['settingsThemeSystem']!;
+  String get settingsThemeLight => _strings['settingsThemeLight']!;
+  String get settingsThemeDark => _strings['settingsThemeDark']!;
+  String get settingsLearning => _strings['settingsLearning']!;
+  String get settingsMasteryThreshold => _strings['settingsMasteryThreshold']!;
+  String get settingsMasteryThresholdDesc => _strings['settingsMasteryThresholdDesc']!;
+  String settingsThresholdValue(Object count) => _strings['settingsThresholdValue']!.replaceAll('{count}', count.toString());
+  String get settingsDefaultMode => _strings['settingsDefaultMode']!;
+  String get settingsOrder => _strings['settingsOrder']!;
+  String get settingsOrderSequential => _strings['settingsOrderSequential']!;
+  String get settingsOrderRandom => _strings['settingsOrderRandom']!;
+  String get settingsTools => _strings['settingsTools']!;
+  String get settingsData => _strings['settingsData']!;
+  String get settingsBackup => _strings['settingsBackup']!;
+  String get settingsBackupDesc => _strings['settingsBackupDesc']!;
+  String get settingsBackupCopied => _strings['settingsBackupCopied']!;
+  String get settingsRestore => _strings['settingsRestore']!;
+  String get settingsRestoreDesc => _strings['settingsRestoreDesc']!;
+  String get settingsRestoreTitle => _strings['settingsRestoreTitle']!;
+  String get settingsRestoreHint => _strings['settingsRestoreHint']!;
+  String get settingsRestoreApply => _strings['settingsRestoreApply']!;
+  String get settingsRestoreWarn => _strings['settingsRestoreWarn']!;
+  String get settingsRestoreSuccess => _strings['settingsRestoreSuccess']!;
+  String settingsRestoreFailed(Object reason) => _strings['settingsRestoreFailed']!.replaceAll('{reason}', reason.toString());
+  String get settingsReset => _strings['settingsReset']!;
+  String get settingsResetTitle => _strings['settingsResetTitle']!;
+  String get settingsResetBody => _strings['settingsResetBody']!;
+  String get settingsResetConfirm => _strings['settingsResetConfirm']!;
+  String get settingsResetDone => _strings['settingsResetDone']!;
+  String get settingsAbout => _strings['settingsAbout']!;
+  String get settingsDeveloper => _strings['settingsDeveloper']!;
+  String get settingsIntro => _strings['settingsIntro']!;
+  String get settingsIntroDesc => _strings['settingsIntroDesc']!;
+  String get settingsVersion => _strings['settingsVersion']!;
+  String get settingsProtocol => _strings['settingsProtocol']!;
+  String get settingsDangerZone => _strings['settingsDangerZone']!;
+  String get settingsGeneral => _strings['settingsGeneral']!;
+  String get browseTitle => _strings['browseTitle']!;
+  String get browseEntry => _strings['browseEntry']!;
+  String get browseSearchHint => _strings['browseSearchHint']!;
+  String get browseNoResults => _strings['browseNoResults']!;
+  String get browseCorrect => _strings['browseCorrect']!;
+  String get browseYourAnswer => _strings['browseYourAnswer']!;
+  String get browseNotAttempted => _strings['browseNotAttempted']!;
+  String browseAttempts(Object count) => _strings['browseAttempts']!.replaceAll('{count}', count.toString());
+  String get browseStatusMastered => _strings['browseStatusMastered']!;
+  String get browseStatusLearning => _strings['browseStatusLearning']!;
+  String browseQuestionNumber(Object index) => _strings['browseQuestionNumber']!.replaceAll('{index}', index.toString());
+  String get quizReviewAnswers => _strings['quizReviewAnswers']!;
+  String get quizYourAnswer => _strings['quizYourAnswer']!;
+  String get importInsertExample => _strings['importInsertExample']!;
+  String get groupSectionTitle => _strings['groupSectionTitle']!;
+  String get groupSectionSubtitle => _strings['groupSectionSubtitle']!;
+  String get groupNew => _strings['groupNew']!;
+  String get groupCreateTitle => _strings['groupCreateTitle']!;
+  String get groupEditTitle => _strings['groupEditTitle']!;
+  String get groupNameLabel => _strings['groupNameLabel']!;
+  String get groupNameRequired => _strings['groupNameRequired']!;
+  String get groupDescriptionLabel => _strings['groupDescriptionLabel']!;
+  String get groupColorLabel => _strings['groupColorLabel']!;
+  String get groupIconLabel => _strings['groupIconLabel']!;
+  String get groupSave => _strings['groupSave']!;
+  String get groupCreated => _strings['groupCreated']!;
+  String get groupSaved => _strings['groupSaved']!;
+  String get groupDeleteTitle => _strings['groupDeleteTitle']!;
+  String groupDeleteBody(Object name) => _strings['groupDeleteBody']!.replaceAll('{name}', name.toString());
+  String get groupDeleted => _strings['groupDeleted']!;
+  String get groupEdit => _strings['groupEdit']!;
+  String get groupDelete => _strings['groupDelete']!;
+  String get groupMoveUp => _strings['groupMoveUp']!;
+  String get groupMoveDown => _strings['groupMoveDown']!;
+  String get groupEmptyTitle => _strings['groupEmptyTitle']!;
+  String get groupEmptyBody => _strings['groupEmptyBody']!;
+  String get groupStart => _strings['groupStart']!;
+  String get groupBrowseGroup => _strings['groupBrowseGroup']!;
+  String groupQuestions(Object count) => _strings['groupQuestions']!.replaceAll('{count}', count.toString());
+  String groupAttemptedShort(Object count) => _strings['groupAttemptedShort']!.replaceAll('{count}', count.toString());
+  String groupMasteredShort(Object count) => _strings['groupMasteredShort']!.replaceAll('{count}', count.toString());
+  String get groupMastery => _strings['groupMastery']!;
+  String groupLastStudied(Object when) => _strings['groupLastStudied']!.replaceAll('{when}', when.toString());
+  String get groupNotStudied => _strings['groupNotStudied']!;
+  String groupSessions(Object count) => _strings['groupSessions']!.replaceAll('{count}', count.toString());
+  String get groupStatsTitle => _strings['groupStatsTitle']!;
+  String get groupStatUnattempted => _strings['groupStatUnattempted']!;
+  String get groupStatInProgress => _strings['groupStatInProgress']!;
+  String get groupStatMastered => _strings['groupStatMastered']!;
+  String get groupQuestionsTitle => _strings['groupQuestionsTitle']!;
+  String get groupQuestionsEmpty => _strings['groupQuestionsEmpty']!;
+  String get groupAddQuestions => _strings['groupAddQuestions']!;
+  String get groupRemoveQuestion => _strings['groupRemoveQuestion']!;
+  String get groupQuestionRemoved => _strings['groupQuestionRemoved']!;
+  String get groupQuestionsAdded => _strings['groupQuestionsAdded']!;
+  String get groupMoveTo => _strings['groupMoveTo']!;
+  String get groupMoveNoOther => _strings['groupMoveNoOther']!;
+  String get groupMoved => _strings['groupMoved']!;
+  String get pickerAddTitle => _strings['pickerAddTitle']!;
+  String get pickerAlreadyIn => _strings['pickerAlreadyIn']!;
+  String pickerSelected(Object count) => _strings['pickerSelected']!.replaceAll('{count}', count.toString());
+  String get pickerAdd => _strings['pickerAdd']!;
+  String get pickerSkip => _strings['pickerSkip']!;
+  String get pickerSelectAll => _strings['pickerSelectAll']!;
+  String get pickerClearSelection => _strings['pickerClearSelection']!;
+  String get pickerNoQuestions => _strings['pickerNoQuestions']!;
+  String get timeJustNow => _strings['timeJustNow']!;
+  String timeMinutesAgo(Object count) => _strings['timeMinutesAgo']!.replaceAll('{count}', count.toString());
+  String timeHoursAgo(Object count) => _strings['timeHoursAgo']!.replaceAll('{count}', count.toString());
+  String timeDaysAgo(Object count) => _strings['timeDaysAgo']!.replaceAll('{count}', count.toString());
+  String get difficultyEasy => _strings['difficultyEasy']!;
+  String get difficultyMedium => _strings['difficultyMedium']!;
+  String get difficultyHard => _strings['difficultyHard']!;
+  String get errorDatabase => _strings['errorDatabase']!;
+  String get errorUnexpected => _strings['errorUnexpected']!;
+  String get splashLoading => _strings['splashLoading']!;
+  String get progressCompletedMastery => _strings['progressCompletedMastery']!;
+  String get progressInitialMastery => _strings['progressInitialMastery']!;
+  String get settingsProtocolDesc => _strings['settingsProtocolDesc']!;
+  String get promptFullPromptTitle => _strings['promptFullPromptTitle']!;
+  String get promptFormatTitle => _strings['promptFormatTitle']!;
+  String get promptFormatIntro => _strings['promptFormatIntro']!;
+  String get promptFieldF => _strings['promptFieldF']!;
+  String get promptFieldN => _strings['promptFieldN']!;
+  String get promptFieldL => _strings['promptFieldL']!;
+  String get promptFieldQ => _strings['promptFieldQ']!;
+  String get promptFieldI => _strings['promptFieldI']!;
+  String get promptFieldT => _strings['promptFieldT']!;
+  String get promptFieldO => _strings['promptFieldO']!;
+  String get promptFieldA => _strings['promptFieldA']!;
+  String get promptFieldE => _strings['promptFieldE']!;
+  String get promptExampleTitle => _strings['promptExampleTitle']!;
+  String get importBankNameLabel => _strings['importBankNameLabel']!;
+  String get importBankNameRequired => _strings['importBankNameRequired']!;
+  String importDuplicateBankWarning(Object name) => _strings['importDuplicateBankWarning']!.replaceAll('{name}', name.toString());
+  String get importDuplicateBankTitle => _strings['importDuplicateBankTitle']!;
+  String importDuplicateBankBody(Object name) => _strings['importDuplicateBankBody']!.replaceAll('{name}', name.toString());
+  String get importDuplicateBankUseExisting => _strings['importDuplicateBankUseExisting']!;
+  String get importDuplicateBankCreateAnyway => _strings['importDuplicateBankCreateAnyway']!;
+  String get importQuestionsPreview => _strings['importQuestionsPreview']!;
+  String get importIssueBadCorrectAnswer => _strings['importIssueBadCorrectAnswer']!;
+  String get importIssueMissingExplanation => _strings['importIssueMissingExplanation']!;
+  String importIssueDuplicateOption(Object detail) => _strings['importIssueDuplicateOption']!.replaceAll('{detail}', detail.toString());
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  bool isSupported(Locale locale) =>
+      AppLocalizations.supportedLocales
+          .any((Locale l) => l.languageCode == locale.languageCode);
+
+  @override
+  Future<AppLocalizations> load(Locale locale) async =>
+      AppLocalizations(locale);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+const Map<String, String> _en = <String, String>{
+  'appName': 'Khiarati',
+  'appTagline': 'Smart review, offline.',
+  'onboardingSkip': 'Skip',
+  'onboardingNext': 'Next',
+  'onboardingStart': 'Get started',
+  'onboardingTitle1': 'Welcome to Khiarati',
+  'onboardingBody1': 'Turn AI-generated questions into question banks and smart review sessions that work entirely offline.',
+  'onboardingTitle2': 'Study smarter',
+  'onboardingBody2': 'Khiarati tracks every answer, hides what you have mastered, and brings your mistakes back first.',
+  'onboardingTitle3': 'Organize and progress',
+  'onboardingBody3': 'Question banks, study groups and clear statistics, with your data kept on your device.',
+  'onboardingBuiltBy': 'Built by {name}',
+  'commonOk': 'OK',
+  'commonCancel': 'Cancel',
+  'commonDelete': 'Delete',
+  'commonSave': 'Save',
+  'commonClose': 'Close',
+  'commonDone': 'Done',
+  'commonRetry': 'Retry',
+  'commonSearch': 'Search',
+  'commonBack': 'Back',
+  'commonConfirm': 'Confirm',
+  'commonLoading': 'Loading…',
+  'commonError': 'Something went wrong',
+  'commonPercent': '{value}%',
+  'commonAvailable': 'Available: {count}',
+  'navHome': 'Home',
+  'navBanks': 'Banks',
+  'navStatistics': 'Statistics',
+  'navSettings': 'Settings',
+  'homeWelcomeBack': 'Welcome back',
+  'homeGreeting': 'Keep your learning streak going.',
+  'homeTotalQuestions': 'Questions',
+  'homeTotalBanks': 'Banks',
+  'homeMastered': 'Mastered',
+  'homeRemaining': 'Remaining',
+  'homeOverallProgress': 'Overall progress',
+  'homeRecentBanks': 'Recent banks',
+  'homeQuickStudy': 'Start studying',
+  'homeImportQuestions': 'Import questions',
+  'homeViewStatistics': 'View statistics',
+  'homeEmptyTitle': 'Your library is empty',
+  'homeEmptyBody': 'Import a Khiarati JSON payload to add your first question bank.',
+  'homeNoRecent': 'No recent activity yet',
+  'homeSeeAll': 'See all',
+  'homeContinue': 'Continue',
+  'modeTitle': 'Choose a study mode',
+  'modeSmartRetry': 'Smart Retry',
+  'modeSmartRetryDesc': 'Mistakes first, then new, then not yet mastered',
+  'modeFullReview': 'Full Review',
+  'modeFullReviewDesc': 'Every question, including mastered ones',
+  'modeWrongOnly': 'Wrong Answers Only',
+  'modeWrongOnlyDesc': 'Questions you have missed at least once',
+  'modeAllQuestions': 'All Questions',
+  'modeAllQuestionsDesc': 'Every question, sequential or random',
+  'modeMastered': 'Mastered',
+  'modeMasteredDesc': 'Only questions you have mastered',
+  'modeNeedsPractice': 'Needs practice',
+  'modeNeedsPracticeDesc': 'Missed or never attempted; questions you always answer correctly are hidden',
+  'modeEmpty': 'No questions match this mode yet',
+  'modeEmptyHint': 'Try another mode or import more questions.',
+  'banksTitle': 'Question banks',
+  'banksSearchHint': 'Search banks',
+  'banksSort': 'Sort',
+  'banksSortRecent': 'Recent',
+  'banksSortName': 'Name',
+  'banksSortProgress': 'Progress',
+  'banksCreate': 'New bank',
+  'banksCreateTitle': 'Create a bank',
+  'banksNameLabel': 'Bank name',
+  'banksDescriptionLabel': 'Description (optional)',
+  'banksNameRequired': 'Enter a bank name',
+  'banksDeleteTitle': 'Delete bank?',
+  'banksDeleteBody': '“{name}” and its learning history will be permanently deleted. Other banks are not affected.',
+  'banksDeleted': 'Bank deleted',
+  'banksRenameTitle': 'Rename bank',
+  'banksRenamed': 'Bank renamed',
+  'banksEmptyTitle': 'No banks yet',
+  'banksEmptyBody': 'Import questions or create an empty bank to get started.',
+  'banksStatsLine': '{mastered} of {total} mastered',
+  'banksQuestionCount': '{count} questions',
+  'banksRename': 'Rename',
+  'banksDelete': 'Delete',
+  'banksNoResults': 'No banks match your search',
+  'banksCreated': 'Bank created',
+  'quizQuestionOf': 'Question {current} of {total}',
+  'quizSubmit': 'Check answer',
+  'quizNext': 'Next question',
+  'quizFinish': 'Finish',
+  'quizCorrect': 'Correct',
+  'quizIncorrect': 'Not quite',
+  'quizCorrectAnswer': 'Correct answer: {answer}',
+  'quizExplanation': 'Explanation',
+  'quizExitTitle': 'Leave this session?',
+  'quizExitBody': 'Your answers so far are saved. You can continue this bank later.',
+  'quizExit': 'Leave',
+  'quizContinue': 'Keep studying',
+  'quizSelectAnswer': 'Select an answer',
+  'quizResultsTitle': 'Session complete',
+  'quizScore': '{correct} of {total} correct',
+  'quizAccuracy': 'Accuracy',
+  'quizMasteredNow': 'Mastered now',
+  'quizStillLearning': 'Still learning',
+  'quizRetryWrong': 'Retry missed questions',
+  'quizDone': 'Done',
+  'quizAnswered': '{answered} answered',
+  'importTitle': 'Import questions',
+  'importIntro': 'Paste the JSON your AI tool produced. KQ2 is the default format; legacy KHIARATI_MCQ_V1 payloads are still accepted.',
+  'promptTitle': 'KQ2 question generation prompt',
+  'promptIntro': 'Copy the complete prompt below into any AI assistant along with your study material, then import the KQ2 JSON it returns here.',
+  'promptCopy': 'Copy prompt',
+  'promptCopied': 'Prompt copied to clipboard',
+  'promptOpenDesc': 'The complete KQ2 prompt to paste into any AI assistant.',
+  'promptNote': 'The prompt works with any AI assistant that can read your material and return JSON. The imported JSON uses the compact KQ2 format.',
+  'importHint': 'Paste JSON here',
+  'importPaste': 'Paste from clipboard',
+  'importClear': 'Clear',
+  'importValidate': 'Validate',
+  'importImport': 'Import',
+  'importPreviewTitle': 'Preview',
+  'importValidating': 'Validating…',
+  'importImporting': 'Importing…',
+  'importPasteEmpty': 'Paste some JSON first',
+  'importSuccessTitle': 'Import complete',
+  'importSuccessBody': 'Imported into “{title}”: {inserted} added, {updated} updated, {skipped} unchanged.',
+  'importErrorTitle': 'Import report',
+  'importSummary': '{valid} valid · {invalid} invalid · {duplicates} duplicates',
+  'importOverviewTitle': 'Overview',
+  'importBankTitle': 'Bank',
+  'importLanguage': 'Language',
+  'importQuestionsDetected': 'Questions detected',
+  'importValidQuestions': 'Valid questions',
+  'importInvalidQuestions': 'Invalid questions',
+  'importDuplicateQuestions': 'Duplicate ids',
+  'importTopics': 'Topics',
+  'importNoTopics': 'No topics',
+  'importIssuePayload': 'Payload',
+  'importIssueQuestion': 'Question {index}',
+  'importIssueEmptyInput': 'Nothing to import.',
+  'importIssueSyntax': 'The JSON is not valid.',
+  'importIssueNotAnObject': 'The JSON must be an object.',
+  'importIssueFormatId': 'The format must be KQ2 (or legacy KHIARATI_MCQ_V1); found “{detail}”.',
+  'importIssueUnsupportedLanguage': 'Unsupported language “{language}”. Use ar, en, or mixed.',
+  'importIssueInvalidField': 'Field “{field}” has an invalid type.',
+  'importIssueMissingTitle': 'A bank title is required.',
+  'importIssueNoQuestions': 'At least one question is required.',
+  'importIssueQuestionNotObject': 'This question is not an object.',
+  'importIssueMissingQuestionId': 'A stable question id is required.',
+  'importIssueMissingQuestionText': 'The question text is empty.',
+  'importIssueTooFewOptions': 'At least two answer choices are required.',
+  'importIssueEmptyOption': 'An answer choice is empty.',
+  'importIssueBadCorrectIndex': 'The correct answer index is missing or out of range.',
+  'importIssueBadDifficulty': 'Unknown difficulty “{detail}”; imported as unspecified.',
+  'importIssueDuplicateId': 'Duplicate question id “{detail}”.',
+  'importCannotImport': 'Fix the errors above before importing.',
+  'importWarningTitle': 'Warnings',
+  'importDestinationTitle': 'Import destination',
+  'importDestinationBank': 'Question bank only',
+  'importDestinationNewBank': 'New question bank',
+  'importDestinationGroup': 'Study group',
+  'importDestinationBankHint': 'The questions are added to the bank. Nothing is assigned to a group.',
+  'importDestinationNewBankHint': 'A new bank is created with the name below; edit it before importing.',
+  'importDestinationGroupHint': 'Imported questions are linked to the group automatically.',
+  'importChooseGroup': 'Choose a study group',
+  'importNoGroups': 'No study groups yet. Create one inside a bank first, then import into it.',
+  'importGroupRequired': 'Choose a study group before importing.',
+  'importGroupOption': '{bank} — {group}',
+  'importPreviewGroup': 'Study group',
+  'importPreviewNewQuestions': 'New questions',
+  'importPreviewExistingQuestions': 'Existing questions',
+  'importPreviewToLink': 'To add to the group',
+  'importPreviewExistingToLink': 'Existing questions to add to the group',
+  'importPreviewAlreadyInGroup': 'Already in the group',
+  'importPreviewChooseGroup': 'Choose a group to see how many questions will be linked.',
+  'importSuccessGroupBody': 'Imported into “{title}” and linked to the group “{group}”: {inserted} new, {updated} updated, {skipped} unchanged.',
+  'importReportProcessed': 'Questions processed',
+  'importReportNew': 'New questions added',
+  'importReportUpdated': 'Existing questions updated',
+  'importReportUnchanged': 'Existing questions unchanged',
+  'importReportLinked': 'Linked to the group',
+  'importReportExistingLinked': 'Existing questions linked',
+  'importReportAlreadyInGroup': 'Already in the group',
+  'importReportInvalid': 'Rejected (invalid)',
+  'importReportFailed': 'Failed operations',
+  'importOpenGroup': 'Open the group',
+  'importFailedBody': 'Nothing was imported. Your questions and progress are unchanged.',
+  'statsTitle': 'Statistics',
+  'statsTotalQuestions': 'Questions',
+  'statsMastered': 'Mastered',
+  'statsUnmastered': 'Unmastered',
+  'statsUnanswered': 'Unanswered',
+  'statsRemaining': 'Remaining',
+  'statsTotalAttempts': 'Attempts',
+  'statsCorrect': 'Correct',
+  'statsIncorrect': 'Incorrect',
+  'statsAccuracy': 'Accuracy',
+  'statsMasteryRate': 'Mastery',
+  'statsPerBank': 'Progress by bank',
+  'statsRecentActivity': 'Last 7 days',
+  'statsMostWrong': 'Need more practice',
+  'statsWeakLine': '{incorrect} wrong · {total} attempts',
+  'statsEmptyTitle': 'No statistics yet',
+  'statsEmptyBody': 'Study a bank and your progress will appear here.',
+  'statsNoWeak': 'No weak questions yet — nice work.',
+  'statsEmptyBankHint': 'Import questions to get started.',
+  'statsAttemptsShort': '{count} attempts',
+  'statsBankLine': '{mastered}/{total} mastered',
+  'statsToday': 'Today',
+  'statsDayLine': '{correct}/{attempts} correct',
+  'settingsTitle': 'Settings',
+  'settingsAppearance': 'Appearance',
+  'settingsLanguage': 'Language',
+  'settingsLanguageSystem': 'System',
+  'settingsLanguageArabic': 'العربية',
+  'settingsLanguageEnglish': 'English',
+  'settingsTheme': 'Theme',
+  'settingsThemeSystem': 'System',
+  'settingsThemeLight': 'Light',
+  'settingsThemeDark': 'Dark',
+  'settingsLearning': 'Learning',
+  'settingsMasteryThreshold': 'Mastery threshold',
+  'settingsMasteryThresholdDesc': 'Consecutive correct answers needed to master a question.',
+  'settingsThresholdValue': '{count} in a row',
+  'settingsDefaultMode': 'Default study mode',
+  'settingsOrder': 'Question order',
+  'settingsOrderSequential': 'Sequential',
+  'settingsOrderRandom': 'Random',
+  'settingsTools': 'Tools',
+  'settingsData': 'Data',
+  'settingsBackup': 'Back up data',
+  'settingsBackupDesc': 'Copies a full JSON backup to the clipboard.',
+  'settingsBackupCopied': 'Backup copied to clipboard',
+  'settingsRestore': 'Restore data',
+  'settingsRestoreDesc': 'Paste a backup JSON to replace the current library.',
+  'settingsRestoreTitle': 'Restore backup',
+  'settingsRestoreHint': 'Paste backup JSON here',
+  'settingsRestoreApply': 'Restore',
+  'settingsRestoreWarn': 'This replaces all current banks and learning history.',
+  'settingsRestoreSuccess': 'Backup restored',
+  'settingsRestoreFailed': 'Could not restore: {reason}',
+  'settingsReset': 'Reset all data',
+  'settingsResetTitle': 'Delete everything?',
+  'settingsResetBody': 'All banks, questions, learning history and settings will be deleted. This cannot be undone.',
+  'settingsResetConfirm': 'Delete everything',
+  'settingsResetDone': 'All data deleted',
+  'settingsAbout': 'About',
+  'settingsDeveloper': 'Developer',
+  'settingsIntro': 'App introduction',
+  'settingsIntroDesc': 'Watch the welcome tour again.',
+  'settingsVersion': 'Version',
+  'settingsProtocol': 'Import protocol',
+  'settingsDangerZone': 'Danger zone',
+  'settingsGeneral': 'General',
+  'browseTitle': 'Browse questions',
+  'browseEntry': 'Browse all questions',
+  'browseSearchHint': 'Search questions',
+  'browseNoResults': 'No questions match your search',
+  'browseCorrect': 'Correct answer',
+  'browseYourAnswer': 'Your last answer',
+  'browseNotAttempted': 'Not attempted',
+  'browseAttempts': '{count} attempts',
+  'browseStatusMastered': 'Mastered',
+  'browseStatusLearning': 'In progress',
+  'browseQuestionNumber': 'Question {index}',
+  'quizReviewAnswers': 'Review your answers',
+  'quizYourAnswer': 'Your answer',
+  'importInsertExample': 'Insert example',
+  'groupSectionTitle': 'Study Groups',
+  'groupSectionSubtitle': 'Focus on part of this bank.',
+  'groupNew': 'New group',
+  'groupCreateTitle': 'Create study group',
+  'groupEditTitle': 'Edit study group',
+  'groupNameLabel': 'Group name',
+  'groupNameRequired': 'Enter a group name',
+  'groupDescriptionLabel': 'Description (optional)',
+  'groupColorLabel': 'Color',
+  'groupIconLabel': 'Icon',
+  'groupSave': 'Save',
+  'groupCreated': 'Group created',
+  'groupSaved': 'Group updated',
+  'groupDeleteTitle': 'Delete group?',
+  'groupDeleteBody': '“{name}” will be deleted. Its questions stay in the bank and in any other group.',
+  'groupDeleted': 'Group deleted',
+  'groupEdit': 'Edit',
+  'groupDelete': 'Delete',
+  'groupMoveUp': 'Move up',
+  'groupMoveDown': 'Move down',
+  'groupEmptyTitle': 'No study groups yet',
+  'groupEmptyBody': 'Create a group to study part of this bank on its own.',
+  'groupStart': 'Study group',
+  'groupBrowseGroup': 'Browse this group',
+  'groupQuestions': '{count} questions',
+  'groupAttemptedShort': '{count} attempted',
+  'groupMasteredShort': '{count} mastered',
+  'groupMastery': 'Mastery',
+  'groupLastStudied': 'Last studied {when}',
+  'groupNotStudied': 'Not studied yet',
+  'groupSessions': '{count} sessions',
+  'groupStatsTitle': 'Group progress',
+  'groupStatUnattempted': 'Unattempted',
+  'groupStatInProgress': 'In progress',
+  'groupStatMastered': 'Mastered',
+  'groupQuestionsTitle': 'Questions in this group',
+  'groupQuestionsEmpty': 'No questions in this group yet.',
+  'groupAddQuestions': 'Add questions',
+  'groupRemoveQuestion': 'Remove from group',
+  'groupQuestionRemoved': 'Question removed from group',
+  'groupQuestionsAdded': 'Questions added',
+  'groupMoveTo': 'Move to another group',
+  'groupMoveNoOther': 'There is no other group to move to.',
+  'groupMoved': 'Question moved',
+  'pickerAddTitle': 'Add questions',
+  'pickerAlreadyIn': 'Already in group',
+  'pickerSelected': '{count} selected',
+  'pickerAdd': 'Add',
+  'pickerSkip': 'Skip',
+  'pickerSelectAll': 'Select all',
+  'pickerClearSelection': 'Clear',
+  'pickerNoQuestions': 'No questions to add',
+  'timeJustNow': 'Just now',
+  'timeMinutesAgo': '{count} min ago',
+  'timeHoursAgo': '{count} h ago',
+  'timeDaysAgo': '{count} d ago',
+  'difficultyEasy': 'Easy',
+  'difficultyMedium': 'Medium',
+  'difficultyHard': 'Hard',
+  'errorDatabase': 'Could not open the local database.',
+  'errorUnexpected': 'Something went wrong. Please try again.',
+  'splashLoading': 'Loading your library…',
+  'progressCompletedMastery': 'Completed mastery',
+  'progressInitialMastery': 'Initial mastery',
+  'settingsProtocolDesc': 'KQ2 (legacy KHIARATI_MCQ_V1 is still supported)',
+  'promptFullPromptTitle': 'Complete prompt',
+  'promptFormatTitle': 'KQ2 JSON format',
+  'promptFormatIntro': 'Every generated bank uses these abbreviated keys:',
+  'promptFieldF': 'Format identifier: KQ2',
+  'promptFieldN': 'Question bank name',
+  'promptFieldL': 'Language: ar or en',
+  'promptFieldQ': 'Questions array',
+  'promptFieldI': 'Unique question ID',
+  'promptFieldT': 'Question text',
+  'promptFieldO': 'Answer options',
+  'promptFieldA': 'Exact correct answer',
+  'promptFieldE': 'Educational explanation',
+  'promptExampleTitle': 'Small valid example',
+  'importBankNameLabel': 'Bank name',
+  'importBankNameRequired': 'Enter a bank name',
+  'importDuplicateBankWarning': 'A bank named “{name}” already exists.',
+  'importDuplicateBankTitle': 'Bank already exists',
+  'importDuplicateBankBody': 'A bank named “{name}” already exists. Import into it to avoid creating a duplicate?',
+  'importDuplicateBankUseExisting': 'Import into existing',
+  'importDuplicateBankCreateAnyway': 'Create new anyway',
+  'importQuestionsPreview': 'Questions to import',
+  'importIssueBadCorrectAnswer': 'The correct answer must exactly match one of the answer choices.',
+  'importIssueMissingExplanation': 'Every question must include an explanation.',
+  'importIssueDuplicateOption': 'Duplicate answer choice “{detail}”.',
+};
+
+const Map<String, String> _ar = <String, String>{
+  'appName': 'خياراتي',
+  'appTagline': 'مراجعة ذكية، دون اتصال.',
+  'onboardingSkip': 'تخطّي',
+  'onboardingNext': 'التالي',
+  'onboardingStart': 'ابدأ الآن',
+  'onboardingTitle1': 'مرحبًا بك في خياراتي',
+  'onboardingBody1': 'حوّل أسئلة أدوات الذكاء الاصطناعي إلى بنوك أسئلة وجلسات مراجعة ذكية تعمل بالكامل دون إنترنت.',
+  'onboardingTitle2': 'ذاكر بذكاء',
+  'onboardingBody2': 'يتابع التطبيق كل إجابة، ويخفي ما أتقنته، ويعيد إليك ما أخطأت فيه أولًا.',
+  'onboardingTitle3': 'نظّم وتقدّم',
+  'onboardingBody3': 'بنوك ومجموعات دراسية وإحصاءات واضحة، مع بيانات تبقى على جهازك وحدك.',
+  'onboardingBuiltBy': 'من تطوير {name}',
+  'commonOk': 'حسنًا',
+  'commonCancel': 'إلغاء',
+  'commonDelete': 'حذف',
+  'commonSave': 'حفظ',
+  'commonClose': 'إغلاق',
+  'commonDone': 'تم',
+  'commonRetry': 'إعادة المحاولة',
+  'commonSearch': 'بحث',
+  'commonBack': 'رجوع',
+  'commonConfirm': 'تأكيد',
+  'commonLoading': 'جارٍ التحميل…',
+  'commonError': 'حدث خطأ ما',
+  'commonPercent': '{value}%',
+  'commonAvailable': 'المتاح: {count}',
+  'navHome': 'الرئيسية',
+  'navBanks': 'البنوك',
+  'navStatistics': 'الإحصاءات',
+  'navSettings': 'الإعدادات',
+  'homeWelcomeBack': 'أهلًا بعودتك',
+  'homeGreeting': 'واصل تقدّمك في التعلّم.',
+  'homeTotalQuestions': 'الأسئلة',
+  'homeTotalBanks': 'البنوك',
+  'homeMastered': 'المتقنة',
+  'homeRemaining': 'المتبقية',
+  'homeOverallProgress': 'التقدّم الإجمالي',
+  'homeRecentBanks': 'أحدث البنوك',
+  'homeQuickStudy': 'ابدأ الدراسة',
+  'homeImportQuestions': 'استيراد أسئلة',
+  'homeViewStatistics': 'عرض الإحصاءات',
+  'homeEmptyTitle': 'مكتبتك فارغة',
+  'homeEmptyBody': 'استورد ملف JSON من خياراتي لإضافة أول بنك أسئلة.',
+  'homeNoRecent': 'لا يوجد نشاط حديث بعد',
+  'homeSeeAll': 'عرض الكل',
+  'homeContinue': 'متابعة',
+  'modeTitle': 'اختر نمط الدراسة',
+  'modeSmartRetry': 'المراجعة الذكية',
+  'modeSmartRetryDesc': 'الأخطاء أولًا، ثم الجديدة، ثم غير المتقنة',
+  'modeFullReview': 'مراجعة كاملة',
+  'modeFullReviewDesc': 'كل الأسئلة، بما فيها المتقنة',
+  'modeWrongOnly': 'الأخطاء فقط',
+  'modeWrongOnlyDesc': 'الأسئلة التي أخطأت فيها مرة واحدة على الأقل',
+  'modeAllQuestions': 'كل الأسئلة',
+  'modeAllQuestionsDesc': 'كل الأسئلة، بالترتيب أو عشوائيًا',
+  'modeMastered': 'المتقنة',
+  'modeMasteredDesc': 'الأسئلة التي أتقنتها فقط',
+  'modeNeedsPractice': 'يحتاج تدريبًا',
+  'modeNeedsPracticeDesc': 'الأسئلة التي أخطأت فيها أو التي لم تُجرَّب؛ تُخفى الأسئلة التي تجيب عنها إجابة صحيحة دائمًا',
+  'modeEmpty': 'لا توجد أسئلة مطابقة لهذا النمط بعد',
+  'modeEmptyHint': 'جرّب نمطًا آخر أو استورد أسئلة إضافية.',
+  'banksTitle': 'بنوك الأسئلة',
+  'banksSearchHint': 'ابحث في البنوك',
+  'banksSort': 'ترتيب',
+  'banksSortRecent': 'الأحدث',
+  'banksSortName': 'الاسم',
+  'banksSortProgress': 'التقدّم',
+  'banksCreate': 'بنك جديد',
+  'banksCreateTitle': 'إنشاء بنك',
+  'banksNameLabel': 'اسم البنك',
+  'banksDescriptionLabel': 'الوصف (اختياري)',
+  'banksNameRequired': 'أدخل اسمًا للبنك',
+  'banksDeleteTitle': 'حذف البنك؟',
+  'banksDeleteBody': 'سيُحذف «{name}» وسجلّه التعليمي نهائيًا. لن تتأثر البنوك الأخرى.',
+  'banksDeleted': 'تم حذف البنك',
+  'banksRenameTitle': 'إعادة تسمية البنك',
+  'banksRenamed': 'تمت إعادة تسمية البنك',
+  'banksEmptyTitle': 'لا توجد بنوك بعد',
+  'banksEmptyBody': 'استورد أسئلة أو أنشئ بنكًا فارغًا للبدء.',
+  'banksStatsLine': 'أُتقن {mastered} من {total}',
+  'banksQuestionCount': '{count} سؤالًا',
+  'banksRename': 'إعادة تسمية',
+  'banksDelete': 'حذف',
+  'banksNoResults': 'لا توجد بنوك مطابقة لبحثك',
+  'banksCreated': 'تم إنشاء البنك',
+  'quizQuestionOf': 'السؤال {current} من {total}',
+  'quizSubmit': 'تحقّق من الإجابة',
+  'quizNext': 'السؤال التالي',
+  'quizFinish': 'إنهاء',
+  'quizCorrect': 'إجابة صحيحة',
+  'quizIncorrect': 'ليست صحيحة',
+  'quizCorrectAnswer': 'الإجابة الصحيحة: {answer}',
+  'quizExplanation': 'الشرح',
+  'quizExitTitle': 'مغادرة الجلسة؟',
+  'quizExitBody': 'تم حفظ إجاباتك حتى الآن. يمكنك متابعة هذا البنك لاحقًا.',
+  'quizExit': 'مغادرة',
+  'quizContinue': 'متابعة الدراسة',
+  'quizSelectAnswer': 'اختر إجابة',
+  'quizResultsTitle': 'اكتملت الجلسة',
+  'quizScore': '{correct} من {total} صحيحة',
+  'quizAccuracy': 'الدقة',
+  'quizMasteredNow': 'أُتقن الآن',
+  'quizStillLearning': 'قيد التعلّم',
+  'quizRetryWrong': 'إعادة الأسئلة المخطوءة',
+  'quizDone': 'تم',
+  'quizAnswered': 'أُجيب عن {answered}',
+  'importTitle': 'استيراد أسئلة',
+  'importIntro': 'الصق ملف JSON الذي أنتجته أداة الذكاء الاصطناعي. صيغة KQ2 هي الافتراضية، ولا تزال ملفات KHIARATI_MCQ_V1 القديمة مدعومة.',
+  'promptTitle': 'برومت توليد الأسئلة KQ2',
+  'promptIntro': 'انسخ البرومت الكامل أدناه إلى أي أداة ذكاء اصطناعي مع مادة الدراسة، ثم استورد ملف JSON بصيغة KQ2 الناتج هنا.',
+  'promptCopy': 'نسخ البرومت',
+  'promptCopied': 'تم نسخ البرومت إلى الحافظة',
+  'promptOpenDesc': 'برومت KQ2 الكامل للصقه في أي أداة ذكاء اصطناعي.',
+  'promptNote': 'يعمل البرومت مع أي أداة ذكاء اصطناعي تقرأ موادك وتعيد JSON. الملف المستورد يستخدم صيغة KQ2 المختصرة.',
+  'importHint': 'الصق JSON هنا',
+  'importPaste': 'لصق من الحافظة',
+  'importClear': 'مسح',
+  'importValidate': 'تحقّق',
+  'importImport': 'استيراد',
+  'importPreviewTitle': 'معاينة',
+  'importValidating': 'جارٍ التحقّق…',
+  'importImporting': 'جارٍ الاستيراد…',
+  'importPasteEmpty': 'الصق بعض JSON أولًا',
+  'importSuccessTitle': 'اكتمل الاستيراد',
+  'importSuccessBody': 'استُوردت إلى «{title}»: أُضيف {inserted}، وحُدّث {updated}، وبقي {skipped} دون تغيير.',
+  'importErrorTitle': 'تقرير الاستيراد',
+  'importSummary': '{valid} صالحة · {invalid} غير صالحة · {duplicates} مكرّرة',
+  'importOverviewTitle': 'نظرة عامة',
+  'importBankTitle': 'البنك',
+  'importLanguage': 'اللغة',
+  'importQuestionsDetected': 'الأسئلة المكتشفة',
+  'importValidQuestions': 'الأسئلة الصالحة',
+  'importInvalidQuestions': 'الأسئلة غير الصالحة',
+  'importDuplicateQuestions': 'المعرّفات المكرّرة',
+  'importTopics': 'الموضوعات',
+  'importNoTopics': 'لا توجد موضوعات',
+  'importIssuePayload': 'الملف',
+  'importIssueQuestion': 'السؤال {index}',
+  'importIssueEmptyInput': 'لا يوجد ما يُستورد.',
+  'importIssueSyntax': 'ملف JSON غير صالح.',
+  'importIssueNotAnObject': 'يجب أن يكون JSON كائنًا.',
+  'importIssueFormatId': 'يجب أن تكون الصيغة KQ2 (أو KHIARATI_MCQ_V1 القديمة)؛ وُجدت «{detail}».',
+  'importIssueUnsupportedLanguage': 'اللغة «{language}» غير مدعومة. استخدم ar أو en أو mixed.',
+  'importIssueInvalidField': 'الحقل «{field}» يحتوي على نوع غير صالح.',
+  'importIssueMissingTitle': 'اسم بنك مطلوب.',
+  'importIssueNoQuestions': 'مطلوب سؤال واحد على الأقل.',
+  'importIssueQuestionNotObject': 'هذا السؤال ليس كائنًا.',
+  'importIssueMissingQuestionId': 'معرّف ثابت للسؤال مطلوب.',
+  'importIssueMissingQuestionText': 'نص السؤال فارغ.',
+  'importIssueTooFewOptions': 'مطلوب خياران على الأقل.',
+  'importIssueEmptyOption': 'أحد الخيارات فارغ.',
+  'importIssueBadCorrectIndex': 'فهرس الإجابة الصحيحة مفقود أو خارج النطاق.',
+  'importIssueBadDifficulty': 'مستوى صعوبة غير معروف «{detail}»؛ سيُستورد كغير محدّد.',
+  'importIssueDuplicateId': 'معرّف سؤال مكرّر «{detail}».',
+  'importCannotImport': 'أصلح الأخطاء أعلاه قبل الاستيراد.',
+  'importWarningTitle': 'تحذيرات',
+  'importDestinationTitle': 'وجهة الاستيراد',
+  'importDestinationBank': 'بنك الأسئلة فقط',
+  'importDestinationNewBank': 'بنك أسئلة جديد',
+  'importDestinationGroup': 'مجموعة دراسية',
+  'importDestinationBankHint': 'تُضاف الأسئلة إلى البنك، دون إسنادها إلى أي مجموعة.',
+  'importDestinationNewBankHint': 'يُنشأ بنك جديد بالاسم أدناه؛ يمكنك تعديله قبل الاستيراد.',
+  'importDestinationGroupHint': 'تُربط الأسئلة المستوردة بالمجموعة تلقائيًا.',
+  'importChooseGroup': 'اختر مجموعة دراسية',
+  'importNoGroups': 'لا توجد مجموعات دراسية بعد. أنشئ مجموعة داخل بنك أولًا ثم استورد إليها.',
+  'importGroupRequired': 'اختر مجموعة دراسية قبل الاستيراد.',
+  'importGroupOption': '{bank} — {group}',
+  'importPreviewGroup': 'المجموعة الدراسية',
+  'importPreviewNewQuestions': 'أسئلة جديدة',
+  'importPreviewExistingQuestions': 'أسئلة موجودة',
+  'importPreviewToLink': 'ستُضاف إلى المجموعة',
+  'importPreviewExistingToLink': 'أسئلة موجودة ستُضاف إلى المجموعة',
+  'importPreviewAlreadyInGroup': 'موجودة مسبقًا في المجموعة',
+  'importPreviewChooseGroup': 'اختر مجموعة لمعرفة عدد الأسئلة التي ستُربط.',
+  'importSuccessGroupBody': 'استُوردت إلى «{title}» ورُبطت بالمجموعة «{group}»: جديد {inserted}، محدّث {updated}، دون تغيير {skipped}.',
+  'importReportProcessed': 'الأسئلة المعالجة',
+  'importReportNew': 'أسئلة جديدة أُضيفت',
+  'importReportUpdated': 'أسئلة موجودة حُدّثت',
+  'importReportUnchanged': 'أسئلة موجودة دون تغيير',
+  'importReportLinked': 'رُبطت بالمجموعة',
+  'importReportExistingLinked': 'أسئلة موجودة رُبطت',
+  'importReportAlreadyInGroup': 'موجودة مسبقًا في المجموعة',
+  'importReportInvalid': 'مرفوضة (غير صالحة)',
+  'importReportFailed': 'عمليات فاشلة',
+  'importOpenGroup': 'فتح المجموعة',
+  'importFailedBody': 'لم يُستورد شيء. أسئلتك وتقدّمك دون تغيير.',
+  'statsTitle': 'الإحصاءات',
+  'statsTotalQuestions': 'الأسئلة',
+  'statsMastered': 'المتقنة',
+  'statsUnmastered': 'غير المتقنة',
+  'statsUnanswered': 'غير المُجابة',
+  'statsRemaining': 'المتبقية',
+  'statsTotalAttempts': 'المحاولات',
+  'statsCorrect': 'صحيحة',
+  'statsIncorrect': 'خاطئة',
+  'statsAccuracy': 'الدقة',
+  'statsMasteryRate': 'الإتقان',
+  'statsPerBank': 'التقدّم حسب البنك',
+  'statsRecentActivity': 'آخر ٧ أيام',
+  'statsMostWrong': 'تحتاج مزيدًا من التدريب',
+  'statsWeakLine': '{incorrect} خاطئة · {total} محاولة',
+  'statsEmptyTitle': 'لا توجد إحصاءات بعد',
+  'statsEmptyBody': 'ادرس بنكًا وسيظهر تقدّمك هنا.',
+  'statsNoWeak': 'لا توجد أسئلة ضعيفة بعد — أحسنت.',
+  'statsEmptyBankHint': 'استورد أسئلة للبدء.',
+  'statsAttemptsShort': '{count} محاولة',
+  'statsBankLine': 'أُتقن {mastered}/{total}',
+  'statsToday': 'اليوم',
+  'statsDayLine': '{correct}/{attempts} صحيحة',
+  'settingsTitle': 'الإعدادات',
+  'settingsAppearance': 'المظهر',
+  'settingsLanguage': 'اللغة',
+  'settingsLanguageSystem': 'النظام',
+  'settingsLanguageArabic': 'العربية',
+  'settingsLanguageEnglish': 'English',
+  'settingsTheme': 'السمة',
+  'settingsThemeSystem': 'النظام',
+  'settingsThemeLight': 'فاتحة',
+  'settingsThemeDark': 'داكنة',
+  'settingsLearning': 'التعلّم',
+  'settingsMasteryThreshold': 'حدّ الإتقان',
+  'settingsMasteryThresholdDesc': 'عدد الإجابات الصحيحة المتتالية اللازمة لإتقان السؤال.',
+  'settingsThresholdValue': '{count} متتالية',
+  'settingsDefaultMode': 'نمط الدراسة الافتراضي',
+  'settingsOrder': 'ترتيب الأسئلة',
+  'settingsOrderSequential': 'متسلسل',
+  'settingsOrderRandom': 'عشوائي',
+  'settingsTools': 'أدوات',
+  'settingsData': 'البيانات',
+  'settingsBackup': 'نسخ احتياطي',
+  'settingsBackupDesc': 'ينسخ نسخة JSON كاملة إلى الحافظة.',
+  'settingsBackupCopied': 'نُسخ الاحتياطي إلى الحافظة',
+  'settingsRestore': 'استعادة البيانات',
+  'settingsRestoreDesc': 'الصق JSON نسخة احتياطية لاستبدال المكتبة الحالية.',
+  'settingsRestoreTitle': 'استعادة نسخة احتياطية',
+  'settingsRestoreHint': 'الصق JSON النسخة الاحتياطية هنا',
+  'settingsRestoreApply': 'استعادة',
+  'settingsRestoreWarn': 'سيستبدل هذا كل البنوك وسجلّ التعلّم الحالي.',
+  'settingsRestoreSuccess': 'تمت استعادة النسخة الاحتياطية',
+  'settingsRestoreFailed': 'تعذّرت الاستعادة: {reason}',
+  'settingsReset': 'حذف كل البيانات',
+  'settingsResetTitle': 'حذف كل شيء؟',
+  'settingsResetBody': 'ستُحذف كل البنوك والأسئلة وسجلّ التعلّم والإعدادات. لا يمكن التراجع عن ذلك.',
+  'settingsResetConfirm': 'حذف كل شيء',
+  'settingsResetDone': 'حُذفت كل البيانات',
+  'settingsAbout': 'حول التطبيق',
+  'settingsDeveloper': 'المطوّر',
+  'settingsIntro': 'التعريف بالتطبيق',
+  'settingsIntroDesc': 'أعد مشاهدة الجولة التعريفية.',
+  'settingsVersion': 'الإصدار',
+  'settingsProtocol': 'صيغة الاستيراد',
+  'settingsDangerZone': 'منطقة الخطر',
+  'settingsGeneral': 'عام',
+  'browseTitle': 'تصفّح الأسئلة',
+  'browseEntry': 'تصفّح كل الأسئلة',
+  'browseSearchHint': 'ابحث في الأسئلة',
+  'browseNoResults': 'لا توجد أسئلة مطابقة لبحثك',
+  'browseCorrect': 'الإجابة الصحيحة',
+  'browseYourAnswer': 'إجابتك السابقة',
+  'browseNotAttempted': 'لم تُجرَّب',
+  'browseAttempts': '{count} محاولة',
+  'browseStatusMastered': 'متقن',
+  'browseStatusLearning': 'قيد التعلّم',
+  'browseQuestionNumber': 'السؤال {index}',
+  'quizReviewAnswers': 'راجع إجاباتك',
+  'quizYourAnswer': 'إجابتك',
+  'importInsertExample': 'إدراج مثال',
+  'groupSectionTitle': 'مجموعات الدراسة',
+  'groupSectionSubtitle': 'ركّز على جزء من هذا البنك.',
+  'groupNew': 'مجموعة جديدة',
+  'groupCreateTitle': 'إنشاء مجموعة دراسة',
+  'groupEditTitle': 'تعديل مجموعة الدراسة',
+  'groupNameLabel': 'اسم المجموعة',
+  'groupNameRequired': 'أدخل اسمًا للمجموعة',
+  'groupDescriptionLabel': 'الوصف (اختياري)',
+  'groupColorLabel': 'اللون',
+  'groupIconLabel': 'الأيقونة',
+  'groupSave': 'حفظ',
+  'groupCreated': 'تم إنشاء المجموعة',
+  'groupSaved': 'تم تحديث المجموعة',
+  'groupDeleteTitle': 'حذف المجموعة؟',
+  'groupDeleteBody': 'سيُحذف «{name}». ستبقى أسئلته في البنك وفي أي مجموعة أخرى.',
+  'groupDeleted': 'تم حذف المجموعة',
+  'groupEdit': 'تعديل',
+  'groupDelete': 'حذف',
+  'groupMoveUp': 'تحريك للأعلى',
+  'groupMoveDown': 'تحريك للأسفل',
+  'groupEmptyTitle': 'لا توجد مجموعات بعد',
+  'groupEmptyBody': 'أنشئ مجموعة لدراسة جزء من هذا البنك بمفرده.',
+  'groupStart': 'دراسة المجموعة',
+  'groupBrowseGroup': 'تصفّح هذه المجموعة',
+  'groupQuestions': '{count} سؤالًا',
+  'groupAttemptedShort': 'جُرّب {count}',
+  'groupMasteredShort': 'أُتقن {count}',
+  'groupMastery': 'الإتقان',
+  'groupLastStudied': 'آخر دراسة {when}',
+  'groupNotStudied': 'لم تُدرس بعد',
+  'groupSessions': '{count} جلسة',
+  'groupStatsTitle': 'تقدّم المجموعة',
+  'groupStatUnattempted': 'لم تُجرَّب',
+  'groupStatInProgress': 'قيد التعلّم',
+  'groupStatMastered': 'متقنة',
+  'groupQuestionsTitle': 'أسئلة هذه المجموعة',
+  'groupQuestionsEmpty': 'لا توجد أسئلة في هذه المجموعة بعد.',
+  'groupAddQuestions': 'إضافة أسئلة',
+  'groupRemoveQuestion': 'إزالة من المجموعة',
+  'groupQuestionRemoved': 'أُزيل السؤال من المجموعة',
+  'groupQuestionsAdded': 'أُضيفت الأسئلة',
+  'groupMoveTo': 'نقل إلى مجموعة أخرى',
+  'groupMoveNoOther': 'لا توجد مجموعة أخرى للنقل إليها.',
+  'groupMoved': 'نُقل السؤال',
+  'pickerAddTitle': 'إضافة أسئلة',
+  'pickerAlreadyIn': 'موجود في المجموعة',
+  'pickerSelected': 'حُدّد {count}',
+  'pickerAdd': 'إضافة',
+  'pickerSkip': 'تخطّي',
+  'pickerSelectAll': 'تحديد الكل',
+  'pickerClearSelection': 'مسح',
+  'pickerNoQuestions': 'لا توجد أسئلة للإضافة',
+  'timeJustNow': 'الآن',
+  'timeMinutesAgo': 'قبل {count} دقيقة',
+  'timeHoursAgo': 'قبل {count} ساعة',
+  'timeDaysAgo': 'قبل {count} يوم',
+  'difficultyEasy': 'سهل',
+  'difficultyMedium': 'متوسط',
+  'difficultyHard': 'صعب',
+  'errorDatabase': 'تعذّر فتح قاعدة البيانات المحلية.',
+  'errorUnexpected': 'حدث خطأ ما. حاول مرة أخرى.',
+  'splashLoading': 'جارٍ تحميل مكتبتك…',
+  'progressCompletedMastery': 'الإتقان المكتمل',
+  'progressInitialMastery': 'الإتقان المبدئي',
+  'settingsProtocolDesc': 'KQ2 (مع دعم KHIARATI_MCQ_V1 القديمة)',
+  'promptFullPromptTitle': 'البرومت الكامل',
+  'promptFormatTitle': 'صيغة JSON المختصرة KQ2',
+  'promptFormatIntro': 'يستخدم كل بنك مُولَّد هذه المفاتيح المختصرة:',
+  'promptFieldF': 'معرّف الصيغة: KQ2',
+  'promptFieldN': 'اسم بنك الأسئلة',
+  'promptFieldL': 'اللغة: ar أو en',
+  'promptFieldQ': 'مصفوفة الأسئلة',
+  'promptFieldI': 'معرّف فريد لكل سؤال',
+  'promptFieldT': 'نص السؤال',
+  'promptFieldO': 'خيارات الإجابة',
+  'promptFieldA': 'نص الإجابة الصحيحة المطابق تمامًا',
+  'promptFieldE': 'الشرح التعليمي',
+  'promptExampleTitle': 'مثال صغير صالح',
+  'importBankNameLabel': 'اسم البنك',
+  'importBankNameRequired': 'أدخل اسمًا للبنك',
+  'importDuplicateBankWarning': 'يوجد بنك بالاسم «{name}» بالفعل.',
+  'importDuplicateBankTitle': 'البنك موجود مسبقًا',
+  'importDuplicateBankBody': 'يوجد بنك بالاسم «{name}» بالفعل. هل تريد الاستيراد إليه لتجنّب إنشاء نسخة مكررة؟',
+  'importDuplicateBankUseExisting': 'الاستيراد إلى الموجود',
+  'importDuplicateBankCreateAnyway': 'إنشاء بنك جديد رغم ذلك',
+  'importQuestionsPreview': 'الأسئلة التي ستُستورد',
+  'importIssueBadCorrectAnswer': 'يجب أن تطابق الإجابة الصحيحة أحد الخيارات نصًّا تمامًا.',
+  'importIssueMissingExplanation': 'يجب أن يتضمّن كل سؤال شرحًا.',
+  'importIssueDuplicateOption': 'خيار إجابة مكرر «{detail}».',
+};

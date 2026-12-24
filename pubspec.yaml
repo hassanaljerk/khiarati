@@ -1,0 +1,62 @@
+name: khiarati
+description: >-
+  Khiarati (خياراتي) — an offline-first, bilingual multiple-choice-question
+  study companion that turns AI-generated MCQs into smart review sessions.
+publish_to: 'none'
+
+# version: <semver>+<build number>. The release workflow derives the APK name
+# and the GitHub release tag from this value. The build number becomes the
+# Android versionCode; 3002 is higher than the latest published release
+# v1.0.0 (versionCode 3001) and the earlier per-ABI builds (1000/2000).
+version: 1.0.1+3002
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+  flutter: '>=3.22.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  # Kept compatible with Flutter 3.22 (intl 0.19.x) through Flutter 3.50.x
+  # (intl 0.20.x); deliberately bounded instead of `any`.
+  intl: '>=0.19.0 <0.21.0'
+  # State management. Riverpod 2 without code generation.
+  flutter_riverpod: ^2.5.1
+  # Local store of record: banks, questions, learning history, attempts.
+  sqflite: ^2.3.3
+  path: ^1.9.0
+  lucide_icons_flutter: ^4.0.4
+  # Small, non-critical preferences (language, theme, ordering).
+  shared_preferences: ^2.3.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+  # Runs the real sqflite API against a temp file inside `flutter test`.
+  sqflite_common_ffi: ^2.3.3
+
+flutter:
+  uses-material-design: true
+
+  # Bundled assets. Nothing is downloaded at runtime; the app is fully offline.
+  assets:
+    - assets/branding/
+
+  # Bundled interface font: IBM Plex Sans Arabic is the declared family used by
+  # AppTheme.fontFamily for both Arabic and Latin interface text. The Almarai
+  # TTF files in assets/fonts are unreferenced legacy assets and are not
+  # bundled by this declaration; see assets/fonts/OFL.txt for their license.
+  fonts:
+    - family: IBMPlexSansArabic
+      fonts:
+        - asset: assets/fonts/IBMPlexSansArabic-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/IBMPlexSansArabic-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/IBMPlexSansArabic-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/IBMPlexSansArabic-Bold.ttf
+          weight: 700

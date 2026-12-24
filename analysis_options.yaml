@@ -1,0 +1,22 @@
+# Static analysis configuration. `flutter analyze` in CI is the source of truth.
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  errors:
+    # Dead code should fail the build rather than accumulate.
+    unused_import: error
+    unused_local_variable: error
+    # Flutter (stable, post-3.47) deprecates `package:flutter/material.dart`
+    # in favour of a `material_ui` package that is not yet declared here. The
+    # import still works; these notes are silenced until the rename is adopted,
+    # so the analyzer output stays signal-only.
+    deprecated_member_use: ignore
+  exclude:
+    - build/**
+    - '**/*.g.dart'
+
+linter:
+  rules:
+    prefer_single_quotes: true
+    always_declare_return_types: true
+    avoid_print: true

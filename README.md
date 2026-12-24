@@ -1,0 +1,314 @@
+# Khiarati — خياراتي
+
+An offline-first, bilingual (Arabic / English) multiple-choice-question study
+companion. Turn AI-generated MCQs from your own study material into smart,
+mastery-based review sessions — entirely on your device.
+
+<p align="center"><em>Khiarati · خياراتي · “my choices”</em></p>
+
+---
+
+## Purpose
+
+Studying from lecture notes, slides and textbooks is slow. The intended workflow:
+
+1. Upload your material to any AI assistant (PDF, Word, PowerPoint, images…).
+2. Copy the built-in prompt from **Import → Question generation prompt**; it
+   asks for the compact **KQ2** JSON format (`"f": "KQ2"`).
+3. Copy the JSON the assistant returns.
+4. Open Khiarati → **Import questions**.
+5. Paste, validate, review the full preview (including the editable bank name),
+   and import.
+
+Legacy **`KHIARATI_MCQ_V1`** payloads remain supported for backward
+compatibility.
+
+The questions then live on the device and are reviewed with a learning engine
+that tracks per-question history and mastery. No account, no server, no network
+required after install.
+
+## Features
+
+- **KQ2 import** — the compact default format (`f`, `n`, `l`, `q`, `i`, `t`,
+  `o`, `a`, `e`) with exact correct-answer matching, required explanations,
+  unique ids and at least two unique options. Legacy `KHIARATI_MCQ_V1` payloads
+  are still accepted.
+- **Import review** — paste JSON, validate, preview every valid question with
+  its text, options, marked correct answer and explanation, then import.
+  Choose whether to import into the current bank, a new bank or directly into an
+  existing **study group**; new, existing and already-grouped questions are each
+  reported. Malformed questions are reported with their number and id, never
+  silently dropped. Markdown fences are handled.
+- **Bank naming** — the suggested `n`/title name is editable before a new bank
+  is created and a non-empty name is required. Existing banks can be renamed
+  without touching questions or learning history. A duplicate bank name triggers
+  a warning and an offer to import into the existing bank.
+- **Question prompt** — one complete, tool-agnostic KQ2 prompt embedded in the
+  app, shown verbatim with a full **Copy prompt** button, an explanation of
+  every abbreviated key and a small valid JSON example (Import screen and
+  Settings → Tools).
+- **Explanations** — every explanation appears in a reusable titled container
+  (Explanation / الشرح) with a lightbulb icon and soft rounded background: while
+  answering, in the session review, in Browse questions and in the import
+  preview.
+- **Smart Review** — prioritises mistakes (repeated mistakes first), then new
+  questions, then questions answered correctly but not yet mastered (least
+  recently seen first), with mastered questions kept out of Smart Retry.
+- **Segmented progress** — one continuous bar: dark brand segment for completed
+  mastery, light brand segment for initial mastery, unfilled remainder. The
+  overall percentage is the arithmetic average of the two individual
+  percentages, shown above the bar with a compact legend below, on home, bank
+  cards, bank headers, statistics and study groups.
+- **Six review modes** — Smart Retry, Full Review, Wrong Answers Only, All
+  Questions, Mastered, Needs Practice (wrong or never attempted; questions you
+  always answer correctly are hidden) — with sequential or random order.
+- **Shuffled answer options** — each study session displays every question's
+  options in a fresh random order, so the correct answer is not always first.
+  History still stores the canonical option, so browse and later sessions agree.
+- **Study Groups** — divide any bank into named groups (optional description,
+  colour and icon), assign questions (a question may be in several groups), move
+  questions between groups, reorder them, and study one group at a time. Each
+  group card shows its question count, attempted count, mastery and last-studied
+  date. Full-bank study is always still available.
+- **Browse questions** — a read-only list of every question with the correct
+  answer, explanation, difficulty, your last answer and your status, with search.
+- **Session review** — after finishing, expand each answer to compare your
+  choice with the correct one.
+- **Learning engine** — per-question attempts, correct/incorrect counts,
+  consecutive-answer streaks, mastery (two correct in a row by default), last
+  answer, accuracy and dates. History is never erased.
+- **Statistics** — totals, mastery, accuracy, overall segmented progress, a
+  7-day activity chart, per-bank segmented progress and your most-missed
+  questions.
+- **Banks** — create, import, search, sort, rename, delete, each with its own
+  segmented progress and average overall progress.
+- **Backup & restore** — export the whole library to JSON (clipboard) and merge
+  a validated backup back additively, keeping existing local banks, questions,
+  groups, statistics and attempts intact.
+- **Themes** — light, dark or system, using Khiarati's custom Material-2-based
+  visual system (`useMaterial3: false`): flat borderless surfaces, teal seed
+  with amber accent, rounded cards, stadium buttons, a floating capsule bottom
+  navigation bar and floating snackbars. It does not use Material 3 Expressive
+  dynamic colours or fade-forwards page transitions.
+- **Languages** — Arabic (RTL) and English (LTR), switchable at runtime, with
+  IBM Plex Sans Arabic as the bundled interface font.
+- **Welcome tour** — a polished, theme-aware introduction on first launch with
+  skip/next controls, animated page dots and developer credit. Replay it from
+  Settings → About.
+
+### Planned / not implemented
+
+The design mockups in `docs/design/` and the redesign brief in
+`OPENCODE_PROMPT.md` describe future concepts that are **not** implemented in
+the current application: a Subjects → Chapters → Lectures hierarchy, flashcards,
+error notebook, notes, bookmarks, True/False practice, timed exams, terminology
+spelling practice, smart revision/readiness views, and PDF import with Gemini
+generation. Manual on-device verification and the tutorial video remain open in
+`TASKS.md`.
+
+## Author
+
+**حسن الجرك — Hassan Aljerk**
+
+Khiarati is designed and developed by Hassan Aljerk. The name is shown in
+Settings → About and on the welcome tour.
+
+## Supported languages
+
+Interface: **العربية** and **English**. Content: any language; each question is
+stored and displayed in its original script and is never translated.
+
+Interface font: **IBM Plex Sans Arabic** (`IBMPlexSansArabic` in
+`lib/core/theme/app_theme.dart`, declared in `pubspec.yaml`). The Almarai TTF
+files in `assets/fonts/` are unreferenced legacy assets and are not bundled by
+the current font declaration.
+
+## Architecture
+
+Clean-Architecture-lite, Riverpod 2 (no code generation), SQLite via `sqflite`.
+
+```
+lib/
+  main.dart            opens the DB, loads settings, starts the app
+  app/                 MaterialApp + all provider wiring
+  core/                constants, theme, utils, reusable widgets
+  data/                database, repositories, services
+  domain/              entities + pure services (learning engine, selector, Smart Review, parser, prompt)
+  features/            onboarding, home, question_banks, quiz, import_questions, statistics, settings, shell
+  l10n/                ARB files + generated localizations
+```
+
+The learning rules, mode selection and JSON validation are pure Dart in
+`domain/services/` and are unit-tested independently of the UI.
+
+## Project structure
+
+```
+khiarati/
+  AGENTS.md  TASKS.md  README.md
+  pubspec.yaml  analysis_options.yaml
+  assets/branding/  assets/fonts/
+  android_assets/                 generated launcher icons (committed)
+  lib/  test/  docs/
+  tool/gen_l10n.mjs               ARB -> Dart
+  tool/gen_branding.mjs           logo + icons (dependency-free PNG encoder)
+  tool/configure_android.mjs      applies label/icons/signing in CI
+  .github/workflows/android-release.yml
+```
+
+## Setup
+
+Requires a Flutter SDK (stable, ≥ 3.22) with Android tooling.
+
+```bash
+flutter pub get
+node tool/gen_l10n.mjs        # regenerate localizations from the ARB files
+node tool/gen_branding.mjs    # regenerate brand PNGs (only if the logo changes)
+flutter run
+```
+
+> The development machine this repository is maintained on has no Flutter SDK;
+> `node tool/gen_l10n.mjs` is the only generation step that must be run by hand
+> after editing an ARB file (its output is committed).
+
+## Development commands
+
+```bash
+flutter analyze
+flutter test --reporter expanded
+dart format lib/app lib/core lib/data lib/domain lib/features lib/main.dart test
+flutter build apk --release
+```
+
+> Do not run `dart format lib` because it would reformat the generated
+> `lib/l10n/app_localizations.dart` and break the CI localization sync check.
+
+## Question JSON format — KQ2
+
+Full specification: [`docs/json-protocol.md`](docs/json-protocol.md). Minimal
+example:
+
+```json
+{
+  "f": "KQ2",
+  "n": "Human Anatomy",
+  "l": "en",
+  "q": [
+    {
+      "i": "1",
+      "t": "Which organ pumps blood throughout the body?",
+      "o": ["Liver", "Heart", "Lung", "Kidney"],
+      "a": "Heart",
+      "e": "The heart pumps blood throughout the body through the circulatory system."
+    }
+  ]
+}
+```
+
+Keys: `f` format (`KQ2`), `n` bank name, `l` language (`ar`/`en`/`mixed`), `q`
+questions, `i` unique id, `t` question text, `o` options, `a` exact correct
+answer, `e` required explanation. Unsupported language identifiers are rejected;
+a missing `l` defaults to `en`. Legacy `KHIARATI_MCQ_V1` payloads are still
+accepted.
+
+## Import instructions
+
+1. Open **Import → Question generation prompt** and tap **Copy prompt**; it
+   shows and copies the complete KQ2 prompt, every key's meaning, and a small
+   valid example.
+2. Send that prompt with your material to any AI assistant and copy the JSON it
+   returns.
+3. In Khiarati, tap **Import questions** (Home or Banks).
+4. Tap **Paste from clipboard** (or paste manually).
+5. Under **Import destination**, keep the bank only, or choose **Study group**
+   and pick an existing group. The preview then shows how many questions are
+   new, how many already exist and how many are already in the group.
+6. Tap **Validate**. Review every question, its options, the marked correct
+   answer and the explanation. For a new bank, edit the suggested **Bank name**
+   if you want; a duplicate name warns before creating another bank.
+7. Tap **Import**. The bank appears immediately, and the questions are already
+   inside the selected group — no manual assignment needed.
+
+Re-importing to the same bank updates changed questions in place and preserves
+all learning history; a changed question loses mastery but keeps its attempts.
+Existing questions are linked to the selected group without creating copies, and
+questions already in the group are reported as already present. Renaming a bank
+from the Banks list never changes its questions or history.
+
+## Database behaviour
+
+- Store of record: SQLite (`khiarati.db`), schema version 2, foreign keys on.
+- Tables: `banks`, `questions`, `options`, `question_stats`, `attempts`,
+  `study_groups`, `group_questions`.
+- Study groups are organizational: `group_questions` is a many-to-many join, and
+  a question shared by several groups keeps a single progress record.
+- Deleting a bank cascades to its questions, options, stats, attempts and study
+  groups only.
+- Migrations are forward-only and additive; they never drop learning history.
+- `Settings → Back up data` writes a `KHIARATI_BACKUP_V1` JSON document
+  containing all seven tables; `Restore` validates it and merges its records
+  additively inside one transaction, keeping existing local banks, questions,
+  study groups, statistics and attempts intact and skipping duplicate history.
+
+## Testing
+
+```bash
+flutter test
+```
+
+- `test/unit` — learning engine, question selection, JSON parser.
+- `test/integration` — real SQLite via `sqflite_common_ffi`: import, history
+  preservation across re-import, cascade deletion, statistics.
+- `test/widget` — English LTR and Arabic RTL home, and the quiz answer flow.
+
+## Android APK build
+
+The release build expects an Android project. `android/` is not committed; CI
+generates it:
+
+```bash
+flutter create --platforms=android --org com.aljerk --project-name khiarati --no-pub /tmp/scaffold
+cp -R /tmp/scaffold/android ./android
+node tool/configure_android.mjs
+flutter build apk --release
+```
+
+`tool/configure_android.mjs` sets the localised app name, installs the generated
+launcher/adaptive icons, applies the optional release signing config, enables
+R8 minification and resource shrinking, and adds a Maven mirror for CI.
+
+## GitHub Actions workflow
+
+`.github/workflows/android-release.yml` runs on manual dispatch and on `v*` tags:
+
+1. set up JDK 17 and Flutter (stable);
+2. generate and configure the Android project;
+3. `flutter pub get`, verify localizations are in sync, check formatting;
+4. `flutter analyze` and `flutter test`;
+5. build the universal release APK;
+6. upload them as a workflow artifact;
+7. on a tag, publish a GitHub Release with the APKs, `SHA256SUMS.txt` and notes.
+
+Signing is configured for this repository: the `ANDROID_KEYSTORE_*` secrets are
+set, so tagged releases are signed with Khiarati's own key
+(`openssl`-generated PKCS12, `CN=Khiarati`). For a fork without the secrets the
+build falls back to the debug key.
+
+## Release instructions
+
+```bash
+# bump version in pubspec.yaml and AppConstants.appVersion, then
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+The tag push runs the workflow and creates the release with the APKs attached.
+To build without releasing, run the workflow manually from the Actions tab (it
+produces an artifact, not a release).
+
+## License
+
+MIT — see [LICENSE](LICENSE). The bundled interface font is IBM Plex Sans
+Arabic (SIL Open Font License 1.1). Legacy Almarai font files in
+`assets/fonts/` are not referenced by `pubspec.yaml`; `assets/fonts/OFL.txt`
+contains the Almarai OFL notice.

@@ -1,0 +1,309 @@
+name: Official Android Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Verify, build and validate release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      # android/ is not committed. Generate it from the official template so the
+      # Gradle files match the Flutter version, then apply Khiarati's label,
+      # icons, signing and shrinking.
+      - name: Generate Android project and configure signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_TYPE: ${{ secrets.ANDROID_KEYSTORE_TYPE }}
+        run: |
+          flutter create --platforms=android --org com.aljerk --project-name khiarati \
+            --no-pub "$RUNNER_TEMP/scaffold"
+          cp -R "$RUNNER_TEMP/scaffold/android" ./android
+          node tool/configure_android.mjs
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Verify generated localizations are in sync
+        run: |
+          node tool/gen_l10n.mjs
+          git diff --exit-code lib/l10n/app_localizations.dart \
+            || { echo "::error::app_localizations.dart is stale — run node tool/gen_l10n.mjs"; exit 1; }
+
+      - name: Check formatting
+        run: |
+          dart format --output=none --set-exit-if-changed \
+            lib/app lib/core lib/data lib/domain lib/features lib/main.dart test
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Run full test suite
+        run: flutter test --reporter expanded
+
+      - name: Read version and build number from pubspec
+        id: version
+        run: |
+          set -euo pipefail
+          VERSION="$(grep -E '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//' | tr -d '[:space:]')"
+          BUILD="$(grep -E '^version:' pubspec.yaml | sed 's/.*+//' | tr -d '[:space:]')"
+          test -n "$VERSION"
+          test -n "$BUILD"
+          echo "value=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "code=${BUILD}" >> "$GITHUB_OUTPUT"
+          echo "Building khiarati-v${VERSION}.apk (universal, all ABIs, versionCode ${BUILD})"
+
+      - name: Verify version, app version, versionCode and tag consistency
+        run: |
+          set -euo pipefail
+          V="${{ steps.version.outputs.value }}"
+          BUILD="${{ steps.version.outputs.code }}"
+          if [[ ! "$BUILD" =~ ^[0-9]+$ ]]; then
+            echo "::error::pubspec.yaml build number is invalid: '$BUILD'"
+            exit 1
+          fi
+          # The latest published release is v1.0.0 with versionCode 3001.
+          if (( BUILD <= 3001 )); then
+            echo "::error::versionCode ${BUILD} must be greater than the last published versionCode 3001"
+            exit 1
+          fi
+          APP_VERSION="$(sed -n "s/.*appVersion = '\([^']*\)'.*/\1/p" lib/core/constants/app_constants.dart | head -1)"
+          if [[ "$APP_VERSION" != "$V" ]]; then
+            echo "::error::AppConstants.appVersion ('$APP_VERSION') != pubspec version ('$V')"
+            exit 1
+          fi
+          if [[ "${GITHUB_REF_TYPE:-}" == "tag" && "${GITHUB_REF_NAME}" != "v${V}" ]]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match pubspec version v${V}"
+            exit 1
+          fi
+          echo "Version ${V} (versionCode ${BUILD}) consistent."
+
+      - name: Build release APK (universal, all ABIs)
+        run: |
+          for attempt in 1 2 3 4; do
+            echo "::group::Build attempt ${attempt}"
+            if flutter build apk --release; then
+              echo "::endgroup::"
+              exit 0
+            fi
+            echo "::endgroup::"
+            delay=$(( attempt * 45 ))
+            echo "Attempt ${attempt} failed; retrying in ${delay}s"
+            sleep "${delay}"
+          done
+          echo "error: release APK build failed after 4 attempts" >&2
+          exit 1
+
+      - name: Collect and rename APK
+        run: |
+          set -euo pipefail
+          V="${{ steps.version.outputs.value }}"
+          OUT=build/app/outputs/flutter-apk
+          mkdir -p dist
+          cp "$OUT/app-release.apk" "dist/khiarati-v${V}.apk"
+          ls -lh dist
+
+      - name: Validate APK archive, manifest, package, version, ABIs and size
+        run: |
+          set -euo pipefail
+          V="${{ steps.version.outputs.value }}"
+          BUILD="${{ steps.version.outputs.code }}"
+          APK="dist/khiarati-v${V}.apk"
+          test -f "$APK"
+
+          python3 - "$APK" <<'PY'
+          import os, sys, zipfile
+          path = sys.argv[1]
+          size = os.path.getsize(path)
+          with open(path, 'rb') as fh:
+              head = fh.read(4)
+          assert head == b'PK\x03\x04', f'not a ZIP/APK (header {head!r})'
+          with open(path, 'rb') as fh:
+              fh.seek(0, 2)
+              total = fh.tell()
+              fh.seek(max(0, total - 65557))
+              tail = fh.read()
+          assert b'PK\x05\x06' in tail, 'missing ZIP end-of-central-directory record'
+          with zipfile.ZipFile(path) as zf:
+              bad = zf.testzip()
+              assert bad is None, f'corrupt ZIP entry: {bad}'
+              names = set(zf.namelist())
+          assert 'AndroidManifest.xml' in names, 'missing AndroidManifest.xml'
+          dex = sorted(n for n in names if n.startswith('classes') and n.endswith('.dex'))
+          assert dex, 'missing classes*.dex'
+          abis = sorted(
+              {n.split('/')[1] for n in names
+               if n.startswith('lib/') and n.endswith('/libapp.so')}
+          )
+          print(f'ZIP OK: {path} ({size} bytes) dex={dex} abis={abis}')
+          for abi in ('arm64-v8a', 'armeabi-v7a', 'x86_64'):
+              assert abi in abis, f'missing ABI {abi}'
+          assert size > 20_000_000, f'APK size implausibly small: {size}'
+          assert size < 200_000_000, f'APK size implausibly large: {size}'
+          PY
+
+          BUILD_TOOLS="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}/build-tools"
+          ZIPALIGN="$(find "$BUILD_TOOLS" -name zipalign -type f 2>/dev/null | sort -V | tail -1)"
+          if [[ -z "$ZIPALIGN" ]]; then
+            echo "::error::zipalign not found"
+            exit 1
+          fi
+          if ! "$ZIPALIGN" -c -v 4 "$APK" > /tmp/zipalign.log; then
+            cat /tmp/zipalign.log
+            echo "::error::APK failed zipalign verification"
+            exit 1
+          fi
+
+          AAPT="$(find "$BUILD_TOOLS" \( -name aapt2 -o -name aapt \) -type f 2>/dev/null | sort -V | tail -1)"
+          if [[ -z "$AAPT" ]]; then
+            echo "::error::aapt/aapt2 not found"
+            exit 1
+          fi
+          BADGING="$("$AAPT" dump badging "$APK" 2>/dev/null | tr -d '\r')"
+          echo "$BADGING" | head -8
+          PKG="$(echo "$BADGING" | sed -n "s/^package: name='\([^']*\)'.*/\1/p" | head -1)"
+          VNAME="$(echo "$BADGING" | sed -n "s/^package:.*versionName='\([^']*\)'.*/\1/p" | head -1)"
+          VCODE="$(echo "$BADGING" | sed -n "s/^package:.*versionCode='\([^']*\)'.*/\1/p" | head -1)"
+          [[ "$PKG" == "com.aljerk.khiarati" ]] || { echo "::error::Unexpected package '$PKG'"; exit 1; }
+          [[ "$VNAME" == "$V" ]] || { echo "::error::versionName '$VNAME' != '$V'"; exit 1; }
+          [[ "$VCODE" == "$BUILD" ]] || { echo "::error::versionCode '$VCODE' != '$BUILD'"; exit 1; }
+          echo "Manifest/package/version OK: $PKG versionName=$VNAME versionCode=$VCODE"
+
+      - name: Write checksums and render release notes from CHANGELOG
+        run: |
+          set -euo pipefail
+          V="${{ steps.version.outputs.value }}"
+          BUILD="${{ steps.version.outputs.code }}"
+          APK="dist/khiarati-v${V}.apk"
+          cd dist
+          sha256sum ./*.apk | sed 's|\./||' > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          cd ..
+
+          BUILD_TOOLS="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}/build-tools"
+          AAPT="$(find "$BUILD_TOOLS" \( -name aapt2 -o -name aapt \) -type f 2>/dev/null | sort -V | tail -1)"
+          MIN_SDK="$("$AAPT" dump badging "$APK" 2>/dev/null \
+            | tr -d '\r' | sed -n "s/.*[Ss]dkVersion:'\([0-9]\{1,\}\).*/\1/p" | head -1)"
+          case "$MIN_SDK" in
+            21) MIN_ANDROID="5.0 (API 21)" ;;
+            23) MIN_ANDROID="6.0 (API 23)" ;;
+            24) MIN_ANDROID="7.0 (API 24)" ;;
+            26) MIN_ANDROID="8.0 (API 26)" ;;
+            "") MIN_ANDROID="(read from the APK manifest)" ;;
+            *)  MIN_ANDROID="API ${MIN_SDK}" ;;
+          esac
+          node tool/gen_release_notes.mjs "$V" "$BUILD" "$APK" dist/release-notes.md "$MIN_ANDROID"
+          test -s dist/release-notes.md
+          head -20 dist/release-notes.md
+
+      - name: Verify APK checksum file
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum -c SHA256SUMS.txt
+          stat -c '%n %s bytes' khiarati-v${{ steps.version.outputs.value }}.apk
+
+      - name: Verify APK signature
+        run: |
+          set -euo pipefail
+          APKSIGNER="$(find "${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}/build-tools" \
+            -name apksigner -type f 2>/dev/null | sort -V | tail -1)"
+          if [[ -z "$APKSIGNER" ]]; then
+            echo "::error::apksigner not found — cannot verify APK signature"
+            exit 1
+          fi
+          rm -f certs.txt
+          for apk in dist/*.apk; do
+            echo "--- ${apk}"
+            "$APKSIGNER" verify --verbose --print-certs "$apk" | tee -a certs.txt
+          done
+          if grep -q 'CN=Android Debug' certs.txt; then
+            if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
+              echo "::error::Release tag cannot be published with a debug-signed APK"
+              exit 1
+            fi
+            echo "::warning::APK is debug-signed. Configure ANDROID_KEYSTORE_* secrets for a release-signed build."
+          else
+            echo "APKs are signed with the configured release key."
+          fi
+
+      - name: Upload validated workflow artifact
+        uses: actions/upload-artifact@v5
+        with:
+          name: khiarati-v${{ steps.version.outputs.value }}
+          path: |
+            dist/*.apk
+            dist/SHA256SUMS.txt
+            dist/release-notes.md
+          if-no-files-found: error
+
+      - name: Ensure GitHub Release does not already exist
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::GitHub Release $GITHUB_REF_NAME already exists; refusing to overwrite"
+            exit 1
+          fi
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Khiarati v${{ steps.version.outputs.value }}
+          body_path: dist/release-notes.md
+          files: |
+            dist/*.apk
+            dist/SHA256SUMS.txt
+          fail_on_unmatched_files: true
+          draft: false
+          prerelease: false
+
+      - name: Verify published release APK matches validated build
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          V="${{ steps.version.outputs.value }}"
+          rm -rf release-verify
+          mkdir -p release-verify
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --dir release-verify
+          ls -la release-verify
+          cmp "dist/khiarati-v${V}.apk" "release-verify/khiarati-v${V}.apk"
+          cmp dist/SHA256SUMS.txt release-verify/SHA256SUMS.txt
+          (cd release-verify && sha256sum -c SHA256SUMS.txt)
+          echo "Published release assets match the validated build exactly."

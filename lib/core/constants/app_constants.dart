@@ -1,0 +1,57 @@
+/// Single source of truth for values that must never drift between code,
+/// storage, documentation and CI.
+class AppConstants {
+  const AppConstants._();
+
+  /// English application name.
+  static const String appNameEn = 'Khiarati';
+
+  /// Arabic application name.
+  static const String appNameAr = 'خياراتي';
+
+  /// Human-readable version shown in Settings → About.
+  /// Keep in sync with `version:` in pubspec.yaml.
+  static const String appVersion = '1.0.1';
+
+  /// Developer credit, shown in Settings → About and on the intro screen.
+  static const String developerNameAr = 'حسن الجرك';
+  static const String developerNameEn = 'Hassan Aljerk';
+
+  /// The developer credit in the app's current interface language.
+  static String developerName(String languageCode) =>
+      languageCode == 'ar' ? developerNameAr : developerNameEn;
+
+  /// Technical project / package name.
+  static const String projectName = 'khiarati';
+
+  /// The compact default question format: KQ2. Every new prompt, example and
+  /// import uses this identifier in the `f` field.
+  static const String importProtocolIdKq2 = 'KQ2';
+
+  /// Legacy full question protocol, still accepted for backward compatibility
+  /// with previously generated payloads and existing banks.
+  static const String importProtocolId = 'KHIARATI_MCQ_V1';
+
+  /// Default number of consecutive correct answers required for mastery.
+  static const int defaultMasteryThreshold = 2;
+
+  /// Allowed mastery thresholds selectable in Settings.
+  static const List<int> masteryThresholdOptions = <int>[1, 2, 3, 4, 5];
+
+  /// SQLite database file name.
+  static const String databaseName = 'khiarati.db';
+
+  /// Current schema version. Bump only together with an onUpgrade migration.
+  static const int databaseVersion = 2;
+
+  /// Preferences keys (shared_preferences).
+  static const String prefLanguage = 'khiarati.language';
+  static const String prefTheme = 'khiarati.theme';
+  static const String prefMasteryThreshold = 'khiarati.mastery_threshold';
+  static const String prefDefaultMode = 'khiarati.default_mode';
+  static const String prefRandomOrder = 'khiarati.random_order';
+  static const String prefOnboardingDone = 'khiarati.onboarding_done';
+
+  /// Backup format identifier for the data backup / restore feature.
+  static const String backupFormatId = 'KHIARATI_BACKUP_V1';
+}

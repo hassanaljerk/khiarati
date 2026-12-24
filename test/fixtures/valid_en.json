@@ -1,0 +1,33 @@
+{
+  "format": "KHIARATI_MCQ_V1",
+  "title": "Human Anatomy - Chapter 1",
+  "language": "en",
+  "description": "Introduction to human anatomy",
+  "questions": [
+    {
+      "id": "anatomy-q001",
+      "question": "Which organ pumps blood throughout the body?",
+      "options": ["Liver", "Heart", "Kidney", "Lung"],
+      "correctAnswerIndex": 1,
+      "explanation": "The heart pumps blood through the circulatory system.",
+      "difficulty": "easy",
+      "topic": "Cardiovascular System"
+    },
+    {
+      "id": "anatomy-q002",
+      "question": "How many chambers does the human heart have?",
+      "options": ["Two", "Three", "Four"],
+      "correctAnswerIndex": 2,
+      "difficulty": "medium",
+      "topic": "Cardiovascular System"
+    },
+    {
+      "id": "anatomy-q003",
+      "question": "Which gas do red blood cells carry away from the tissues?",
+      "options": ["Oxygen", "Carbon dioxide", "Nitrogen", "Hydrogen"],
+      "correctAnswerIndex": 1,
+      "explanation": "Carbon dioxide is carried to the lungs to be exhaled.",
+      "topic": "Respiration"
+    }
+  ]
+}

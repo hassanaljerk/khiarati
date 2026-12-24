@@ -1,0 +1,22 @@
+{
+  "format": "KHIARATI_MCQ_V1",
+  "title": "Mixed language bank",
+  "language": "mixed",
+  "questions": [
+    {
+      "id": "mix-1",
+      "question": "What is the capital of Egypt?",
+      "options": ["Cairo", "Alexandria", "Giza"],
+      "correctAnswerIndex": 0,
+      "topic": "Geography"
+    },
+    {
+      "id": "mix-2",
+      "question": "ما عاصمة مصر؟",
+      "options": ["القاهرة", "الإسكندرية", "الجيزة"],
+      "correctAnswerIndex": 0,
+      "explanation": "القاهرة هي عاصمة مصر.",
+      "topic": "الجغرافيا"
+    }
+  ]
+}
