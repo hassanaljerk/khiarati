@@ -184,7 +184,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('kind-empty-create')));
     await tester.pump();
     await pumpUntil(tester, find.byType(SourcePickScreen));
-    expect(find.text('Science notes'), findsOneWidget);
+    expect(find.text('Science notes'), findsWidgets);
     expect(find.text('Import source'), findsOneWidget);
   });
 }

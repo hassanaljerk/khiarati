@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:lottie/lottie.dart';
 import 'package:rive/rive.dart';
 
@@ -39,16 +40,18 @@ class AppMotionArt extends StatelessWidget {
         ),
       );
     }
-    return SizedBox(
+    return Lottie.asset(
+      'assets/animations/success.json',
       width: size,
       height: size,
-      child: Lottie.asset(
-        'assets/animations/success.json',
-        fit: BoxFit.contain,
-        repeat: false,
-        errorBuilder: (BuildContext context, Object error, StackTrace? stack) =>
-            Center(child: fallback),
-      ),
-    );
+      fit: BoxFit.contain,
+      repeat: false,
+      errorBuilder: (BuildContext context, Object error, StackTrace? stack) =>
+          Center(child: fallback),
+    ).animate().fadeIn(duration: 400.ms).scale(
+          begin: const Offset(0.9, 0.9),
+          end: const Offset(1, 1),
+          duration: 400.ms,
+        );
   }
 }
