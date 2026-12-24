@@ -1,0 +1,54 @@
+import 'package:flutter/material.dart';
+import 'package:lottie/lottie.dart';
+import 'package:rive/rive.dart';
+
+import '../theme/app_palette.dart';
+
+enum AppMotionKind { rocket, success }
+
+/// Small bundled Rive/Lottie motion accents used on completion and result
+/// screens. Assets are bundled locally so the app stays fully offline.
+class AppMotionArt extends StatelessWidget {
+  const AppMotionArt({
+    super.key,
+    this.kind = AppMotionKind.success,
+    this.size = 96,
+  });
+
+  final AppMotionKind kind;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = AppPalette.of(context);
+    final Widget fallback = Icon(
+      kind == AppMotionKind.rocket
+          ? Icons.rocket_launch_rounded
+          : Icons.check_circle_rounded,
+      size: size * 0.62,
+      color: palette.primary,
+    );
+    if (kind == AppMotionKind.rocket) {
+      return SizedBox(
+        width: size,
+        height: size,
+        child: RiveAnimation.asset(
+          'assets/animations/rocket.riv',
+          fit: BoxFit.contain,
+          placeHolder: Center(child: fallback),
+        ),
+      );
+    }
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Lottie.asset(
+        'assets/animations/success.json',
+        fit: BoxFit.contain,
+        repeat: false,
+        errorBuilder: (BuildContext context, Object error, StackTrace? stack) =>
+            Center(child: fallback),
+      ),
+    );
+  }
+}

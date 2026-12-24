@@ -24,6 +24,7 @@ import '../quiz/quiz_screen.dart';
 import '../workspace/workspace_screen.dart';
 import 'kind_banks_screen.dart';
 import 'question_type_card.dart';
+import 'source_pick_screen.dart';
 import 'subject_source_actions.dart';
 import 'subject_stats_screen.dart';
 import 'subject_style.dart';
@@ -208,6 +209,24 @@ class SubjectViewScreen extends ConsumerWidget {
             ],
           ),
         ),
+        const SizedBox(height: 12),
+        SizedBox(
+          width: double.infinity,
+          child: AppButton(
+            l10n.v2GenerateQuestions,
+            key: const ValueKey<String>('subject-generate-questions'),
+            onPressed: () async {
+              await Navigator.of(context).push<void>(
+                AppPageRoute<void>(
+                  builder: (_) => SourcePickScreen(material: material),
+                ),
+              );
+              ref.invalidate(materialBanksProvider(materialId));
+              ref.invalidate(materialsProvider);
+              ref.invalidate(sourcesProvider(materialId));
+            },
+          ),
+        ),
         AppSectionTitle(
           l10n.v2SourcesTitle,
           action: TextButton(
@@ -279,6 +298,7 @@ class SubjectViewScreen extends ConsumerWidget {
             final List<Widget> tiles = <Widget>[
               for (final SubjectKindInfo info in kGenerationKinds)
                 QuestionTypeCard(
+                  key: ValueKey<String>('subject-kind-${info.kind.name}'),
                   materialId: materialId,
                   icon: info.icon,
                   color: info.color,

@@ -1028,6 +1028,7 @@
   "bankNeedsAttention": "Needs review",
   "commonCreate": "Create",
   "homeStudyToolsSubtitle": "All study tools in one place",
+  "homeUnfinishedBanks": "Unfinished banks",
   "homeLastActivity": "Last Activity",
   "toolFlashcardsDesc": "Review with quick question cards",
   "toolErrorsDesc": "Review questions you answered wrong",

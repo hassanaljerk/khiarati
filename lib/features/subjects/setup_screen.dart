@@ -111,37 +111,6 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
           style: TextStyle(color: palette.sub, fontSize: 14),
         ),
         const SizedBox(height: 16),
-        _Label(l10n.v2BankName),
-        const SizedBox(height: 8),
-        AppTextField(
-          l10n.v2BankName,
-          key: const ValueKey<String>('subject-bank-name'),
-          controller: _name,
-          onChanged: (_) => setState(() {}),
-        ),
-        if (existingBank != null) ...<Widget>[
-          const SizedBox(height: 8),
-          AppCard(
-            color: palette.tint(info.color),
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: <Widget>[
-                Icon(LucideIcons.info, color: info.color, size: 18),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    l10n.setupReuseExisting(existingBank.title),
-                    style: TextStyle(
-                      color: palette.text,
-                      fontSize: 12,
-                      height: 1.5,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
         const SizedBox(height: 18),
         _Label(l10n.setupSourceSection),
         const SizedBox(height: 8),
@@ -248,6 +217,37 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
               ),
           ],
         ),
+        _Label(l10n.v2BankName),
+        const SizedBox(height: 8),
+        AppTextField(
+          l10n.v2BankName,
+          key: const ValueKey<String>('subject-bank-name'),
+          controller: _name,
+          onChanged: (_) => setState(() {}),
+        ),
+        if (existingBank != null) ...<Widget>[
+          const SizedBox(height: 8),
+          AppCard(
+            color: palette.tint(info.color),
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: <Widget>[
+                Icon(LucideIcons.info, color: info.color, size: 18),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    l10n.setupReuseExisting(existingBank.title),
+                    style: TextStyle(
+                      color: palette.text,
+                      fontSize: 12,
+                      height: 1.5,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: 18),
         _Label(l10n.aiOutputLanguage),
         const SizedBox(height: 8),

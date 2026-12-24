@@ -33,8 +33,16 @@ dependencies:
   lucide_icons_flutter: ^4.0.4
   # Small, non-critical preferences (language, theme, ordering).
   shared_preferences: ^2.3.2
-  # Declarative motion primitives (stagger, shimmer/skeleton, press feedback).
+  # Motion and UI libraries (versions checked for Flutter 3.22–3.50 /
+  # Dart 3.4–3.14 compatibility).
   flutter_animate: ^4.5.2
+  shimmer: ^3.0.0
+  fl_chart: ^0.69.2
+  lottie: 3.1.3
+  rive: ^0.13.20
+  smooth_sheets: 0.10.2
+  flutter_staggered_grid_view: ^0.7.0
+  smooth_page_indicator: ^1.2.1
   # Immutable data models.
   freezed_annotation: ^2.4.4
   # HTTP client for AI provider requests.
@@ -62,6 +70,7 @@ flutter:
   # Bundled assets. Nothing is downloaded at runtime; the app is fully offline.
   assets:
     - assets/branding/
+    - assets/animations/
 
   # Bundled interface font: IBM Plex Sans Arabic carries both Arabic and Latin
   # faces, OFL-licensed; see assets/fonts/OFL.txt. Historical Almarai files in
