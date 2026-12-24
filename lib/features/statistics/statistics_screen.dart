@@ -474,7 +474,7 @@ class _ActivityChart extends StatelessWidget {
                 gridData: const FlGridData(show: false),
                 borderData: FlBorderData(show: false),
                 titlesData: const FlTitlesData(show: false),
-                barTouchData: const BarTouchData(enabled: false),
+                barTouchData: BarTouchData(enabled: false),
               ),
             ),
           ),

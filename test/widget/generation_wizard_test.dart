@@ -13,7 +13,7 @@ import 'package:khiarati/features/subjects/setup_screen.dart';
 import 'package:khiarati/features/subjects/source_pick_screen.dart';
 import 'package:khiarati/features/subjects/subject_view_screen.dart';
 import 'package:khiarati/features/subjects/type_grid_screen.dart';
-import 'package:khiarati/features/question_banks/kind_banks_screen.dart';
+import 'package:khiarati/features/subjects/kind_banks_screen.dart';
 import 'package:khiarati/l10n/app_localizations.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';

@@ -9,16 +9,16 @@ void main() {
   testWidgets('default English term writing prompts Arabic and accepts English',
       (WidgetTester tester) async {
     await tester.pumpWidget(
-      MaterialApp(
-        locale: const Locale('en'),
+      const MaterialApp(
+        locale: Locale('en'),
         supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: const <LocalizationsDelegate<Object>>[
+        localizationsDelegates: <LocalizationsDelegate<Object>>[
           AppLocalizations.delegate,
           GlobalMaterialLocalizations.delegate,
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        home: const TermsPracticeScreen(
+        home: TermsPracticeScreen(
           bankTitle: 'Unit 1',
           terms: <Term>[
             Term(bankId: 1, termAr: 'كتاب', termEn: 'book'),
