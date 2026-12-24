@@ -119,7 +119,7 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       ProviderScope(
-        overrides: <Override>[
+        overrides: [
           appDatabaseProvider.overrideWithValue(database),
           bootstrapSettingsProvider.overrideWithValue(
             AppSettings(

@@ -40,7 +40,7 @@ void main() {
       path: p.join(dir.path, 'widget.db'),
     );
     container = ProviderContainer(
-      overrides: <Override>[
+      overrides: [
         appDatabaseProvider.overrideWithValue(database),
         bootstrapSettingsProvider.overrideWithValue(
           const AppSettings(language: AppLanguage.english),

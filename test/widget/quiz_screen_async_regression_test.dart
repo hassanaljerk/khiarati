@@ -11,6 +11,7 @@ import 'package:khiarati/data/repositories/question_repository.dart';
 import 'package:khiarati/domain/entities/app_preferences.dart';
 import 'package:khiarati/domain/entities/app_settings.dart';
 import 'package:khiarati/domain/entities/question.dart';
+import 'package:khiarati/domain/entities/question_type.dart';
 import 'package:khiarati/domain/entities/study_mode.dart';
 import 'package:khiarati/features/quiz/quiz_screen.dart';
 import 'package:khiarati/l10n/app_localizations.dart';
@@ -74,7 +75,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: <Override>[
+        overrides: [
           appDatabaseProvider.overrideWithValue(database),
           questionRepositoryProvider.overrideWithValue(repository),
           bootstrapSettingsProvider.overrideWithValue(
@@ -223,13 +224,17 @@ void main() {
 }
 
 class _ControlledQuestionRepository extends QuestionRepository {
-  _ControlledQuestionRepository(AppDatabase database) : super(database);
+  _ControlledQuestionRepository(super.database);
 
   final List<Completer<List<Question>>> requests =
       <Completer<List<Question>>>[];
 
   @override
-  Future<List<Question>> getByBank(int bankId) {
+  Future<List<Question>> getByBank(
+    int bankId, {
+    bool includeDeleted = false,
+    QuestionType? type,
+  }) {
     final Completer<List<Question>> completer = Completer<List<Question>>();
     requests.add(completer);
     return completer.future;

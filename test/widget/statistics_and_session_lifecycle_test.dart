@@ -17,6 +17,7 @@ import 'package:khiarati/domain/entities/question.dart';
 import 'package:khiarati/domain/entities/question_bank.dart';
 import 'package:khiarati/domain/entities/statistics.dart';
 import 'package:khiarati/domain/entities/study_group.dart';
+import 'package:khiarati/domain/entities/question_type.dart';
 import 'package:khiarati/domain/entities/study_mode.dart';
 import 'package:khiarati/features/import_questions/import_screen.dart';
 import 'package:khiarati/features/materials/materials_screen.dart';
@@ -80,16 +81,16 @@ void main() {
   Future<void> pumpScreen(
     WidgetTester tester,
     Widget home, {
-    List<Override> overrides = const <Override>[],
+    List<Object> overrides = const <Object>[],
   }) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: <Override>[
+        overrides: [
           appDatabaseProvider.overrideWithValue(database),
           bootstrapSettingsProvider.overrideWithValue(
             const AppSettings(language: AppLanguage.english),
           ),
-          ...overrides,
+          ...overrides.cast(),
         ],
         child: MaterialApp(
           locale: const Locale('en'),
@@ -179,7 +180,7 @@ void main() {
     await pumpScreen(
       tester,
       const StatisticsScreen(),
-      overrides: <Override>[
+      overrides: [
         statisticsRepositoryProvider.overrideWithValue(
           _FailingStatisticsRepository(database),
         ),
@@ -279,7 +280,7 @@ void main() {
       int sessionStarts = 0;
       await tester.pumpWidget(
         ProviderScope(
-          overrides: <Override>[
+          overrides: [
             appDatabaseProvider.overrideWithValue(database),
             bootstrapSettingsProvider.overrideWithValue(
               const AppSettings(language: AppLanguage.english),
@@ -330,7 +331,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: <Override>[
+        overrides: [
           appDatabaseProvider.overrideWithValue(database),
           bootstrapSettingsProvider.overrideWithValue(
             const AppSettings(language: AppLanguage.english),
@@ -381,22 +382,27 @@ class _FailingStatisticsRepository extends StatisticsRepository {
     DateTime? now,
     int recentDays = 7,
     int weakLimit = 8,
+    int? bankId,
   }) {
     return Future<StatisticsSnapshot>.error(StateError('statistics failed'));
   }
 }
 
 class _FailOnceQuestionRepository extends QuestionRepository {
-  _FailOnceQuestionRepository(AppDatabase database) : super(database);
+  _FailOnceQuestionRepository(super.database);
 
   bool failNext = true;
 
   @override
-  Future<List<Question>> getByBank(int bankId) {
+  Future<List<Question>> getByBank(
+    int bankId, {
+    bool includeDeleted = false,
+    QuestionType? type,
+  }) {
     if (failNext) {
       failNext = false;
       return Future<List<Question>>.error(StateError('quiz load failed'));
     }
-    return super.getByBank(bankId);
+    return super.getByBank(bankId, includeDeleted: includeDeleted, type: type);
   }
 }

@@ -155,6 +155,7 @@ void main() {
 
     await lowerUserVersion(path, 2);
     database = await AppDatabase.open(factory: databaseFactoryFfi, path: path);
+    final LearningRepository migratedLearning = LearningRepository(database);
     expect(AppConstants.databaseVersion, 9);
 
     final List<Map<String, Object?>> materialRows = await database.db.query(

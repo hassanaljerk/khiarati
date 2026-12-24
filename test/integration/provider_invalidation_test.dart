@@ -40,7 +40,7 @@ void main() {
     learning = LearningRepository(database);
     groups = StudyGroupRepository(database, learning);
     container = ProviderContainer(
-      overrides: <Override>[
+      overrides: [
         appDatabaseProvider.overrideWithValue(database),
         bootstrapSettingsProvider.overrideWithValue(const AppSettings()),
       ],

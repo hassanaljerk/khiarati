@@ -1833,9 +1833,9 @@ class BackupService {
     final StringBuffer buffer = StringBuffer();
     for (final String column in columns) {
       final Object? value = row[column];
-      buffer
-        ..write(
-            value == null ? '\u0000null' : '\u0000${value.runtimeType}:$value');
+      buffer.write(
+        value == null ? '\u0000null' : '\u0000${value.runtimeType}:$value',
+      );
     }
     return buffer.toString();
   }
@@ -1890,7 +1890,7 @@ class BackupService {
     }
 
     final Map<String, Object?>? local = localStatsByQuestion[mappedQuestionId];
-    final int masteryThreshold = AppConstants.defaultMasteryThreshold;
+    const int masteryThreshold = AppConstants.defaultMasteryThreshold;
     if (local == null) {
       if (backupStats != null) {
         final Map<String, Object?> insert =
