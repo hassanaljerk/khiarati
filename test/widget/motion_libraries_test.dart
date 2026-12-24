@@ -72,22 +72,28 @@ void main() {
     expect(find.byType(SmoothPageIndicator), findsOneWidget);
   });
 
+  late Directory chartDir;
+  late AppDatabase chartDb;
+
+  setUp(() async {
+    chartDir = await Directory.systemTemp.createTemp('khiarati_chart');
+    chartDb = await AppDatabase.open(
+      factory: databaseFactoryFfiNoIsolate,
+      path: p.join(chartDir.path, 'chart.db'),
+    );
+  });
+
+  tearDown(() async {
+    await chartDb.close();
+    if (chartDir.existsSync()) await chartDir.delete(recursive: true);
+  });
+
   testWidgets('statistics activity chart uses fl_chart', (
     WidgetTester tester,
   ) async {
-    final Directory dir =
-        await Directory.systemTemp.createTemp('khiarati_chart');
-    addTearDown(() async {
-      if (dir.existsSync()) await dir.delete(recursive: true);
-    });
-    final AppDatabase database = await AppDatabase.open(
-      factory: databaseFactoryFfiNoIsolate,
-      path: p.join(dir.path, 'chart.db'),
-    );
-    addTearDown(database.close);
-    final BankRepository banks = BankRepository(database);
-    final QuestionRepository questions = QuestionRepository(database);
-    final LearningRepository learning = LearningRepository(database);
+    final BankRepository banks = BankRepository(chartDb);
+    final QuestionRepository questions = QuestionRepository(chartDb);
+    final LearningRepository learning = LearningRepository(chartDb);
     final int bankId =
         await banks.create(const QuestionBank(title: 'Chart bank'));
     final int questionId = await questions.insert(
@@ -115,7 +121,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          appDatabaseProvider.overrideWithValue(database),
+          appDatabaseProvider.overrideWithValue(chartDb),
           bootstrapSettingsProvider.overrideWithValue(
             const AppSettings(language: AppLanguage.english),
           ),

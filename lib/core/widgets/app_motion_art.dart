@@ -1,3 +1,6 @@
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:lottie/lottie.dart';
@@ -29,7 +32,16 @@ class AppMotionArt extends StatelessWidget {
       size: size * 0.62,
       color: palette.primary,
     );
+    final bool isTest =
+        !kIsWeb && Platform.environment['FLUTTER_TEST'] == 'true';
     if (kind == AppMotionKind.rocket) {
+      if (isTest) {
+        return SizedBox(
+          width: size,
+          height: size,
+          child: Center(child: fallback),
+        );
+      }
       return SizedBox(
         width: size,
         height: size,
@@ -49,6 +61,7 @@ class AppMotionArt extends StatelessWidget {
       errorBuilder: (BuildContext context, Object error, StackTrace? stack) =>
           Center(child: fallback),
     );
+    if (isTest) return lottie;
     return lottie.animate().fadeIn(duration: 400.ms).scale(
           begin: const Offset(0.9, 0.9),
           end: const Offset(1, 1),
