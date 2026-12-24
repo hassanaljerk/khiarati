@@ -2,9 +2,11 @@ import 'dart:convert';
 
 import 'package:sqflite/sqflite.dart';
 
+import '../../domain/entities/attempt.dart';
 import '../../domain/entities/question.dart';
 import '../../domain/entities/question_difficulty.dart';
 import '../../domain/entities/question_type.dart';
+import '../../domain/services/option_history_mapper.dart';
 import '../database/app_database.dart';
 
 /// Reads and writes questions and their options.
@@ -197,17 +199,30 @@ class QuestionRepository {
   }
 
   /// Replaces the content of an existing question while keeping its row id.
-  /// Learning history is untouched; the caller decides whether a significant
-  /// change should revoke mastery.
+  ///
+  /// When [optionHistoryMapping] is supplied, historical answer indexes in
+  /// `question_stats` and `attempts` are remapped by option text so reordering
+  /// options never changes the meaning of past answers. Unmappable selected
+  /// options become `NULL` in `question_stats` and
+  /// [Attempt.unknownSelectedIndex] in `attempts` instead of pointing at the
+  /// wrong option. Passing [revokeMastery] clears mastery and the current
+  /// correct streak while preserving all counts and attempts.
   Future<void> updateContent(
     Question question, {
     DatabaseExecutor? executor,
     DateTime? now,
+    OptionHistoryMapping? optionHistoryMapping,
+    bool revokeMastery = false,
   }) async {
     final DatabaseExecutor ex = executor ?? _db;
     final int? id = question.id;
     if (id == null) {
       throw ArgumentError('updateContent requires a persisted question id');
+    }
+    if (question.options.isEmpty ||
+        question.correctAnswerIndex < 0 ||
+        question.correctAnswerIndex >= question.options.length) {
+      throw ArgumentError('Question has an invalid correct answer index');
     }
     await ex.update(
       'questions',
@@ -237,6 +252,74 @@ class QuestionRepository {
       whereArgs: <Object?>[id],
     );
     await _insertOptions(ex, id, question.options);
+    if (optionHistoryMapping != null) {
+      await _remapHistoryIndexes(ex, id, optionHistoryMapping);
+    }
+    if (revokeMastery) {
+      // Revoke mastery but keep every count, stat and attempt; the student
+      // must earn mastery on the updated question again.
+      await ex.update(
+        'question_stats',
+        <String, Object?>{'is_mastered': 0, 'consecutive_correct': 0},
+        where: 'question_id = ?',
+        whereArgs: <Object?>[id],
+      );
+    }
+  }
+
+  Future<void> _remapHistoryIndexes(
+    DatabaseExecutor ex,
+    int questionId,
+    OptionHistoryMapping mapping,
+  ) async {
+    final List<Map<String, Object?>> statsRows = await ex.query(
+      'question_stats',
+      columns: <String>['last_selected_index'],
+      where: 'question_id = ?',
+      whereArgs: <Object?>[questionId],
+      limit: 1,
+    );
+    if (statsRows.isNotEmpty) {
+      final Object? rawSelected = statsRows.first['last_selected_index'];
+      if (rawSelected != null) {
+        final int oldIndex = rawSelected as int;
+        final int? newIndex = mapping.mapIndex(oldIndex);
+        if (newIndex != oldIndex) {
+          await ex.update(
+            'question_stats',
+            <String, Object?>{'last_selected_index': newIndex},
+            where: 'question_id = ?',
+            whereArgs: <Object?>[questionId],
+          );
+        }
+      }
+    }
+
+    final List<Map<String, Object?>> attemptRows = await ex.query(
+      'attempts',
+      columns: <String>['id', 'selected_index'],
+      where: 'question_id = ?',
+      whereArgs: <Object?>[questionId],
+    );
+    if (attemptRows.isEmpty) return;
+    final Batch batch = ex.batch();
+    bool changed = false;
+    for (final Map<String, Object?> row in attemptRows) {
+      final int oldIndex = row['selected_index'] as int;
+      if (oldIndex < 0) continue;
+      final int? mapped = mapping.mapIndex(oldIndex);
+      final int newIndex = mapped ?? Attempt.unknownSelectedIndex;
+      if (newIndex != oldIndex) {
+        batch.update(
+          'attempts',
+          <String, Object?>{'selected_index': newIndex},
+          where: 'id = ?',
+          whereArgs: <Object?>[row['id']],
+        );
+        changed = true;
+      }
+    }
+    if (changed) await batch.commit(noResult: true);
   }
 
   Future<void> _insertOptions(

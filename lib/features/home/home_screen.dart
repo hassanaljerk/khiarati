@@ -307,12 +307,7 @@ class HomeScreen extends ConsumerWidget {
   }
 
   void _refresh(WidgetRef ref) {
-    ref.invalidate(banksControllerProvider);
-    ref.invalidate(statisticsProvider);
-    ref.invalidate(statisticsForBankProvider);
-    ref.invalidate(dailyReviewProvider);
-    ref.invalidate(materialsProvider);
-    ref.invalidate(incompleteAiOperationsProvider);
+    ref.invalidateLibraryCaches();
   }
 
   Future<void> _startGenerationFlow(BuildContext context, WidgetRef ref) async {

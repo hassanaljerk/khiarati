@@ -524,15 +524,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
             groupId: _intoGroup ? _target?.groupId : null,
             newBankTitle: newBankTitle,
           );
-      ref.invalidate(banksControllerProvider);
-      ref.invalidate(statisticsProvider);
-      ref.invalidate(statisticsForBankProvider);
-      ref.invalidate(studyPlanProvider(report.bankId));
-      ref.invalidate(groupSummariesProvider(report.bankId));
-      ref.invalidate(importGroupTargetsProvider(widget.existingBankId));
-      if (report.groupId != null) {
-        ref.invalidate(groupQuestionIdsProvider(report.groupId!));
-      }
+      ref.invalidateLibraryCaches();
       if (!mounted) return;
       setState(() {
         _report = report;
@@ -571,8 +563,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       ),
     );
     if (!mounted) return;
-    ref.invalidate(groupSummariesProvider(report.bankId));
-    ref.invalidate(studyPlanProvider(report.bankId));
+    ref.invalidateLibraryCaches();
   }
 }
 
@@ -1090,6 +1081,10 @@ class _IssuesCard extends StatelessWidget {
         return l10n.importIssueNotAnObject;
       case ImportIssueCode.formatId:
         return l10n.importIssueFormatId(issue.detail);
+      case ImportIssueCode.unsupportedLanguage:
+        return l10n.importIssueUnsupportedLanguage(issue.detail);
+      case ImportIssueCode.invalidField:
+        return l10n.importIssueInvalidField(issue.detail);
       case ImportIssueCode.missingTitle:
         return l10n.importIssueMissingTitle;
       case ImportIssueCode.noQuestions:

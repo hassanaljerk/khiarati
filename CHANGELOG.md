@@ -6,6 +6,34 @@ release tags (`vMAJOR.MINOR.PATCH`).
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-24
+
+### Added
+- **Port of the v1.0.1 improvements onto the redesigned application:**
+  hardened KQ2/legacy import validation (strict `ar`/`en`/`mixed` languages,
+  explicit `f`/`format` detection, field-type checks and duplicate legacy
+  option rejection); additive, transactional backup merge for the full v9
+  schema with id-remapping and duplicate-attempt skipping; re-import option
+  history remapping by option text; study-group integrity validation; default
+  study mode for bank and group sessions; mastery promotion/revocation when the
+  threshold changes; statistics empty-state actions; and consistent Riverpod
+  cache invalidation after data changes.
+- **Idempotent schema v9 migrations** — replaying migrations on a database
+  whose `user_version` was lowered to 2 by v1.0.1 preserves existing
+  `material_id` values, never duplicates materials or sources, and gives each
+  bank created under v1.0.1 (NULL `material_id`) its own material.
+- **Extended regression coverage** — migration repair, backup merge, study
+  groups, mastery, re-import, provider invalidation, parser validation, quiz
+  async races, session lifecycle, localization and theme consistency tests.
+
+### Changed
+- **Dependency, font and document consistency** — `intl` is constrained to
+  `>=0.19.0 <0.21.0`; the documented interface font is IBM Plex Sans Arabic
+  (Almarai files are unreferenced legacy assets); documentation now states the
+  current `useMaterial3: false` custom theme instead of claiming Material 3
+  Expressive/dynamic colours/fade-forwards transitions.
+
+
 ### Added
 - **Redesign foundation:** no Material 3, light/dark palettes, RTL first, IBM
   Plex Sans Arabic and Lucide icons; floating capsule bottom bar; square dark

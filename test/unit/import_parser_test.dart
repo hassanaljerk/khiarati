@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -118,6 +119,156 @@ void main() {
       expect(preview.canImport, isTrue);
       expect(preview.language, 'en');
       expect(preview.validQuestions.first.externalId, '1');
+    });
+
+    test('missing or null language defaults to en', () {
+      final ImportPreview nullLanguage = parser.parse(
+        '{"f":"KQ2","n":"T","l":null,"q":['
+        '{"i":"1","t":"Q","o":["a","b"],"a":"a","e":"x"}]}',
+      );
+      expect(nullLanguage.canImport, isTrue);
+      expect(nullLanguage.language, 'en');
+    });
+
+    test('normalizes supported language identifiers', () {
+      for (final String rawLanguage in <String>[' AR ', 'En', 'Mixed']) {
+        final ImportPreview preview = parser.parse(
+          jsonEncode(<String, Object?>{
+            'f': 'KQ2',
+            'n': 'T',
+            'l': rawLanguage,
+            'q': <Map<String, Object?>>[
+              <String, Object?>{
+                'i': '1',
+                't': 'Q',
+                'o': <String>['a', 'b'],
+                'a': 'a',
+                'e': 'why',
+              },
+            ],
+          }),
+        );
+        expect(preview.canImport, isTrue);
+        expect(preview.language, rawLanguage.trim().toLowerCase());
+      }
+    });
+  });
+
+  group('KQ2 language validation', () {
+    String payload(Object? language) => jsonEncode(<String, Object?>{
+          'f': 'KQ2',
+          'n': 'T',
+          'l': language,
+          'q': <Map<String, Object?>>[
+            <String, Object?>{
+              'i': '1',
+              't': 'Q',
+              'o': <String>['a', 'b'],
+              'a': 'a',
+              'e': 'why',
+            },
+          ],
+        });
+
+    test('rejects unsupported non-empty language identifiers', () {
+      for (final String language in <String>[
+        'fr',
+        'es',
+        'ar-EG',
+        'en-US',
+        'english',
+        'german',
+      ]) {
+        final ImportPreview preview = parser.parse(payload(language));
+        expect(preview.hasFatal, isTrue, reason: language);
+        expect(preview.canImport, isFalse, reason: language);
+        expect(hasIssue(preview, ImportIssueCode.unsupportedLanguage), isTrue,
+            reason: language);
+        final ImportIssue issue = preview.issues.firstWhere(
+            (ImportIssue i) => i.code == ImportIssueCode.unsupportedLanguage);
+        expect(issue.detail, language);
+      }
+    });
+
+    test('rejects non-string and blank language identifiers', () {
+      for (final Object language in <Object>[123, true, '', '   ']) {
+        final ImportPreview preview = parser.parse(payload(language));
+        expect(preview.hasFatal, isTrue, reason: '$language');
+        expect(hasIssue(preview, ImportIssueCode.unsupportedLanguage), isTrue,
+            reason: '$language');
+      }
+    });
+  });
+
+  group('format detection', () {
+    const String kq2Question =
+        '{"i":"1","t":"Q","o":["a","b"],"a":"a","e":"why"}';
+    const String legacyQuestion =
+        '{"id":"1","question":"Q","options":["a","b"],"correctAnswerIndex":0}';
+
+    test('legacy payload with an unrelated f field is parsed as legacy', () {
+      for (final Object? unrelatedF in <Object?>['not-a-format', 123, null]) {
+        final String raw = jsonEncode(<String, Object?>{
+          'format': 'KHIARATI_MCQ_V1',
+          'f': unrelatedF,
+          'title': 'Legacy with extra field',
+          'language': 'en',
+          'questions': <Object?>[
+            jsonDecode(legacyQuestion),
+          ],
+        });
+        final ImportPreview preview = parser.parse(raw);
+        expect(preview.hasFatal, isFalse, reason: '$unrelatedF');
+        expect(preview.canImport, isTrue, reason: '$unrelatedF');
+        expect(preview.title, 'Legacy with extra field');
+        expect(preview.validCount, 1);
+      }
+    });
+
+    test('conflicting KQ2 and legacy markers are rejected as ambiguous', () {
+      final String raw = jsonEncode(<String, Object?>{
+        'f': 'KQ2',
+        'format': 'KHIARATI_MCQ_V1',
+        'n': 'T',
+        'title': 'T',
+        'l': 'en',
+        'q': <Object?>[jsonDecode(kq2Question)],
+        'questions': <Object?>[jsonDecode(legacyQuestion)],
+      });
+      final ImportPreview preview = parser.parse(raw);
+      expect(preview.hasFatal, isTrue);
+      expect(preview.canImport, isFalse);
+      expect(hasIssue(preview, ImportIssueCode.formatId), isTrue);
+      final ImportIssue issue = preview.issues
+          .firstWhere((ImportIssue i) => i.code == ImportIssueCode.formatId);
+      expect(issue.detail, contains('conflicting'));
+    });
+
+    test('KQ2 marker in format without f is rejected', () {
+      final ImportPreview preview = parser.parse(
+        '{"format":"KQ2","n":"T","l":"en","q":[$kq2Question]}',
+      );
+      expect(preview.hasFatal, isTrue);
+      expect(hasIssue(preview, ImportIssueCode.formatId), isTrue);
+    });
+
+    test('legacy fields without the explicit format marker are rejected', () {
+      final ImportPreview preview = parser.parse(
+        '{"title":"T","questions":[$legacyQuestion]}',
+      );
+      expect(preview.hasFatal, isTrue);
+      expect(hasIssue(preview, ImportIssueCode.formatId), isTrue);
+      final ImportIssue issue = preview.issues
+          .firstWhere((ImportIssue i) => i.code == ImportIssueCode.formatId);
+      expect(issue.detail, contains('missing format'));
+    });
+
+    test('KQ2 fields without f are rejected', () {
+      final ImportPreview preview = parser.parse(
+        '{"n":"T","l":"en","q":[$kq2Question]}',
+      );
+      expect(preview.hasFatal, isTrue);
+      expect(hasIssue(preview, ImportIssueCode.formatId), isTrue);
     });
   });
 
@@ -319,7 +470,8 @@ void main() {
       expect(preview.validCount, 3);
     });
 
-    test('supports a two-option question', () {
+    test('supports a two-option question and defaults missing language to en',
+        () {
       const String raw = '''
       {
         "format": "KHIARATI_MCQ_V1",
@@ -331,7 +483,90 @@ void main() {
       ''';
       final ImportPreview preview = parser.parse(raw);
       expect(preview.canImport, isTrue);
+      expect(preview.language, 'en');
       expect(preview.validQuestions.first.options.length, 2);
+    });
+
+    test('rejects unsupported or non-string legacy languages', () {
+      for (final Object? language in <Object?>['fr', 'ar-EG', '', 42, true]) {
+        final String raw = jsonEncode(<String, Object?>{
+          'format': 'KHIARATI_MCQ_V1',
+          'title': 'T',
+          'language': language,
+          'questions': <Map<String, Object?>>[
+            <String, Object?>{
+              'id': '1',
+              'question': 'Q',
+              'options': <String>['a', 'b'],
+              'correctAnswerIndex': 0,
+            },
+          ],
+        });
+        final ImportPreview preview = parser.parse(raw);
+        expect(preview.hasFatal, isTrue, reason: '$language');
+        expect(hasIssue(preview, ImportIssueCode.unsupportedLanguage), isTrue,
+            reason: '$language');
+      }
+    });
+
+    test('rejects duplicate options in legacy questions', () {
+      final ImportPreview preview = parser.parse('''
+      {
+        "format": "KHIARATI_MCQ_V1",
+        "title": "T",
+        "questions": [
+          {"id": "x", "question": "Q", "options": ["a", "a", "b"], "correctAnswerIndex": 0}
+        ]
+      }
+      ''');
+      expect(preview.validCount, 0);
+      expect(hasIssue(preview, ImportIssueCode.duplicateOption), isTrue);
+    });
+
+    test('rejects non-string legacy description as a fatal invalid field', () {
+      final ImportPreview preview = parser.parse('''
+      {
+        "format": "KHIARATI_MCQ_V1",
+        "title": "T",
+        "description": 123,
+        "questions": [
+          {"id": "x", "question": "Q", "options": ["a", "b"], "correctAnswerIndex": 0}
+        ]
+      }
+      ''');
+      expect(preview.hasFatal, isTrue);
+      final ImportIssue issue = preview.issues.firstWhere(
+          (ImportIssue i) => i.code == ImportIssueCode.invalidField);
+      expect(issue.detail, 'description');
+    });
+
+    test('rejects invalid optional field types in legacy questions', () {
+      for (final MapEntry<String, Object> entry in <String, Object>{
+        'explanation': 123,
+        'topic': <String>['topic'],
+        'difficulty': 5,
+      }.entries) {
+        final String raw = jsonEncode(<String, Object?>{
+          'format': 'KHIARATI_MCQ_V1',
+          'title': 'T',
+          'questions': <Map<String, Object?>>[
+            <String, Object?>{
+              'id': 'bad',
+              'question': 'Q',
+              'options': <String>['a', 'b'],
+              'correctAnswerIndex': 0,
+              entry.key: entry.value,
+            },
+          ],
+        });
+        final ImportPreview preview = parser.parse(raw);
+        expect(preview.validCount, 0, reason: entry.key);
+        expect(hasIssue(preview, ImportIssueCode.invalidField), isTrue,
+            reason: entry.key);
+        final ImportIssue issue = preview.issues.firstWhere(
+            (ImportIssue i) => i.code == ImportIssueCode.invalidField);
+        expect(issue.detail, entry.key);
+      }
     });
 
     test('accepts a correctAnswer string matched against the options', () {

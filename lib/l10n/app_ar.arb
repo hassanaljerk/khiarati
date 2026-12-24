@@ -152,6 +152,8 @@
   "importIssueSyntax": "ملف JSON غير صالح.",
   "importIssueNotAnObject": "يجب أن يكون JSON كائنًا.",
   "importIssueFormatId": "يجب أن تكون الصيغة KQ2 (أو KHIARATI_MCQ_V1 القديمة)؛ وُجدت «{detail}».",
+  "importIssueUnsupportedLanguage": "اللغة «{language}» غير مدعومة. استخدم ar أو en أو mixed.",
+  "importIssueInvalidField": "الحقل «{field}» يحتوي على نوع غير صالح.",
   "importIssueMissingTitle": "اسم بنك مطلوب.",
   "importIssueNoQuestions": "مطلوب سؤال واحد على الأقل.",
   "importIssueQuestionNotObject": "هذا السؤال ليس كائنًا.",

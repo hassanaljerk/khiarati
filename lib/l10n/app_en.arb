@@ -152,6 +152,8 @@
   "importIssueSyntax": "The JSON is not valid.",
   "importIssueNotAnObject": "The JSON must be an object.",
   "importIssueFormatId": "The format must be KQ2 (or legacy KHIARATI_MCQ_V1); found “{detail}”.",
+  "importIssueUnsupportedLanguage": "Unsupported language “{language}”. Use ar, en, or mixed.",
+  "importIssueInvalidField": "Field “{field}” has an invalid type.",
   "importIssueMissingTitle": "A bank title is required.",
   "importIssueNoQuestions": "At least one question is required.",
   "importIssueQuestionNotObject": "This question is not an object.",

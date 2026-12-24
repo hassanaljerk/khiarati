@@ -106,7 +106,7 @@ class StudyGroupsSection extends ConsumerWidget {
         ),
       ),
     );
-    ref.invalidate(groupSummariesProvider(bankId));
+    ref.invalidateLibraryCaches();
   }
 
   Future<void> _study(
@@ -114,27 +114,46 @@ class StudyGroupsSection extends ConsumerWidget {
     WidgetRef ref,
     GroupSummary summary,
   ) async {
-    if (summary.questionIds.isEmpty || summary.group.id == null) return;
-    final bool randomOrder = ref.read(settingsControllerProvider).randomOrder;
-    await ref
-        .read(studyGroupRepositoryProvider)
-        .recordSessionStart(summary.group.id!);
-    if (!context.mounted) return;
-    await Navigator.of(context).push<void>(
-      AppPageRoute<void>(
-        builder: (_) => QuizScreen(
-          bankId: bankId,
-          bankTitle: summary.group.name,
-          mode: StudyMode.allQuestions,
-          randomOrder: randomOrder,
-          restrictToQuestionIds: summary.questionIds,
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final int? groupId = summary.group.id;
+    if (groupId == null) return;
+    final settings = ref.read(settingsControllerProvider);
+    final bool randomOrder = settings.randomOrder;
+    final StudyMode mode = settings.defaultStudyMode;
+    final repository = ref.read(studyGroupRepositoryProvider);
+    try {
+      final group = await repository.byId(groupId);
+      if (!context.mounted) return;
+      if (group == null || group.bankId != bankId) {
+        ref.invalidate(groupSummariesProvider(bankId));
+        showAppSnack(context, l10n.errorUnexpected);
+        return;
+      }
+      final List<int> memberIds = await repository.questionIds(groupId);
+      if (!context.mounted) return;
+      if (memberIds.isEmpty) {
+        ref.invalidate(groupSummariesProvider(bankId));
+        showAppSnack(context, l10n.groupQuestionsEmpty);
+        return;
+      }
+      await Navigator.of(context).push<void>(
+        AppPageRoute<void>(
+          builder: (_) => QuizScreen(
+            bankId: bankId,
+            bankTitle: summary.group.name,
+            mode: mode,
+            randomOrder: randomOrder,
+            restrictToQuestionIds: memberIds,
+            onSessionStarted: () => repository.recordSessionStart(groupId),
+          ),
         ),
-      ),
-    );
-    ref.invalidate(groupSummariesProvider(bankId));
-    ref.invalidate(banksControllerProvider);
-    ref.invalidate(statisticsProvider);
-    ref.invalidate(statisticsForBankProvider);
+      );
+      ref.invalidateLibraryCaches();
+    } catch (_) {
+      if (!context.mounted) return;
+      ref.invalidate(groupSummariesProvider(bankId));
+      showAppSnack(context, l10n.errorUnexpected);
+    }
   }
 
   Future<void> _delete(
@@ -151,7 +170,7 @@ class StudyGroupsSection extends ConsumerWidget {
     );
     if (!confirmed || summary.group.id == null) return;
     await ref.read(studyGroupRepositoryProvider).delete(summary.group.id!);
-    ref.invalidate(groupSummariesProvider(bankId));
+    ref.invalidateLibraryCaches();
     if (!context.mounted) return;
     showAppSnack(context, l10n.groupDeleted);
   }
@@ -170,7 +189,7 @@ class StudyGroupsSection extends ConsumerWidget {
     ids[index] = ids[target];
     ids[target] = temp;
     await ref.read(studyGroupRepositoryProvider).reorder(ids);
-    ref.invalidate(groupSummariesProvider(bankId));
+    ref.invalidateLibraryCaches();
   }
 }
 

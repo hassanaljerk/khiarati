@@ -181,7 +181,7 @@ class _GroupEditorScreenState extends ConsumerState<GroupEditorScreen> {
           ),
           now: now,
         );
-        ref.invalidate(groupSummariesProvider(widget.bankId));
+        ref.invalidateLibraryCaches();
         if (!mounted) return;
         final List<int>? picked = await Navigator.of(context).push<List<int>>(
           AppPageRoute<List<int>>(
@@ -195,15 +195,14 @@ class _GroupEditorScreenState extends ConsumerState<GroupEditorScreen> {
         );
         if (picked != null && picked.isNotEmpty) {
           await repo.addQuestions(id, picked);
-          ref.invalidate(groupQuestionIdsProvider(id));
-          ref.invalidate(groupSummariesProvider(widget.bankId));
+          ref.invalidateLibraryCaches();
         }
         if (!mounted) return;
         showAppSnack(context, l10n.groupCreated);
         Navigator.of(context).pop();
         return;
       }
-      ref.invalidate(groupSummariesProvider(widget.bankId));
+      ref.invalidateLibraryCaches();
       if (!mounted) return;
       showAppSnack(context, l10n.groupSaved);
       Navigator.of(context).pop();
@@ -224,7 +223,7 @@ class _GroupEditorScreenState extends ConsumerState<GroupEditorScreen> {
     );
     if (!confirmed || !mounted) return;
     await ref.read(studyGroupRepositoryProvider).delete(widget.group!.id!);
-    ref.invalidate(groupSummariesProvider(widget.bankId));
+    ref.invalidateLibraryCaches();
     if (!mounted) return;
     showAppSnack(context, l10n.groupDeleted);
     Navigator.of(context).pop();
@@ -320,8 +319,7 @@ class _GroupQuestions extends ConsumerWidget {
     );
     if (added == null || added.isEmpty) return;
     await ref.read(studyGroupRepositoryProvider).addQuestions(groupId, added);
-    ref.invalidate(groupQuestionIdsProvider(groupId));
-    ref.invalidate(groupSummariesProvider(bankId));
+    ref.invalidateLibraryCaches();
     if (!context.mounted) return;
     showAppSnack(context, l10n.groupQuestionsAdded);
   }
@@ -355,8 +353,7 @@ class _GroupQuestions extends ConsumerWidget {
     await ref
         .read(studyGroupRepositoryProvider)
         .removeQuestions(groupId, <int>[questionId]);
-    ref.invalidate(groupQuestionIdsProvider(groupId));
-    ref.invalidate(groupSummariesProvider(bankId));
+    ref.invalidateLibraryCaches();
     if (!context.mounted) return;
     showAppSnack(context, l10n.groupQuestionRemoved);
   }
@@ -412,9 +409,7 @@ class _GroupQuestions extends ConsumerWidget {
       fromGroupId: groupId,
       toGroupId: target,
     );
-    ref.invalidate(groupQuestionIdsProvider(groupId));
-    ref.invalidate(groupQuestionIdsProvider(target));
-    ref.invalidate(groupSummariesProvider(bankId));
+    ref.invalidateLibraryCaches();
     if (!context.mounted) return;
     showAppSnack(context, l10n.groupMoved);
   }

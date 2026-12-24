@@ -53,7 +53,9 @@ class BankStudyScreen extends ConsumerWidget {
     final AsyncValue<StudyPlan> plan = ref.watch(studyPlanProvider(bankId));
     final AsyncValue<SubjectCurriculum> curriculum =
         ref.watch(curriculumProvider(bankId));
-    final bool randomOrder = ref.watch(settingsControllerProvider).randomOrder;
+    final settings = ref.watch(settingsControllerProvider);
+    final bool randomOrder = settings.randomOrder;
+    final StudyMode defaultMode = settings.defaultStudyMode;
     final QuestionBank? bankRow = ref.watch(bankByIdProvider(bankId)).value;
     final bool answerBased = bankRow != null &&
         bankRow.resourceKind != 'flashcards' &&
@@ -114,6 +116,16 @@ class BankStudyScreen extends ConsumerWidget {
               ),
             const SizedBox(height: 12),
             _BankHeader(plan: data),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: AppButton(
+                l10n.homeQuickStudy,
+                onPressed: data.countFor(defaultMode) == 0
+                    ? null
+                    : () => _startQuiz(context, ref, defaultMode, randomOrder),
+              ),
+            ),
             if (answerBased) ...<Widget>[
               const SizedBox(height: 12),
               SizedBox(
@@ -211,13 +223,7 @@ class BankStudyScreen extends ConsumerWidget {
   }
 
   void _refreshAll(WidgetRef ref) {
-    ref.invalidate(studyPlanProvider(bankId));
-    ref.invalidate(curriculumProvider(bankId));
-    ref.invalidate(groupSummariesProvider(bankId));
-    ref.invalidate(banksControllerProvider);
-    ref.invalidate(statisticsProvider);
-    ref.invalidate(statisticsForBankProvider);
-    ref.invalidate(dailyReviewProvider);
+    ref.invalidateLibraryCaches();
   }
 
   Future<void> _browse(BuildContext context, WidgetRef ref) async {

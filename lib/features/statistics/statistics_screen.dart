@@ -19,6 +19,8 @@ import '../../domain/entities/exam_record.dart';
 import '../../domain/entities/statistics.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/motion/motion.dart';
+import '../import_questions/import_screen.dart';
+import '../materials/materials_screen.dart';
 import '../subjects/subject_picker_screen.dart';
 import '../subjects/subject_style.dart';
 
@@ -84,6 +86,54 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
             : exams
                 .where((ExamRecord exam) => exam.bankId == _bankId)
                 .toList(growable: false);
+        if (data.global.totalQuestions == 0) {
+          return AppPage(
+            bottomSafe: false,
+            children: <Widget>[
+              AppHeader(title: l10n.statsTitle),
+              EmptyState(
+                icon: LucideIcons.chartColumn,
+                title: l10n.statsEmptyTitle,
+                body: l10n.statsEmptyBody,
+                action: AppButton(
+                  l10n.homeImportQuestions,
+                  onPressed: () async {
+                    await Navigator.of(context).push<void>(
+                      AppPageRoute<void>(
+                        builder: (_) => const ImportScreen(),
+                      ),
+                    );
+                    if (context.mounted) ref.invalidateLibraryCaches();
+                  },
+                ),
+              ),
+            ],
+          );
+        }
+        if (data.global.totalAttempts == 0) {
+          return AppPage(
+            bottomSafe: false,
+            children: <Widget>[
+              AppHeader(title: l10n.statsTitle),
+              EmptyState(
+                icon: LucideIcons.chartColumn,
+                title: l10n.statsEmptyTitle,
+                body: l10n.statsEmptyBody,
+                action: AppButton(
+                  l10n.homeQuickStudy,
+                  onPressed: () async {
+                    await Navigator.of(context).push<void>(
+                      AppPageRoute<void>(
+                        builder: (_) => const MaterialsScreen(),
+                      ),
+                    );
+                    if (context.mounted) ref.invalidateLibraryCaches();
+                  },
+                ),
+              ),
+            ],
+          );
+        }
         return AppPage(
           bottomSafe: false,
           onRefresh: () async {
@@ -107,15 +157,7 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
               onTap: _pickScope,
             ),
             if (data.global.totalQuestions == 0)
-              EmptyState(
-                icon: LucideIcons.chartColumn,
-                title: l10n.statsEmptyTitle,
-                body: l10n.statsEmptyBody,
-                action: AppButton(
-                  l10n.commonRetry,
-                  onPressed: () => ref.invalidate(statisticsProvider),
-                ),
-              )
+              const SizedBox.shrink()
             else ...<Widget>[
               AppSectionTitle(l10n.statsOverallSummary),
               StaggeredEntrance(

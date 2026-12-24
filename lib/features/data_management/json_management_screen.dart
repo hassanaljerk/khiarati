@@ -315,19 +315,7 @@ class _JsonManagementScreenState extends ConsumerState<JsonManagementScreen> {
             .read(settingsControllerProvider.notifier)
             .adoptSettings(report.settings!);
       }
-      _refresh();
-      ref.invalidate(allStudyPlanProvider);
-      ref.invalidate(bankTitlesProvider);
-      ref.invalidate(allNotesProvider);
-      ref.invalidate(allTermsProvider);
-      ref.invalidate(studyPlanProvider);
-      ref.invalidate(curriculumProvider);
-      ref.invalidate(notesProvider);
-      ref.invalidate(termsProvider);
-      ref.invalidate(bookmarkedIdsProvider);
-      ref.invalidate(activeBookmarkedIdsProvider);
-      ref.invalidate(customFlashcardsProvider);
-      ref.invalidate(recentExamsProvider);
+      ref.invalidateLibraryCaches();
       if (!mounted) return;
       showAppSnack(
         context,
@@ -347,11 +335,7 @@ class _JsonManagementScreenState extends ConsumerState<JsonManagementScreen> {
   }
 
   void _refresh() {
-    ref.invalidate(banksControllerProvider);
-    ref.invalidate(statisticsProvider);
-    ref.invalidate(statisticsForBankProvider);
-    ref.invalidate(allStudyPlanProvider);
-    ref.invalidate(dailyReviewProvider);
+    ref.invalidateLibraryCaches();
   }
 }
 
@@ -505,16 +489,7 @@ class _SubjectImportSheetState extends ConsumerState<_SubjectImportSheet> {
     try {
       final BankImportReport report =
           await ref.read(bankTransferServiceProvider).commitImport(preview);
-      ref.invalidate(studyPlanProvider(report.bankId));
-      ref.invalidate(curriculumProvider(report.bankId));
-      ref.invalidate(banksControllerProvider);
-      ref.invalidate(statisticsProvider);
-      ref.invalidate(statisticsForBankProvider);
-      ref.invalidate(allStudyPlanProvider);
-      ref.invalidate(bankTitlesProvider);
-      ref.invalidate(allTermsProvider);
-      ref.invalidate(allNotesProvider);
-      ref.invalidate(dailyReviewProvider);
+      ref.invalidateLibraryCaches();
       if (!mounted) return;
       showAppSnack(
         context,
@@ -768,20 +743,7 @@ class _DeleteByCodesSheetState extends ConsumerState<_DeleteByCodesSheet> {
     try {
       final int deleted =
           await ref.read(questionDeletionServiceProvider).commit(preview);
-      final int? bankId = preview.bankId;
-      if (bankId != null) {
-        ref.invalidate(studyPlanProvider(bankId));
-        ref.invalidate(curriculumProvider(bankId));
-        ref.invalidate(notesProvider(bankId));
-        ref.invalidate(activeBookmarkedIdsProvider(bankId));
-        ref.invalidate(termsProvider(bankId));
-        ref.invalidate(customFlashcardsProvider(bankId));
-      }
-      ref.invalidate(banksControllerProvider);
-      ref.invalidate(statisticsProvider);
-      ref.invalidate(statisticsForBankProvider);
-      ref.invalidate(allStudyPlanProvider);
-      ref.invalidate(dailyReviewProvider);
+      ref.invalidateLibraryCaches();
       if (!mounted) return;
       showAppSnack(context, l10n.jsonDeleteDone(deleted));
       Navigator.of(context).pop();

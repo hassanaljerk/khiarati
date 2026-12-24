@@ -167,11 +167,17 @@ Last updated: 2026-12-20.
 - [x] Signed `v0.5.2` release published (run 48804152279): arm64 19,390,123 B,
   arm32 17,239,543 B, SHA256SUMS verified against mirror downloads.
 
-## Phase 14 — Material 3 Expressive + prompt library (v0.6.0)
+## Phase 14 — Theme + prompt library (v0.6.0)
 
-- [x] Adopt Material 3 Expressive: expressive dynamic colour variant, rounder
-  shapes, stadium buttons, taller navigation bar, fade-forwards page
-  transition and floating snackbars.
+> Historical note: the current `lib/core/theme/app_theme.dart` uses the custom
+> `useMaterial3: false` visual system (flat surfaces, stadium buttons, floating
+> capsule navigation, floating snackbars). Material 3 Expressive dynamic colour
+> variants and fade-forwards page transitions are not implemented in the
+> current tree.
+
+- [x] Historical v0.6.0 theme work (later superseded by the current custom
+  non-Material-3 `AppTheme`): dynamic colour claims from that release do not
+  describe the current code.
 - [x] Normalise card/field corner radii across the app to the expressive scale.
 - [x] Fix the four home statistics cards overflowing their container: they are
   now intrinsic-height pairs, with scaling values and ellipsizing labels.

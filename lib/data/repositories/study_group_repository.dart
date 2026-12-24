@@ -141,13 +141,36 @@ class StudyGroupRepository {
 
   /// Persists a new order given the group ids from top to bottom.
   Future<void> reorder(List<int> orderedGroupIds) async {
+    if (orderedGroupIds.isEmpty) return;
+    final List<int> uniqueIds = _uniqueIds(orderedGroupIds);
+    if (uniqueIds.length != orderedGroupIds.length) {
+      throw ArgumentError('Duplicate study group id in reorder');
+    }
     await _db.transaction((Transaction txn) async {
-      for (int i = 0; i < orderedGroupIds.length; i++) {
+      final String placeholders =
+          List<String>.filled(uniqueIds.length, '?').join(', ');
+      final List<Map<String, Object?>> rows = await txn.query(
+        'study_groups',
+        columns: <String>['id', 'bank_id'],
+        where: 'id IN ($placeholders)',
+        whereArgs: uniqueIds,
+      );
+      if (rows.length != uniqueIds.length) {
+        throw ArgumentError('Unknown study group id in reorder');
+      }
+      final Set<int> bankIds =
+          rows.map((Map<String, Object?> row) => row['bank_id'] as int).toSet();
+      if (bankIds.length != 1) {
+        throw ArgumentError(
+          'Cannot reorder study groups belonging to different banks',
+        );
+      }
+      for (int i = 0; i < uniqueIds.length; i++) {
         await txn.update(
           'study_groups',
           <String, Object?>{'position': i},
           where: 'id = ?',
-          whereArgs: <Object?>[orderedGroupIds[i]],
+          whereArgs: <Object?>[uniqueIds[i]],
         );
       }
     });
@@ -208,13 +231,29 @@ class StudyGroupRepository {
     int groupId,
     List<int> questionIds,
   ) async {
+    final List<int> uniqueIds = _uniqueIds(questionIds);
+    if (uniqueIds.isEmpty) return;
+    final Map<String, Object?> group =
+        await _requireGroup(ex, groupId, 'destination');
+    final int bankId = group['bank_id'] as int;
+    await _requireQuestionsInBank(ex, uniqueIds, bankId);
+    final Set<int> existing = await _existingQuestionIds(
+      ex,
+      groupId,
+      uniqueIds,
+    );
+    final List<int> toInsert = <int>[
+      for (final int questionId in uniqueIds)
+        if (!existing.contains(questionId)) questionId,
+    ];
+    if (toInsert.isEmpty) return;
     final List<Map<String, Object?>> rows = await ex.rawQuery(
       'SELECT COALESCE(MAX(position), -1) AS p FROM group_questions WHERE group_id = ?',
       <Object?>[groupId],
     );
     int position = ((rows.first['p'] as int?) ?? -1) + 1;
     final Batch batch = ex.batch();
-    for (final int questionId in questionIds) {
+    for (final int questionId in toInsert) {
       batch.insert(
         'group_questions',
         <String, Object?>{
@@ -241,14 +280,165 @@ class StudyGroupRepository {
   }
 
   /// Moves questions from one group to another in a single transaction.
+  ///
+  /// Behavior on invalid input is explicit and leaves every membership intact:
+  ///  * an unknown source or destination group throws [ArgumentError];
+  ///  * groups belonging to different banks throw [ArgumentError];
+  ///  * an unknown question id, a question from another bank, or a question
+  ///    that is not a member of [fromGroupId] throws [ArgumentError];
+  ///  * duplicate ids in [questionIds] are moved once;
+  ///  * moving to the same group validates the request and does nothing.
+  ///
+  /// Destination memberships that already exist are preserved (never
+  /// duplicated) and only the source memberships of the moved questions are
+  /// removed, after all destination insertions have succeeded.
   Future<void> moveQuestions(
     List<int> questionIds, {
     required int fromGroupId,
     required int toGroupId,
   }) async {
-    if (questionIds.isEmpty || fromGroupId == toGroupId) return;
-    await removeQuestions(fromGroupId, questionIds);
-    await addQuestions(toGroupId, questionIds);
+    final List<int> uniqueIds = _uniqueIds(questionIds);
+    await _db.transaction((Transaction txn) async {
+      final Map<String, Object?> source =
+          await _requireGroup(txn, fromGroupId, 'source');
+      final Map<String, Object?> destination =
+          await _requireGroup(txn, toGroupId, 'destination');
+      final int bankId = source['bank_id'] as int;
+      if ((destination['bank_id'] as int) != bankId) {
+        throw ArgumentError(
+          'Cannot move questions between study groups of different banks',
+        );
+      }
+      if (uniqueIds.isNotEmpty) {
+        await _requireQuestionsInBank(txn, uniqueIds, bankId);
+        await _requireMemberships(txn, fromGroupId, uniqueIds);
+      }
+      if (uniqueIds.isEmpty || fromGroupId == toGroupId) return;
+
+      final Set<int> alreadyInDestination = await _existingQuestionIds(
+        txn,
+        toGroupId,
+        uniqueIds,
+      );
+      final List<int> toInsert = <int>[
+        for (final int questionId in uniqueIds)
+          if (!alreadyInDestination.contains(questionId)) questionId,
+      ];
+      if (toInsert.isNotEmpty) {
+        final List<Map<String, Object?>> rows = await txn.rawQuery(
+          'SELECT COALESCE(MAX(position), -1) AS p FROM group_questions WHERE group_id = ?',
+          <Object?>[toGroupId],
+        );
+        int position = ((rows.first['p'] as int?) ?? -1) + 1;
+        final Batch batch = txn.batch();
+        for (final int questionId in toInsert) {
+          batch.insert(
+            'group_questions',
+            <String, Object?>{
+              'group_id': toGroupId,
+              'question_id': questionId,
+              'position': position++,
+            },
+            conflictAlgorithm: ConflictAlgorithm.ignore,
+          );
+        }
+        await batch.commit(noResult: true);
+      }
+
+      final String placeholders =
+          List<String>.filled(uniqueIds.length, '?').join(', ');
+      await txn.delete(
+        'group_questions',
+        where: 'group_id = ? AND question_id IN ($placeholders)',
+        whereArgs: <Object?>[fromGroupId, ...uniqueIds],
+      );
+    });
+  }
+
+  List<int> _uniqueIds(Iterable<int> ids) {
+    final Set<int> seen = <int>{};
+    return <int>[
+      for (final int id in ids)
+        if (seen.add(id)) id,
+    ];
+  }
+
+  Future<Map<String, Object?>> _requireGroup(
+    DatabaseExecutor ex,
+    int groupId,
+    String role,
+  ) async {
+    final List<Map<String, Object?>> rows = await ex.query(
+      'study_groups',
+      columns: <String>['id', 'bank_id'],
+      where: 'id = ?',
+      whereArgs: <Object?>[groupId],
+      limit: 1,
+    );
+    if (rows.isEmpty) {
+      throw ArgumentError('Unknown $role study group $groupId');
+    }
+    return rows.first;
+  }
+
+  Future<void> _requireQuestionsInBank(
+    DatabaseExecutor ex,
+    List<int> questionIds,
+    int bankId,
+  ) async {
+    if (questionIds.isEmpty) return;
+    final String placeholders =
+        List<String>.filled(questionIds.length, '?').join(', ');
+    final List<Map<String, Object?>> rows = await ex.query(
+      'questions',
+      columns: <String>['id'],
+      where: 'bank_id = ? AND is_deleted = 0 AND id IN ($placeholders)',
+      whereArgs: <Object?>[bankId, ...questionIds],
+    );
+    if (rows.length != questionIds.length) {
+      throw ArgumentError(
+        'Unknown question id or question belongs to another bank',
+      );
+    }
+  }
+
+  Future<void> _requireMemberships(
+    DatabaseExecutor ex,
+    int groupId,
+    List<int> questionIds,
+  ) async {
+    if (questionIds.isEmpty) return;
+    final Set<int> existing = await _existingQuestionIds(
+      ex,
+      groupId,
+      questionIds,
+    );
+    for (final int questionId in questionIds) {
+      if (!existing.contains(questionId)) {
+        throw ArgumentError(
+          'Question $questionId is not in source study group $groupId',
+        );
+      }
+    }
+  }
+
+  Future<Set<int>> _existingQuestionIds(
+    DatabaseExecutor ex,
+    int groupId,
+    List<int> questionIds,
+  ) async {
+    if (questionIds.isEmpty) return <int>{};
+    final String placeholders =
+        List<String>.filled(questionIds.length, '?').join(', ');
+    final List<Map<String, Object?>> rows = await ex.query(
+      'group_questions',
+      columns: <String>['question_id'],
+      where: 'group_id = ? AND question_id IN ($placeholders)',
+      whereArgs: <Object?>[groupId, ...questionIds],
+    );
+    return rows
+        .map((Map<String, Object?> row) => row['question_id'] as int)
+        .toSet();
   }
 
   Future<int> _nextPosition(int bankId) async {

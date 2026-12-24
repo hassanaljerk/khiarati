@@ -6,9 +6,10 @@ publish_to: 'none'
 
 # version: <semver>+<build number>. The release workflow derives the APK name
 # and the GitHub release tag from this value. The build number becomes the
-# Android versionCode; 3001 continues the chain from the 3000 used by v0.6.2 so
-# v1.0.0 installs over every earlier Khiarati release without a downgrade.
-version: 1.0.0+3001
+# Android versionCode; 3003 continues the chain above v1.0.0 (3001) and the
+# published v1.0.1 APK (3002) so this build installs as an update and preserves
+# existing app data.
+version: 1.0.2+3003
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -19,7 +20,9 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
-  intl: any
+  # Kept compatible with Flutter 3.22 (intl 0.19.x) through Flutter 3.50.x
+  # (intl 0.20.x); deliberately bounded instead of `any`.
+  intl: '>=0.19.0 <0.21.0'
   # State management (Riverpod 3, same stack as Khatwa).
   flutter_riverpod: ^3.0.0
   # Declarative routing for the app shell and feature routes.
@@ -60,9 +63,9 @@ flutter:
   assets:
     - assets/branding/
 
-  # Bundled fonts: Almarai carries both the Arabic and the Latin faces, so the
-  # interface keeps one voice in either language. OFL-licensed; see
-  # assets/fonts/OFL.txt.
+  # Bundled interface font: IBM Plex Sans Arabic carries both Arabic and Latin
+  # faces, OFL-licensed; see assets/fonts/OFL.txt. Historical Almarai files in
+  # the folder are unreferenced legacy assets.
   fonts:
     - family: IBMPlexSansArabic
       fonts:

@@ -4,6 +4,7 @@ import '../../domain/entities/question.dart';
 import '../../domain/entities/question_bank.dart';
 import '../../domain/entities/study_group.dart';
 import '../../domain/services/import_models.dart';
+import '../../domain/services/option_history_mapper.dart';
 import '../database/app_database.dart';
 import '../repositories/bank_repository.dart';
 import '../repositories/curriculum_repository.dart';
@@ -41,6 +42,8 @@ class ImportService {
   final QuestionRepository _questions;
   final StudyGroupRepository _groups;
   final CurriculumRepository? _curriculum;
+
+  static const OptionHistoryMapper _optionMapper = OptionHistoryMapper();
 
   /// Projects what [commit] would do for the chosen destination without
   /// writing anything. Used by the preview to show real counts.
@@ -176,30 +179,30 @@ class ImportService {
           questionId = match.id!;
           if (match.isDeleted) {
             // Re-importing a soft-deleted id revives it, keeping history.
+            final OptionHistoryMapping mapping = _mapOptions(match, incoming);
+            final bool significant =
+                _significantChange(match, incoming, mapping);
             await _questions.updateContent(
               incoming.copyWith(id: match.id, isDeleted: false),
               executor: txn,
               now: stamp,
+              optionHistoryMapping: mapping,
+              revokeMastery: significant,
             );
             updated++;
           } else if (_sameContent(match, incoming)) {
             skipped++;
           } else {
-            final bool significant = _significantChange(match, incoming);
+            final OptionHistoryMapping mapping = _mapOptions(match, incoming);
+            final bool significant =
+                _significantChange(match, incoming, mapping);
             await _questions.updateContent(
               incoming.copyWith(id: match.id),
               executor: txn,
               now: stamp,
+              optionHistoryMapping: mapping,
+              revokeMastery: significant,
             );
-            if (significant) {
-              // Revoke mastery but keep every count and attempt.
-              await txn.update(
-                'question_stats',
-                <String, Object?>{'is_mastered': 0, 'consecutive_correct': 0},
-                where: 'question_id = ?',
-                whereArgs: <Object?>[questionId],
-              );
-            }
             updated++;
           }
         }
@@ -355,11 +358,27 @@ class ImportService {
     return true;
   }
 
-  /// A change to the question wording or to which answer is correct can
-  /// invalidate prior mastery. Option reordering with the same correct text is
-  /// not, by itself, significant.
-  bool _significantChange(Question a, Question b) {
+  OptionHistoryMapping _mapOptions(Question previous, Question next) {
+    return _optionMapper.map(
+      previousOptions: <String>[
+        for (final QuestionOption option in previous.options) option.text,
+      ],
+      nextOptions: <String>[
+        for (final QuestionOption option in next.options) option.text,
+      ],
+    );
+  }
+
+  /// A change to the question wording, the correct answer text, or the option
+  /// set (added, removed, or modified option text) can invalidate prior
+  /// mastery. Pure option reordering with the same texts is not significant.
+  bool _significantChange(
+    Question a,
+    Question b,
+    OptionHistoryMapping mapping,
+  ) {
     if (a.text != b.text) return true;
-    return a.correctAnswerText != b.correctAnswerText;
+    if (a.correctAnswerText != b.correctAnswerText) return true;
+    return mapping.optionsChanged;
   }
 }

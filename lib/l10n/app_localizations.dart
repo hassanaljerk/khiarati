@@ -182,6 +182,8 @@ class AppLocalizations {
   String get importIssueSyntax => _strings['importIssueSyntax']!;
   String get importIssueNotAnObject => _strings['importIssueNotAnObject']!;
   String importIssueFormatId(Object detail) => _strings['importIssueFormatId']!.replaceAll('{detail}', detail.toString());
+  String importIssueUnsupportedLanguage(Object language) => _strings['importIssueUnsupportedLanguage']!.replaceAll('{language}', language.toString());
+  String importIssueInvalidField(Object field) => _strings['importIssueInvalidField']!.replaceAll('{field}', field.toString());
   String get importIssueMissingTitle => _strings['importIssueMissingTitle']!;
   String get importIssueNoQuestions => _strings['importIssueNoQuestions']!;
   String get importIssueQuestionNotObject => _strings['importIssueQuestionNotObject']!;
@@ -1239,6 +1241,8 @@ const Map<String, String> _en = <String, String>{
   'importIssueSyntax': 'The JSON is not valid.',
   'importIssueNotAnObject': 'The JSON must be an object.',
   'importIssueFormatId': 'The format must be KQ2 (or legacy KHIARATI_MCQ_V1); found “{detail}”.',
+  'importIssueUnsupportedLanguage': 'Unsupported language “{language}”. Use ar, en, or mixed.',
+  'importIssueInvalidField': 'Field “{field}” has an invalid type.',
   'importIssueMissingTitle': 'A bank title is required.',
   'importIssueNoQuestions': 'At least one question is required.',
   'importIssueQuestionNotObject': 'This question is not an object.',
@@ -2279,6 +2283,8 @@ const Map<String, String> _ar = <String, String>{
   'importIssueSyntax': 'ملف JSON غير صالح.',
   'importIssueNotAnObject': 'يجب أن يكون JSON كائنًا.',
   'importIssueFormatId': 'يجب أن تكون الصيغة KQ2 (أو KHIARATI_MCQ_V1 القديمة)؛ وُجدت «{detail}».',
+  'importIssueUnsupportedLanguage': 'اللغة «{language}» غير مدعومة. استخدم ar أو en أو mixed.',
+  'importIssueInvalidField': 'الحقل «{field}» يحتوي على نوع غير صالح.',
   'importIssueMissingTitle': 'اسم بنك مطلوب.',
   'importIssueNoQuestions': 'مطلوب سؤال واحد على الأقل.',
   'importIssueQuestionNotObject': 'هذا السؤال ليس كائنًا.',
