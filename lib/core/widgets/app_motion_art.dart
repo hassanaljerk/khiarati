@@ -40,7 +40,7 @@ class AppMotionArt extends StatelessWidget {
         ),
       );
     }
-    return Lottie.asset(
+    final Widget lottie = Lottie.asset(
       'assets/animations/success.json',
       width: size,
       height: size,
@@ -48,7 +48,8 @@ class AppMotionArt extends StatelessWidget {
       repeat: false,
       errorBuilder: (BuildContext context, Object error, StackTrace? stack) =>
           Center(child: fallback),
-    ).animate().fadeIn(duration: 400.ms).scale(
+    );
+    return lottie.animate().fadeIn(duration: 400.ms).scale(
           begin: const Offset(0.9, 0.9),
           end: const Offset(1, 1),
           duration: 400.ms,
