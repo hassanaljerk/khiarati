@@ -314,8 +314,9 @@ class _JsonManagementScreenState extends ConsumerState<JsonManagementScreen> {
         await ref
             .read(settingsControllerProvider.notifier)
             .adoptSettings(report.settings!);
+      } else if (mounted) {
+        ref.invalidateLibraryCaches();
       }
-      ref.invalidateLibraryCaches();
       if (!mounted) return;
       showAppSnack(
         context,

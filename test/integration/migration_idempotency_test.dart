@@ -35,8 +35,8 @@ void main() {
   }
 
   test(
-      'v9 schema whose user_version was lowered to 2 migrates idempotently '
-      'and preserves materials, sources and history', () async {
+      'complete v9 schema with user_version lowered to 2 repairs null-material '
+      'banks only and preserves materials, sources and history', () async {
     final String path = p.join(dir.path, 'downgraded_v9.db');
     AppDatabase database = await AppDatabase.open(
       factory: databaseFactoryFfi,
@@ -81,8 +81,9 @@ void main() {
       );
     }
 
-    // A material from before v9 that still carries legacy single-source
-    // columns but has no source row yet: it must receive exactly one source.
+    // Legacy columns on a complete v9 material must not be replayed: this
+    // material has no source row (for example, the user deleted it), so the
+    // compatibility repair must never recreate a source for it.
     final int material2 = await banks.createMaterial(
       const StudyMaterial(title: 'Legacy source material'),
     );
@@ -184,22 +185,20 @@ void main() {
       'sources',
       orderBy: 'id ASC',
     );
-    expect(sourceRows, hasLength(2));
+    expect(sourceRows, hasLength(1));
+    expect(sourceRows.single['id'], source1);
+    expect(sourceRows.single['material_id'], material1);
     expect(
-      sourceRows.where(
-        (Map<String, Object?> row) => row['material_id'] == material1,
+      await _rawScalar(
+        path,
+        'SELECT COUNT(*) FROM sources WHERE material_id = ?',
+        <Object?>[material2],
       ),
-      hasLength(1),
+      0,
     );
     expect(
-      sourceRows.where(
-        (Map<String, Object?> row) => row['material_id'] == material2,
-      ),
-      hasLength(1),
-    );
-    expect(
-      sourceRows.any((Map<String, Object?> row) => row['id'] == source1),
-      isTrue,
+      await database.db.rawQuery('PRAGMA foreign_key_check'),
+      isEmpty,
     );
 
     final stats1 = await migratedLearning.statsForQuestion(q1);
@@ -224,7 +223,7 @@ void main() {
     await lowerUserVersion(path, 2);
     database = await AppDatabase.open(factory: databaseFactoryFfi, path: path);
     expect(await _dbScalar(database.db, 'SELECT COUNT(*) FROM materials'), 3);
-    expect(await _dbScalar(database.db, 'SELECT COUNT(*) FROM sources'), 2);
+    expect(await _dbScalar(database.db, 'SELECT COUNT(*) FROM sources'), 1);
     final List<Map<String, Object?>> banksAgain = await database.db.query(
       'banks',
       orderBy: 'id ASC',
@@ -245,7 +244,7 @@ void main() {
         'SELECT COUNT(*) FROM sources WHERE material_id = ?',
         <Object?>[material2],
       ),
-      1,
+      0,
     );
     await database.close();
   });
@@ -335,6 +334,22 @@ void main() {
         PRIMARY KEY (group_id, question_id)
       )
     ''');
+    await raw.execute('CREATE INDEX idx_questions_bank ON questions(bank_id)');
+    await raw
+        .execute('CREATE INDEX idx_options_question ON options(question_id)');
+    await raw.execute(
+      'CREATE INDEX idx_attempts_question ON attempts(question_id)',
+    );
+    await raw.execute(
+      'CREATE INDEX idx_attempts_time ON attempts(attempted_at)',
+    );
+    await raw.execute(
+      'CREATE INDEX idx_study_groups_bank ON study_groups(bank_id)',
+    );
+    await raw.execute(
+      'CREATE INDEX idx_group_questions_question '
+      'ON group_questions(question_id)',
+    );
 
     final int bankA = await raw.insert('banks', <String, Object?>{
       'title': 'Bank A',

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,7 +8,9 @@ import 'package:khiarati/data/database/app_database.dart';
 import 'package:khiarati/data/repositories/bank_repository.dart';
 import 'package:khiarati/data/repositories/learning_repository.dart';
 import 'package:khiarati/data/repositories/question_repository.dart';
+import 'package:khiarati/data/repositories/settings_repository.dart';
 import 'package:khiarati/data/repositories/study_group_repository.dart';
+import 'package:khiarati/domain/entities/app_preferences.dart';
 import 'package:khiarati/domain/entities/app_settings.dart';
 import 'package:khiarati/domain/entities/bank_overview.dart';
 import 'package:khiarati/domain/entities/question.dart';
@@ -189,4 +192,143 @@ void main() {
       'New Name',
     );
   });
+
+  test('settings commits coalesce synchronous updates and persist the latest',
+      () async {
+    final _ControlledSettingsRepository repository =
+        _ControlledSettingsRepository();
+    final ProviderContainer settingsContainer = ProviderContainer(
+      overrides: [
+        bootstrapSettingsProvider.overrideWithValue(const AppSettings()),
+        settingsRepositoryProvider.overrideWithValue(repository),
+      ],
+    );
+    addTearDown(settingsContainer.dispose);
+    final SettingsController controller =
+        settingsContainer.read(settingsControllerProvider.notifier);
+
+    final Future<void> first = controller.setLanguage(AppLanguage.arabic);
+    final Future<void> second = controller.setTheme(ThemePreference.dark);
+    expect(settingsContainer.read(settingsControllerProvider).language,
+        AppLanguage.arabic);
+    expect(settingsContainer.read(settingsControllerProvider).theme,
+        ThemePreference.dark);
+
+    await Future<void>.delayed(Duration.zero);
+    expect(repository.saved, hasLength(1));
+    expect(repository.saved.single.language, AppLanguage.arabic);
+    expect(repository.saved.single.theme, ThemePreference.dark);
+
+    repository.gates.single.complete();
+    await Future.wait<void>(<Future<void>>[first, second]);
+    expect(repository.saved, hasLength(1));
+  });
+
+  test('an in-flight older settings save cannot overwrite a newer state',
+      () async {
+    final _ControlledSettingsRepository repository =
+        _ControlledSettingsRepository();
+    final ProviderContainer settingsContainer = ProviderContainer(
+      overrides: [
+        bootstrapSettingsProvider.overrideWithValue(const AppSettings()),
+        settingsRepositoryProvider.overrideWithValue(repository),
+      ],
+    );
+    addTearDown(settingsContainer.dispose);
+    final SettingsController controller =
+        settingsContainer.read(settingsControllerProvider.notifier);
+
+    final Future<void> first = controller.setLanguage(AppLanguage.arabic);
+    await Future<void>.delayed(Duration.zero);
+    expect(repository.saved, hasLength(1));
+    expect(repository.saved.single.theme, ThemePreference.system);
+
+    final Future<void> second = controller.setTheme(ThemePreference.dark);
+    await Future<void>.delayed(Duration.zero);
+    expect(repository.saved, hasLength(1));
+
+    repository.gates[0].complete();
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+    expect(repository.saved, hasLength(2));
+    expect(repository.saved[1].language, AppLanguage.arabic);
+    expect(repository.saved[1].theme, ThemePreference.dark);
+
+    repository.gates[1].complete();
+    await Future.wait<void>(<Future<void>>[first, second]);
+    expect(settingsContainer.read(settingsControllerProvider).language,
+        AppLanguage.arabic);
+    expect(settingsContainer.read(settingsControllerProvider).theme,
+        ThemePreference.dark);
+  });
+
+  test('failed latest settings save restores the last persisted state',
+      () async {
+    final _ControlledSettingsRepository repository =
+        _ControlledSettingsRepository();
+    final ProviderContainer settingsContainer = ProviderContainer(
+      overrides: [
+        bootstrapSettingsProvider.overrideWithValue(const AppSettings()),
+        settingsRepositoryProvider.overrideWithValue(repository),
+      ],
+    );
+    addTearDown(settingsContainer.dispose);
+    final SettingsController controller =
+        settingsContainer.read(settingsControllerProvider.notifier);
+
+    repository.failNextSave = true;
+    final Future<void> pending = controller.setTheme(ThemePreference.dark);
+    expect(settingsContainer.read(settingsControllerProvider).theme,
+        ThemePreference.dark);
+    await Future<void>.delayed(Duration.zero);
+    expect(repository.saved, hasLength(1));
+    repository.gates.single.complete();
+    await expectLater(pending, throwsA(isA<StateError>()));
+    expect(settingsContainer.read(settingsControllerProvider).theme,
+        ThemePreference.system);
+  });
+
+  test('disposing settings provider while a save is pending is safe', () async {
+    final _ControlledSettingsRepository repository =
+        _ControlledSettingsRepository();
+    final ProviderContainer settingsContainer = ProviderContainer(
+      overrides: [
+        bootstrapSettingsProvider.overrideWithValue(const AppSettings()),
+        settingsRepositoryProvider.overrideWithValue(repository),
+      ],
+    );
+    bool disposed = false;
+    addTearDown(() {
+      if (!disposed) settingsContainer.dispose();
+    });
+    final SettingsController controller =
+        settingsContainer.read(settingsControllerProvider.notifier);
+
+    final Future<void> pending = controller.setTheme(ThemePreference.dark);
+    await Future<void>.delayed(Duration.zero);
+    expect(repository.gates, hasLength(1));
+    settingsContainer.dispose();
+    disposed = true;
+    repository.gates.single.complete();
+    await pending;
+    expect(repository.saved, hasLength(1));
+  });
+}
+
+class _ControlledSettingsRepository extends SettingsRepository {
+  final List<AppSettings> saved = <AppSettings>[];
+  final List<Completer<void>> gates = <Completer<void>>[];
+  bool failNextSave = false;
+
+  @override
+  Future<void> save(AppSettings settings) async {
+    saved.add(settings);
+    final Completer<void> gate = Completer<void>();
+    gates.add(gate);
+    await gate.future;
+    if (failNextSave) {
+      failNextSave = false;
+      throw StateError('settings save failed');
+    }
+  }
 }

@@ -158,7 +158,8 @@ class _MaterialsScreenState extends ConsumerState<MaterialsScreen> {
     await Navigator.of(context).push<void>(
       AppPageRoute<void>(builder: (_) => const NewSubjectScreen()),
     );
-    ref.invalidate(materialsProvider);
+    if (!mounted) return;
+    ref.invalidateLibraryCaches();
   }
 
   Future<void> _open(MaterialOverview overview) async {
@@ -172,8 +173,8 @@ class _MaterialsScreenState extends ConsumerState<MaterialsScreen> {
         ),
       ),
     );
-    ref.invalidate(materialsProvider);
-    ref.invalidate(banksControllerProvider);
+    if (!mounted) return;
+    ref.invalidateLibraryCaches();
   }
 
   Future<void> _rename(MaterialOverview overview) async {
@@ -209,7 +210,8 @@ class _MaterialsScreenState extends ConsumerState<MaterialsScreen> {
     );
     if (title == null || !mounted) return;
     await ref.read(bankRepositoryProvider).renameMaterial(id, title);
-    ref.invalidate(materialsProvider);
+    if (!mounted) return;
+    ref.invalidateLibraryCaches();
   }
 
   Future<void> _delete(MaterialOverview overview) async {
@@ -224,12 +226,8 @@ class _MaterialsScreenState extends ConsumerState<MaterialsScreen> {
     );
     if (!confirmed || !mounted) return;
     await ref.read(bankRepositoryProvider).deleteMaterial(id);
-    ref.invalidate(materialsProvider);
-    ref.invalidate(banksControllerProvider);
-    ref.invalidate(statisticsProvider);
-    ref.invalidate(statisticsForBankProvider);
-    ref.invalidate(dailyReviewProvider);
     if (!mounted) return;
+    ref.invalidateLibraryCaches();
     showAppSnack(context, l10n.materialDeleted);
   }
 }

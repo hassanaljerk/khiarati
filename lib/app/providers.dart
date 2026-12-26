@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/constants/app_constants.dart';
@@ -300,20 +302,97 @@ final NotifierProvider<SettingsController, AppSettings>
 );
 
 class SettingsController extends Notifier<AppSettings> {
+  bool _disposed = false;
+  bool _draining = false;
+  bool _masteryReevaluationPending = false;
+  AppSettings _lastPersisted = const AppSettings();
+  AppSettings _latestSettings = const AppSettings();
+  SettingsRepository? _settingsRepository;
+  LearningRepository? _learningRepository;
+  final List<Completer<void>> _pendingWaiters = <Completer<void>>[];
+
   @override
-  AppSettings build() => ref.watch(bootstrapSettingsProvider);
+  AppSettings build() {
+    final AppSettings initial = ref.watch(bootstrapSettingsProvider);
+    _disposed = false;
+    _draining = false;
+    _masteryReevaluationPending = false;
+    _lastPersisted = initial;
+    _latestSettings = initial;
+    _settingsRepository = null;
+    _learningRepository = null;
+    _pendingWaiters.clear();
+    ref.onDispose(() {
+      _disposed = true;
+    });
+    return initial;
+  }
 
   Future<void> _commit(
     AppSettings next, {
     bool reevaluateMastery = false,
-  }) async {
+  }) {
+    if (_disposed) {
+      return Future<void>.error(StateError('SettingsController disposed'));
+    }
+    _settingsRepository ??= ref.read(settingsRepositoryProvider);
+    if (reevaluateMastery && _learningRepository == null) {
+      _learningRepository = ref.read(learningRepositoryProvider);
+    }
     state = next;
-    await ref.read(settingsRepositoryProvider).save(next);
-    if (reevaluateMastery) {
-      await ref
-          .read(learningRepositoryProvider)
-          .reevaluateMastery(next.masteryThreshold);
-      ref.invalidateLibraryCaches();
+    _latestSettings = next;
+    if (reevaluateMastery) _masteryReevaluationPending = true;
+    final Completer<void> waiter = Completer<void>();
+    _pendingWaiters.add(waiter);
+    if (!_draining) {
+      _draining = true;
+      Future<void>.microtask(_drain);
+    }
+    return waiter.future;
+  }
+
+  /// Coalesces synchronous updates and serializes persistence so an older
+  /// asynchronous save can never overwrite a newer settings snapshot.
+  Future<void> _drain() async {
+    try {
+      while (_pendingWaiters.isNotEmpty) {
+        final List<Completer<void>> waiters =
+            List<Completer<void>>.of(_pendingWaiters);
+        _pendingWaiters.clear();
+        final AppSettings snapshot = _latestSettings;
+        final bool reevaluate = _masteryReevaluationPending;
+        _masteryReevaluationPending = false;
+        final SettingsRepository repository = _settingsRepository!;
+        final LearningRepository? learning =
+            reevaluate ? _learningRepository : null;
+        try {
+          await repository.save(snapshot);
+          _lastPersisted = snapshot;
+          if (reevaluate && learning != null) {
+            await learning.reevaluateMastery(snapshot.masteryThreshold);
+          }
+          if (!_disposed && reevaluate) {
+            ref.invalidateLibraryCaches();
+          }
+          for (final Completer<void> waiter in waiters) {
+            if (!waiter.isCompleted) waiter.complete();
+          }
+        } catch (error, stackTrace) {
+          // Keep a newer optimistic state if another update arrived while this
+          // save was running; otherwise roll back to the last persisted state.
+          if (!_disposed && _pendingWaiters.isEmpty) {
+            state = _lastPersisted;
+          }
+          if (reevaluate) _masteryReevaluationPending = true;
+          for (final Completer<void> waiter in waiters) {
+            if (!waiter.isCompleted) {
+              waiter.completeError(error, stackTrace);
+            }
+          }
+        }
+      }
+    } finally {
+      _draining = false;
     }
   }
 

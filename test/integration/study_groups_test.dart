@@ -528,6 +528,50 @@ void main() {
               UNIQUE(bank_id, external_id)
             )
           ''');
+          await db.execute('''
+            CREATE TABLE options (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              question_id INTEGER NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
+              position INTEGER NOT NULL,
+              text TEXT NOT NULL,
+              UNIQUE(question_id, position)
+            )
+          ''');
+          await db.execute('''
+            CREATE TABLE question_stats (
+              question_id INTEGER PRIMARY KEY REFERENCES questions(id) ON DELETE CASCADE,
+              total_attempts INTEGER NOT NULL DEFAULT 0,
+              correct_attempts INTEGER NOT NULL DEFAULT 0,
+              incorrect_attempts INTEGER NOT NULL DEFAULT 0,
+              consecutive_correct INTEGER NOT NULL DEFAULT 0,
+              consecutive_incorrect INTEGER NOT NULL DEFAULT 0,
+              is_mastered INTEGER NOT NULL DEFAULT 0,
+              last_attempted_at INTEGER,
+              last_selected_index INTEGER,
+              first_attempted_at INTEGER
+            )
+          ''');
+          await db.execute('''
+            CREATE TABLE attempts (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              question_id INTEGER NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
+              selected_index INTEGER NOT NULL,
+              is_correct INTEGER NOT NULL,
+              attempted_at INTEGER NOT NULL
+            )
+          ''');
+          await db.execute(
+            'CREATE INDEX idx_questions_bank ON questions(bank_id)',
+          );
+          await db.execute(
+            'CREATE INDEX idx_options_question ON options(question_id)',
+          );
+          await db.execute(
+            'CREATE INDEX idx_attempts_question ON attempts(question_id)',
+          );
+          await db.execute(
+            'CREATE INDEX idx_attempts_time ON attempts(attempted_at)',
+          );
         },
       ),
     );

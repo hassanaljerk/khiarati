@@ -359,8 +359,9 @@ class SettingsScreen extends ConsumerWidget {
         await ref
             .read(settingsControllerProvider.notifier)
             .adoptSettings(report.settings!);
+      } else if (context.mounted) {
+        ref.invalidateLibraryCaches();
       }
-      ref.invalidateLibraryCaches();
       if (!context.mounted) return;
       showAppSnack(
         context,

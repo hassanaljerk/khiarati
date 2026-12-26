@@ -219,6 +219,25 @@ void main() {
               PRIMARY KEY (group_id, question_id)
             )
           ''');
+          await db.execute(
+            'CREATE INDEX idx_questions_bank ON questions(bank_id)',
+          );
+          await db.execute(
+            'CREATE INDEX idx_options_question ON options(question_id)',
+          );
+          await db.execute(
+            'CREATE INDEX idx_attempts_question ON attempts(question_id)',
+          );
+          await db.execute(
+            'CREATE INDEX idx_attempts_time ON attempts(attempted_at)',
+          );
+          await db.execute(
+            'CREATE INDEX idx_study_groups_bank ON study_groups(bank_id)',
+          );
+          await db.execute(
+            'CREATE INDEX idx_group_questions_question '
+            'ON group_questions(question_id)',
+          );
           final int stamp = DateTime(2026, 1, 1).millisecondsSinceEpoch;
           final int bankId = await db.insert('banks', <String, Object?>{
             'title': 'Legacy subject',

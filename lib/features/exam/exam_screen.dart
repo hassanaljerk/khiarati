@@ -48,6 +48,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
   late final DateTime _startedAt = DateTime.now();
   int _index = 0;
   bool _submitting = false;
+  bool _finishingFlow = false;
 
   @override
   void initState() {
@@ -55,7 +56,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
     _shuffled = ref.read(optionShufflerProvider).shuffleAll(widget.questions);
     _remainingSeconds = widget.durationMinutes * 60;
     _timer = Timer.periodic(const Duration(seconds: 1), (Timer timer) {
-      if (!mounted || _submitting) return;
+      if (!mounted || _submitting || _finishingFlow) return;
       setState(() {
         _remainingSeconds = (_remainingSeconds - 1).clamp(0, 1 << 30);
       });
@@ -99,18 +100,24 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (bool didPop, Object? result) async {
-        if (didPop) return;
-        final bool leave = await showConfirmDialog(
-          context,
-          title: l10n.examFinishTitle,
-          message: l10n.examFinishBody(
-            _answers.length,
-            _shuffled.length,
-          ),
-          confirmLabel: l10n.examFinishConfirm,
-          cancelLabel: l10n.quizContinue,
-          destructive: false,
-        );
+        if (didPop || _finishingFlow || _submitting) return;
+        _finishingFlow = true;
+        bool leave = false;
+        try {
+          leave = await showConfirmDialog(
+            context,
+            title: l10n.examFinishTitle,
+            message: l10n.examFinishBody(
+              _answers.length,
+              _shuffled.length,
+            ),
+            confirmLabel: l10n.examFinishConfirm,
+            cancelLabel: l10n.quizContinue,
+            destructive: false,
+          );
+        } finally {
+          _finishingFlow = false;
+        }
         if (leave && context.mounted) {
           _timer?.cancel();
           Navigator.of(context).pop();
@@ -266,20 +273,26 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
   }
 
   Future<void> _finish({bool auto = false}) async {
-    if (_submitting) return;
+    if (_submitting || _finishingFlow) return;
     final AppLocalizations l10n = AppLocalizations.of(context);
     if (!auto) {
-      final bool confirmed = await showConfirmDialog(
-        context,
-        title: l10n.examFinishTitle,
-        message: l10n.examFinishBody(_answers.length, _shuffled.length),
-        confirmLabel: l10n.examFinishConfirm,
-        cancelLabel: l10n.quizContinue,
-        destructive: false,
-      );
-      if (!confirmed) return;
+      _finishingFlow = true;
+      bool confirmed = false;
+      try {
+        confirmed = await showConfirmDialog(
+          context,
+          title: l10n.examFinishTitle,
+          message: l10n.examFinishBody(_answers.length, _shuffled.length),
+          confirmLabel: l10n.examFinishConfirm,
+          cancelLabel: l10n.quizContinue,
+          destructive: false,
+        );
+      } finally {
+        _finishingFlow = false;
+      }
+      if (!confirmed || !mounted || _submitting) return;
     }
-    if (!mounted) return;
+    if (!mounted || _submitting) return;
     _timer?.cancel();
     setState(() => _submitting = true);
     try {
@@ -335,7 +348,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
       setState(() => _submitting = false);
       showAppSnack(context, l10n.errorUnexpected);
       _timer = Timer.periodic(const Duration(seconds: 1), (Timer timer) {
-        if (!mounted || _submitting) return;
+        if (!mounted || _submitting || _finishingFlow) return;
         setState(() {
           _remainingSeconds = (_remainingSeconds - 1).clamp(0, 1 << 30);
         });

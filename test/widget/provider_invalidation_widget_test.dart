@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:khiarati/app/providers.dart';
 import 'package:khiarati/data/database/app_database.dart';
 import 'package:khiarati/data/repositories/bank_repository.dart';
@@ -14,10 +15,13 @@ import 'package:khiarati/data/repositories/study_group_repository.dart';
 import 'package:khiarati/domain/entities/app_preferences.dart';
 import 'package:khiarati/domain/entities/bank_overview.dart';
 import 'package:khiarati/domain/entities/app_settings.dart';
+import 'package:khiarati/domain/entities/material.dart';
 import 'package:khiarati/domain/entities/question.dart';
 import 'package:khiarati/domain/entities/question_bank.dart';
 import 'package:khiarati/domain/entities/study_group.dart';
 import 'package:khiarati/domain/entities/study_mode.dart';
+import 'package:khiarati/features/materials/materials_screen.dart';
+import 'package:khiarati/features/question_banks/browse_questions_screen.dart';
 import 'package:khiarati/features/quiz/quiz_screen.dart';
 import 'package:khiarati/features/settings/settings_screen.dart';
 import 'package:khiarati/l10n/app_localizations.dart';
@@ -414,6 +418,195 @@ void main() {
       (await container.read(studyPlanProvider(bankId).future))
           .statsByQuestionId,
       isNotEmpty,
+    );
+  });
+
+  testWidgets('bookmarking in browse refreshes all bookmark providers',
+      (WidgetTester tester) async {
+    final int bankId = await seedLocal();
+    final int questionId =
+        (await QuestionRepository(database).getByBank(bankId)).single.id!;
+    expect(await container.read(bookmarkedIdsProvider(bankId).future), isEmpty);
+    expect(
+      await container.read(activeBookmarkedIdsProvider(bankId).future),
+      isEmpty,
+    );
+    expect(
+      await container.read(activeBookmarkedIdsProvider(null).future),
+      isEmpty,
+    );
+
+    await pumpScreen(
+      tester,
+      BrowseQuestionsScreen(bankId: bankId, bankTitle: 'Local Bank'),
+    );
+    await pumpUntil(tester, find.text('Local question'));
+    await tester.tap(find.byIcon(LucideIcons.bookmark).first);
+    await tester.pump();
+    for (int i = 0; i < 100; i++) {
+      final Set<int>? bookmarked =
+          container.read(bookmarkedIdsProvider(bankId)).value;
+      if (bookmarked != null && bookmarked.contains(questionId)) break;
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+
+    expect(
+      await container.read(bookmarkedIdsProvider(bankId).future),
+      contains(questionId),
+    );
+    expect(
+      await container.read(activeBookmarkedIdsProvider(bankId).future),
+      contains(questionId),
+    );
+    expect(
+      await container.read(activeBookmarkedIdsProvider(null).future),
+      contains(questionId),
+    );
+  });
+
+  testWidgets('renaming a material refreshes overview and statistics caches',
+      (WidgetTester tester) async {
+    final BankRepository banks = BankRepository(database);
+    final int materialId =
+        await banks.createMaterial(const StudyMaterial(title: 'Old Subject'));
+    final int bankId = await banks.create(
+      QuestionBank(title: 'Material Bank', materialId: materialId),
+    );
+    expect(
+      (await container.read(banksControllerProvider.future))
+          .single
+          .materialTitle,
+      'Old Subject',
+    );
+    expect(
+      (await container.read(materialBanksProvider(materialId).future))
+          .single
+          .materialTitle,
+      'Old Subject',
+    );
+    expect(
+      (await container.read(statisticsProvider.future))
+          .banks
+          .single
+          .materialTitle,
+      'Old Subject',
+    );
+    expect(bankId, greaterThan(0));
+
+    await pumpScreen(tester, const MaterialsScreen());
+    await pumpUntil(tester, find.text('Old Subject'));
+    await tester.tap(find.byTooltip('Material options'));
+    await tester.pump();
+    await tester.tap(find.text('Rename'));
+    await tester.pump();
+    await pumpUntil(tester, find.byType(AlertDialog));
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      'New Subject',
+    );
+    await tester.tap(find.text('Save'));
+    await tester.pump();
+    for (int i = 0; i < 100; i++) {
+      if (find.byType(AlertDialog).evaluate().isEmpty) break;
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await pumpUntil(tester, find.text('New Subject'));
+
+    expect(
+      (await container.read(materialsProvider.future)).single.material.title,
+      'New Subject',
+    );
+    expect(
+      (await container.read(banksControllerProvider.future))
+          .single
+          .materialTitle,
+      'New Subject',
+    );
+    expect(
+      (await container.read(materialBanksProvider(materialId).future))
+          .single
+          .materialTitle,
+      'New Subject',
+    );
+    expect(
+      (await container.read(statisticsProvider.future))
+          .banks
+          .single
+          .materialTitle,
+      'New Subject',
+    );
+  });
+
+  testWidgets('deleting a material invalidates all dependent caches',
+      (WidgetTester tester) async {
+    final BankRepository banks = BankRepository(database);
+    final QuestionRepository questions = QuestionRepository(database);
+    final int materialId = await banks
+        .createMaterial(const StudyMaterial(title: 'Delete Subject'));
+    final int bankId = await banks.create(
+      QuestionBank(title: 'Delete Bank', materialId: materialId),
+    );
+    await questions.insert(
+      Question(
+        bankId: bankId,
+        externalId: 'delete-q',
+        text: 'Delete question',
+        options: const <QuestionOption>[
+          QuestionOption(position: 0, text: 'A'),
+          QuestionOption(position: 1, text: 'B'),
+        ],
+        correctAnswerIndex: 0,
+      ),
+    );
+    expect(
+      (await container.read(studyPlanProvider(bankId).future)).total,
+      1,
+    );
+    expect(
+      (await container.read(bankByIdProvider(bankId).future))!.title,
+      'Delete Bank',
+    );
+    expect(
+      (await container.read(materialBanksProvider(materialId).future)),
+      hasLength(1),
+    );
+
+    await pumpScreen(tester, const MaterialsScreen());
+    await pumpUntil(tester, find.text('Delete Subject'));
+    await tester.tap(find.byTooltip('Material options'));
+    await tester.pump();
+    await tester.tap(find.text('Delete'));
+    await tester.pump();
+    await pumpUntil(tester, find.text('Delete material?'));
+    await tester.tap(find.text('Delete').last);
+    await tester.pump();
+    for (int i = 0; i < 100; i++) {
+      if (find.byType(AlertDialog).evaluate().isEmpty) break;
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await pumpUntil(tester, find.text('Material deleted'));
+
+    expect(await container.read(materialsProvider.future), isEmpty);
+    expect(await container.read(banksControllerProvider.future), isEmpty);
+    expect(
+      await container.read(materialBanksProvider(materialId).future),
+      isEmpty,
+    );
+    expect(
+      (await container.read(studyPlanProvider(bankId).future)).total,
+      0,
+    );
+    expect(await container.read(bankByIdProvider(bankId).future), isNull);
+    expect(
+      (await container.read(statisticsProvider.future)).global.totalBanks,
+      0,
+    );
+    expect(
+      (await container.read(statisticsProvider.future)).global.totalQuestions,
+      0,
     );
   });
 }
