@@ -189,8 +189,8 @@ void main() {
     expect(sourceRows.single['id'], source1);
     expect(sourceRows.single['material_id'], material1);
     expect(
-      await _rawScalar(
-        path,
+      await _dbScalar(
+        database.db,
         'SELECT COUNT(*) FROM sources WHERE material_id = ?',
         <Object?>[material2],
       ),
@@ -231,16 +231,16 @@ void main() {
     expect(banksAgain[0]['material_id'], material1);
     expect(banksAgain[1]['material_id'], backfilledMaterial);
     expect(
-      await _rawScalar(
-        path,
+      await _dbScalar(
+        database.db,
         'SELECT COUNT(*) FROM sources WHERE material_id = ?',
         <Object?>[material1],
       ),
       1,
     );
     expect(
-      await _rawScalar(
-        path,
+      await _dbScalar(
+        database.db,
         'SELECT COUNT(*) FROM sources WHERE material_id = ?',
         <Object?>[material2],
       ),
