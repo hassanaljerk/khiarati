@@ -496,11 +496,10 @@ void main() {
     await pumpScreen(tester, const MaterialsScreen());
     await pumpUntil(tester, find.text('Old Subject'));
     await tester.tap(find.byTooltip('Material options'));
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Rename'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     await pumpUntil(tester, find.byType(AlertDialog));
-    await tester.pump(const Duration(milliseconds: 500));
     await tester.enterText(
       find.descendant(
         of: find.byType(AlertDialog),
@@ -578,11 +577,10 @@ void main() {
     await pumpScreen(tester, const MaterialsScreen());
     await pumpUntil(tester, find.text('Delete Subject'));
     await tester.tap(find.byTooltip('Material options'));
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Delete'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     await pumpUntil(tester, find.text('Delete material?'));
-    await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.text('Delete').last);
     await tester.pump();
     for (int i = 0; i < 100; i++) {
