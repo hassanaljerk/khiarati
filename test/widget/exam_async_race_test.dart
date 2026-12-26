@@ -72,16 +72,16 @@ void main() {
               const AppSettings(language: AppLanguage.english),
             ),
           ],
-          child: MaterialApp(
-            locale: const Locale('en'),
+          child: const MaterialApp(
+            locale: Locale('en'),
             supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: const <LocalizationsDelegate<Object>>[
+            localizationsDelegates: <LocalizationsDelegate<Object>>[
               AppLocalizations.delegate,
               GlobalMaterialLocalizations.delegate,
               GlobalWidgetsLocalizations.delegate,
               GlobalCupertinoLocalizations.delegate,
             ],
-            home: const ExamScreen(
+            home: ExamScreen(
               bankId: 1,
               bankTitle: 'Exam Bank',
               questions: <Question>[question],

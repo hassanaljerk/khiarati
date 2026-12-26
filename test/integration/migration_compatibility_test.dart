@@ -2390,7 +2390,7 @@ CREATE TABLE bookmarks (
         expect(await _schemaSnapshot(db.db), equals(schemaBefore));
         expect(
           await _schemaSnapshot(db.db),
-          equals(await _freshV9Schema(dir, 'fresh_lower_${loweredVersion}.db')),
+          equals(await _freshV9Schema(dir, 'fresh_lower_$loweredVersion.db')),
         );
 
         final List<Map<String, Object?>> banksAfter =

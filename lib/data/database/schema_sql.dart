@@ -10,6 +10,7 @@
 /// index_xinfo is genuinely absent/empty and the complete stored table DDL
 /// proves the absence of DESC/COLLATE tokens. Any ambiguous, expression,
 /// descending, collated or incomplete metadata fails closed.
+library;
 
 class _SchemaSqlToken {
   const _SchemaSqlToken(this.kind, this.value, this.depth);
