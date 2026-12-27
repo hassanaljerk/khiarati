@@ -36,7 +36,7 @@ void main() {
         file.parent.createSync(recursive: true);
         file.writeAsStringSync(entry.value);
       }
-      return Process.run(
+      return await Process.run(
         'node',
         <String>[verifyScript, root.path],
         workingDirectory: repoRoot,
@@ -219,7 +219,7 @@ android {
     ).readAsStringSync();
     expect(workflow, contains('node tool/verify_release.mjs'));
     expect(workflow, contains('ANDROID_KEYSTORE_TYPE:'));
-    expect(workflow, contains("CN=Android Debug"));
+    expect(workflow, contains('CN=Android Debug'));
     expect(workflow, contains('release signing secrets are required'));
     expect(workflow, isNot(contains('APK is debug-signed.')));
     expect(workflow, contains(r'sha256sum "$APK" > SHA256SUMS.txt'));
