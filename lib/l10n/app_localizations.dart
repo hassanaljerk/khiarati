@@ -194,6 +194,7 @@ class AppLocalizations {
   String get importIssueBadCorrectIndex => _strings['importIssueBadCorrectIndex']!;
   String importIssueBadDifficulty(Object detail) => _strings['importIssueBadDifficulty']!.replaceAll('{detail}', detail.toString());
   String importIssueDuplicateId(Object detail) => _strings['importIssueDuplicateId']!.replaceAll('{detail}', detail.toString());
+  String importIssueLimitExceeded(Object detail) => _strings['importIssueLimitExceeded']!.replaceAll('{detail}', detail.toString());
   String get importCannotImport => _strings['importCannotImport']!;
   String get importWarningTitle => _strings['importWarningTitle']!;
   String get importDestinationTitle => _strings['importDestinationTitle']!;
@@ -1254,6 +1255,7 @@ const Map<String, String> _en = <String, String>{
   'importIssueBadCorrectIndex': 'The correct answer index is missing or out of range.',
   'importIssueBadDifficulty': 'Unknown difficulty “{detail}”; imported as unspecified.',
   'importIssueDuplicateId': 'Duplicate question id “{detail}”.',
+  'importIssueLimitExceeded': 'Import limit exceeded: {detail}.',
   'importCannotImport': 'Fix the errors above before importing.',
   'importWarningTitle': 'Warnings',
   'importDestinationTitle': 'Import destination',
@@ -2297,6 +2299,7 @@ const Map<String, String> _ar = <String, String>{
   'importIssueBadCorrectIndex': 'فهرس الإجابة الصحيحة مفقود أو خارج النطاق.',
   'importIssueBadDifficulty': 'مستوى صعوبة غير معروف «{detail}»؛ سيُستورد كغير محدّد.',
   'importIssueDuplicateId': 'معرّف سؤال مكرّر «{detail}».',
+  'importIssueLimitExceeded': 'تم تجاوز حد الاستيراد: {detail}.',
   'importCannotImport': 'أصلح الأخطاء أعلاه قبل الاستيراد.',
   'importWarningTitle': 'تحذيرات',
   'importDestinationTitle': 'وجهة الاستيراد',

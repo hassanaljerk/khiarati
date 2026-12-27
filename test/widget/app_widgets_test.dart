@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -17,6 +19,7 @@ import 'package:khiarati/data/repositories/bank_repository.dart';
 import 'package:khiarati/data/repositories/learning_repository.dart';
 import 'package:khiarati/data/repositories/question_repository.dart';
 import 'package:khiarati/data/repositories/study_group_repository.dart';
+import 'package:khiarati/data/services/import_service.dart';
 import 'package:khiarati/domain/entities/app_preferences.dart';
 import 'package:khiarati/domain/entities/app_settings.dart';
 import 'package:khiarati/domain/entities/progress_breakdown.dart';
@@ -24,8 +27,10 @@ import 'package:khiarati/domain/entities/question.dart';
 import 'package:khiarati/domain/entities/question_bank.dart';
 import 'package:khiarati/domain/entities/study_group.dart';
 import 'package:khiarati/domain/entities/study_mode.dart';
+import 'package:khiarati/domain/services/import_models.dart';
 import 'package:khiarati/domain/services/question_prompt.dart';
 import 'package:khiarati/features/import_questions/import_screen.dart';
+import 'package:khiarati/features/lecture_generation/generation_review_screen.dart';
 import 'package:khiarati/features/prompts/prompt_screen.dart';
 import 'package:khiarati/features/quiz/quiz_screen.dart';
 import 'package:khiarati/features/question_banks/question_picker_screen.dart';
@@ -869,4 +874,197 @@ void main() {
     expect(all.single.title, 'Human Anatomy');
     expect((await questions.getByBank(existingBankId)).length, 3);
   });
+
+  testWidgets('stale validation result cannot replace preview after edit',
+      (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 3000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final String stalePayload = jsonEncode(<String, Object?>{
+      'f': 'KQ2',
+      'n': 'Stale Bank',
+      'l': 'en',
+      'q': <Map<String, Object?>>[
+        <String, Object?>{
+          'i': '1',
+          't': 'Stale question?',
+          'o': <String>['A', 'B'],
+          'a': 'A',
+          'e': 'x' * (130 * 1024),
+        },
+      ],
+    });
+    final String freshPayload = jsonEncode(<String, Object?>{
+      'f': 'KQ2',
+      'n': 'Fresh Bank',
+      'l': 'en',
+      'q': <Map<String, Object?>>[
+        <String, Object?>{
+          'i': '1',
+          't': 'Fresh question?',
+          'o': <String>['A', 'B'],
+          'a': 'A',
+          'e': 'Because.',
+        },
+      ],
+    });
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [appDatabaseProvider.overrideWithValue(database)],
+        child: _localizedApp(const ImportScreen()),
+      ),
+    );
+    await pumpUntil(tester, find.text('Validate'));
+    await tester.enterText(find.byType(TextField).first, stalePayload);
+    await tester.tap(find.text('Validate'));
+    await tester.enterText(find.byType(TextField).first, freshPayload);
+    await tester.pump();
+    for (int i = 0; i < 80; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(
+      find.byKey(const ValueKey<String>('import-bank-name')),
+      findsNothing,
+    );
+
+    await tester.tap(find.text('Validate'));
+    await pumpUntil(
+      tester,
+      find.byKey(const ValueKey<String>('import-bank-name')),
+    );
+    final TextField nameField = tester.widget<TextField>(
+      find.byKey(const ValueKey<String>('import-bank-name')),
+    );
+    expect(nameField.controller!.text, 'Fresh Bank');
+    expect(find.text('Fresh question?'), findsOneWidget);
+  });
+
+  testWidgets('generated question edit rejects duplicate options',
+      (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 2400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    const ImportPreview preview = ImportPreview(
+      title: 'Generated',
+      language: 'en',
+      description: '',
+      totalQuestions: 1,
+      validQuestions: <ParsedQuestion>[
+        ParsedQuestion(
+          externalId: '1',
+          text: 'Generated question?',
+          options: <String>['A', 'B'],
+          correctAnswerIndex: 0,
+          explanation: 'Because A.',
+          sourceIndex: 1,
+        ),
+      ],
+      issues: <ImportIssue>[],
+      duplicateIds: <String>[],
+      hasFatal: false,
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [appDatabaseProvider.overrideWithValue(database)],
+        child: _localizedApp(
+          const GenerationReviewScreen(
+            bankId: 1,
+            bankTitle: 'Biology',
+            chapterId: null,
+            lectureTitle: 'Lecture',
+            providerLabel: 'Gemini',
+            difficultyLabel: 'Medium',
+            preview: preview,
+          ),
+        ),
+      ),
+    );
+    await pumpUntil(tester, find.text('Edit'));
+    await tester.tap(find.text('Edit'));
+    await pumpUntil(
+      tester,
+      find.byKey(const ValueKey<String>('review-edit-option-1')),
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('review-edit-option-1')),
+      'A',
+    );
+    await tester.tap(find.text('Save'));
+    await tester.pump();
+    expect(find.text('Duplicate answer choice “A”.'), findsOneWidget);
+    expect(find.text('Edit question'), findsOneWidget);
+  });
+
+  testWidgets('disposing ImportScreen during commit does not throw',
+      (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 3000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final BankRepository banks = BankRepository(database);
+    final QuestionRepository questions = QuestionRepository(database);
+    final LearningRepository learning = LearningRepository(database);
+    final StudyGroupRepository groups =
+        StudyGroupRepository(database, learning);
+    final _DelayedImportService delayed = _DelayedImportService(
+      database,
+      banks,
+      questions,
+      groups,
+    );
+    final String payload =
+        File('test/fixtures/valid_kq2.json').readAsStringSync();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(database),
+          importServiceProvider.overrideWithValue(delayed),
+        ],
+        child: _localizedApp(const ImportScreen()),
+      ),
+    );
+    await pumpUntil(tester, find.text('Validate'));
+    await tester.enterText(find.byType(TextField).first, payload);
+    await tester.tap(find.text('Validate'));
+    await pumpUntil(tester, find.text('Import'));
+    await tester.ensureVisible(find.text('Import'));
+    await tester.pump();
+    await tester.tap(find.text('Import'));
+    await tester.pump();
+    await tester.pumpWidget(const SizedBox.shrink());
+    delayed.gate.complete();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(tester.takeException(), isNull);
+  });
+}
+
+class _DelayedImportService extends ImportService {
+  _DelayedImportService(
+    AppDatabase database,
+    BankRepository banks,
+    QuestionRepository questions,
+    StudyGroupRepository groups,
+  ) : super(database, banks, questions, groups);
+
+  final Completer<void> gate = Completer<void>();
+
+  @override
+  Future<ImportReport> commit(
+    ImportPreview preview, {
+    int? existingBankId,
+    int? groupId,
+    String? newBankTitle,
+    DateTime? now,
+  }) async {
+    await gate.future;
+    return const ImportReport(
+      bankId: 1,
+      bankTitle: 'Delayed',
+      inserted: 1,
+      updated: 0,
+      skipped: 0,
+    );
+  }
 }

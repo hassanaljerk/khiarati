@@ -56,10 +56,15 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   ImportResolution? _resolution;
   ImportGroupTarget? _target;
   bool _intoGroup = false;
-  bool _busy = false;
+  bool _validating = false;
+  bool _committing = false;
+  bool get _busy => _validating || _committing;
   String? _validationError;
   String? _bankNameError;
+  String? _validatedRaw;
   int _resolveSeq = 0;
+  int _validateSeq = 0;
+  int _inputRevision = 0;
 
   @override
   void initState() {
@@ -103,7 +108,8 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         ? _findDuplicateBank(existingBanks, _bankName.text)
         : null;
     final ImportPreview? preview = _preview;
-    final bool canImport = preview?.canImport ?? false;
+    final bool canImport =
+        (preview?.canImport ?? false) && _validatedRaw == _json.text;
     final Widget? bottom = preview != null && _report == null
         ? SizedBox(
             width: double.infinity,
@@ -167,6 +173,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         const SizedBox(height: 12),
         TextField(
           controller: _json,
+          readOnly: _committing,
           minLines: 8,
           maxLines: 14,
           keyboardType: TextInputType.multiline,
@@ -176,10 +183,18 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
             color: palette.text,
           ),
           onChanged: (_) {
+            _inputRevision++;
+            _validateSeq++;
+            _resolveSeq++;
             if (_preview != null ||
                 _report != null ||
-                _validationError != null) {
+                _validationError != null ||
+                _validating ||
+                _validatedRaw != null ||
+                _resolution != null) {
               setState(() {
+                _validating = false;
+                _validatedRaw = null;
                 _preview = null;
                 _report = null;
                 _resolution = null;
@@ -253,6 +268,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
             bankNameController: _bankName,
             bankNameError: _bankNameError,
             duplicateBank: duplicateBank,
+            busy: _busy,
             onBankNameChanged: _onBankNameChanged,
           ),
           const SizedBox(height: 4),
@@ -271,16 +287,22 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   }
 
   Future<void> _paste() async {
+    if (_busy) return;
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ClipboardData? data = await Clipboard.getData(Clipboard.kTextPlain);
+    if (!mounted) return;
     final String? text = data?.text;
     if (text == null || text.trim().isEmpty) {
-      if (!mounted) return;
       showAppSnack(context, l10n.importPasteEmpty);
       return;
     }
+    _inputRevision++;
+    _validateSeq++;
+    _resolveSeq++;
     _json.text = text;
     setState(() {
+      _validating = false;
+      _validatedRaw = null;
       _preview = null;
       _report = null;
       _resolution = null;
@@ -290,9 +312,14 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   }
 
   void _clear() {
+    _inputRevision++;
+    _validateSeq++;
+    _resolveSeq++;
     _json.clear();
     _bankName.clear();
     setState(() {
+      _validating = false;
+      _validatedRaw = null;
       _preview = null;
       _report = null;
       _resolution = null;
@@ -302,8 +329,13 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   }
 
   void _insertExample() {
+    _inputRevision++;
+    _validateSeq++;
+    _resolveSeq++;
     _json.text = khiaratiImportExample;
     setState(() {
+      _validating = false;
+      _validatedRaw = null;
       _preview = null;
       _report = null;
       _resolution = null;
@@ -313,10 +345,17 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   }
 
   Future<void> _validate() async {
+    if (_validating || _committing) return;
     final AppLocalizations l10n = AppLocalizations.of(context);
     FocusScope.of(context).unfocus();
-    if (_json.text.trim().isEmpty) {
+    final String raw = _json.text;
+    if (raw.trim().isEmpty) {
+      _inputRevision++;
+      _validateSeq++;
+      _resolveSeq++;
       setState(() {
+        _validating = false;
+        _validatedRaw = null;
         _preview = null;
         _report = null;
         _resolution = null;
@@ -324,14 +363,17 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       });
       return;
     }
+    final int requestId = ++_validateSeq;
+    final int inputRevision = _inputRevision;
     setState(() {
-      _busy = true;
+      _validating = true;
+      _validatedRaw = null;
+      _preview = null;
       _report = null;
       _resolution = null;
       _validationError = null;
       _bankNameError = null;
     });
-    final String raw = _json.text;
     ImportPreview preview;
     if (raw.length <= 128 * 1024) {
       preview = ref.read(importParserProvider).parse(raw);
@@ -339,13 +381,18 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       try {
         preview = await compute(parseImportPayload, raw);
       } catch (_) {
+        if (!mounted) return;
         preview = ref.read(importParserProvider).parse(raw);
       }
     }
     if (!mounted) return;
+    if (requestId != _validateSeq || inputRevision != _inputRevision) {
+      return;
+    }
     setState(() {
       _preview = preview;
-      _busy = false;
+      _validating = false;
+      _validatedRaw = raw;
       _bankName.text = preview.hasFatal ? '' : preview.title;
       _bankNameError = null;
     });
@@ -364,6 +411,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   }
 
   void _onBankNameChanged(String value) {
+    if (_committing) return;
     setState(() => _bankNameError = null);
     _resolve();
   }
@@ -440,7 +488,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         ),
       ),
     );
-    if (chosen == null) return;
+    if (!mounted || chosen == null) return;
     setState(() => _target = chosen);
     await _resolve();
   }
@@ -448,31 +496,47 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   Future<void> _commit() async {
     if (_busy) return;
     final ImportPreview? preview = _preview;
-    if (preview == null || !preview.canImport) return;
+    if (preview == null || !preview.canImport || _validatedRaw != _json.text) {
+      return;
+    }
     final AppLocalizations l10n = AppLocalizations.of(context);
     if (_intoGroup && _target == null) {
       showAppSnack(context, l10n.importGroupRequired);
       return;
     }
+    final String rawAtCommit = _json.text;
 
     String? newBankTitle;
     int? targetBankId = widget.existingBankId;
     if (_creatingNewBank) {
-      newBankTitle = _bankName.text.trim();
-      if (newBankTitle.isEmpty) {
+      final String trimmedTitle = _bankName.text.trim();
+      if (trimmedTitle.isEmpty) {
         setState(() => _bankNameError = l10n.importBankNameRequired);
         return;
       }
+      newBankTitle = trimmedTitle;
       final List<BankOverview> banks =
           ref.read(banksControllerProvider).value ?? const <BankOverview>[];
-      final BankOverview? existing = _findDuplicateBank(banks, newBankTitle);
+      final BankOverview? existing = _findDuplicateBank(banks, trimmedTitle);
       if (existing != null) {
         final _DuplicateBankChoice? choice = await _askDuplicateBank(existing);
-        if (choice == null) return;
+        if (!mounted ||
+            choice == null ||
+            _json.text != rawAtCommit ||
+            _validatedRaw != _json.text ||
+            _preview != preview) {
+          return;
+        }
         if (choice == _DuplicateBankChoice.useExisting) {
           targetBankId = existing.bankId;
         }
       }
+    }
+    if (!mounted ||
+        _json.text != rawAtCommit ||
+        _validatedRaw != _json.text ||
+        _preview != preview) {
+      return;
     }
     await _performCommit(
       preview,
@@ -515,8 +579,9 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     int? existingBankId,
     String? newBankTitle,
   }) async {
+    if (!mounted || _committing) return;
     final AppLocalizations l10n = AppLocalizations.of(context);
-    setState(() => _busy = true);
+    setState(() => _committing = true);
     try {
       final ImportReport report = await ref.read(importServiceProvider).commit(
             preview,
@@ -524,19 +589,20 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
             groupId: _intoGroup ? _target?.groupId : null,
             newBankTitle: newBankTitle,
           );
-      ref.invalidateLibraryCaches();
       if (!mounted) return;
+      ref.invalidateLibraryCaches();
       setState(() {
         _report = report;
         _preview = null;
         _resolution = null;
-        _busy = false;
+        _validatedRaw = null;
+        _committing = false;
       });
       showAppSnack(context, l10n.importSuccessTitle);
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _busy = false;
+        _committing = false;
         _validationError = l10n.importFailedBody;
       });
     }
@@ -708,6 +774,7 @@ class _PreviewCard extends StatelessWidget {
     this.bankNameController,
     this.bankNameError,
     this.duplicateBank,
+    this.busy = false,
     this.onBankNameChanged,
   });
 
@@ -717,6 +784,7 @@ class _PreviewCard extends StatelessWidget {
   final TextEditingController? bankNameController;
   final String? bankNameError;
   final BankOverview? duplicateBank;
+  final bool busy;
   final ValueChanged<String>? onBankNameChanged;
 
   @override
@@ -753,6 +821,7 @@ class _PreviewCard extends StatelessWidget {
                 TextField(
                   key: const ValueKey<String>('import-bank-name'),
                   controller: bankNameController,
+                  readOnly: busy,
                   onChanged: onBankNameChanged,
                   textInputAction: TextInputAction.done,
                   style: TextStyle(color: palette.text, fontSize: 15),
@@ -1111,6 +1180,8 @@ class _IssuesCard extends StatelessWidget {
         return l10n.importIssueBadDifficulty(issue.detail);
       case ImportIssueCode.duplicateId:
         return l10n.importIssueDuplicateId(issue.detail);
+      case ImportIssueCode.limitExceeded:
+        return l10n.importIssueLimitExceeded(issue.detail);
     }
   }
 }

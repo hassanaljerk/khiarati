@@ -1,9 +1,11 @@
 import 'package:sqflite/sqflite.dart';
 
+import '../../domain/entities/curriculum.dart';
 import '../../domain/entities/question.dart';
 import '../../domain/entities/question_bank.dart';
 import '../../domain/entities/study_group.dart';
 import '../../domain/services/import_models.dart';
+import '../../domain/services/import_validation.dart';
 import '../../domain/services/option_history_mapper.dart';
 import '../database/app_database.dart';
 import '../repositories/bank_repository.dart';
@@ -53,24 +55,36 @@ class ImportService {
     int? groupId,
     String? newBankTitle,
   }) async {
+    final QuestionBank? existingBank =
+        existingBankId == null ? null : await _banks.getById(existingBankId);
+    if (existingBankId != null && existingBank == null) {
+      throw ArgumentError('Unknown question bank $existingBankId');
+    }
     final StudyGroup? group = await _loadGroup(
       groupId,
       existingBankId: existingBankId,
     );
     final int? bankId = existingBankId ?? group?.bankId;
+    final QuestionBank? targetBank = bankId == null
+        ? null
+        : (bankId == existingBankId
+            ? existingBank
+            : await _banks.getById(bankId));
+    if (bankId != null && targetBank == null) {
+      throw ArgumentError('Unknown question bank $bankId');
+    }
     final Map<String, Question> existing = await _existingByExternalId(bankId);
-    final String bankTitle = bankId == null
-        ? _approvedTitle(preview, newBankTitle)
-        : (await _banks.getById(bankId))?.title ?? '';
+    final String bankTitle =
+        targetBank?.title ?? _approvedTitle(preview, newBankTitle);
     final Set<int> inGroup = group == null
         ? const <int>{}
-        : (await _groups.questionIds(group.id!)).toSet();
+        : (await _groups.questionIds(group.id!, includeDeleted: true)).toSet();
 
     int newQuestions = 0;
     int existingQuestions = 0;
     int alreadyInGroup = 0;
     for (final ParsedQuestion parsed in preview.validQuestions) {
-      final Question? match = existing[parsed.externalId];
+      final Question? match = existing[parsed.externalId.trim()];
       if (match == null) {
         newQuestions++;
         continue;
@@ -106,22 +120,42 @@ class ImportService {
     if (!preview.canImport) {
       throw ArgumentError('Cannot import a preview with no valid questions');
     }
+    final Set<String> normalizedIds = <String>{};
+    for (int i = 0; i < preview.validQuestions.length; i++) {
+      final ParsedQuestion parsed = preview.validQuestions[i];
+      ParsedQuestionValidator.requireValid(
+        parsed,
+        index: i,
+        requireExplanation: false,
+      );
+      final String normalizedId = parsed.externalId.trim();
+      if (!normalizedIds.add(normalizedId)) {
+        throw ArgumentError('Duplicate question id "$normalizedId"');
+      }
+    }
     final DateTime stamp = now ?? DateTime.now();
 
+    final QuestionBank? existingBank =
+        existingBankId == null ? null : await _banks.getById(existingBankId);
+    if (existingBankId != null && existingBank == null) {
+      throw ArgumentError('Unknown question bank $existingBankId');
+    }
     final StudyGroup? group = await _loadGroup(
       groupId,
       existingBankId: existingBankId,
     );
     final int? targetBankId = existingBankId ?? group?.bankId;
-    final String approvedTitle = _approvedTitle(preview, newBankTitle);
-
-    // Read the existing rows outside the write transaction; the app is
-    // single-user, so there is no concurrent writer to race with.
-    final Map<String, Question> existing =
-        await _existingByExternalId(targetBankId);
-    final String targetBankTitle = targetBankId == null
-        ? approvedTitle
-        : (await _banks.getById(targetBankId))?.title ?? preview.title;
+    final QuestionBank? targetBank = targetBankId == null
+        ? null
+        : (targetBankId == existingBankId
+            ? existingBank
+            : await _banks.getById(targetBankId));
+    if (targetBankId != null && targetBank == null) {
+      throw ArgumentError('Unknown question bank $targetBankId');
+    }
+    final String approvedTitle = targetBankId == null
+        ? _approvedTitle(preview, newBankTitle)
+        : targetBank!.title;
 
     return _appDatabase.db.transaction<ImportReport>((Transaction txn) async {
       final int bankId = targetBankId ??
@@ -138,12 +172,11 @@ class ImportService {
         await _banks.touch(targetBankId, now: stamp, executor: txn);
       }
 
-      // Read the group's current membership inside the transaction so the
-      // report and the inserts agree.
-      final Set<int> alreadyLinked = group == null
-          ? const <int>{}
-          : (await _groups.questionIds(group.id!, executor: txn)).toSet();
+      final Map<String, Question> existing = targetBankId == null
+          ? const <String, Question>{}
+          : await _existingByExternalId(targetBankId, executor: txn);
       final List<int> toLink = <int>[];
+      final List<int> processedQuestionIds = <int>[];
 
       int inserted = 0;
       int updated = 0;
@@ -152,9 +185,10 @@ class ImportService {
       int alreadyInGroup = 0;
 
       for (final ParsedQuestion parsed in preview.validQuestions) {
+        final String externalId = parsed.externalId.trim();
         final Question incoming = Question(
           bankId: bankId,
-          externalId: parsed.externalId,
+          externalId: externalId,
           text: parsed.text,
           options: <QuestionOption>[
             for (int i = 0; i < parsed.options.length; i++)
@@ -166,7 +200,7 @@ class ImportService {
           difficulty: parsed.difficulty,
         );
 
-        final Question? match = existing[parsed.externalId];
+        final Question? match = existing[externalId];
         final int questionId;
         if (match == null) {
           questionId = await _questions.insert(
@@ -207,25 +241,34 @@ class ImportService {
           }
         }
 
-        if (group == null) continue;
-        if (alreadyLinked.contains(questionId)) {
-          alreadyInGroup++;
-        } else {
-          alreadyLinked.add(questionId);
-          toLink.add(questionId);
-          linked++;
-        }
+        processedQuestionIds.add(questionId);
       }
 
       // Group membership joins the same transaction as the questions: either
       // everything is stored, or a failure rolls the whole import back.
-      if (group != null && toLink.isNotEmpty) {
-        await _groups.addQuestions(group.id!, toLink, executor: txn);
+      if (group != null) {
+        final Set<int> alreadyLinked = (await _groups.questionIds(
+          group.id!,
+          executor: txn,
+        ))
+            .toSet();
+        for (final int questionId in processedQuestionIds) {
+          if (alreadyLinked.contains(questionId)) {
+            alreadyInGroup++;
+          } else {
+            alreadyLinked.add(questionId);
+            toLink.add(questionId);
+            linked++;
+          }
+        }
+        if (toLink.isNotEmpty) {
+          await _groups.addQuestions(group.id!, toLink, executor: txn);
+        }
       }
 
       return ImportReport(
         bankId: bankId,
-        bankTitle: targetBankTitle,
+        bankTitle: targetBank?.title ?? approvedTitle,
         inserted: inserted,
         updated: updated,
         skipped: skipped,
@@ -262,6 +305,26 @@ class ImportService {
     final String title = lectureTitle.trim();
     if (title.isEmpty) {
       throw ArgumentError('A lecture title is required');
+    }
+    if (title.length > ImportLimits.maxTitleLength) {
+      throw ArgumentError('Lecture title is too long');
+    }
+    for (int i = 0; i < questions.length; i++) {
+      ParsedQuestionValidator.requireValid(
+        questions[i],
+        index: i,
+        requireExplanation: true,
+      );
+    }
+    final QuestionBank? bank = await _banks.getById(bankId);
+    if (bank == null) {
+      throw ArgumentError('Unknown question bank $bankId');
+    }
+    if (chapterId != null) {
+      final Chapter? chapter = await curriculum.chapterById(chapterId);
+      if (chapter == null || chapter.bankId != bankId) {
+        throw ArgumentError('Unknown chapter $chapterId for bank $bankId');
+      }
     }
     final DateTime stamp = now ?? DateTime.now();
     return _appDatabase.db.transaction<int>((Transaction txn) async {
@@ -335,11 +398,17 @@ class ImportService {
     return group;
   }
 
-  Future<Map<String, Question>> _existingByExternalId(int? bankId) async {
+  Future<Map<String, Question>> _existingByExternalId(
+    int? bankId, {
+    DatabaseExecutor? executor,
+  }) async {
     final Map<String, Question> existing = <String, Question>{};
     if (bankId == null) return existing;
-    for (final Question question
-        in await _questions.getByBank(bankId, includeDeleted: true)) {
+    for (final Question question in await _questions.getByBankUsing(
+      bankId,
+      includeDeleted: true,
+      executor: executor,
+    )) {
       existing[question.externalId] = question;
     }
     return existing;

@@ -87,16 +87,41 @@ Fatal (the whole payload is refused, nothing is imported):
 
 Per question (the question is refused, the rest still import):
 
-- `i` missing/empty, or duplicated within the payload (the first occurrence is
-  kept, later ones are reported as duplicates);
-- `t` missing or empty;
-- `o` missing or fewer than two entries, any option empty/non-string, or a
-  duplicated option (so exactly one choice can be correct);
+- `i` missing/empty, or duplicated within the payload after trimming
+  surrounding whitespace (the first **valid** occurrence is kept, later valid
+  ones are reported as duplicates; an invalid first occurrence does not block
+  a later valid question with the same id);
+- `t` missing, non-string or empty;
+- `o` missing, non-list, fewer than two entries, any option non-string/empty,
+  or a duplicated trimmed option (so exactly one choice can be correct);
 - `a` missing, not a string, or not matching one option **exactly**
   (case-sensitive, no index or near-match fallback);
-- `e` missing or empty — every KQ2 question must include an explanation.
+- `e` missing, non-string or empty — every KQ2 question must include an
+  explanation;
+- fields exceeding the import limits are rejected with a limit error.
 
 A question item that is not a JSON object is reported as well.
+
+### Limits
+
+To keep parsing responsive and memory-bounded, imports enforce these limits
+(`ImportLimits` in `lib/domain/services/import_validation.dart`):
+
+- raw payload: 2 MiB;
+- questions per payload: 2000;
+- question id: 256 characters;
+- bank/lecture title: 500 characters;
+- question text: 20,000 characters;
+- option text: 4,000 characters;
+- explanation: 40,000 characters;
+- topic: 2,000 characters;
+- description: 40,000 characters.
+
+Question ids are normalized by trimming leading/trailing whitespace before
+duplicate detection and storage. Imported questions are also revalidated at the
+persistence boundary (`ImportService.commit` and
+`ImportService.saveGeneratedLecture`) so a malformed preview cannot bypass the
+parser.
 
 ## 4. Import preview and bank naming
 
@@ -152,6 +177,12 @@ rules: `title`, optional `description`/`language`, a `questions` array with
 optional `explanation`, `topic` and `difficulty`. Existing fixtures and tests
 for legacy payloads remain in place. KQ2 is the default everywhere: the
 embedded prompt, the Insert example button, documentation and new tests.
+
+Legacy ids are trimmed for duplicate detection and storage. A malformed
+`correctAnswerIndex` (non-integral/non-numeric) is rejected rather than silently
+ignored; if both `correctAnswerIndex` and `correctAnswer` are supplied they
+must identify the same option. Unknown `difficulty` values produce a warning
+only for otherwise valid imported questions.
 
 ## 7. Nothing is invented
 
