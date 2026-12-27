@@ -148,6 +148,16 @@ android {
   test('release metadata validator rejects invalid metadata and tags',
       () async {
     final Map<String, String> base = baseFiles();
+    final String basePubspec = base['pubspec.yaml']!;
+    final String rawVersion = RegExp(
+      r'^version:\s*(\S+)\s*$',
+      multiLine: true,
+    ).firstMatch(basePubspec)!.group(1)!;
+    final RegExpMatch versionMatch =
+        RegExp(r'^(\d+\.\d+\.\d+)\+([1-9]\d*)$').firstMatch(rawVersion)!;
+    final String version = versionMatch.group(1)!;
+    final String build = versionMatch.group(2)!;
+    final String shortVersion = version.substring(0, version.lastIndexOf('.'));
 
     Map<String, String> modified(
       String file,
@@ -162,37 +172,37 @@ android {
       modified(
         'pubspec.yaml',
         (String value) => value.replaceFirst(
-          'version: 1.0.2+3003',
-          'version: 1.0+3003',
+          'version: $rawVersion',
+          'version: $shortVersion+$build',
         ),
       ),
       modified(
         'pubspec.yaml',
         (String value) => value.replaceFirst(
-          'version: 1.0.2+3003',
-          'version: 1.0.2+abc',
+          'version: $rawVersion',
+          'version: $version+abc',
         ),
       ),
       modified(
         'pubspec.yaml',
-        (String value) => '$value\nversion: 1.0.3+3004\n',
+        (String value) => '$value\nversion: 9.9.9+9999\n',
       ),
       modified(
         'lib/core/constants/app_constants.dart',
         (String value) => value.replaceFirst(
-          "appVersion = '1.0.2'",
+          "appVersion = '$version'",
           "appVersion = '9.9.9'",
         ),
       ),
       modified(
         'CHANGELOG.md',
-        (String value) => value.replaceFirst('## [1.0.2]', '## [0.0.0]'),
+        (String value) => value.replaceFirst('## [$version]', '## [0.0.0]'),
       ),
       modified(
         '.github/release-notes.md',
         (String value) => value.replaceFirst(
           "## What's new in v{{VERSION}}",
-          "## What's new in v1.0.2",
+          "## What's new in v$version",
         ),
       ),
     ];

@@ -15,31 +15,34 @@ No internet connection is needed after installation.
 
 ## What's new in v{{VERSION}}
 
-- Hand-ported the v1.0.1 fixes onto the redesigned Cloud UI and schema v9:
-  hardened KQ2/legacy import validation, additive 18-table backup merge,
-  re-import option-history remapping, study-group integrity checks, saved
-  default study mode for bank and group sessions, mastery promotion/revocation
-  when the threshold changes, statistics empty-state actions, Riverpod cache
-  invalidation, and stale async quiz-load protection.
-- Made schema v3–v9 migrations idempotent so databases whose `user_version` was
-  lowered to 2 by v1.0.1 migrate safely: existing `material_id` values are
-  preserved, materials/sources are never duplicated, and banks with NULL
-  `material_id` each receive their own material.
-- Added regression coverage for migrations, backups, study groups, mastery,
-  re-import, provider invalidation, parser validation, quiz async races,
-  session lifecycle, localization and theme consistency.
-- Completed the A–I UI audit: guided generation flow (subject → sources → icon
-  type grid → count/difficulty/bank name), subject type containers → banks +
-  create from source/import, home last/unfinished banks, mastery-coloured bank
-  tiles, expanded subject icons, fuller containers and floating options, plus
-  motion/chart/sheet integrations (`flutter_animate`, Rive, Lottie, staggered
-  grid, page indicator, `fl_chart`, `smooth_sheets`, `shimmer`).
+- Hardened SQLite compatibility and migrations: schema preflight and fingerprint
+  validation protect existing v1–v9 data, reject unsafe or unknown schemas
+  before writing, and safely repair complete v9 databases with a lowered
+  `user_version`.
+- Improved backup and restore merge behavior: mastery calculations use the
+  effective restored/current threshold, malformed metadata and preferences are
+  rejected safely, and all 18 backed-up tables are covered by ID-remapping and
+  repeat-restore tests.
+- Tightened KQ2 and legacy import validation with strict format, language and
+  field checks, shared persistence validation, enforced payload limits and
+  transactional import/group/generated-lecture saving.
+- Centralized mastery thresholds to the supported 1–5 range (default 2), added
+  two-way mastery reevaluation and made saved default study modes consistent.
+- Strengthened Riverpod cache invalidation, serialized settings saves and
+  protected quiz, exam and import flows from stale asynchronous results.
+- Made release signing fail closed, validated version/release metadata,
+  generated exact-APK SHA-256 checksums, rejected debug-signed APKs and verified
+  artifact and published-release round-trips.
+- Corrected documentation to match schema version 9, all database tables and
+  migrations, the backup table inventory and mandatory release signing.
+- Verified with the full Flutter test suite, Flutter Analyze, formatting,
+  localization synchronization and migration/release-integrity checks in CI.
 
 ## What is inside
 
 - Question banks imported from AI-generated compact KQ2 JSON (legacy `KHIARATI_MCQ_V1` still supported).
 - Embedded complete KQ2 prompt with full copy button, field dictionary and example.
-- Smart Retry, Full Review, Wrong Answers Only, All Questions and Mastered review.
+- Smart Retry, Full Review, Wrong Answers Only, All Questions, Mastered and Needs Practice modes.
 - Per-question history, explanations in a dedicated card, and a configurable mastery rule (two correct in a row by default).
 - Segmented learning progress bar with arithmetic-average overall progress.
 - Subjects, chapters and lectures; materials workspace; AI generation; study tools; timed exams; light/dark themes; Arabic and English interfaces; backup and restore.
