@@ -1042,11 +1042,11 @@ void main() {
 
 class _DelayedImportService extends ImportService {
   _DelayedImportService(
-    AppDatabase database,
-    BankRepository banks,
-    QuestionRepository questions,
-    StudyGroupRepository groups,
-  ) : super(database, banks, questions, groups);
+    super.appDatabase,
+    super.banks,
+    super.questions,
+    super.groups,
+  );
 
   final Completer<void> gate = Completer<void>();
 
