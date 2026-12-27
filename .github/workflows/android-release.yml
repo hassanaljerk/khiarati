@@ -136,7 +136,15 @@ jobs:
           assert 'AndroidManifest.xml' in names, 'missing AndroidManifest.xml'
           dex = sorted(n for n in names if n.startswith('classes') and n.endswith('.dex'))
           assert dex, 'missing classes*.dex'
-          print(f'ZIP OK: {path} ({size} bytes) dex={dex}')
+          abis = sorted({
+              n.split('/')[1] for n in names
+              if n.startswith('lib/') and n.endswith('/libapp.so')
+          })
+          print(f'ZIP OK: {path} ({size} bytes) dex={dex} abis={abis}')
+          for abi in ('arm64-v8a', 'armeabi-v7a', 'x86_64'):
+              assert abi in abis, f'missing ABI {abi}'
+          assert size > 20_000_000, f'APK size implausibly small: {size}'
+          assert size < 200_000_000, f'APK size implausibly large: {size}'
           PY
           BUILD_TOOLS="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}/build-tools"
           ZIPALIGN="$(find "$BUILD_TOOLS" -name zipalign -type f 2>/dev/null | sort -V | tail -1)"

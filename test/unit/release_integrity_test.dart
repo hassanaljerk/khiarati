@@ -235,6 +235,11 @@ android {
     expect(workflow, contains(r'sha256sum "$APK" > SHA256SUMS.txt'));
     expect(workflow, contains('sha256sum -c SHA256SUMS.txt'));
     expect(workflow, contains(r'cmp "$SRC" "$DST"'));
+    expect(workflow,
+        contains("for abi in ('arm64-v8a', 'armeabi-v7a', 'x86_64')"));
+    expect(workflow, contains('missing ABI'));
+    expect(workflow, contains('20_000_000'));
+    expect(workflow, contains('200_000_000'));
     expect(
       workflow,
       contains(
