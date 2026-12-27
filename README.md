@@ -263,25 +263,44 @@ from the Banks list never changes its questions or history.
 
 ## Database behaviour
 
-- Store of record: SQLite (`khiarati.db`), schema version 6, foreign keys on.
-- Tables: `banks`, `questions`, `options`, `question_stats`, `attempts`,
-  `study_groups`, `group_questions`, `chapters`, `lectures`, `notes`,
-  `bookmarks`, `terms`, `flashcards`, `flashcard_reviews`, `exams`,
-  `exam_questions`.
+- Store of record: SQLite (`khiarati.db`), schema version 9, foreign keys on.
+- Tables (19): `materials`, `sources`, `banks`, `questions`, `options`,
+  `question_stats`, `attempts`, `study_groups`, `group_questions`, `chapters`,
+  `lectures`, `notes`, `bookmarks`, `terms`, `flashcards`, `flashcard_reviews`,
+  `exams`, `exam_questions`, `ai_generation_operations`.
 - AI API keys live only in `flutter_secure_storage` per provider/device user;
   they are never part of the database, backups or source code.
 - Study groups are organizational: `group_questions` is a many-to-many join, and
   a question shared by several groups keeps a single progress record.
-- Deleting a bank cascades to its questions, options, stats, attempts and study
-  groups only.
-- Migrations are forward-only and additive (v3 curriculum, v4 notes/bookmarks,
-  v5 terms, v6 question type/soft delete/note links/flashcards/exam history);
-  they never drop learning history.
+- Deleting a bank cascades to bank-owned rows:
+  questions/options/stats/attempts/bookmarks, chapters/lectures, notes, terms,
+  flashcards/reviews, and study groups/memberships. Exam history is retained
+  separately, and `ai_generation_operations` rows are kept with `bank_id` set to
+  NULL.
+- Migrations are forward-only and additive:
+  - v3 adds curriculum (`chapters`, `lectures`, `questions.lecture_id`).
+  - v4 adds `notes` and `bookmarks`.
+  - v5 adds bilingual `terms`.
+  - v6 adds the stored True/False type, soft-delete flag, note chapter/question
+    links, custom flashcards/reviews, and separate exam history.
+  - v7 adds the `materials` hierarchy (`banks.material_id`,
+    `banks.question_type`), generated-question columns (`answer_text`,
+    `accepted_answers`, `learning_objective`, `source_language`,
+    `target_language`, `dedupe_key` with a per-bank partial unique index), and
+    `ai_generation_operations`; existing banks become one-bank materials.
+  - v8 adds material workspace source fields (`source_kind`, `source_text`,
+    `source_file_name`, `source_file_path`), `banks.resource_kind`, and
+    `ai_generation_operations.source_remote_uri`/`resource_kind`.
+  - v9 adds `materials.icon`, `banks.target_count`, and the `sources` table;
+    legacy material source fields are copied forward into `sources`.
+  No migration drops learning history.
 - `Settings → Back up data` writes a `KHIARATI_BACKUP_V1` JSON document
-  (schemaVersion 2, preferences and all tables, no secrets) and saves/copies
-  it. `Restore` validates and previews new/existing/conflicting records, then
-  merges safely in one transaction (rollback on failure) without overwriting
-  existing data; legacy V1 backups remain accepted.
+  (schemaVersion 2, preferences and the 18 backed-up tables listed in
+  `docs/json-management.md`, no secrets) and saves/copies it. `Restore` validates
+  and previews new/existing/conflicting records, then merges safely in one
+  transaction (rollback on failure) without overwriting existing data; legacy V1
+  backups remain accepted. Runtime `ai_generation_operations` state is not
+  included in backups.
 
 ## Testing
 
@@ -293,8 +312,8 @@ flutter test
   Review, progress/readiness, terminology spelling, True/False items, exam
   scoring, AI request builders and key masking.
 - `test/integration` — real SQLite via `sqflite_common_ffi`: import, history
-  preservation, migrations v2→v5, curriculum, study tools, terms, weak topics,
-  generated-lecture saving and backup/restore.
+  preservation, migrations v1→v9 and compatibility repairs, curriculum, study
+  tools, terms, weak topics, generated-lecture saving and backup/restore.
 - `test/widget` — English LTR and Arabic RTL home, onboarding, settings, quiz
   and import flows.
 
@@ -311,30 +330,45 @@ flutter build apk --release
 ```
 
 `tool/configure_android.mjs` sets the localised app name and INTERNET
-permission, installs the generated launcher/adaptive icons, applies the optional
-release signing config, enables R8 minification and resource shrinking, and
-adds a Maven mirror for CI.
+permission (plus the https VIEW query used by the key-setup link), installs the
+generated launcher/adaptive icons, requires and applies release signing from the
+`ANDROID_KEYSTORE_*` environment variables, enables R8 minification and
+resource shrinking, and adds a Maven mirror for CI. Missing signing credentials
+or an undecodable keystore fail configuration clearly; a keystore that cannot
+sign fails the build, and release builds never fall back to debug signing.
 
 ## GitHub Actions workflow
 
-`.github/workflows/android-release.yml` runs on manual dispatch and on `v*` tags:
+`.github/workflows/android-release.yml` runs on pushes to `redesign-ui`, on
+`v*` tags, and on manual `workflow_dispatch`:
 
 1. set up JDK 17 and Flutter (stable);
-2. generate and configure the Android project;
+2. generate and configure the Android project, including mandatory release
+   signing;
 3. `flutter pub get`, verify localizations are in sync, check formatting;
 4. `flutter analyze` and `flutter test`;
-5. build the universal release APK;
-6. validate the built APK (ZIP integrity/EOCD, `AndroidManifest.xml` and DEX
-   files, package name `com.aljerk.khiarati`, version name/code, `zipalign`,
-   `apksigner`) and verify the uploaded workflow artifact round-trip;
-7. on a tag, publish a GitHub Release with the verified APK,
-   `SHA256SUMS.txt` and notes, then download the published release asset again
-   and verify its SHA-256 and ZIP integrity.
+5. verify release metadata/version consistency with
+   `node tool/verify_release.mjs`;
+6. build the universal release APK;
+7. validate the built APK (ZIP integrity/EOCD, `AndroidManifest.xml` and DEX
+   files, package name `com.aljerk.khiarati`, version name/code, `zipalign`);
+8. write `SHA256SUMS.txt` for the exact versioned APK, render and check the
+   release notes, verify the checksum with `sha256sum -c`, and reject
+   debug-signed APKs using `apksigner`;
+9. upload the exact APK and checksum as a workflow artifact, then download it
+   again and verify byte-for-byte equality, SHA-256 and ZIP integrity;
+10. on a matching `v*` tag, publish a GitHub Release with the verified APK,
+    `SHA256SUMS.txt` and notes, then download the published release assets again
+    and verify byte-for-byte equality, SHA-256, ZIP integrity and `apksigner`
+    signature.
 
-Signing is configured for this repository: the `ANDROID_KEYSTORE_*` secrets are
-set, so tagged releases are signed with Khiarati's own key
-(`openssl`-generated PKCS12, `CN=Khiarati`). For a fork without the secrets the
-build falls back to the debug key.
+Release signing is mandatory. The workflow reads `ANDROID_KEYSTORE_BASE64`,
+`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` and
+`ANDROID_KEYSTORE_TYPE` from repository secrets (`ANDROID_KEY_PASSWORD` defaults
+to the store password when omitted; `ANDROID_KEYSTORE_TYPE` defaults to
+`PKCS12`). Missing credentials or an undecodable keystore fail configuration
+clearly; debug-signed APKs are rejected, and release secrets must never be
+committed.
 
 ## Release instructions
 

@@ -59,12 +59,13 @@ conflicting identifiers, new chapters/lectures/terms and invalid entries.
 `BackupService.export()` writes a self-describing JSON document with explicit
 `schemaVersion: 2`, database `version: 9`, `appVersion`, non-secret
 `preferences` (language, theme, mastery threshold, default mode, random order)
-and all tables in parent-before-child order: banks, chapters, lectures,
-questions, options, question_stats, attempts, study_groups, group_questions,
-notes, bookmarks, terms, flashcards, flashcard_reviews, exams, exam_questions.
-Export verifies its own JSON parses. API keys are stored only in
-`flutter_secure_storage` and are never in the backup; no passwords, tokens or
-signing keys are included.
+and all 18 backed-up tables in parent-before-child order: materials, sources,
+banks, chapters, lectures, questions, options, question_stats, attempts,
+study_groups, group_questions, notes, bookmarks, terms, flashcards,
+flashcard_reviews, exams, exam_questions. The runtime AI operation table
+(`ai_generation_operations`) is not included in backups. Export verifies its own
+JSON parses. API keys are stored only in `flutter_secure_storage` and are never
+in the backup; no passwords, tokens or signing keys are included.
 
 ### Restore preview and safe merge
 

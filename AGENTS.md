@@ -164,10 +164,13 @@ Rules:
   `AppConstants.databaseVersion` and appends an `if (oldVersion < N)` block in
   `_onUpgrade`. Migrations must copy data forward, never drop history.
 - Every multi-row write runs inside a transaction.
-- KQ2 needs no schema change: it stores into the existing `banks`, `questions`,
-  `options`, `question_stats` and `attempts` tables (schema version stays 2).
-  Renaming a bank updates only `banks.title`; question ids, history and
-  attempts are never touched.
+- **Historical KQ2 note:** KQ2 was introduced when the database schema was
+  version 2 and needed no schema change of its own; it stores into the existing
+  `banks`, `questions`, `options`, `question_stats` and `attempts` tables (so
+  the schema version stayed 2 at that time). The current SQLite schema is
+  version 9; later schema additions are tracked separately above, while KQ2 and
+  legacy imports continue to use those existing tables. Renaming a bank updates
+  only `banks.title`; question ids, history and attempts are never touched.
 
 ## 5. Code generation (committed output)
 
@@ -345,10 +348,10 @@ the hand-written trees:
 ## 9. Testing
 
 Tests live in `test/{unit,integration,widget,fixtures}`. They are mandatory and
-run in CI. New coverage includes schema migration (v2→v5), curriculum, study
-tools, terms, weak topics/readiness, terminology spelling, True/False items,
-exam scoring, AI request builders/response parsing, key masking and atomic
-generated-lecture saving. Prefer pure unit tests for domain logic; use `sqflite_common_ffi`
+run in CI. New coverage includes schema migrations and compatibility repairs
+(v1→v9), curriculum, study tools, terms, weak topics/readiness, terminology
+spelling, True/False items, exam scoring, AI request builders/response parsing,
+key masking and atomic generated-lecture saving. Prefer pure unit tests for domain logic; use `sqflite_common_ffi`
 (temporary file DB) for repository/migration tests; widget tests must not call
 `pumpAndSettle` while an indeterminate progress indicator is on screen (use the
 `pumpUntil` helper). Never mark a task done without a passing CI run.
