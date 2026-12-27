@@ -45,6 +45,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_TYPE: ${{ secrets.ANDROID_KEYSTORE_TYPE }}
         run: |
           flutter create --platforms=android --org com.aljerk --project-name khiarati \
             --no-pub "$RUNNER_TEMP/scaffold"
@@ -82,25 +83,8 @@ jobs:
           echo "value=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "Building khiarati-v${VERSION}.apk (universal, all ABIs)"
 
-      - name: Verify tag, app version and build number consistency
-        run: |
-          set -euo pipefail
-          V="${{ steps.version.outputs.value }}"
-          BUILD="$(grep -E '^version:' pubspec.yaml | sed 's/.*+//' | tr -d '[:space:]')"
-          if [[ -z "$BUILD" || ! "$BUILD" =~ ^[0-9]+$ ]]; then
-            echo "::error::pubspec.yaml build number is missing or invalid: '$BUILD'"
-            exit 1
-          fi
-          APP_VERSION="$(sed -n "s/.*appVersion = '\([^']*\)'.*/\1/p" lib/core/constants/app_constants.dart | head -1)"
-          if [[ "$APP_VERSION" != "$V" ]]; then
-            echo "::error::AppConstants.appVersion ('$APP_VERSION') != pubspec version ('$V')"
-            exit 1
-          fi
-          if [[ "${GITHUB_REF_TYPE:-}" == "tag" && "${GITHUB_REF_NAME}" != "v${V}" ]]; then
-            echo "::error::Tag ${GITHUB_REF_NAME} does not match pubspec version v${V}"
-            exit 1
-          fi
-          echo "Version ${V} (versionCode ${BUILD}) consistent."
+      - name: Verify release metadata and version consistency
+        run: node tool/verify_release.mjs
 
       - name: Build release APK (universal, all ABIs)
         run: |
@@ -176,9 +160,17 @@ jobs:
 
       - name: Write checksums and render release notes
         run: |
+          set -euo pipefail
           V="${{ steps.version.outputs.value }}"
+          APK="khiarati-v${V}.apk"
           cd dist
-          sha256sum ./*.apk | sed 's|\./||' > SHA256SUMS.txt
+          test -f "$APK"
+          APK_COUNT="$(find . -maxdepth 1 -type f -name '*.apk' | wc -l | tr -d '[:space:]')"
+          if [[ "$APK_COUNT" != "1" ]]; then
+            echo "::error::Expected exactly one release APK, found ${APK_COUNT}"
+            exit 1
+          fi
+          sha256sum "$APK" > SHA256SUMS.txt
           cat SHA256SUMS.txt
           cd ..
 
@@ -202,6 +194,12 @@ jobs:
           sed -e "s/{{VERSION}}/${V}/g" \
               -e "s/{{MIN_ANDROID}}/${MIN_ANDROID}/g" \
               .github/release-notes.md > dist/release-notes.md
+          if grep -q '{{' dist/release-notes.md; then
+            echo "::error::release-notes.md still contains unresolved placeholders"
+            exit 1
+          fi
+          grep -F "# Khiarati (خياراتي) v${V}" dist/release-notes.md >/dev/null \
+            || { echo "::error::rendered release notes do not match v${V}"; exit 1; }
 
       - name: Verify APK SHA-256 checksums
         run: |
@@ -225,21 +223,17 @@ jobs:
             "$APKSIGNER" verify --verbose --print-certs "$apk" | tee -a certs.txt
           done
           if grep -q 'CN=Android Debug' certs.txt; then
-            if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
-              echo "::error::Release APK is debug-signed; configure release signing secrets"
-              exit 1
-            fi
-            echo "::warning::APK is debug-signed. Add the ANDROID_KEYSTORE_* secrets to publish a release-signed build."
-          else
-            echo "APK is signed with the configured release key."
+            echo "::error::Release APK is debug-signed; release signing secrets are required"
+            exit 1
           fi
+          echo "APK is signed with the configured release key."
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v5
         with:
           name: khiarati-v${{ steps.version.outputs.value }}
           path: |
-            dist/*.apk
+            dist/khiarati-v${{ steps.version.outputs.value }}.apk
             dist/SHA256SUMS.txt
           if-no-files-found: error
 
@@ -276,7 +270,7 @@ jobs:
           name: Khiarati v${{ steps.version.outputs.value }}
           body_path: dist/release-notes.md
           files: |
-            dist/*.apk
+            dist/khiarati-v${{ steps.version.outputs.value }}.apk
             dist/SHA256SUMS.txt
           fail_on_unmatched_files: true
 

@@ -6,6 +6,11 @@ release tags (`vMAJOR.MINOR.PATCH`).
 
 ## [Unreleased]
 
+### Fixed
+- **Backup merge integrity (TASK 01):** merged mastery calculations use the effective restored/current threshold, malformed backup metadata and preference types are rejected safely, and modern 18-table restore coverage verifies ID remapping and repeat-restore safety.
+- **Mastery settings consistency (TASK 03):** mastery thresholds are strictly normalized to the supported `1..5` range with default `2` across settings, learning and flashcard review, with two-way reevaluation and default study-mode coverage.
+- **Release integrity (TASK 10):** release signing fails closed instead of falling back to debug signing, version metadata is validated by `tool/verify_release.mjs`, checksums are tied to the exact APK, and release-note templates use version placeholders.
+
 ## [1.0.2] - 2026-12-24
 
 ### Added

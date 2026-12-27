@@ -13,7 +13,7 @@ An offline-first, bilingual multiple-choice study companion.
 
 No internet connection is needed after installation.
 
-## What's new in v1.0.2
+## What's new in v{{VERSION}}
 
 - Hand-ported the v1.0.1 fixes onto the redesigned Cloud UI and schema v9:
   hardened KQ2/legacy import validation, additive 18-table backup merge,
@@ -66,4 +66,4 @@ against the built SHA-256.
   verification is still pending.
 - Learning data is stored only on the device and is removed if you uninstall the app.
   Use Settings → Back up data before switching devices.
-- If your build is debug-signed, install it only for personal testing.
+- Release builds require the project signing credentials; builds without valid signing credentials are rejected by the release workflow.

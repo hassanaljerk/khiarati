@@ -361,18 +361,20 @@ progress arithmetic (including empty banks) and segmented bar rendering.
 
 - `.github/workflows/android-release.yml` runs on `workflow_dispatch`, pushes
   to `redesign-ui`, and on `v*` tags: setup → generate android → pub get →
-  l10n sync check → format → analyze → test → build the universal APK →
-  APK validation (ZIP/EOCD, manifest, DEX, package/version, zipalign,
-  apksigner) → checksums → artifact upload + round-trip download check →
-  release on tag → final release asset download and checksum check.
+  l10n sync check → format → analyze → test → `node tool/verify_release.mjs` →
+  build the universal APK → APK validation (ZIP/EOCD, manifest, DEX,
+  package/version, zipalign, apksigner, mandatory release signing) → exact
+  checksum file → artifact upload + round-trip download check → release on tag
+  → final release asset download and checksum check.
 - Versioning: `pubspec.yaml` `version: X.Y.Z+BUILD` and
   `AppConstants.appVersion` must match; the tag must be `vX.Y.Z`. The build
   number is the Android versionCode and only increases (v0.6.2 = 3000,
   v1.0.0 = 3001). Never reset it or replace the signing key.
 - Signing uses GitHub secrets (`ANDROID_KEYSTORE_BASE64`,
   `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`,
-  `ANDROID_KEYSTORE_TYPE`). Without them the APK is debug-signed so forks still
-  build. Never commit keys.
+  `ANDROID_KEYSTORE_TYPE`). Missing signing credentials fail the release
+  configuration clearly; release builds never silently fall back to debug
+  signing. Never commit keys.
 - Khiarati's own keystore lives **outside the repo** at
   `../keys/khiarati-upload.p12` (PKCS12, alias `upload`, `CN=Khiarati`,
   expires 2054); its password is in `../keys/khiarati-upload-password.txt`. The
