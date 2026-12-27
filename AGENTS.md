@@ -164,10 +164,13 @@ Rules:
   `AppConstants.databaseVersion` and appends an `if (oldVersion < N)` block in
   `_onUpgrade`. Migrations must copy data forward, never drop history.
 - Every multi-row write runs inside a transaction.
-- KQ2 needs no schema change: it stores into the existing `banks`, `questions`,
-  `options`, `question_stats` and `attempts` tables (schema version stays 2).
-  Renaming a bank updates only `banks.title`; question ids, history and
-  attempts are never touched.
+- **Historical KQ2 note:** KQ2 was introduced when the database schema was
+  version 2 and needed no schema change of its own; it stores into the existing
+  `banks`, `questions`, `options`, `question_stats` and `attempts` tables (so
+  the schema version stayed 2 at that time). The current SQLite schema is
+  version 9; later schema additions are tracked separately above, while KQ2 and
+  legacy imports continue to use those existing tables. Renaming a bank updates
+  only `banks.title`; question ids, history and attempts are never touched.
 
 ## 5. Code generation (committed output)
 
@@ -345,10 +348,10 @@ the hand-written trees:
 ## 9. Testing
 
 Tests live in `test/{unit,integration,widget,fixtures}`. They are mandatory and
-run in CI. New coverage includes schema migration (v2→v5), curriculum, study
-tools, terms, weak topics/readiness, terminology spelling, True/False items,
-exam scoring, AI request builders/response parsing, key masking and atomic
-generated-lecture saving. Prefer pure unit tests for domain logic; use `sqflite_common_ffi`
+run in CI. New coverage includes schema migrations and compatibility repairs
+(v1→v9), curriculum, study tools, terms, weak topics/readiness, terminology
+spelling, True/False items, exam scoring, AI request builders/response parsing,
+key masking and atomic generated-lecture saving. Prefer pure unit tests for domain logic; use `sqflite_common_ffi`
 (temporary file DB) for repository/migration tests; widget tests must not call
 `pumpAndSettle` while an indeterminate progress indicator is on screen (use the
 `pumpUntil` helper). Never mark a task done without a passing CI run.
@@ -361,18 +364,20 @@ progress arithmetic (including empty banks) and segmented bar rendering.
 
 - `.github/workflows/android-release.yml` runs on `workflow_dispatch`, pushes
   to `redesign-ui`, and on `v*` tags: setup → generate android → pub get →
-  l10n sync check → format → analyze → test → build the universal APK →
-  APK validation (ZIP/EOCD, manifest, DEX, package/version, zipalign,
-  apksigner) → checksums → artifact upload + round-trip download check →
-  release on tag → final release asset download and checksum check.
+  l10n sync check → format → analyze → test → `node tool/verify_release.mjs` →
+  build the universal APK → APK validation (ZIP/EOCD, manifest, DEX,
+  package/version, zipalign, apksigner, mandatory release signing) → exact
+  checksum file → artifact upload + round-trip download check → release on tag
+  → final release asset download and checksum check.
 - Versioning: `pubspec.yaml` `version: X.Y.Z+BUILD` and
   `AppConstants.appVersion` must match; the tag must be `vX.Y.Z`. The build
   number is the Android versionCode and only increases (v0.6.2 = 3000,
   v1.0.0 = 3001). Never reset it or replace the signing key.
 - Signing uses GitHub secrets (`ANDROID_KEYSTORE_BASE64`,
   `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`,
-  `ANDROID_KEYSTORE_TYPE`). Without them the APK is debug-signed so forks still
-  build. Never commit keys.
+  `ANDROID_KEYSTORE_TYPE`). Missing signing credentials fail the release
+  configuration clearly; release builds never silently fall back to debug
+  signing. Never commit keys.
 - Khiarati's own keystore lives **outside the repo** at
   `../keys/khiarati-upload.p12` (PKCS12, alias `upload`, `CN=Khiarati`,
   expires 2054); its password is in `../keys/khiarati-upload-password.txt`. The

@@ -9,6 +9,7 @@ import '../../domain/entities/question_difficulty.dart';
 import '../../domain/entities/question_type.dart';
 import '../../domain/entities/term.dart';
 import '../../domain/services/import_models.dart';
+import '../../domain/services/import_validation.dart';
 import '../repositories/bank_repository.dart';
 import '../repositories/curriculum_repository.dart';
 import '../repositories/question_repository.dart';
@@ -351,6 +352,16 @@ class BankTransferService {
     if (!preview.isValid || doc == null) {
       throw ArgumentError('Cannot import an invalid bank document');
     }
+    if (!const <String>{'ar', 'en', 'mixed'}.contains(doc.language)) {
+      throw ArgumentError('Unsupported bank language "${doc.language}"');
+    }
+    for (int i = 0; i < doc.questions.length; i++) {
+      ParsedQuestionValidator.requireValid(
+        doc.questions[i].question,
+        index: i,
+        requireExplanation: false,
+      );
+    }
     final DateTime stamp = now ?? DateTime.now();
 
     QuestionBank? existingBank = await _banks.findByTitle(doc.title);
@@ -576,6 +587,9 @@ class BankTransferService {
       (Object? key, Object? value) => MapEntry<String, Object?>('$key', value),
     );
     if (root['format'] != formatId) return const _ParseResult.error('format');
+    if (_int(root['version']) != formatVersion) {
+      return const _ParseResult.error('format');
+    }
     final Object? bankRaw = root['bank'];
     if (bankRaw is! Map) return const _ParseResult.error('bank');
     final Map<String, Object?> bank = bankRaw.map(
@@ -584,131 +598,137 @@ class BankTransferService {
     final String title =
         (bank['title'] is String) ? (bank['title'] as String).trim() : '';
     if (title.isEmpty) return const _ParseResult.error('bank');
+    if (title.length > ImportLimits.maxTitleLength) {
+      return const _ParseResult.error('bank');
+    }
+    if (bank['description'] != null && bank['description'] is! String) {
+      return const _ParseResult.error('bank');
+    }
     final String description =
         bank['description'] is String ? bank['description'] as String : '';
-    final String language =
-        bank['language'] is String && (bank['language'] as String).isNotEmpty
-            ? bank['language'] as String
-            : 'en';
+    if (description.length > ImportLimits.maxDescriptionLength) {
+      return const _ParseResult.error('bank');
+    }
+    if (bank['language'] is! String) return const _ParseResult.error('bank');
+    final String language = (bank['language'] as String).trim().toLowerCase();
+    if (!const <String>{'ar', 'en', 'mixed'}.contains(language)) {
+      return const _ParseResult.error('bank');
+    }
 
     int invalid = 0;
     final List<ExportedChapter> chapters = <ExportedChapter>[];
     final Set<String> chapterKeys = <String>{};
     final Object? rawChapters = root['chapters'];
-    if (rawChapters is List) {
-      int index = 0;
-      for (final Object? item in rawChapters) {
-        index++;
-        if (item is! Map) {
-          invalid++;
-          continue;
-        }
-        final Map<String, Object?> m = item.map(
-          (Object? k, Object? v) => MapEntry<String, Object?>('$k', v),
-        );
-        final String key = _str(m['key']);
-        final String chapterTitle = _str(m['title']);
-        if (key.isEmpty || chapterTitle.isEmpty || !chapterKeys.add(key)) {
-          invalid++;
-          continue;
-        }
-        chapters.add(
-          ExportedChapter(
-            key: key,
-            title: chapterTitle,
-            description: _str(m['description']),
-            position: _int(m['position']) ?? index,
-          ),
-        );
+    if (rawChapters is! List) return const _ParseResult.error('format');
+    int index = 0;
+    for (final Object? item in rawChapters) {
+      index++;
+      if (item is! Map) {
+        invalid++;
+        continue;
       }
+      final Map<String, Object?> m = item.map(
+        (Object? k, Object? v) => MapEntry<String, Object?>('$k', v),
+      );
+      final String key = _str(m['key']);
+      final String chapterTitle = _str(m['title']);
+      if (key.isEmpty || chapterTitle.isEmpty || !chapterKeys.add(key)) {
+        invalid++;
+        continue;
+      }
+      chapters.add(
+        ExportedChapter(
+          key: key,
+          title: chapterTitle,
+          description: _str(m['description']),
+          position: _int(m['position']) ?? index,
+        ),
+      );
     }
 
     final List<ExportedLecture> lectures = <ExportedLecture>[];
     final Set<String> lectureKeys = <String>{};
     final Object? rawLectures = root['lectures'];
-    if (rawLectures is List) {
-      int index = 0;
-      for (final Object? item in rawLectures) {
-        index++;
-        if (item is! Map) {
-          invalid++;
-          continue;
-        }
-        final Map<String, Object?> m = item.map(
-          (Object? k, Object? v) => MapEntry<String, Object?>('$k', v),
-        );
-        final String key = _str(m['key']);
-        final String lectureTitle = _str(m['title']);
-        final String chapterKey = _str(m['chapterKey']);
-        if (key.isEmpty ||
-            lectureTitle.isEmpty ||
-            !lectureKeys.add(key) ||
-            !chapterKeys.contains(chapterKey)) {
-          invalid++;
-          continue;
-        }
-        lectures.add(
-          ExportedLecture(
-            key: key,
-            chapterKey: chapterKey,
-            title: lectureTitle,
-            description: _str(m['description']),
-            position: _int(m['position']) ?? index,
-          ),
-        );
+    if (rawLectures is! List) return const _ParseResult.error('format');
+    index = 0;
+    for (final Object? item in rawLectures) {
+      index++;
+      if (item is! Map) {
+        invalid++;
+        continue;
       }
+      final Map<String, Object?> m = item.map(
+        (Object? k, Object? v) => MapEntry<String, Object?>('$k', v),
+      );
+      final String key = _str(m['key']);
+      final String lectureTitle = _str(m['title']);
+      final String chapterKey = _str(m['chapterKey']);
+      if (key.isEmpty ||
+          lectureTitle.isEmpty ||
+          !lectureKeys.add(key) ||
+          !chapterKeys.contains(chapterKey)) {
+        invalid++;
+        continue;
+      }
+      lectures.add(
+        ExportedLecture(
+          key: key,
+          chapterKey: chapterKey,
+          title: lectureTitle,
+          description: _str(m['description']),
+          position: _int(m['position']) ?? index,
+        ),
+      );
     }
 
     final List<ExportedQuestion> questions = <ExportedQuestion>[];
     final Set<String> externalIds = <String>{};
     final Object? rawQuestions = root['questions'];
-    if (rawQuestions is List) {
-      int index = 0;
-      for (final Object? item in rawQuestions) {
-        index++;
-        final ExportedQuestion? parsed = _parseQuestion(
-          item,
-          index: index,
-          lectureKeys: lectureKeys,
-        );
-        if (parsed == null || !externalIds.add(parsed.question.externalId)) {
-          invalid++;
-          continue;
-        }
-        questions.add(parsed);
+    if (rawQuestions is! List) return const _ParseResult.error('format');
+    index = 0;
+    for (final Object? item in rawQuestions) {
+      index++;
+      final ExportedQuestion? parsed = _parseQuestion(
+        item,
+        index: index,
+        lectureKeys: lectureKeys,
+      );
+      if (parsed == null || !externalIds.add(parsed.question.externalId)) {
+        invalid++;
+        continue;
       }
+      questions.add(parsed);
     }
 
     final List<ExportedTerm> terms = <ExportedTerm>[];
     final Object? rawTerms = root['terms'];
-    if (rawTerms is List) {
-      for (final Object? item in rawTerms) {
-        if (item is! Map) {
-          invalid++;
-          continue;
-        }
-        final Map<String, Object?> m = item.map(
-          (Object? k, Object? v) => MapEntry<String, Object?>('$k', v),
-        );
-        final String ar = _str(m['termAr']);
-        final String en = _str(m['termEn']);
-        final String? lectureKey =
-            m['lectureKey'] is String ? m['lectureKey'] as String : null;
-        if (ar.isEmpty ||
-            en.isEmpty ||
-            (lectureKey != null && !lectureKeys.contains(lectureKey))) {
-          invalid++;
-          continue;
-        }
-        terms.add(
-          ExportedTerm(
-            termAr: ar,
-            termEn: en,
-            note: _str(m['note']),
-            lectureKey: lectureKey,
-          ),
-        );
+    if (rawTerms is! List) return const _ParseResult.error('format');
+    for (final Object? item in rawTerms) {
+      if (item is! Map) {
+        invalid++;
+        continue;
       }
+      final Map<String, Object?> m = item.map(
+        (Object? k, Object? v) => MapEntry<String, Object?>('$k', v),
+      );
+      final String ar = _str(m['termAr']);
+      final String en = _str(m['termEn']);
+      final String? lectureKey =
+          m['lectureKey'] is String ? m['lectureKey'] as String : null;
+      if (ar.isEmpty ||
+          en.isEmpty ||
+          (lectureKey != null && !lectureKeys.contains(lectureKey))) {
+        invalid++;
+        continue;
+      }
+      terms.add(
+        ExportedTerm(
+          termAr: ar,
+          termEn: en,
+          note: _str(m['note']),
+          lectureKey: lectureKey,
+        ),
+      );
     }
 
     return _ParseResult(
@@ -747,37 +767,60 @@ class BankTransferService {
       options.add(option.trim());
     }
     if (options.toSet().length != options.length) return null;
-    int? correctIndex = _int(m['correctAnswerIndex']);
-    if (correctIndex == null ||
-        correctIndex < 0 ||
-        correctIndex >= options.length) {
-      final String answer = _str(m['correctAnswerText']);
+
+    int? correctIndex;
+    final Object? rawIndex = m['correctAnswerIndex'];
+    if (rawIndex != null) {
+      correctIndex = _int(rawIndex);
+      if (correctIndex == null ||
+          correctIndex < 0 ||
+          correctIndex >= options.length) {
+        return null;
+      }
+    }
+    final String answer = _str(m['correctAnswerText']);
+    if (correctIndex != null) {
+      if (answer.isNotEmpty && options[correctIndex] != answer) return null;
+    } else {
+      if (answer.isEmpty) return null;
       final int match = options.indexOf(answer);
       if (match == -1) return null;
       correctIndex = match;
     }
+
     final String? lectureKey =
         m['lectureKey'] is String ? m['lectureKey'] as String : null;
     if (lectureKey != null && !lectureKeys.contains(lectureKey)) return null;
+    final QuestionType? type = _questionTypeByName(_str(m['type']));
+    if (type == null) return null;
     final String difficultyName = _str(m['difficulty']);
     final QuestionDifficulty difficulty =
         QuestionDifficulty.isValidProtocolValue(difficultyName)
             ? QuestionDifficulty.fromName(difficultyName)
             : QuestionDifficulty.unspecified;
+    final ParsedQuestion question = ParsedQuestion(
+      externalId: externalId,
+      text: text,
+      options: options,
+      correctAnswerIndex: correctIndex,
+      explanation: _str(m['explanation']),
+      topic: _str(m['topic']),
+      difficulty: difficulty,
+      sourceIndex: index,
+    );
+    if (ParsedQuestionValidator.errors(question).isNotEmpty) return null;
     return ExportedQuestion(
-      question: ParsedQuestion(
-        externalId: externalId,
-        text: text,
-        options: options,
-        correctAnswerIndex: correctIndex,
-        explanation: _str(m['explanation']),
-        topic: _str(m['topic']),
-        difficulty: difficulty,
-        sourceIndex: index,
-      ),
-      type: QuestionType.fromName(_str(m['type'])),
+      question: question,
+      type: type,
       lectureKey: lectureKey,
     );
+  }
+
+  QuestionType? _questionTypeByName(String value) {
+    for (final QuestionType type in QuestionType.values) {
+      if (type.name == value) return type;
+    }
+    return null;
   }
 
   String _str(Object? value) => value is String ? value.trim() : '';

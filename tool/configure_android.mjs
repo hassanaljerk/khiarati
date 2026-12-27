@@ -8,10 +8,12 @@
  *
  * Usage: node tool/configure_android.mjs [projectRoot]
  *
- * Signing env vars (optional):
+ * Required signing env vars:
  *   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
- *   ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD, ANDROID_KEYSTORE_TYPE
- * Without them the release APK is debug-signed so forks still build.
+ *   ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD (optional; defaults to store
+ *   password), ANDROID_KEYSTORE_TYPE (optional; defaults to PKCS12).
+ * Missing signing credentials fail the configuration step; release builds
+ * never silently fall back to debug signing.
  */
 import {
   copyFileSync,
@@ -136,15 +138,17 @@ function installIcons() {
 function writeSigningMaterial() {
   const base64 = (process.env.ANDROID_KEYSTORE_BASE64 ?? '').trim();
   if (base64 === '') {
-    console.log('::warning::ANDROID_KEYSTORE_BASE64 is not set — the release APK will be debug-signed');
-    info('signing: skipped (no keystore secret)');
-    return;
+    fail(
+      'ANDROID_KEYSTORE_BASE64 is required for release signing; debug signing is not allowed',
+    );
   }
   const storePassword = process.env.ANDROID_KEYSTORE_PASSWORD ?? '';
   const keyAlias = process.env.ANDROID_KEY_ALIAS ?? '';
   const keyPassword = process.env.ANDROID_KEY_PASSWORD || storePassword;
   if (storePassword === '' || keyAlias === '') {
-    fail('ANDROID_KEYSTORE_BASE64 is set but ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS are missing');
+    fail(
+      'ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_ALIAS are required for release signing',
+    );
   }
   const keystorePath = path.join(appDir, 'upload-keystore.jks');
   const bytes = Buffer.from(base64, 'base64');
@@ -225,6 +229,9 @@ const SIGNING_CONFIGS = [
 function patchGradle() {
   const ktsPath = path.join(appDir, 'build.gradle.kts');
   if (!existsSync(ktsPath)) fail('android/app/build.gradle.kts not found');
+  if (!existsSync(path.join(androidDir, 'key.properties'))) {
+    fail('android/key.properties is missing — release signing was not configured');
+  }
   const source = readFileSync(ktsPath, 'utf8');
   if (source.includes('keystorePropertiesFile')) {
     info('gradle: already configured');
@@ -263,11 +270,7 @@ function patchGradle() {
   lines.splice(
     signingIdx,
     1,
-    `${indent}signingConfig = if (keystorePropertiesFile.exists()) {`,
-    `${indent}    signingConfigs.getByName("release")`,
-    `${indent}} else {`,
-    `${indent}    signingConfigs.getByName("debug")`,
-    `${indent}}`,
+    `${indent}signingConfig = signingConfigs.getByName("release")`,
   );
 
   writeFileSync(ktsPath, lines.join('\n'));

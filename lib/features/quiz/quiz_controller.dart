@@ -57,6 +57,7 @@ class QuizController extends ChangeNotifier {
   bool _revealed = false;
   bool _submitting = false;
   bool _finished = false;
+  bool _disposed = false;
   int _correct = 0;
   final List<QuizAnswerRecord> _records = <QuizAnswerRecord>[];
   final Set<int> _masteredNow = <int>{};
@@ -98,22 +99,22 @@ class QuizController extends ChangeNotifier {
   }
 
   void select(int optionIndex) {
-    if (!canSelect) return;
+    if (_disposed || !canSelect) return;
     if (optionIndex < 0 || optionIndex >= current.options.length) return;
     if (_selectedIndex == optionIndex) return;
     _selectedIndex = optionIndex;
-    notifyListeners();
+    _notifyListeners();
   }
 
   /// Persists the chosen answer, then reveals the feedback.
   Future<void> submit() async {
-    if (_revealed || _submitting || _selectedIndex == null) return;
+    if (_disposed || _revealed || _submitting || _selectedIndex == null) return;
     final Question question = current;
     final int? questionId = question.id;
     if (questionId == null) return;
 
     _submitting = true;
-    notifyListeners();
+    _notifyListeners();
 
     try {
       final int selected = _selectedIndex!;
@@ -132,8 +133,10 @@ class QuizController extends ChangeNotifier {
           now: _clock(),
           masteryThreshold: masteryThreshold,
         );
+        if (_disposed) return;
         if (stats.isMastered) _masteredNow.add(questionId);
         _onHistoryChanged?.call();
+        if (_disposed) return;
       }
 
       if (correct) _correct++;
@@ -146,21 +149,33 @@ class QuizController extends ChangeNotifier {
       );
       _revealed = true;
     } finally {
-      _submitting = false;
-      notifyListeners();
+      if (!_disposed) {
+        _submitting = false;
+        _notifyListeners();
+      }
     }
   }
 
   void next() {
-    if (!_revealed) return;
+    if (_disposed || !_revealed) return;
     if (isLast) {
       _finished = true;
-      notifyListeners();
+      _notifyListeners();
       return;
     }
     _index++;
     _selectedIndex = null;
     _revealed = false;
-    notifyListeners();
+    _notifyListeners();
+  }
+
+  void _notifyListeners() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }

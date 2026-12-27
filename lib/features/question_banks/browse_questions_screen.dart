@@ -131,7 +131,10 @@ class _BrowseQuestionsScreenState extends ConsumerState<BrowseQuestionsScreen> {
 
   Future<void> _toggleBookmark(int questionId) async {
     await ref.read(studyToolsRepositoryProvider).toggleBookmark(questionId);
+    if (!mounted) return;
     ref.invalidate(bookmarkedIdsProvider(widget.bankId));
+    ref.invalidate(activeBookmarkedIdsProvider(widget.bankId));
+    ref.invalidate(activeBookmarkedIdsProvider(null));
   }
 
   List<Question> _filter(List<Question> questions) {

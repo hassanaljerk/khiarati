@@ -191,13 +191,15 @@ class StudyGroupRepository {
   Future<List<int>> questionIds(
     int groupId, {
     DatabaseExecutor? executor,
+    bool includeDeleted = false,
   }) async {
     final DatabaseExecutor ex = executor ?? _db;
     final List<Map<String, Object?>> rows = await ex.rawQuery(
       '''
       SELECT gq.question_id AS question_id
       FROM group_questions gq
-      JOIN questions q ON q.id = gq.question_id AND q.is_deleted = 0
+      JOIN questions q ON q.id = gq.question_id
+        ${includeDeleted ? '' : 'AND q.is_deleted = 0'}
       WHERE gq.group_id = ?
       ORDER BY gq.position ASC, gq.question_id ASC
     ''',

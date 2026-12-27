@@ -304,4 +304,63 @@ void main() {
       1,
     );
   });
+
+  test('commit rejects malformed previews and unknown banks without writes',
+      () async {
+    const ImportPreview malformed = ImportPreview(
+      title: 'Malformed',
+      language: 'en',
+      description: '',
+      totalQuestions: 1,
+      validQuestions: <ParsedQuestion>[
+        ParsedQuestion(
+          externalId: 'bad',
+          text: 'Question?',
+          options: <String>['A', 'A'],
+          correctAnswerIndex: 0,
+          explanation: 'Because.',
+          sourceIndex: 1,
+        ),
+      ],
+      issues: <ImportIssue>[],
+      duplicateIds: <String>[],
+      hasFatal: false,
+    );
+    expect(malformed.canImport, isTrue);
+    await expectLater(
+      importService.commit(malformed),
+      throwsArgumentError,
+    );
+    expect(await banks.getAll(), isEmpty);
+    expect(await database.db.query('questions'), isEmpty);
+
+    final ImportPreview valid = parser.parse(fixture('valid_kq2.json'));
+    await expectLater(
+      importService.resolve(valid, existingBankId: 999999),
+      throwsArgumentError,
+    );
+    await expectLater(
+      importService.commit(valid, existingBankId: 999999),
+      throwsArgumentError,
+    );
+    expect(await banks.getAll(), isEmpty);
+    expect(await database.db.query('questions'), isEmpty);
+  });
+
+  test('failed question persistence rolls back the new bank and material',
+      () async {
+    await database.db.execute('''
+      CREATE TRIGGER fail_question BEFORE INSERT ON questions
+      BEGIN
+        SELECT RAISE(ABORT, 'forced failure');
+      END
+    ''');
+    await expectLater(
+      importService.commit(parser.parse(fixture('valid_kq2.json'))),
+      throwsA(isA<DatabaseException>()),
+    );
+    expect(await banks.getAll(), isEmpty);
+    expect(await database.db.query('questions'), isEmpty);
+    expect(await database.db.query('materials'), isEmpty);
+  });
 }

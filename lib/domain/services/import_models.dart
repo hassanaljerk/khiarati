@@ -29,6 +29,7 @@ enum ImportIssueCode {
   missingExplanation,
   badDifficulty,
   duplicateId,
+  limitExceeded,
 }
 
 /// One validation finding tied to a payload as a whole or to a question.

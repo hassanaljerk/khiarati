@@ -6,10 +6,10 @@ publish_to: 'none'
 
 # version: <semver>+<build number>. The release workflow derives the APK name
 # and the GitHub release tag from this value. The build number becomes the
-# Android versionCode; 3003 continues the chain above v1.0.0 (3001) and the
-# published v1.0.1 APK (3002) so this build installs as an update and preserves
-# existing app data.
-version: 1.0.2+3003
+# Android versionCode; 3004 continues the chain above v1.0.0 (3001), v1.0.1
+# (3002) and the published v1.0.2 APK (3003) so this build installs as an update
+# and preserves existing app data.
+version: 1.0.3+3004
 
 environment:
   sdk: '>=3.4.0 <4.0.0'

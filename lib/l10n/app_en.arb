@@ -164,6 +164,7 @@
   "importIssueBadCorrectIndex": "The correct answer index is missing or out of range.",
   "importIssueBadDifficulty": "Unknown difficulty “{detail}”; imported as unspecified.",
   "importIssueDuplicateId": "Duplicate question id “{detail}”.",
+  "importIssueLimitExceeded": "Import limit exceeded: {detail}.",
   "importCannotImport": "Fix the errors above before importing.",
   "importWarningTitle": "Warnings",
   "importDestinationTitle": "Import destination",

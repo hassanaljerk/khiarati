@@ -24,7 +24,22 @@ class QuestionRepository {
     int bankId, {
     bool includeDeleted = false,
     QuestionType? type,
+  }) {
+    return getByBankUsing(
+      bankId,
+      includeDeleted: includeDeleted,
+      type: type,
+    );
+  }
+
+  /// Transaction-aware variant of [getByBank] used by import persistence.
+  Future<List<Question>> getByBankUsing(
+    int bankId, {
+    DatabaseExecutor? executor,
+    bool includeDeleted = false,
+    QuestionType? type,
   }) async {
+    final DatabaseExecutor ex = executor ?? _db;
     final List<String> clauses = <String>['bank_id = ?'];
     final List<Object?> args = <Object?>[bankId];
     if (!includeDeleted) clauses.add('is_deleted = 0');
@@ -32,7 +47,7 @@ class QuestionRepository {
       clauses.add('question_type = ?');
       args.add(type.name);
     }
-    final List<Map<String, Object?>> questionRows = await _db.query(
+    final List<Map<String, Object?>> questionRows = await ex.query(
       'questions',
       where: clauses.join(' AND '),
       whereArgs: args,
@@ -40,12 +55,13 @@ class QuestionRepository {
     );
     if (questionRows.isEmpty) return const <Question>[];
 
-    final List<Map<String, Object?>> optionRows = await _db.rawQuery(
+    final String deletedFilter = includeDeleted ? '' : ' AND q.is_deleted = 0';
+    final List<Map<String, Object?>> optionRows = await ex.rawQuery(
       '''
       SELECT o.question_id, o.position, o.text
       FROM options o
       JOIN questions q ON q.id = o.question_id
-      WHERE q.bank_id = ? AND q.is_deleted = 0
+      WHERE q.bank_id = ?$deletedFilter
       ORDER BY o.question_id ASC, o.position ASC
     ''',
       <Object?>[bankId],

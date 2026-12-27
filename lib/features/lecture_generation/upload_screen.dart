@@ -202,6 +202,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
             pdfBytes: _pdfBytes,
             pdfFilename: _pdfName,
           );
+      if (!mounted) return;
       final ImportPreview preview =
           ref.read(generatedQuestionsParserProvider).parse(raw);
       if (!preview.canImport) {
@@ -213,7 +214,6 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
           ),
         );
       }
-      if (!mounted) return;
       setState(() => _generating = false);
       final bool? saved = await Navigator.of(context).push<bool>(
         AppPageRoute<bool>(

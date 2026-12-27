@@ -263,4 +263,78 @@ void main() {
       'format',
     );
   });
+
+  test('subject import validates version, language, arrays and types',
+      () async {
+    final int bankId = await banks.create(
+      const QuestionBank(title: 'Validation', language: 'en'),
+    );
+    await addQuestion(bankId, 'q1');
+    final String exported = await transfer.exportBank(bankId);
+    final Map<String, Object?> root =
+        (jsonDecode(exported) as Map).cast<String, Object?>();
+    Map<String, Object?> clone() =>
+        (jsonDecode(jsonEncode(root)) as Map).cast<String, Object?>();
+
+    expect((await transfer.previewImport(exported)).isValid, isTrue);
+
+    final Map<String, Object?> noVersion = clone()..remove('version');
+    expect(
+      (await transfer.previewImport(jsonEncode(noVersion))).errorCode,
+      'format',
+    );
+    final Map<String, Object?> wrongVersion = clone()..['version'] = 2;
+    expect(
+      (await transfer.previewImport(jsonEncode(wrongVersion))).errorCode,
+      'format',
+    );
+
+    final Map<String, Object?> badLanguage = clone();
+    final Map<String, Object?> bank =
+        (badLanguage['bank']! as Map).cast<String, Object?>();
+    bank['language'] = 'fr';
+    expect(
+      (await transfer.previewImport(jsonEncode(badLanguage))).errorCode,
+      'bank',
+    );
+    final Map<String, Object?> missingLanguage = clone();
+    ((missingLanguage['bank']! as Map).cast<String, Object?>())
+        .remove('language');
+    expect(
+      (await transfer.previewImport(jsonEncode(missingLanguage))).errorCode,
+      'bank',
+    );
+
+    for (final String field in <String>[
+      'chapters',
+      'lectures',
+      'questions',
+      'terms',
+    ]) {
+      final Map<String, Object?> wrongType = clone()..[field] = 'bad';
+      expect(
+        (await transfer.previewImport(jsonEncode(wrongType))).errorCode,
+        'format',
+        reason: field,
+      );
+      final Map<String, Object?> missing = clone()..remove(field);
+      expect(
+        (await transfer.previewImport(jsonEncode(missing))).errorCode,
+        'format',
+        reason: 'missing $field',
+      );
+    }
+
+    final Map<String, Object?> unknownType = clone();
+    final List<Object?> rawQuestions =
+        unknownType['questions']! as List<Object?>;
+    final Map<String, Object?> question =
+        (rawQuestions.first as Map).cast<String, Object?>();
+    question['type'] = 'madeUp';
+    final BankImportPreview preview =
+        await transfer.previewImport(jsonEncode(unknownType));
+    expect(preview.isValid, isTrue);
+    expect(preview.invalidQuestions, 1);
+    expect(preview.document!.questions, isEmpty);
+  });
 }

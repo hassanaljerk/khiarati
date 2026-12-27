@@ -840,13 +840,24 @@ class _TestDb {
 
   Future<Map<String, int>> allCounts() async {
     return <String, int>{
+      'materials': await count('materials'),
+      'sources': await count('sources'),
       'banks': await count('banks'),
+      'chapters': await count('chapters'),
+      'lectures': await count('lectures'),
       'questions': await count('questions'),
       'options': await count('options'),
       'question_stats': await count('question_stats'),
       'attempts': await count('attempts'),
       'study_groups': await count('study_groups'),
       'group_questions': await count('group_questions'),
+      'notes': await count('notes'),
+      'bookmarks': await count('bookmarks'),
+      'terms': await count('terms'),
+      'flashcards': await count('flashcards'),
+      'flashcard_reviews': await count('flashcard_reviews'),
+      'exams': await count('exams'),
+      'exam_questions': await count('exam_questions'),
     };
   }
 }

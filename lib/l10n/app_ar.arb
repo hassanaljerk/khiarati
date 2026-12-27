@@ -164,6 +164,7 @@
   "importIssueBadCorrectIndex": "فهرس الإجابة الصحيحة مفقود أو خارج النطاق.",
   "importIssueBadDifficulty": "مستوى صعوبة غير معروف «{detail}»؛ سيُستورد كغير محدّد.",
   "importIssueDuplicateId": "معرّف سؤال مكرّر «{detail}».",
+  "importIssueLimitExceeded": "تم تجاوز حد الاستيراد: {detail}.",
   "importCannotImport": "أصلح الأخطاء أعلاه قبل الاستيراد.",
   "importWarningTitle": "تحذيرات",
   "importDestinationTitle": "وجهة الاستيراد",

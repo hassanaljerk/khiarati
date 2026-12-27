@@ -1,5 +1,6 @@
 import 'package:sqflite/sqflite.dart';
 
+import '../../core/constants/app_constants.dart';
 import '../../domain/entities/flashcard.dart';
 import '../database/app_database.dart';
 
@@ -115,7 +116,7 @@ class FlashcardRepository {
     int flashcardId, {
     required bool known,
     DateTime? now,
-    int masteryThreshold = 2,
+    int masteryThreshold = AppConstants.defaultMasteryThreshold,
   }) {
     final DateTime stamp = now ?? DateTime.now();
     return _db.transaction<FlashcardReviewStats>((Transaction txn) async {
@@ -139,7 +140,8 @@ class FlashcardRepository {
           lastReviewedAt: _date(row['last_reviewed_at']),
         );
       }
-      final int threshold = masteryThreshold < 1 ? 1 : masteryThreshold;
+      final int threshold =
+          AppConstants.normalizeMasteryThreshold(masteryThreshold);
       final int consecutive = known ? current.consecutiveKnown + 1 : 0;
       final FlashcardReviewStats updated = FlashcardReviewStats(
         flashcardId: flashcardId,

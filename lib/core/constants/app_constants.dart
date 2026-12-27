@@ -11,7 +11,7 @@ class AppConstants {
 
   /// Human-readable version shown in Settings → About.
   /// Keep in sync with `version:` in pubspec.yaml.
-  static const String appVersion = '1.0.2';
+  static const String appVersion = '1.0.3';
 
   /// Developer credit, shown in Settings → About and on the intro screen.
   static const String developerNameAr = 'حسن الجرك';
@@ -37,6 +37,15 @@ class AppConstants {
 
   /// Allowed mastery thresholds selectable in Settings.
   static const List<int> masteryThresholdOptions = <int>[1, 2, 3, 4, 5];
+
+  /// Whether [value] is one of the supported mastery thresholds (1..5).
+  static bool isValidMasteryThreshold(int value) =>
+      masteryThresholdOptions.contains(value);
+
+  /// Normalizes any threshold to a supported value, falling back to the
+  /// documented default when the input is missing, malformed or out of range.
+  static int normalizeMasteryThreshold(int value) =>
+      isValidMasteryThreshold(value) ? value : defaultMasteryThreshold;
 
   /// SQLite database file name.
   static const String databaseName = 'khiarati.db';

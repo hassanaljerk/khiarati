@@ -3,6 +3,12 @@
 This audit was performed on `hassanaljerk/khiarati` (branch `redesign-ui`, based
 on `main` at `2c652bd`, v0.6.2) before and during the unified implementation.
 
+> **Historical schema note:** This document preserves the 2026-12-22 audit
+> record, when SQLite schema version 6 was current. The current Khiarati schema
+> is version 9; see `AGENTS.md` and `README.md` for the current table and
+> migration inventory. Historical findings below are retained as originally
+> written.
+
 ## 1. Architecture (as found)
 
 - **Platform:** Flutter (CI uses stable 3.50.3), Android target generated in CI
@@ -40,7 +46,7 @@ on `main` at `2c652bd`, v0.6.2) before and during the unified implementation.
 | Settings/backup/reset/about | `settings_screen.dart`, `backup_service.dart` | prefs + DB | Backup upgraded to schema v2 with preview/merge; all previous settings kept |
 | Onboarding | `onboarding_screen.dart` | prefs | Preserved |
 
-## 3. Data model (final, schema version 6)
+## 3. Data model (as of the 2026-12-22 audit; historical schema version 6)
 
 `banks` (subjects) → `chapters` → `lectures` → `questions` (`lecture_id` nullable,
 `question_type` `mcq`/`trueFalse`, `is_deleted` soft-delete flag) → `options`.
@@ -56,6 +62,10 @@ Preferences: non-secret settings in `shared_preferences`; Gemini API key only in
 Migrations are additive and forward-only: v2 groups, v3 curriculum, v4 notes and
 bookmarks, v5 terms, v6 question type/soft delete, note relations, flashcards
 and exam history. No table or history row is dropped by a migration.
+
+At the time of this audit the schema ended at version 6. Subsequent additive
+migrations v7–v9 extended the schema; the current version-9 table and migration
+inventory is documented in `AGENTS.md` and `README.md`.
 
 ## 4. Migration and data-preservation decisions
 

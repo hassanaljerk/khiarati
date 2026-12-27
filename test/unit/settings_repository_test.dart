@@ -57,6 +57,38 @@ void main() {
     expect(settings.randomOrder, isFalse);
   });
 
+  test('accepts only supported mastery thresholds 1 through 5', () async {
+    for (final int threshold in <int>[1, 2, 3, 4, 5]) {
+      await repository.save(AppSettings(masteryThreshold: threshold));
+      expect((await repository.load()).masteryThreshold, threshold);
+    }
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    for (final int invalid in <int>[-1, 0, 6, 99]) {
+      await repository.save(AppSettings(masteryThreshold: invalid));
+      expect(
+        prefs.getInt(AppConstants.prefMasteryThreshold),
+        AppConstants.defaultMasteryThreshold,
+        reason: '$invalid',
+      );
+      expect(
+        (await repository.load()).masteryThreshold,
+        AppConstants.defaultMasteryThreshold,
+        reason: '$invalid',
+      );
+    }
+  });
+
+  test('missing or unknown study mode values fall back to smartRetry',
+      () async {
+    expect(StudyMode.fromName(null), StudyMode.smartRetry);
+    expect(StudyMode.fromName(''), StudyMode.smartRetry);
+    expect(StudyMode.fromName('not-a-real-mode'), StudyMode.smartRetry);
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      AppConstants.prefDefaultMode: 'not-a-real-mode',
+    });
+    expect((await repository.load()).defaultStudyMode, StudyMode.smartRetry);
+  });
+
   test('completing the tour is persisted', () async {
     await repository.save(const AppSettings(showOnboarding: false));
 

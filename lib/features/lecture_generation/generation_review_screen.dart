@@ -13,6 +13,7 @@ import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/explanation_card.dart';
 import '../../domain/services/import_models.dart';
+import '../../domain/services/import_validation.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/motion/motion.dart';
 
@@ -199,7 +200,7 @@ class _GenerationReviewScreenState
       context: context,
       builder: (_) => _QuestionEditDialog(question: _questions[_index]),
     );
-    if (edited == null) return;
+    if (!mounted || edited == null) return;
     setState(() => _questions[_index] = edited);
   }
 
@@ -411,23 +412,41 @@ class _QuestionEditDialogState extends State<_QuestionEditDialog> {
               setState(() => _error = l10n.reviewOptionsRequired);
               return;
             }
+            final Set<String> seenOptions = <String>{};
+            for (final String option in options) {
+              if (!seenOptions.add(option)) {
+                setState(
+                  () => _error = l10n.importIssueDuplicateOption(option),
+                );
+                return;
+              }
+            }
             final String explanation = _explanation.text.trim();
             if (explanation.isEmpty) {
               setState(() => _error = l10n.reviewExplanationRequired);
               return;
             }
-            Navigator.of(context).pop(
-              ParsedQuestion(
-                externalId: widget.question.externalId,
-                text: text,
-                options: options,
-                correctAnswerIndex: _correct.clamp(0, options.length - 1),
-                explanation: explanation,
-                topic: widget.question.topic,
-                difficulty: widget.question.difficulty,
-                sourceIndex: widget.question.sourceIndex,
-              ),
+            final ParsedQuestion candidate = ParsedQuestion(
+              externalId: widget.question.externalId,
+              text: text,
+              options: options,
+              correctAnswerIndex: _correct.clamp(0, options.length - 1),
+              explanation: explanation,
+              topic: widget.question.topic,
+              difficulty: widget.question.difficulty,
+              sourceIndex: widget.question.sourceIndex,
             );
+            final List<String> issues = ParsedQuestionValidator.errors(
+              candidate,
+              requireExplanation: true,
+            );
+            if (issues.isNotEmpty) {
+              setState(
+                () => _error = l10n.importIssueLimitExceeded(issues.first),
+              );
+              return;
+            }
+            Navigator.of(context).pop(candidate);
           },
           child: Text(l10n.commonSave),
         ),

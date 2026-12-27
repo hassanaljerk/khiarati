@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
@@ -8,6 +9,7 @@ import 'package:khiarati/data/repositories/learning_repository.dart';
 import 'package:khiarati/data/repositories/question_repository.dart';
 import 'package:khiarati/domain/entities/question.dart';
 import 'package:khiarati/domain/entities/question_bank.dart';
+import 'package:khiarati/domain/entities/question_stats.dart';
 import 'package:khiarati/domain/services/option_shuffler.dart';
 import 'package:khiarati/features/quiz/quiz_controller.dart';
 import 'package:path/path.dart' as p;
@@ -175,4 +177,73 @@ void main() {
     final attempts = await learning.attemptsForQuestion(stored.id!);
     expect(attempts.single.selectedIndex, 0);
   });
+
+  test('disposing while an answer is pending persists safely without notify',
+      () async {
+    final int bankId =
+        await banks.create(const QuestionBank(title: 'Dispose safely'));
+    await questions.insert(Question(
+      bankId: bankId,
+      externalId: 'dispose-q',
+      text: 'Dispose question',
+      options: const <QuestionOption>[
+        QuestionOption(position: 0, text: 'A'),
+        QuestionOption(position: 1, text: 'B'),
+      ],
+      correctAnswerIndex: 0,
+    ));
+    final Question stored = (await questions.getByBank(bankId)).single;
+    final _ControlledLearningRepository controlled =
+        _ControlledLearningRepository(database);
+    final QuizController controller = QuizController(
+      bankTitle: 'Dispose safely',
+      questions: <Question>[stored],
+      learningRepository: controlled,
+      masteryThreshold: 2,
+      clock: () => DateTime(2026, 1, 1),
+    );
+    int notifications = 0;
+    controller.addListener(() => notifications++);
+
+    controller.select(0);
+    final int notificationsAfterSelect = notifications;
+    final Future<void> pending = controller.submit();
+    expect(controller.submitting, isTrue);
+    expect(notifications, notificationsAfterSelect + 1);
+
+    controller.dispose();
+    controlled.gate.complete();
+    await pending;
+
+    expect(notifications, notificationsAfterSelect + 1);
+    expect(controller.revealed, isFalse);
+    final QuestionStats? stats = await learning.statsForQuestion(stored.id!);
+    expect(stats, isNotNull);
+    expect(stats!.totalAttempts, 1);
+    expect(stats.correctAttempts, 1);
+  });
+}
+
+class _ControlledLearningRepository extends LearningRepository {
+  _ControlledLearningRepository(super.database);
+
+  final Completer<void> gate = Completer<void>();
+
+  @override
+  Future<QuestionStats> recordAnswer({
+    required int questionId,
+    required int selectedIndex,
+    required bool correct,
+    required DateTime now,
+    required int masteryThreshold,
+  }) async {
+    await gate.future;
+    return super.recordAnswer(
+      questionId: questionId,
+      selectedIndex: selectedIndex,
+      correct: correct,
+      now: now,
+      masteryThreshold: masteryThreshold,
+    );
+  }
 }

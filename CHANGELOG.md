@@ -4,7 +4,17 @@ All notable changes to Khiarati are documented here. The format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); versions match the Android
 release tags (`vMAJOR.MINOR.PATCH`).
 
-## [Unreleased]
+## [1.0.3] - 2026-12-27
+
+### Fixed
+- **Database compatibility (TASK 00):** schema preflight and fingerprint validation reject partial, unknown, trigger-bearing or virtual-table schemas before writes, safely repair complete v9 databases with a lowered `user_version`, and preserve existing data and learning history.
+- **Backup merge integrity (TASK 01):** merged mastery calculations use the effective restored/current threshold, malformed backup metadata and preference types are rejected safely, and modern 18-table restore coverage verifies ID remapping and repeat-restore safety.
+- **Import validation (TASK 06):** KQ2 and legacy imports enforce strict format/language/type checks, shared parsed-question validation, payload limits and transactional persistence for imports, group links and generated lectures.
+- **Mastery and study-mode consistency (TASK 03):** mastery thresholds are strictly normalized to `1..5` with default `2` across settings, learning and flashcard review; mastery reevaluation works in both directions and saved default study modes apply consistently.
+- **Cache invalidation and async safety (TASK 05):** Riverpod library caches refresh after database mutations, settings saves are serialized, and stale quiz/exam/import async results cannot overwrite newer state.
+- **Release integrity (TASK 10):** release signing fails closed instead of falling back to debug signing, version metadata is validated by `tool/verify_release.mjs`, checksums are tied to the exact APK, debug-signed APKs are rejected, and release-note templates use version placeholders.
+- **Documentation consistency (TASK 08):** README, backup documentation, AGENTS and the historical audit now reflect schema version 9, all 19 tables, the actual v3–v9 migrations, the 18-table backup inventory, fail-closed signing and workflow safeguards.
+- **Regression verification (TASK 09):** the full Flutter test suite, Analyze, formatting, localization synchronization, migration compatibility and release-integrity tests pass in CI.
 
 ## [1.0.2] - 2026-12-24
 

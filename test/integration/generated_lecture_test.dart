@@ -170,4 +170,52 @@ void main() {
       throwsArgumentError,
     );
   });
+
+  test('malformed generated questions are rejected before any writes',
+      () async {
+    final int bankId = await banks.create(const QuestionBank(title: 'Safe'));
+    await expectLater(
+      importService.saveGeneratedLecture(
+        bankId: bankId,
+        chapterId: null,
+        defaultChapterTitle: 'General',
+        lectureTitle: 'Broken',
+        questions: const <ParsedQuestion>[
+          ParsedQuestion(
+            externalId: '1',
+            text: 'Question?',
+            options: <String>['A', 'A'],
+            correctAnswerIndex: 0,
+            explanation: 'Because.',
+            sourceIndex: 1,
+          ),
+        ],
+      ),
+      throwsArgumentError,
+    );
+    expect(await questions.getByBank(bankId), isEmpty);
+    final SubjectCurriculum tree = await curriculum.curriculumForBank(bankId);
+    expect(tree.chapterCount, 0);
+    expect(tree.lectureCount, 0);
+
+    await expectLater(
+      importService.saveGeneratedLecture(
+        bankId: 999999,
+        chapterId: null,
+        defaultChapterTitle: 'General',
+        lectureTitle: 'Broken',
+        questions: const <ParsedQuestion>[
+          ParsedQuestion(
+            externalId: '1',
+            text: 'Question?',
+            options: <String>['A', 'B'],
+            correctAnswerIndex: 0,
+            explanation: 'Because.',
+            sourceIndex: 1,
+          ),
+        ],
+      ),
+      throwsArgumentError,
+    );
+  });
 }

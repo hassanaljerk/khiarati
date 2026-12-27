@@ -352,4 +352,54 @@ void main() {
         await groups.importTargets(bankId: bankB);
     expect(onlyB.map((ImportGroupTarget t) => t.groupId), <int>[b1]);
   });
+
+  test(
+      'soft-deleted linked question is counted as already in group and is not relinked',
+      () async {
+    final int bankId = await newBank();
+    final int groupId = await newGroup(bankId, 'Group');
+    final ImportPreview preview =
+        parser.parse(payload(<Map<String, Object?>>[question('q1')]));
+    final ImportReport first = await importService.commit(
+      preview,
+      existingBankId: bankId,
+      groupId: groupId,
+    );
+    expect(first.inserted, 1);
+    expect(first.linked, 1);
+    final Question stored = (await questions.getByBank(bankId)).single;
+    await master(stored.id!);
+    await questions.softDeleteInBank(bankId, <int>[stored.id!]);
+
+    final ImportResolution resolution = await importService.resolve(
+      preview,
+      existingBankId: bankId,
+      groupId: groupId,
+    );
+    expect(resolution.existingQuestions, 1);
+    expect(resolution.alreadyInGroup, 1);
+    expect(resolution.toLink, 0);
+
+    final ImportReport second = await importService.commit(
+      preview,
+      existingBankId: bankId,
+      groupId: groupId,
+    );
+    expect(second.inserted, 0);
+    expect(second.updated, 1);
+    expect(second.linked, 0);
+    expect(second.alreadyInGroup, 1);
+    expect(await groups.questionIds(groupId), <int>[stored.id!]);
+    final List<Map<String, Object?>> links = await database.db.query(
+      'group_questions',
+      where: 'group_id = ?',
+      whereArgs: <Object?>[groupId],
+    );
+    expect(links, hasLength(1));
+    final Question revived = (await questions.getByBank(bankId)).single;
+    expect(revived.id, stored.id);
+    final stats = await learning.statsForQuestion(stored.id!);
+    expect(stats!.isMastered, isTrue);
+    expect(stats.totalAttempts, 2);
+  });
 }

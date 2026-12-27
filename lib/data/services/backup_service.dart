@@ -394,11 +394,18 @@ class BackupService {
   /// what [restore] would add or skip for the current local data.
   Future<BackupPreview> preview(String raw) async {
     final _ParsedBackup parsed = _parse(raw);
-    final BackupRestoreReport report = await _dryRunMerge(parsed);
+    final AppSettings? currentSettings =
+        _settings == null ? null : await _settings.load();
+    final int masteryThreshold = parsed.settings?.masteryThreshold ??
+        currentSettings?.masteryThreshold ??
+        AppConstants.defaultMasteryThreshold;
+    final BackupRestoreReport report = await _dryRunMerge(
+      parsed,
+      masteryThreshold: masteryThreshold,
+    );
     bool preferencesChanged = false;
-    if (parsed.settings != null && _settings != null) {
-      final AppSettings current = await _settings.load();
-      preferencesChanged = !_sameSettings(current, parsed.settings!);
+    if (parsed.settings != null && currentSettings != null) {
+      preferencesChanged = !_sameSettings(currentSettings, parsed.settings!);
     }
     final List<BackupTablePreview> tablePreviews = <BackupTablePreview>[
       for (final String table in _tables)
@@ -424,11 +431,18 @@ class BackupService {
     );
   }
 
-  Future<BackupRestoreReport> _dryRunMerge(_ParsedBackup parsed) async {
+  Future<BackupRestoreReport> _dryRunMerge(
+    _ParsedBackup parsed, {
+    required int masteryThreshold,
+  }) async {
     try {
       await _appDatabase.db.transaction<BackupRestoreReport>(
         (Transaction txn) async {
-          final BackupRestoreReport report = await _mergeInto(txn, parsed);
+          final BackupRestoreReport report = await _mergeInto(
+            txn,
+            parsed,
+            masteryThreshold: masteryThreshold,
+          );
           throw _PreviewRollback(report);
         },
       );
@@ -449,10 +463,18 @@ class BackupService {
     bool replace = false,
   }) async {
     final _ParsedBackup parsed = _parse(raw);
+    final int masteryThreshold = parsed.settings?.masteryThreshold ??
+        (_settings == null
+            ? AppConstants.defaultMasteryThreshold
+            : (await _settings.load()).masteryThreshold);
     final BackupRestoreReport report;
     try {
       report = await _appDatabase.db.transaction<BackupRestoreReport>(
-        (Transaction txn) => _mergeInto(txn, parsed),
+        (Transaction txn) => _mergeInto(
+          txn,
+          parsed,
+          masteryThreshold: masteryThreshold,
+        ),
       );
     } on DatabaseException {
       throw const BackupException('invalid');
@@ -523,29 +545,71 @@ class BackupService {
     _validateTables(tables);
 
     int? schemaVersion;
-    if (root['schemaVersion'] is num) {
-      schemaVersion = (root['schemaVersion'] as num).toInt();
+    final Object? rawSchemaVersion = root['schemaVersion'];
+    if (rawSchemaVersion != null) {
+      if (rawSchemaVersion is! int ||
+          rawSchemaVersion < 1 ||
+          rawSchemaVersion > AppConstants.backupSchemaVersion) {
+        throw const BackupException('version');
+      }
+      schemaVersion = rawSchemaVersion;
     }
-    final String? appVersion = root['appVersion'] as String?;
+    String? appVersion;
+    final Object? rawAppVersion = root['appVersion'];
+    if (rawAppVersion != null) {
+      if (rawAppVersion is! String) throw const BackupException('format');
+      appVersion = rawAppVersion;
+    }
 
     AppSettings? settings;
     final Object? rawPrefs = root['preferences'];
-    if (rawPrefs is Map) {
+    if (rawPrefs != null) {
+      if (rawPrefs is! Map) throw const BackupException('preferences');
       final Map<String, Object?> prefs = _stringKeyed(rawPrefs);
-      final int threshold = prefs['masteryThreshold'] is num
-          ? (prefs['masteryThreshold'] as num).toInt()
-          : AppConstants.defaultMasteryThreshold;
+      String? languageName;
+      if (prefs['language'] != null) {
+        if (prefs['language'] is! String) {
+          throw const BackupException('preferences');
+        }
+        languageName = prefs['language'] as String;
+      }
+      String? themeName;
+      if (prefs['theme'] != null) {
+        if (prefs['theme'] is! String) {
+          throw const BackupException('preferences');
+        }
+        themeName = prefs['theme'] as String;
+      }
+      int threshold = AppConstants.defaultMasteryThreshold;
+      if (prefs['masteryThreshold'] != null) {
+        if (prefs['masteryThreshold'] is! int) {
+          throw const BackupException('preferences');
+        }
+        final int rawThreshold = prefs['masteryThreshold'] as int;
+        if (AppConstants.masteryThresholdOptions.contains(rawThreshold)) {
+          threshold = rawThreshold;
+        }
+      }
+      String? defaultModeName;
+      if (prefs['defaultStudyMode'] != null) {
+        if (prefs['defaultStudyMode'] is! String) {
+          throw const BackupException('preferences');
+        }
+        defaultModeName = prefs['defaultStudyMode'] as String;
+      }
+      bool randomOrder = false;
+      if (prefs['randomOrder'] != null) {
+        if (prefs['randomOrder'] is! bool) {
+          throw const BackupException('preferences');
+        }
+        randomOrder = prefs['randomOrder'] as bool;
+      }
       settings = AppSettings(
-        language: AppLanguage.fromName(prefs['language'] as String?),
-        theme: ThemePreference.fromName(prefs['theme'] as String?),
-        masteryThreshold:
-            AppConstants.masteryThresholdOptions.contains(threshold)
-                ? threshold
-                : AppConstants.defaultMasteryThreshold,
-        defaultStudyMode: StudyMode.fromName(
-          prefs['defaultStudyMode'] as String?,
-        ),
-        randomOrder: prefs['randomOrder'] == true,
+        language: AppLanguage.fromName(languageName),
+        theme: ThemePreference.fromName(themeName),
+        masteryThreshold: threshold,
+        defaultStudyMode: StudyMode.fromName(defaultModeName),
+        randomOrder: randomOrder,
         showOnboarding: false,
       );
     }
@@ -1037,8 +1101,9 @@ class BackupService {
 
   Future<BackupRestoreReport> _mergeInto(
     Transaction txn,
-    _ParsedBackup parsed,
-  ) async {
+    _ParsedBackup parsed, {
+    required int masteryThreshold,
+  }) async {
     final Map<String, int> added = <String, int>{
       for (final String table in _tables) table: 0,
     };
@@ -1440,6 +1505,7 @@ class BackupService {
         localStatsByQuestion: localStatsByQuestion,
         localAttemptCounts: localAttemptCounts,
         usedAttemptIds: usedIds['attempts']!,
+        masteryThreshold: masteryThreshold,
         recordNewAttempt: () => recordNew('attempts'),
         recordExistingAttempt: () => recordExisting('attempts'),
         recordNewStats: () => recordNew('question_stats'),
@@ -1848,6 +1914,7 @@ class BackupService {
     required Map<int, Map<String, Object?>> localStatsByQuestion,
     required Map<int, Map<String, int>> localAttemptCounts,
     required Set<int> usedAttemptIds,
+    required int masteryThreshold,
     required void Function() recordNewAttempt,
     required void Function() recordExistingAttempt,
     required void Function() recordNewStats,
@@ -1890,7 +1957,6 @@ class BackupService {
     }
 
     final Map<String, Object?>? local = localStatsByQuestion[mappedQuestionId];
-    const int masteryThreshold = AppConstants.defaultMasteryThreshold;
     if (local == null) {
       if (backupStats != null) {
         final Map<String, Object?> insert =

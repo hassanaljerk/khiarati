@@ -1,4 +1,4 @@
-# JSON question management, subject export and full backup (schema v6)
+# JSON question management, subject export and full backup (schema v9)
 
 Access these separate workflows from **Settings → Tools → JSON & data
 management**. They do not replace the existing KQ2 import screen.
@@ -37,11 +37,13 @@ copies the JSON to the clipboard.
 
 ### Re-import / merge policy
 
-`BankTransferService.previewImport` validates structure, types, unique ids,
-two or more unique non-empty options, exact correct answer and lecture
-references; invalid entries are counted, never silently accepted. It then
-reports new questions, identical existing questions, conflicting identifiers,
-new chapters/lectures/terms and invalid entries.
+`BankTransferService.previewImport` requires `format: "KHIARATI_BANK_V1"` and
+`version: 1`, required top-level `chapters`/`lectures`/`questions`/`terms`
+arrays, a supported bank language (`ar`, `en`, or `mixed`), unique ids, two or
+more unique non-empty options, an exact/consistent correct answer, a known
+question type and valid lecture references; invalid entries are counted, never
+silently accepted. It then reports new questions, identical existing questions,
+conflicting identifiers, new chapters/lectures/terms and invalid entries.
 
 `commitImport` runs in one transaction:
 - new subject (matched by trimmed case-insensitive title) is created if absent;
@@ -55,14 +57,15 @@ new chapters/lectures/terms and invalid entries.
 ## 3. Full portable backup (`KHIARATI_BACKUP_V1`, schemaVersion 2)
 
 `BackupService.export()` writes a self-describing JSON document with explicit
-`schemaVersion: 2`, database `version: 6`, `appVersion`, non-secret
+`schemaVersion: 2`, database `version: 9`, `appVersion`, non-secret
 `preferences` (language, theme, mastery threshold, default mode, random order)
-and all tables in parent-before-child order: banks, chapters, lectures,
-questions, options, question_stats, attempts, study_groups, group_questions,
-notes, bookmarks, terms, flashcards, flashcard_reviews, exams, exam_questions.
-Export verifies its own JSON parses. API keys are stored only in
-`flutter_secure_storage` and are never in the backup; no passwords, tokens or
-signing keys are included.
+and all 18 backed-up tables in parent-before-child order: materials, sources,
+banks, chapters, lectures, questions, options, question_stats, attempts,
+study_groups, group_questions, notes, bookmarks, terms, flashcards,
+flashcard_reviews, exams, exam_questions. The runtime AI operation table
+(`ai_generation_operations`) is not included in backups. Export verifies its own
+JSON parses. API keys are stored only in `flutter_secure_storage` and are never
+in the backup; no passwords, tokens or signing keys are included.
 
 ### Restore preview and safe merge
 
@@ -72,7 +75,10 @@ signing keys are included.
    whether preferences differ.
 3. Confirming runs **merge** restore in one transaction: new rows inserted,
    identical existing rows skipped, conflicting primary keys/identity skipped
-   and reported. Existing student data is never replaced by default.
+   and reported. Existing student data is never replaced by default. Merged
+   mastery streak calculations use the backup's valid mastery threshold when
+   present, otherwise the current local threshold; malformed preference types
+   or invalid schema metadata are rejected as `BackupException` before writes.
 4. Any database error (for example a broken foreign key) rolls back the whole
    transaction and reports failure, keeping the pre-restoration state.
 5. After commit, non-secret preferences are applied and the UI refreshes.

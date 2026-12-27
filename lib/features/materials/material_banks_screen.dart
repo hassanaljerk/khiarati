@@ -204,10 +204,11 @@ class MaterialBanksScreen extends ConsumerWidget {
           materialId: materialId,
           questionType: draft.type,
         );
-    ref.invalidate(materialsProvider);
-    ref.invalidate(materialBanksProvider(materialId));
     if (!context.mounted) return;
     await context.push<void>('/bank/$id', extra: draft.title);
+    if (!context.mounted) return;
+    // Refresh changes made inside the bank screen; createBank already
+    // invalidated all caches once before navigation.
     ref.invalidate(materialsProvider);
     ref.invalidate(materialBanksProvider(materialId));
   }
@@ -259,8 +260,6 @@ class MaterialBanksScreen extends ConsumerWidget {
     await ref
         .read(banksControllerProvider.notifier)
         .renameBank(bank.bankId, name);
-    ref.invalidate(materialBanksProvider(materialId));
-    ref.invalidate(materialsProvider);
   }
 
   Future<void> _deleteBank(
@@ -277,8 +276,6 @@ class MaterialBanksScreen extends ConsumerWidget {
     );
     if (!confirmed || !context.mounted) return;
     await ref.read(banksControllerProvider.notifier).deleteBank(bank.bankId);
-    ref.invalidate(materialBanksProvider(materialId));
-    ref.invalidate(materialsProvider);
     if (!context.mounted) return;
     showAppSnack(context, l10n.banksDeleted);
   }

@@ -8,6 +8,7 @@ import 'package:khiarati/data/repositories/learning_repository.dart';
 import 'package:khiarati/data/repositories/question_repository.dart';
 import 'package:khiarati/data/repositories/statistics_repository.dart';
 import 'package:khiarati/data/repositories/study_group_repository.dart';
+import 'package:khiarati/domain/entities/attempt.dart';
 import 'package:khiarati/domain/entities/curriculum.dart';
 import 'package:khiarati/domain/entities/group_summary.dart';
 import 'package:khiarati/domain/entities/question.dart';
@@ -189,5 +190,74 @@ void main() {
     expect(overview.progressBreakdown.principleMasteryPercent, 100);
     expect(overview.progressBreakdown.fullMasteryPercent, 100);
     expect(overview.progressBreakdown.combinedMasteryPercent, 100);
+  });
+
+  test('repository reevaluation promotes and revokes without changing history',
+      () async {
+    final int bankId = await banks.create(const QuestionBank(title: 'Bio'));
+    final int q1 = await addQuestion(bankId, 'q1');
+    final int q2 = await addQuestion(bankId, 'q2');
+    final DateTime t1 = DateTime(2026, 2, 1, 9);
+    final DateTime t2 = DateTime(2026, 2, 2, 9);
+    final DateTime t3 = DateTime(2026, 2, 3, 9);
+    await learning.recordAnswer(
+      questionId: q1,
+      selectedIndex: 0,
+      correct: true,
+      now: t1,
+      masteryThreshold: 2,
+    );
+    await learning.recordAnswer(
+      questionId: q1,
+      selectedIndex: 0,
+      correct: true,
+      now: t2,
+      masteryThreshold: 2,
+    );
+    await learning.recordAnswer(
+      questionId: q2,
+      selectedIndex: 0,
+      correct: true,
+      now: t3,
+      masteryThreshold: 2,
+    );
+
+    var overview = (await banks.overviews()).single;
+    expect(overview.masteredQuestions, 1);
+    expect(overview.initialMasteryQuestions, 2);
+    expect((await learning.attemptsForQuestion(q1)), hasLength(2));
+
+    await learning.reevaluateMastery(3);
+    var q1Stats = await learning.statsForQuestion(q1);
+    expect(q1Stats!.isMastered, isFalse);
+    expect(q1Stats.correctAttempts, 2);
+    expect(q1Stats.totalAttempts, 2);
+    expect(q1Stats.consecutiveCorrect, 2);
+    expect(q1Stats.firstAttemptedAt, t1);
+    expect(q1Stats.lastAttemptedAt, t2);
+    final List<DateTime> q1AttemptTimes =
+        (await learning.attemptsForQuestion(q1))
+            .map((Attempt attempt) => attempt.attemptedAt)
+            .toList();
+    expect(q1AttemptTimes, <DateTime>[t1, t2]);
+    final q2StatsAfterRevoke = await learning.statsForQuestion(q2);
+    expect(q2StatsAfterRevoke!.isMastered, isFalse);
+    expect(q2StatsAfterRevoke.correctAttempts, 1);
+    expect(q2StatsAfterRevoke.firstAttemptedAt, t3);
+    expect(q2StatsAfterRevoke.lastAttemptedAt, t3);
+    overview = (await banks.overviews()).single;
+    expect(overview.masteredQuestions, 0);
+    expect(overview.initialMasteryQuestions, 2);
+
+    await learning.reevaluateMastery(1);
+    expect((await learning.statsForQuestion(q1))!.isMastered, isTrue);
+    expect((await learning.statsForQuestion(q2))!.isMastered, isTrue);
+    q1Stats = await learning.statsForQuestion(q1);
+    expect(q1Stats!.correctAttempts, 2);
+    expect(q1Stats.totalAttempts, 2);
+    expect(await learning.attemptsForQuestion(q1), hasLength(2));
+    overview = (await banks.overviews()).single;
+    expect(overview.masteredQuestions, 2);
+    expect(overview.initialMasteryQuestions, 2);
   });
 }

@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../../core/constants/app_constants.dart';
 import '../entities/question_difficulty.dart';
 import 'import_models.dart';
+import 'import_validation.dart';
 
 /// Reads and validates a KQ2 payload, with backward-compatible support for
 /// legacy `KHIARATI_MCQ_V1` payloads.
@@ -25,6 +26,9 @@ class ImportParser {
   /// Parses [raw]. Never throws for bad input; a malformed payload comes back
   /// as an [ImportPreview] with `hasFatal == true`.
   ImportPreview parse(String raw) {
+    if (raw.length > ImportLimits.maxPayloadCharacters) {
+      return _limitFailure('payload too large');
+    }
     final String text = stripCodeFences(raw).trim();
     if (text.isEmpty) {
       return ImportPreview.fatal(
@@ -94,6 +98,26 @@ class ImportParser {
     );
   }
 
+  ImportPreview _fieldFailure(String field) {
+    return ImportPreview.fatal(
+      ImportIssue(
+        code: ImportIssueCode.invalidField,
+        severity: ImportIssueSeverity.error,
+        detail: field,
+      ),
+    );
+  }
+
+  ImportPreview _limitFailure(String detail) {
+    return ImportPreview.fatal(
+      ImportIssue(
+        code: ImportIssueCode.limitExceeded,
+        severity: ImportIssueSeverity.error,
+        detail: detail,
+      ),
+    );
+  }
+
   ImportPreview _unsupportedLanguageFailure(Object? raw) {
     return ImportPreview.fatal(
       ImportIssue(
@@ -126,7 +150,9 @@ class ImportParser {
       return _formatFailure('${root['f']}');
     }
 
-    final String title = _string(root['n'])?.trim() ?? '';
+    final Object? rawTitle = root['n'];
+    if (rawTitle != null && rawTitle is! String) return _fieldFailure('n');
+    final String title = (rawTitle as String?)?.trim() ?? '';
     if (title.isEmpty) {
       return ImportPreview.fatal(
         const ImportIssue(
@@ -135,18 +161,33 @@ class ImportParser {
         ),
       );
     }
+    if (title.length > ImportLimits.maxTitleLength) {
+      return _limitFailure('title too long');
+    }
 
     final String? language = _parseLanguage(root['l']);
     if (language == null) return _unsupportedLanguageFailure(root['l']);
 
     final Object? rawQuestions = root['q'];
-    if (rawQuestions is! List || rawQuestions.isEmpty) {
+    if (rawQuestions == null) {
       return ImportPreview.fatal(
         const ImportIssue(
           code: ImportIssueCode.noQuestions,
           severity: ImportIssueSeverity.error,
         ),
       );
+    }
+    if (rawQuestions is! List) return _fieldFailure('q');
+    if (rawQuestions.isEmpty) {
+      return ImportPreview.fatal(
+        const ImportIssue(
+          code: ImportIssueCode.noQuestions,
+          severity: ImportIssueSeverity.error,
+        ),
+      );
+    }
+    if (rawQuestions.length > ImportLimits.maxQuestions) {
+      return _limitFailure('too many questions');
     }
 
     final List<ImportIssue> issues = <ImportIssue>[];
@@ -170,7 +211,7 @@ class ImportParser {
       final Map<String, Object?> q = _stringKeyed(item);
 
       final String? id = _idOf(q['i']);
-      if (id == null || id.trim().isEmpty) {
+      if (id == null || id.isEmpty) {
         issues.add(
           ImportIssue(
             code: ImportIssueCode.missingQuestionId,
@@ -178,6 +219,100 @@ class ImportParser {
             questionIndex: index,
           ),
         );
+        continue;
+      }
+      if (id.length > ImportLimits.maxExternalIdLength) {
+        issues.add(
+          ImportIssue(
+            code: ImportIssueCode.limitExceeded,
+            severity: ImportIssueSeverity.error,
+            questionIndex: index,
+            questionId: id,
+            detail: 'question id too long',
+          ),
+        );
+        continue;
+      }
+
+      final List<ImportIssue> local = <ImportIssue>[];
+      final Object? rawText = q['t'];
+      String questionText = '';
+      if (rawText != null && rawText is! String) {
+        local.add(
+          ImportIssue(
+            code: ImportIssueCode.invalidField,
+            severity: ImportIssueSeverity.error,
+            questionIndex: index,
+            questionId: id,
+            detail: 't',
+          ),
+        );
+      } else {
+        questionText = (rawText as String?)?.trim() ?? '';
+        if (questionText.isEmpty) {
+          local.add(
+            ImportIssue(
+              code: ImportIssueCode.missingQuestionText,
+              severity: ImportIssueSeverity.error,
+              questionIndex: index,
+              questionId: id,
+            ),
+          );
+        } else if (questionText.length > ImportLimits.maxQuestionTextLength) {
+          local.add(
+            ImportIssue(
+              code: ImportIssueCode.limitExceeded,
+              severity: ImportIssueSeverity.error,
+              questionIndex: index,
+              questionId: id,
+              detail: 'question text too long',
+            ),
+          );
+        }
+      }
+
+      final List<String> options = _kq2OptionsOf(q['o'], index, id, local);
+      final int? correctIndex =
+          _kq2CorrectIndexOf(q['a'], options, index, id, local);
+
+      final Object? rawExplanation = q['e'];
+      String explanation = '';
+      if (rawExplanation != null && rawExplanation is! String) {
+        local.add(
+          ImportIssue(
+            code: ImportIssueCode.invalidField,
+            severity: ImportIssueSeverity.error,
+            questionIndex: index,
+            questionId: id,
+            detail: 'e',
+          ),
+        );
+      } else {
+        explanation = (rawExplanation as String?)?.trim() ?? '';
+        if (explanation.isEmpty) {
+          local.add(
+            ImportIssue(
+              code: ImportIssueCode.missingExplanation,
+              severity: ImportIssueSeverity.error,
+              questionIndex: index,
+              questionId: id,
+            ),
+          );
+        } else if (explanation.length > ImportLimits.maxExplanationLength) {
+          local.add(
+            ImportIssue(
+              code: ImportIssueCode.limitExceeded,
+              severity: ImportIssueSeverity.error,
+              questionIndex: index,
+              questionId: id,
+              detail: 'explanation too long',
+            ),
+          );
+        }
+      }
+
+      issues.addAll(local);
+      if (local.any((ImportIssue e) => e.isError)) {
         continue;
       }
 
@@ -189,42 +324,9 @@ class ImportParser {
             severity: ImportIssueSeverity.error,
             questionIndex: index,
             questionId: id,
+            detail: id,
           ),
         );
-        continue;
-      }
-
-      final List<ImportIssue> local = <ImportIssue>[];
-      final String questionText = _string(q['t'])?.trim() ?? '';
-      if (questionText.isEmpty) {
-        local.add(
-          ImportIssue(
-            code: ImportIssueCode.missingQuestionText,
-            severity: ImportIssueSeverity.error,
-            questionIndex: index,
-            questionId: id,
-          ),
-        );
-      }
-
-      final List<String> options = _kq2OptionsOf(q['o'], index, id, local);
-      final int? correctIndex =
-          _kq2CorrectIndexOf(q['a'], options, index, id, local);
-
-      final String explanation = _string(q['e'])?.trim() ?? '';
-      if (explanation.isEmpty) {
-        local.add(
-          ImportIssue(
-            code: ImportIssueCode.missingExplanation,
-            severity: ImportIssueSeverity.error,
-            questionIndex: index,
-            questionId: id,
-          ),
-        );
-      }
-
-      issues.addAll(local);
-      if (local.any((ImportIssue e) => e.isError)) {
         continue;
       }
 
@@ -259,7 +361,19 @@ class ImportParser {
     String id,
     List<ImportIssue> local,
   ) {
-    if (raw is! List || raw.length < 2) {
+    if (raw is! List) {
+      local.add(
+        ImportIssue(
+          code: ImportIssueCode.invalidField,
+          severity: ImportIssueSeverity.error,
+          questionIndex: index,
+          questionId: id,
+          detail: 'o',
+        ),
+      );
+      return const <String>[];
+    }
+    if (raw.length < 2) {
       local.add(
         ImportIssue(
           code: ImportIssueCode.tooFewOptions,
@@ -273,7 +387,20 @@ class ImportParser {
     final List<String> options = <String>[];
     final Set<String> seen = <String>{};
     for (final Object? option in raw) {
-      if (option is! String || option.trim().isEmpty) {
+      if (option is! String) {
+        local.add(
+          ImportIssue(
+            code: ImportIssueCode.invalidField,
+            severity: ImportIssueSeverity.error,
+            questionIndex: index,
+            questionId: id,
+            detail: 'o',
+          ),
+        );
+        continue;
+      }
+      final String trimmed = option.trim();
+      if (trimmed.isEmpty) {
         local.add(
           ImportIssue(
             code: ImportIssueCode.emptyOption,
@@ -284,7 +411,18 @@ class ImportParser {
         );
         continue;
       }
-      final String trimmed = option.trim();
+      if (trimmed.length > ImportLimits.maxOptionTextLength) {
+        local.add(
+          ImportIssue(
+            code: ImportIssueCode.limitExceeded,
+            severity: ImportIssueSeverity.error,
+            questionIndex: index,
+            questionId: id,
+            detail: 'option text too long',
+          ),
+        );
+        continue;
+      }
       if (!seen.add(trimmed)) {
         local.add(
           ImportIssue(
@@ -344,7 +482,11 @@ class ImportParser {
       );
     }
 
-    final String title = _string(root['title'])?.trim() ?? '';
+    final Object? rawTitle = root['title'];
+    if (rawTitle != null && rawTitle is! String) {
+      return _fieldFailure('title');
+    }
+    final String title = (rawTitle as String?)?.trim() ?? '';
     if (title.isEmpty) {
       return ImportPreview.fatal(
         const ImportIssue(
@@ -352,6 +494,9 @@ class ImportParser {
           severity: ImportIssueSeverity.error,
         ),
       );
+    }
+    if (title.length > ImportLimits.maxTitleLength) {
+      return _limitFailure('title too long');
     }
 
     final String? language = _parseLanguage(root['language']);
@@ -370,15 +515,30 @@ class ImportParser {
       );
     }
     final String description = (rawDescription as String?)?.trim() ?? '';
+    if (description.length > ImportLimits.maxDescriptionLength) {
+      return _limitFailure('description too long');
+    }
 
     final Object? rawQuestions = root['questions'];
-    if (rawQuestions is! List || rawQuestions.isEmpty) {
+    if (rawQuestions == null) {
       return ImportPreview.fatal(
         const ImportIssue(
           code: ImportIssueCode.noQuestions,
           severity: ImportIssueSeverity.error,
         ),
       );
+    }
+    if (rawQuestions is! List) return _fieldFailure('questions');
+    if (rawQuestions.isEmpty) {
+      return ImportPreview.fatal(
+        const ImportIssue(
+          code: ImportIssueCode.noQuestions,
+          severity: ImportIssueSeverity.error,
+        ),
+      );
+    }
+    if (rawQuestions.length > ImportLimits.maxQuestions) {
+      return _limitFailure('too many questions');
     }
 
     final List<ImportIssue> issues = <ImportIssue>[];
@@ -402,7 +562,7 @@ class ImportParser {
       final Map<String, Object?> q = _stringKeyed(item);
 
       final String? id = _idOf(q['id']);
-      if (id == null || id.trim().isEmpty) {
+      if (id == null || id.isEmpty) {
         issues.add(
           ImportIssue(
             code: ImportIssueCode.missingQuestionId,
@@ -412,31 +572,54 @@ class ImportParser {
         );
         continue;
       }
-
-      if (!seenIds.add(id)) {
-        duplicateIds.add(id);
+      if (id.length > ImportLimits.maxExternalIdLength) {
         issues.add(
           ImportIssue(
-            code: ImportIssueCode.duplicateId,
+            code: ImportIssueCode.limitExceeded,
             severity: ImportIssueSeverity.error,
             questionIndex: index,
             questionId: id,
+            detail: 'question id too long',
           ),
         );
         continue;
       }
 
       final List<ImportIssue> local = <ImportIssue>[];
-      final String questionText = _string(q['question'])?.trim() ?? '';
-      if (questionText.isEmpty) {
+      final Object? rawQuestionText = q['question'];
+      String questionText = '';
+      if (rawQuestionText != null && rawQuestionText is! String) {
         local.add(
           ImportIssue(
-            code: ImportIssueCode.missingQuestionText,
+            code: ImportIssueCode.invalidField,
             severity: ImportIssueSeverity.error,
             questionIndex: index,
             questionId: id,
+            detail: 'question',
           ),
         );
+      } else {
+        questionText = (rawQuestionText as String?)?.trim() ?? '';
+        if (questionText.isEmpty) {
+          local.add(
+            ImportIssue(
+              code: ImportIssueCode.missingQuestionText,
+              severity: ImportIssueSeverity.error,
+              questionIndex: index,
+              questionId: id,
+            ),
+          );
+        } else if (questionText.length > ImportLimits.maxQuestionTextLength) {
+          local.add(
+            ImportIssue(
+              code: ImportIssueCode.limitExceeded,
+              severity: ImportIssueSeverity.error,
+              questionIndex: index,
+              questionId: id,
+              detail: 'question text too long',
+            ),
+          );
+        }
       }
 
       final List<String> options =
@@ -450,6 +633,17 @@ class ImportParser {
       if (rawExplanation != null) {
         if (rawExplanation is String) {
           explanation = rawExplanation.trim();
+          if (explanation.length > ImportLimits.maxExplanationLength) {
+            local.add(
+              ImportIssue(
+                code: ImportIssueCode.limitExceeded,
+                severity: ImportIssueSeverity.error,
+                questionIndex: index,
+                questionId: id,
+                detail: 'explanation too long',
+              ),
+            );
+          }
         } else {
           local.add(
             ImportIssue(
@@ -468,6 +662,17 @@ class ImportParser {
       if (rawTopic != null) {
         if (rawTopic is String) {
           topic = rawTopic.trim();
+          if (topic.length > ImportLimits.maxTopicLength) {
+            local.add(
+              ImportIssue(
+                code: ImportIssueCode.limitExceeded,
+                severity: ImportIssueSeverity.error,
+                questionIndex: index,
+                questionId: id,
+                detail: 'topic too long',
+              ),
+            );
+          }
         } else {
           local.add(
             ImportIssue(
@@ -485,6 +690,7 @@ class ImportParser {
       // the question is still imported, marked unspecified. A wrong type is an
       // error and rejects the question.
       QuestionDifficulty difficulty = QuestionDifficulty.unspecified;
+      ImportIssue? difficultyWarning;
       final Object? rawDifficulty = q['difficulty'];
       if (rawDifficulty != null) {
         if (rawDifficulty is! String) {
@@ -500,14 +706,12 @@ class ImportParser {
         } else if (QuestionDifficulty.isValidProtocolValue(rawDifficulty)) {
           difficulty = QuestionDifficulty.fromName(rawDifficulty);
         } else {
-          issues.add(
-            ImportIssue(
-              code: ImportIssueCode.badDifficulty,
-              severity: ImportIssueSeverity.warning,
-              questionIndex: index,
-              questionId: id,
-              detail: rawDifficulty,
-            ),
+          difficultyWarning = ImportIssue(
+            code: ImportIssueCode.badDifficulty,
+            severity: ImportIssueSeverity.warning,
+            questionIndex: index,
+            questionId: id,
+            detail: rawDifficulty,
           );
         }
       }
@@ -516,6 +720,21 @@ class ImportParser {
       if (local.any((ImportIssue e) => e.isError)) {
         continue;
       }
+
+      if (!seenIds.add(id)) {
+        duplicateIds.add(id);
+        issues.add(
+          ImportIssue(
+            code: ImportIssueCode.duplicateId,
+            severity: ImportIssueSeverity.error,
+            questionIndex: index,
+            questionId: id,
+            detail: id,
+          ),
+        );
+        continue;
+      }
+      if (difficultyWarning != null) issues.add(difficultyWarning);
 
       valid.add(
         ParsedQuestion(
@@ -565,7 +784,19 @@ class ImportParser {
     String id,
     List<ImportIssue> local,
   ) {
-    if (raw is! List || raw.length < 2) {
+    if (raw is! List) {
+      local.add(
+        ImportIssue(
+          code: ImportIssueCode.invalidField,
+          severity: ImportIssueSeverity.error,
+          questionIndex: index,
+          questionId: id,
+          detail: 'options',
+        ),
+      );
+      return const <String>[];
+    }
+    if (raw.length < 2) {
       local.add(
         ImportIssue(
           code: ImportIssueCode.tooFewOptions,
@@ -579,7 +810,20 @@ class ImportParser {
     final List<String> options = <String>[];
     final Set<String> seen = <String>{};
     for (final Object? option in raw) {
-      if (option is! String || option.trim().isEmpty) {
+      if (option is! String) {
+        local.add(
+          ImportIssue(
+            code: ImportIssueCode.invalidField,
+            severity: ImportIssueSeverity.error,
+            questionIndex: index,
+            questionId: id,
+            detail: 'options',
+          ),
+        );
+        continue;
+      }
+      final String trimmed = option.trim();
+      if (trimmed.isEmpty) {
         local.add(
           ImportIssue(
             code: ImportIssueCode.emptyOption,
@@ -590,7 +834,18 @@ class ImportParser {
         );
         continue;
       }
-      final String trimmed = option.trim();
+      if (trimmed.length > ImportLimits.maxOptionTextLength) {
+        local.add(
+          ImportIssue(
+            code: ImportIssueCode.limitExceeded,
+            severity: ImportIssueSeverity.error,
+            questionIndex: index,
+            questionId: id,
+            detail: 'option text too long',
+          ),
+        );
+        continue;
+      }
       if (!seen.add(trimmed)) {
         local.add(
           ImportIssue(
@@ -610,6 +865,7 @@ class ImportParser {
 
   /// Resolves the correct answer from `correctAnswerIndex`, or from a
   /// `correctAnswer` string matched exactly against an option. Never guesses.
+  /// If both fields are present they must agree.
   int? _legacyCorrectIndexOf(
     Map<String, Object?> q,
     List<String> options,
@@ -619,23 +875,80 @@ class ImportParser {
   ) {
     final Object? rawIndex = q['correctAnswerIndex'];
     int? resolved;
-    if (rawIndex is int) {
-      resolved = rawIndex;
-    } else if (rawIndex is num && rawIndex == rawIndex.roundToDouble()) {
-      resolved = rawIndex.toInt();
-    }
-
-    if (resolved == null) {
-      final Object? rawAnswer = q['correctAnswer'];
-      if (rawAnswer is String) {
-        final int match = options.indexOf(rawAnswer.trim());
-        if (match != -1) {
-          resolved = match;
-        }
+    if (rawIndex != null) {
+      if (rawIndex is int) {
+        resolved = rawIndex;
+      } else if (rawIndex is num && rawIndex == rawIndex.roundToDouble()) {
+        resolved = rawIndex.toInt();
+      } else {
+        local.add(
+          ImportIssue(
+            code: ImportIssueCode.invalidField,
+            severity: ImportIssueSeverity.error,
+            questionIndex: index,
+            questionId: id,
+            detail: 'correctAnswerIndex',
+          ),
+        );
+        return null;
+      }
+      if (resolved < 0 || resolved >= options.length) {
+        local.add(
+          ImportIssue(
+            code: ImportIssueCode.badCorrectIndex,
+            severity: ImportIssueSeverity.error,
+            questionIndex: index,
+            questionId: id,
+          ),
+        );
+        return null;
       }
     }
 
-    if (resolved == null || resolved < 0 || resolved >= options.length) {
+    final Object? rawAnswer = q['correctAnswer'];
+    if (rawAnswer != null) {
+      if (rawAnswer is! String) {
+        local.add(
+          ImportIssue(
+            code: ImportIssueCode.invalidField,
+            severity: ImportIssueSeverity.error,
+            questionIndex: index,
+            questionId: id,
+            detail: 'correctAnswer',
+          ),
+        );
+        return null;
+      }
+      final String answer = rawAnswer.trim();
+      final int answerIndex = options.indexOf(answer);
+      if (answerIndex == -1) {
+        local.add(
+          ImportIssue(
+            code: ImportIssueCode.badCorrectAnswer,
+            severity: ImportIssueSeverity.error,
+            questionIndex: index,
+            questionId: id,
+            detail: answer,
+          ),
+        );
+        return null;
+      }
+      if (resolved != null && resolved != answerIndex) {
+        local.add(
+          ImportIssue(
+            code: ImportIssueCode.badCorrectAnswer,
+            severity: ImportIssueSeverity.error,
+            questionIndex: index,
+            questionId: id,
+            detail: answer,
+          ),
+        );
+        return null;
+      }
+      resolved = answerIndex;
+    }
+
+    if (resolved == null) {
       local.add(
         ImportIssue(
           code: ImportIssueCode.badCorrectIndex,
@@ -652,7 +965,7 @@ class ImportParser {
   String? _string(Object? value) => value is String ? value : null;
 
   String? _idOf(Object? value) {
-    if (value is String) return value;
+    if (value is String) return value.trim();
     if (value is int) return '$value';
     return null;
   }

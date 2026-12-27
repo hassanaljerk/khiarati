@@ -6,6 +6,7 @@ import 'package:khiarati/core/constants/app_constants.dart';
 import 'package:khiarati/domain/entities/question_difficulty.dart';
 import 'package:khiarati/domain/services/import_models.dart';
 import 'package:khiarati/domain/services/import_parser.dart';
+import 'package:khiarati/domain/services/import_validation.dart';
 
 void main() {
   const ImportParser parser = ImportParser();
@@ -677,6 +678,190 @@ void main() {
       expect(preview.validCount, 1);
       expect(preview.invalidCount, 1);
       expect(hasIssue(preview, ImportIssueCode.tooFewOptions), isTrue);
+    });
+  });
+
+  group('TASK 06 validation hardening', () {
+    test('duplicate ids include detail and normalize surrounding whitespace',
+        () {
+      final ImportPreview preview = parser.parse(
+        '{"f":"KQ2","n":"T","l":"en","q":['
+        '{"i":" q1 ","t":"First?","o":["a","b"],"a":"a","e":"why"},'
+        '{"i":"q1","t":"Second?","o":["a","b"],"a":"a","e":"why"}]}',
+      );
+      expect(preview.validCount, 1);
+      expect(preview.duplicateCount, 1);
+      expect(preview.validQuestions.single.externalId, 'q1');
+      final ImportIssue duplicate = preview.issues.firstWhere(
+          (ImportIssue issue) => issue.code == ImportIssueCode.duplicateId);
+      expect(duplicate.detail, 'q1');
+      expect(duplicate.questionId, 'q1');
+      expect(duplicate.questionIndex, 2);
+    });
+
+    test('legacy duplicate ids include detail and normalize whitespace', () {
+      final ImportPreview preview = parser.parse('''
+      {
+        "format": "KHIARATI_MCQ_V1",
+        "title": "T",
+        "questions": [
+          {"id": " x ", "question": "A?", "options": ["1", "2"], "correctAnswerIndex": 0},
+          {"id": "x", "question": "B?", "options": ["1", "2"], "correctAnswerIndex": 1}
+        ]
+      }
+      ''');
+      expect(preview.validCount, 1);
+      expect(preview.validQuestions.single.externalId, 'x');
+      final ImportIssue duplicate = preview.issues.firstWhere(
+          (ImportIssue issue) => issue.code == ImportIssueCode.duplicateId);
+      expect(duplicate.detail, 'x');
+      expect(duplicate.questionId, 'x');
+    });
+
+    test('invalid first occurrence does not reserve duplicate id', () {
+      final ImportPreview preview = parser.parse(
+        '{"f":"KQ2","n":"T","l":"en","q":['
+        '{"i":"dup","t":"Invalid?","o":["a","b"],"a":"wrong","e":"why"},'
+        '{"i":"dup","t":"Valid?","o":["a","b"],"a":"a","e":"why"}]}',
+      );
+      expect(preview.validCount, 1);
+      expect(preview.duplicateCount, 0);
+      expect(preview.validQuestions.single.text, 'Valid?');
+      expect(hasIssue(preview, ImportIssueCode.badCorrectAnswer), isTrue);
+      expect(hasIssue(preview, ImportIssueCode.duplicateId), isFalse);
+    });
+
+    test('legacy invalid first occurrence does not reserve duplicate id', () {
+      final ImportPreview preview = parser.parse('''
+      {
+        "format": "KHIARATI_MCQ_V1",
+        "title": "T",
+        "questions": [
+          {"id": "dup", "question": "Invalid?", "options": ["1", "2"], "correctAnswerIndex": 9},
+          {"id": "dup", "question": "Valid?", "options": ["1", "2"], "correctAnswerIndex": 0}
+        ]
+      }
+      ''');
+      expect(preview.validCount, 1);
+      expect(preview.duplicateCount, 0);
+      expect(preview.validQuestions.single.text, 'Valid?');
+      expect(hasIssue(preview, ImportIssueCode.badCorrectIndex), isTrue);
+      expect(hasIssue(preview, ImportIssueCode.duplicateId), isFalse);
+    });
+
+    test('unknown difficulty warning is not emitted for rejected questions',
+        () {
+      final ImportPreview preview = parser.parse('''
+      {
+        "format": "KHIARATI_MCQ_V1",
+        "title": "T",
+        "questions": [
+          {"id": "bad", "question": "   ", "options": ["1", "2"], "correctAnswerIndex": 0, "difficulty": "insane"}
+        ]
+      }
+      ''');
+      expect(preview.validCount, 0);
+      expect(preview.warningCount, 0);
+      expect(hasIssue(preview, ImportIssueCode.badDifficulty), isFalse);
+      expect(hasIssue(preview, ImportIssueCode.missingQuestionText), isTrue);
+    });
+
+    test('rejects strict wrong field types and conflicting legacy answers', () {
+      final ImportPreview badTitle =
+          parser.parse('{"f":"KQ2","n":123,"l":"en","q":[]}');
+      expect(badTitle.hasFatal, isTrue);
+      expect(
+        badTitle.issues.single.code,
+        ImportIssueCode.invalidField,
+      );
+      expect(badTitle.issues.single.detail, 'n');
+
+      final ImportPreview badFields = parser.parse(
+        '{"f":"KQ2","n":"T","l":"en","q":['
+        '{"i":"1","t":123,"o":"ab","a":"a","e":123}]}',
+      );
+      expect(badFields.validCount, 0);
+      expect(
+        badFields.issues
+            .where((ImportIssue issue) =>
+                issue.code == ImportIssueCode.invalidField)
+            .map((ImportIssue issue) => issue.detail),
+        containsAll(<String>['t', 'o', 'e']),
+      );
+
+      final ImportPreview conflicting = parser.parse('''
+      {
+        "format": "KHIARATI_MCQ_V1",
+        "title": "T",
+        "questions": [
+          {"id": "x", "question": "Q", "options": ["A", "B"], "correctAnswerIndex": 0, "correctAnswer": "B"}
+        ]
+      }
+      ''');
+      expect(conflicting.validCount, 0);
+      expect(hasIssue(conflicting, ImportIssueCode.badCorrectAnswer), isTrue);
+
+      final ImportPreview badIndexType = parser.parse('''
+      {
+        "format": "KHIARATI_MCQ_V1",
+        "title": "T",
+        "questions": [
+          {"id": "x", "question": "Q", "options": ["A", "B"], "correctAnswerIndex": "0", "correctAnswer": "A"}
+        ]
+      }
+      ''');
+      expect(badIndexType.validCount, 0);
+      final ImportIssue invalid = badIndexType.issues.firstWhere(
+          (ImportIssue issue) => issue.code == ImportIssueCode.invalidField);
+      expect(invalid.detail, 'correctAnswerIndex');
+    });
+
+    test('enforces payload, question-count and field limits', () {
+      final ImportPreview payload = parser.parse(
+        'a' * (ImportLimits.maxPayloadCharacters + 1),
+      );
+      expect(payload.hasFatal, isTrue);
+      expect(hasIssue(payload, ImportIssueCode.limitExceeded), isTrue);
+      expect(payload.issues.single.detail, 'payload too large');
+
+      final List<Map<String, Object?>> tooMany =
+          List<Map<String, Object?>>.generate(
+        ImportLimits.maxQuestions + 1,
+        (int i) => <String, Object?>{
+          'i': '$i',
+          't': 'Q',
+          'o': <String>['a', 'b'],
+          'a': 'a',
+          'e': 'why',
+        },
+      );
+      final ImportPreview count = parser.parse(jsonEncode(<String, Object?>{
+        'f': 'KQ2',
+        'n': 'T',
+        'l': 'en',
+        'q': tooMany,
+      }));
+      expect(count.hasFatal, isTrue);
+      expect(hasIssue(count, ImportIssueCode.limitExceeded), isTrue);
+
+      final ImportPreview field = parser.parse(jsonEncode(<String, Object?>{
+        'f': 'KQ2',
+        'n': 'T',
+        'l': 'en',
+        'q': <Map<String, Object?>>[
+          <String, Object?>{
+            'i': '1',
+            't': 'x' * (ImportLimits.maxQuestionTextLength + 1),
+            'o': <String>['a', 'b'],
+            'a': 'a',
+            'e': 'why',
+          },
+        ],
+      }));
+      expect(field.validCount, 0);
+      final ImportIssue limit = field.issues.firstWhere(
+          (ImportIssue issue) => issue.code == ImportIssueCode.limitExceeded);
+      expect(limit.detail, 'question text too long');
     });
   });
 }

@@ -314,8 +314,9 @@ class _JsonManagementScreenState extends ConsumerState<JsonManagementScreen> {
         await ref
             .read(settingsControllerProvider.notifier)
             .adoptSettings(report.settings!);
+      } else if (mounted) {
+        ref.invalidateLibraryCaches();
       }
-      ref.invalidateLibraryCaches();
       if (!mounted) return;
       showAppSnack(
         context,
@@ -489,8 +490,8 @@ class _SubjectImportSheetState extends ConsumerState<_SubjectImportSheet> {
     try {
       final BankImportReport report =
           await ref.read(bankTransferServiceProvider).commitImport(preview);
-      ref.invalidateLibraryCaches();
       if (!mounted) return;
+      ref.invalidateLibraryCaches();
       showAppSnack(
         context,
         l10n.jsonImportDone(
