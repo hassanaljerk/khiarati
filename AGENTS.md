@@ -39,7 +39,7 @@ protocol id — is original to Khiarati.
 - `android/` is **not committed** except the generated branding PNGs, which live
   under `android_assets/`. CI regenerates `android/` with `flutter create` and
   then runs `node tool/configure_android.mjs`.
-- CI uses Flutter **stable** (3.50.3 at the time of writing). That Flutter
+- CI uses Flutter **stable** (3.50.4 in recent verification). That Flutter
   deprecates `package:flutter/material.dart` in favour of a `material_ui`
   package that is not yet declared here; `deprecated_member_use` is therefore
   ignored in `analysis_options.yaml` so the analyzer output stays signal-only.

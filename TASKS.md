@@ -5,7 +5,7 @@ or not yet verified (a note says which) · A task is only ticked after its tests
 pass in CI. There is no local Flutter SDK, so verification happens in GitHub
 Actions.
 
-Last updated: 2026-12-20.
+Last updated: 2026-12-27.
 
 ---
 
@@ -431,7 +431,7 @@ verification is via `.github/workflows/android-release.yml` on `redesign-ui`
 
 ## Known limitations / decisions needing future attention
 - **No local compile check.** Everything is validated by CI. If CI is
-  unavailable, treat all Dart as unverified. CI currently runs Flutter 3.50.3.
+  unavailable, treat all Dart as unverified. CI currently runs Flutter 3.50.4.
 - **`dart format` is an enforced CI gate.** It excludes the generated
   `lib/l10n/app_localizations.dart`. Format locally with a Dart that uses the
   project language version (3.4) so local and CI agree; the Termux `dart`
@@ -469,3 +469,74 @@ verification is via `.github/workflows/android-release.yml` on `redesign-ui`
   with legacy source copy-forward, backup/restore updated, and tests updated.
 - [x] CI green verification: run `51383559911` (format, l10n sync, analyze,
   all tests, universal APK built); no merge to `main`, tag or release.
+
+## Phase 26 — TASK 00–10 completion and production release v1.0.3 (2026-12-27)
+
+### Task completion evidence
+
+- [x] **TASK 00 — Database migration hardening (supporting work, not a
+  replacement for TASK 01–10):** schema preflight/fingerprint validation,
+  fail-closed rejection of partial/unknown/trigger/virtual-table schemas, safe
+  Case B repair for complete v9 databases with lowered `user_version`, and
+  compatibility tests. `databaseVersion` remains 9.
+- [x] **TASK 01 — Fix Backup & Restore with Safe Additive Merge:** threshold-aware
+  mastery merge, strict metadata/preference validation and 18-table ID-remap /
+  repeat-restore coverage (`d7fdb60`, `326665f`).
+- [x] **TASK 02 — Fix Study Groups Data Integrity:** validated transactional
+  moves/adds/removes/reordering, cross-bank rejection, shared-history counts and
+  group import/link coverage (`9d786b6`, `3089db7`, `74af02d`).
+- [x] **TASK 03 — Fix Study Mode Defaults and Learning Mastery Logic:**
+  centralized 1–5 threshold normalization, two-way mastery reevaluation,
+  serialized settings refresh and bank/group default-mode tests (`f8b6074`).
+- [x] **TASK 04 — Make Question Re-import Safe for Existing Learning History:**
+  option-text history remapping, unknown-index preservation, mastery revocation
+  on significant changes and re-import regression coverage (`9d786b6`,
+  `74af02d` integration).
+- [x] **TASK 05 — Fix Riverpod Cache Invalidation After Database Changes:**
+  shared cache-invalidation extension, mutation call sites, serialized settings
+  saves and stale async quiz/exam/import protection (`9d786b6`, `3089db7`).
+- [x] **TASK 06 — Harden KQ2 and Legacy Import Validation:** strict format,
+  language and field validation, limits, shared persistence validation and
+  transactional import/group/lecture saving (`74af02d`, `2d4c081`).
+- [x] **TASK 07 — Fix Statistics Empty State and Study Session Lifecycle:**
+  empty-state actions, failure retry, one-time session-start recording and
+  stale quiz-load protection (`9d786b6`, `3089db7`).
+- [x] **TASK 08 — Audit Dependencies, Theme Consistency, and Documentation:**
+  bounded `intl` compatibility, non-M3 IBM Plex theme test, schema-v9/19-table/
+  migration/backup documentation and fail-closed signing documentation
+  (`9d786b6`, `659ff3d`).
+- [x] **TASK 09 — Full Khiarati Regression Audit and Verification:** complete
+  suite, migration compatibility, backup/import/group/mastery/async/widget/
+  release-integrity coverage and final CI verification.
+- [x] **TASK 10 — Release Integrity and Verified Release Preparation:**
+  fail-closed signing, release metadata validator, exact-APK SHA-256 handling,
+  debug-signing rejection, published-asset round-trip verification and
+  production release validation (`85a05cb`, `e0a527c`, `2454eb4`).
+
+### Final release evidence
+
+- **Version / versionCode:** `1.0.3` / `3004`
+- **Release commit / tag:** `33d5f1eb93ea471039fc075912865aab4b06f04c` /
+  `v1.0.3` on `main`
+- **GitHub Release:** https://github.com/hassanaljerk/khiarati/releases/tag/v1.0.3
+- **APK:** `khiarati-v1.0.3.apk`, 79,219,213 bytes, package
+  `com.aljerk.khiarati`, versionName `1.0.3`, versionCode `3004`,
+  minSdk API 24 (Android 7.0)
+- **SHA-256:** `2ea97053275b34ea46c0efd46dc628eb06d7ba7efb506e383cb43ee79c2bb8f6`
+- **Release signing:** APK Signature Scheme v2 verified; certificate
+  `C=SA, O=Khiarati, CN=Khiarati`; debug signing rejected by workflow.
+- **Automated verification:** `Verify Tests` run `52141120438` on merged
+  `main`: 468 tests passed, 0 failed, 0 skipped; Flutter Analyze clean;
+  formatting 217 files, 0 changed; localization sync 1041 messages.
+- **Production build/release run:** `Build & Release` run `52141447588` on
+  `v1.0.3`: APK ZIP/manifest/DEX/package/version/zipalign/signature/SHA-256
+  checks passed; workflow artifact round-trip and published release asset
+  download round-trip passed.
+- **Documentation historical note:** `docs/audit.md` retains its 2026-12-22
+  schema-v6 record with an explicit current-schema-v9 clarification; current
+  facts live in `AGENTS.md`, `README.md` and this section.
+- **Remaining limitation:** no physical Android device or `adb` was available
+  in the Termux environment, so manual on-device installation/launch/workflow
+  testing could not be performed; automated APK structure, signature, version,
+  checksum and public-download verification passed. Google Play publication was
+  not performed or configured.
