@@ -313,7 +313,11 @@ class SettingsController extends Notifier<AppSettings> {
 
   @override
   AppSettings build() {
-    final AppSettings initial = ref.watch(bootstrapSettingsProvider);
+    final AppSettings raw = ref.watch(bootstrapSettingsProvider);
+    final AppSettings initial = raw.copyWith(
+      masteryThreshold:
+          AppConstants.normalizeMasteryThreshold(raw.masteryThreshold),
+    );
     _disposed = false;
     _draining = false;
     _masteryReevaluationPending = false;
@@ -339,8 +343,12 @@ class SettingsController extends Notifier<AppSettings> {
     if (reevaluateMastery && _learningRepository == null) {
       _learningRepository = ref.read(learningRepositoryProvider);
     }
-    state = next;
-    _latestSettings = next;
+    final AppSettings normalized = next.copyWith(
+      masteryThreshold:
+          AppConstants.normalizeMasteryThreshold(next.masteryThreshold),
+    );
+    state = normalized;
+    _latestSettings = normalized;
     if (reevaluateMastery) _masteryReevaluationPending = true;
     final Completer<void> waiter = Completer<void>();
     _pendingWaiters.add(waiter);
@@ -404,8 +412,7 @@ class SettingsController extends Notifier<AppSettings> {
 
   Future<void> setMasteryThreshold(int threshold) => _commit(
         state.copyWith(
-          masteryThreshold:
-              threshold < 1 ? AppConstants.defaultMasteryThreshold : threshold,
+          masteryThreshold: AppConstants.normalizeMasteryThreshold(threshold),
         ),
         reevaluateMastery: true,
       );

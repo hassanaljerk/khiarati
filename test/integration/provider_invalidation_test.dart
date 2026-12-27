@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:khiarati/app/providers.dart';
+import 'package:khiarati/core/constants/app_constants.dart';
 import 'package:khiarati/data/database/app_database.dart';
 import 'package:khiarati/data/repositories/bank_repository.dart';
 import 'package:khiarati/data/repositories/learning_repository.dart';
@@ -262,6 +263,134 @@ void main() {
         ThemePreference.dark);
   });
 
+  test('threshold changes reevaluate mastery and refresh providers', () async {
+    final int bankId = await banks.create(
+      const QuestionBank(title: 'Mastery Bank'),
+    );
+    final int q1 = await addQuestion(bankId, 'q1', 'Question 1');
+    final DateTime firstAt = DateTime(2026, 1, 1, 10);
+    await learning.recordAnswer(
+      questionId: q1,
+      selectedIndex: 0,
+      correct: true,
+      now: firstAt,
+      masteryThreshold: 2,
+    );
+    final _RecordingSettingsRepository settingsRepository =
+        _RecordingSettingsRepository();
+    final ProviderContainer settingsContainer = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(database),
+        bootstrapSettingsProvider.overrideWithValue(const AppSettings()),
+        settingsRepositoryProvider.overrideWithValue(settingsRepository),
+      ],
+    );
+    addTearDown(settingsContainer.dispose);
+
+    var overview =
+        (await settingsContainer.read(banksControllerProvider.future)).single;
+    expect(overview.masteredQuestions, 0);
+    expect(overview.initialMasteryQuestions, 1);
+
+    final SettingsController controller =
+        settingsContainer.read(settingsControllerProvider.notifier);
+    await controller.setMasteryThreshold(1);
+    expect(
+      settingsContainer.read(settingsControllerProvider).masteryThreshold,
+      1,
+    );
+    expect(settingsRepository.saved.last.masteryThreshold, 1);
+    var q1Stats = await learning.statsForQuestion(q1);
+    expect(q1Stats!.isMastered, isTrue);
+    expect(q1Stats.correctAttempts, 1);
+    expect(q1Stats.totalAttempts, 1);
+    expect(q1Stats.firstAttemptedAt, firstAt);
+    expect(q1Stats.lastAttemptedAt, firstAt);
+    expect(await learning.attemptsForQuestion(q1), hasLength(1));
+    overview =
+        (await settingsContainer.read(banksControllerProvider.future)).single;
+    expect(overview.masteredQuestions, 1);
+    expect(overview.initialMasteryQuestions, 1);
+    expect(
+      (await settingsContainer.read(statisticsProvider.future))
+          .global
+          .masteredQuestions,
+      1,
+    );
+
+    await controller.setMasteryThreshold(5);
+    expect(
+      settingsContainer.read(settingsControllerProvider).masteryThreshold,
+      5,
+    );
+    expect(settingsRepository.saved.last.masteryThreshold, 5);
+    q1Stats = await learning.statsForQuestion(q1);
+    expect(q1Stats!.isMastered, isFalse);
+    expect(q1Stats.correctAttempts, 1);
+    expect(q1Stats.totalAttempts, 1);
+    expect(q1Stats.firstAttemptedAt, firstAt);
+    expect(q1Stats.lastAttemptedAt, firstAt);
+    overview =
+        (await settingsContainer.read(banksControllerProvider.future)).single;
+    expect(overview.masteredQuestions, 0);
+    expect(overview.initialMasteryQuestions, 1);
+
+    final int q2 = await addQuestion(bankId, 'q2', 'Question 2');
+    for (int day = 2; day <= 3; day++) {
+      await learning.recordAnswer(
+        questionId: q2,
+        selectedIndex: 0,
+        correct: true,
+        now: DateTime(2026, 1, day),
+        masteryThreshold: 5,
+      );
+    }
+    expect((await learning.statsForQuestion(q2))!.isMastered, isFalse);
+
+    await controller.setMasteryThreshold(6);
+    expect(
+      settingsContainer.read(settingsControllerProvider).masteryThreshold,
+      AppConstants.defaultMasteryThreshold,
+    );
+    expect(
+      settingsRepository.saved.last.masteryThreshold,
+      AppConstants.defaultMasteryThreshold,
+    );
+    expect((await learning.statsForQuestion(q2))!.isMastered, isTrue);
+    expect((await learning.statsForQuestion(q1))!.isMastered, isFalse);
+    overview =
+        (await settingsContainer.read(banksControllerProvider.future)).single;
+    expect(overview.masteredQuestions, 1);
+    expect(overview.initialMasteryQuestions, 2);
+
+    await controller.setMasteryThreshold(0);
+    expect(
+      settingsContainer.read(settingsControllerProvider).masteryThreshold,
+      AppConstants.defaultMasteryThreshold,
+    );
+    expect(
+      settingsRepository.saved.last.masteryThreshold,
+      AppConstants.defaultMasteryThreshold,
+    );
+
+    await controller.adoptSettings(const AppSettings(masteryThreshold: 99));
+    expect(
+      settingsContainer.read(settingsControllerProvider).masteryThreshold,
+      AppConstants.defaultMasteryThreshold,
+    );
+    expect(
+      settingsRepository.saved.last.masteryThreshold,
+      AppConstants.defaultMasteryThreshold,
+    );
+    expect(
+      settingsRepository.saved.every(
+        (AppSettings settings) =>
+            AppConstants.isValidMasteryThreshold(settings.masteryThreshold),
+      ),
+      isTrue,
+    );
+  });
+
   test('failed latest settings save restores the last persisted state',
       () async {
     final _ControlledSettingsRepository repository =
@@ -313,6 +442,15 @@ void main() {
     await pending;
     expect(repository.saved, hasLength(1));
   });
+}
+
+class _RecordingSettingsRepository extends SettingsRepository {
+  final List<AppSettings> saved = <AppSettings>[];
+
+  @override
+  Future<void> save(AppSettings settings) async {
+    saved.add(settings);
+  }
 }
 
 class _ControlledSettingsRepository extends SettingsRepository {

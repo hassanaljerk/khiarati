@@ -1,3 +1,4 @@
+import '../../core/constants/app_constants.dart';
 import '../entities/question_stats.dart';
 
 /// The learning rules, isolated from storage and from the interface.
@@ -29,7 +30,8 @@ class LearningEngine {
     required int masteryThreshold,
   }) {
     final QuestionStats current = stats ?? QuestionStats.empty(questionId);
-    final int threshold = masteryThreshold < 1 ? 1 : masteryThreshold;
+    final int threshold =
+        AppConstants.normalizeMasteryThreshold(masteryThreshold);
 
     final int total = current.totalAttempts + 1;
     final int correctCount = current.correctAttempts + (correct ? 1 : 0);
@@ -70,7 +72,8 @@ class LearningEngine {
   /// flag in both directions so a lowered threshold can promote a qualifying
   /// streak and a raised threshold revokes mastery that no longer qualifies.
   QuestionStats reevaluateMastery(QuestionStats stats, int masteryThreshold) {
-    final int threshold = masteryThreshold < 1 ? 1 : masteryThreshold;
+    final int threshold =
+        AppConstants.normalizeMasteryThreshold(masteryThreshold);
     final bool shouldBeMastered = stats.consecutiveCorrect >= threshold;
     if (stats.isMastered == shouldBeMastered) return stats;
     return stats.copyWith(isMastered: shouldBeMastered);

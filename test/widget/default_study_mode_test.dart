@@ -183,4 +183,21 @@ void main() {
       expect(saved.single.sessionCount, 1);
     },
   );
+
+  testWidgets('explicit mode selection overrides the saved default', (
+    WidgetTester tester,
+  ) async {
+    final int bankId = await seedBank();
+    await pumpScreen(tester, bankId, StudyMode.wrongOnly);
+    await pumpUntil(tester, find.text('All Questions'));
+    await tester.ensureVisible(find.text('All Questions'));
+    await tester.pump();
+    await tester.tap(find.text('All Questions'));
+    await tester.pump();
+    await pumpUntil(tester, find.byType(QuizScreen));
+
+    final QuizScreen quiz = tester.widget<QuizScreen>(find.byType(QuizScreen));
+    expect(quiz.mode, StudyMode.allQuestions);
+    expect(find.text('Mastered question'), findsOneWidget);
+  });
 }

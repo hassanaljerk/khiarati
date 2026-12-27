@@ -58,6 +58,33 @@ void main() {
       expect(stats.isMastered, isTrue);
       expect(stats.consecutiveCorrect, 3);
     });
+
+    test('thresholds 1 and 5 are accepted and honored', () {
+      final QuestionStats thresholdOne =
+          answer(null, correct: true, threshold: 1);
+      expect(thresholdOne.isMastered, isTrue);
+
+      QuestionStats thresholdFive = answer(null, correct: true, threshold: 5);
+      for (int i = 0; i < 3; i++) {
+        thresholdFive = answer(thresholdFive, correct: true, threshold: 5);
+      }
+      expect(thresholdFive.consecutiveCorrect, 4);
+      expect(thresholdFive.isMastered, isFalse);
+      thresholdFive = answer(thresholdFive, correct: true, threshold: 5);
+      expect(thresholdFive.isMastered, isTrue);
+    });
+
+    test('invalid thresholds normalize to the default threshold', () {
+      final QuestionStats oneCorrect =
+          answer(null, correct: true, threshold: 2);
+      expect(oneCorrect.isMastered, isFalse);
+      expect(engine.reevaluateMastery(oneCorrect, 0).isMastered, isFalse);
+
+      QuestionStats twoCorrect = answer(null, correct: true, threshold: 5);
+      twoCorrect = answer(twoCorrect, correct: true, threshold: 5);
+      expect(twoCorrect.isMastered, isFalse);
+      expect(engine.reevaluateMastery(twoCorrect, 6).isMastered, isTrue);
+    });
   });
 
   group('incorrect answers', () {

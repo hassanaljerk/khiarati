@@ -18,9 +18,7 @@ class SettingsRepository {
         _readInt(prefs, AppConstants.prefMasteryThreshold) ??
             AppConstants.defaultMasteryThreshold;
     final int threshold =
-        AppConstants.masteryThresholdOptions.contains(savedThreshold)
-            ? savedThreshold
-            : AppConstants.defaultMasteryThreshold;
+        AppConstants.normalizeMasteryThreshold(savedThreshold);
     return AppSettings(
       language: AppLanguage.fromName(
         _readString(prefs, AppConstants.prefLanguage),
@@ -68,7 +66,7 @@ class SettingsRepository {
     await prefs.setString(AppConstants.prefTheme, settings.theme.name);
     await prefs.setInt(
       AppConstants.prefMasteryThreshold,
-      settings.masteryThreshold,
+      AppConstants.normalizeMasteryThreshold(settings.masteryThreshold),
     );
     await prefs.setString(
       AppConstants.prefDefaultMode,
