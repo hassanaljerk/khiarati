@@ -243,9 +243,9 @@ android {
     final int publishIndex = workflow.indexOf('Publish GitHub Release');
     expect(buildIndex, greaterThanOrEqualTo(0));
     expect(validateIndex, greaterThan(buildIndex));
-    expect(signatureIndex, greaterThan(validateIndex));
-    expect(checksumIndex, greaterThan(signatureIndex));
-    expect(uploadIndex, greaterThan(checksumIndex));
+    expect(checksumIndex, greaterThan(validateIndex));
+    expect(signatureIndex, greaterThan(checksumIndex));
+    expect(uploadIndex, greaterThan(signatureIndex));
     expect(publishIndex, greaterThan(uploadIndex));
   });
 
