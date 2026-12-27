@@ -74,7 +74,10 @@ signing keys are included.
    whether preferences differ.
 3. Confirming runs **merge** restore in one transaction: new rows inserted,
    identical existing rows skipped, conflicting primary keys/identity skipped
-   and reported. Existing student data is never replaced by default.
+   and reported. Existing student data is never replaced by default. Merged
+   mastery streak calculations use the backup's valid mastery threshold when
+   present, otherwise the current local threshold; malformed preference types
+   or invalid schema metadata are rejected as `BackupException` before writes.
 4. Any database error (for example a broken foreign key) rolls back the whole
    transaction and reports failure, keeping the pre-restoration state.
 5. After commit, non-secret preferences are applied and the UI refreshes.
