@@ -395,7 +395,7 @@ class BackupService {
   Future<BackupPreview> preview(String raw) async {
     final _ParsedBackup parsed = _parse(raw);
     final AppSettings? currentSettings =
-        _settings == null ? null : await _settings!.load();
+        _settings == null ? null : await _settings.load();
     final int masteryThreshold = parsed.settings?.masteryThreshold ??
         currentSettings?.masteryThreshold ??
         AppConstants.defaultMasteryThreshold;
@@ -466,7 +466,7 @@ class BackupService {
     final int masteryThreshold = parsed.settings?.masteryThreshold ??
         (_settings == null
             ? AppConstants.defaultMasteryThreshold
-            : (await _settings!.load()).masteryThreshold);
+            : (await _settings.load()).masteryThreshold);
     final BackupRestoreReport report;
     try {
       report = await _appDatabase.db.transaction<BackupRestoreReport>(
