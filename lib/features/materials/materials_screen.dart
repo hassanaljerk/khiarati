@@ -18,9 +18,11 @@ import '../../ui/motion/motion.dart';
 import '../subjects/new_subject_screen.dart';
 import '../subjects/subject_view_screen.dart';
 
+enum _MaterialSort { recent, name, progress }
+
 /// Materials are the primary navigation experience: rich cards with source,
-/// bank and question counts, progress and last activity, plus a compact FAB
-/// for creating a new material.
+/// bank and question counts, progress and last activity, plus search, sorting
+/// and a compact FAB for creating a new material.
 class MaterialsScreen extends ConsumerStatefulWidget {
   const MaterialsScreen({super.key});
 
@@ -30,6 +32,7 @@ class MaterialsScreen extends ConsumerStatefulWidget {
 
 class _MaterialsScreenState extends ConsumerState<MaterialsScreen> {
   String _query = '';
+  _MaterialSort _sort = _MaterialSort.recent;
 
   @override
   Widget build(BuildContext context) {
@@ -64,7 +67,49 @@ class _MaterialsScreenState extends ConsumerState<MaterialsScreen> {
           l10n.materialsSearchHint,
           onChanged: (String value) => setState(() => _query = value),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 8),
+        Row(
+          children: <Widget>[
+            Text(
+              l10n.banksSort,
+              style: TextStyle(
+                color: palette.sub,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(width: 8),
+            DropdownButton<_MaterialSort>(
+              key: const ValueKey<String>('materials-sort'),
+              value: _sort,
+              underline: const SizedBox.shrink(),
+              dropdownColor: palette.surface,
+              style: TextStyle(
+                color: palette.text,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
+              onChanged: (_MaterialSort? value) {
+                if (value != null) setState(() => _sort = value);
+              },
+              items: <DropdownMenuItem<_MaterialSort>>[
+                DropdownMenuItem<_MaterialSort>(
+                  value: _MaterialSort.recent,
+                  child: Text(l10n.banksSortRecent),
+                ),
+                DropdownMenuItem<_MaterialSort>(
+                  value: _MaterialSort.name,
+                  child: Text(l10n.banksSortName),
+                ),
+                DropdownMenuItem<_MaterialSort>(
+                  value: _MaterialSort.progress,
+                  child: Text(l10n.banksSortProgress),
+                ),
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
         ...materials.when(
           loading: () => <Widget>[
             const AppSkeleton(height: 150),
@@ -84,14 +129,15 @@ class _MaterialsScreenState extends ConsumerState<MaterialsScreen> {
           ],
           data: (List<MaterialOverview> all) {
             final String q = _query.trim().toLowerCase();
-            final List<MaterialOverview> visible = q.isEmpty
-                ? all
+            final List<MaterialOverview> matching = q.isEmpty
+                ? List<MaterialOverview>.of(all)
                 : all
                     .where(
                       (MaterialOverview m) =>
                           m.material.title.toLowerCase().contains(q),
                     )
                     .toList();
+            final List<MaterialOverview> visible = _sorted(matching);
             if (all.isEmpty) {
               return <Widget>[
                 EmptyState(
@@ -131,6 +177,28 @@ class _MaterialsScreenState extends ConsumerState<MaterialsScreen> {
         ),
       ],
     );
+  }
+
+  List<MaterialOverview> _sorted(List<MaterialOverview> items) {
+    int byName(MaterialOverview a, MaterialOverview b) =>
+        a.material.title.toLowerCase().compareTo(
+              b.material.title.toLowerCase(),
+            );
+    switch (_sort) {
+      case _MaterialSort.recent:
+        items.sort((MaterialOverview a, MaterialOverview b) {
+          final int byRecent = b.updatedAt.compareTo(a.updatedAt);
+          return byRecent != 0 ? byRecent : byName(a, b);
+        });
+      case _MaterialSort.name:
+        items.sort(byName);
+      case _MaterialSort.progress:
+        items.sort((MaterialOverview a, MaterialOverview b) {
+          final int byProgress = b.progress.compareTo(a.progress);
+          return byProgress != 0 ? byProgress : byName(a, b);
+        });
+    }
+    return items;
   }
 
   List<Widget> _materialList(List<MaterialOverview> visible) {
