@@ -447,7 +447,7 @@ void main() {
         () {
       const String arabicSource =
           'تستخدم الخلية Cell Membrane في تنظيم الدخول.';
-      final AiGenerationRequest terminologyRequest = AiGenerationRequest(
+      const AiGenerationRequest terminologyRequest = AiGenerationRequest(
         materialId: 1,
         materialTitle: 'Biology',
         questionType: AiQuestionType.translationWriting,
