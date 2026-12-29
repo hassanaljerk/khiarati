@@ -166,11 +166,18 @@ void main() {
     pages.endJob(extraction.sourceFingerprint, ownerId: 8);
   });
 
-  test('per-page failure, skip and completion states survive reload', () async {
+  test('content cache is separate from per-operation progress', () async {
     const SourcePageExtractor extractor = SourcePageExtractor();
     final PersistedPageStore pages = store();
     final PageExtractionResult extraction =
         extractor.extractText('One.\f\fThree.');
+    await pages.saveContent(
+      extraction: extraction,
+      pages: extraction.pages,
+      sourceKind: 'text',
+      sourceTitle: 'Notes',
+      ownerId: 3,
+    );
     final List<SourcePage> states = <SourcePage>[
       extraction.pages[0].copyWith(status: SourcePageStatus.completed),
       extraction.pages[1].copyWith(
@@ -182,46 +189,59 @@ void main() {
         error: 'temporary failure',
       ),
     ];
-    await pages.save(
-      extraction: extraction,
+    await pages.saveProgress(
+      operationId: 'op-1',
       pages: states,
-      sourceKind: 'text',
-      sourceTitle: 'Notes',
       ownerId: 3,
     );
-    final PersistedPageDocument? loaded = await pages.load(
+    final PersistedPageDocument? content = await pages.loadContent(
       fingerprint: extraction.sourceFingerprint,
       ownerId: 3,
     );
-    expect(loaded!.pages.map((SourcePage page) => page.pageNumber),
-        <int>[1, 2, 3]);
-    expect(loaded.pages[0].status, SourcePageStatus.completed);
-    expect(loaded.pages[1].status, SourcePageStatus.skipped);
-    expect(loaded.pages[1].skipReason, contains('Blank'));
-    expect(loaded.pages[2].status, SourcePageStatus.failed);
-    expect(loaded.pages[2].error, 'temporary failure');
+    expect(
+      content!.pages.every(
+        (SourcePage page) => page.status == SourcePageStatus.pending,
+      ),
+      isTrue,
+    );
+    final Map<int, PageProgressEntry> progress = await pages.loadProgress(
+      operationId: 'op-1',
+      ownerId: 3,
+    );
+    final List<SourcePage> applied =
+        pages.applyProgress(content.pages, progress);
+    expect(applied.map((SourcePage page) => page.pageNumber), <int>[1, 2, 3]);
+    expect(applied[0].status, SourcePageStatus.completed);
+    expect(applied[1].status, SourcePageStatus.skipped);
+    expect(applied[1].skipReason, contains('Blank'));
+    expect(applied[2].status, SourcePageStatus.failed);
+    expect(applied[2].error, 'temporary failure');
+
+    // A new operation ID must not inherit completed pages from op-1.
+    expect(
+      await pages.loadProgress(operationId: 'op-2', ownerId: 3),
+      isEmpty,
+    );
 
     final List<SourcePage> resumed = <SourcePage>[
-      loaded.pages[0],
-      loaded.pages[1],
-      loaded.pages[2].copyWith(
+      applied[0],
+      applied[1],
+      applied[2].copyWith(
         status: SourcePageStatus.completed,
         error: '',
       ),
     ];
-    await pages.save(
-      extraction: extraction,
+    await pages.saveProgress(
+      operationId: 'op-1',
       pages: resumed,
-      sourceKind: 'text',
-      sourceTitle: 'Notes',
       ownerId: 3,
     );
-    final PersistedPageDocument? afterResume = await pages.load(
-      fingerprint: extraction.sourceFingerprint,
-      ownerId: 3,
+    final List<SourcePage> afterResume = pages.applyProgress(
+      content.pages,
+      await pages.loadProgress(operationId: 'op-1', ownerId: 3),
     );
-    expect(afterResume!.pages[2].status, SourcePageStatus.completed);
-    expect(afterResume.pages[2].error, isEmpty);
+    expect(afterResume[2].status, SourcePageStatus.completed);
+    expect(afterResume[2].error, isEmpty);
   });
 
   test('corrupted page store file fails closed as cache miss', () async {

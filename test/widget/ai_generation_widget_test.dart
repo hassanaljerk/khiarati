@@ -174,7 +174,16 @@ void main() {
         ),
       ),
     );
-    await pumpUntil(tester, find.text('Generation complete'));
+    // Operation progress is loaded asynchronously from the repository sidecar;
+    // let real file I/O complete under the widget tester's fake async zone.
+    for (int i = 0;
+        i < 100 && find.text('Generation complete').evaluate().isEmpty;
+        i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
 
     expect(find.text('Generation complete'), findsOneWidget);
     expect(find.text('Biology'), findsOneWidget);

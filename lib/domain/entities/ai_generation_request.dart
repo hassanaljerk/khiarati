@@ -22,6 +22,7 @@ class AiGenerationRequest {
     this.sourceLanguage = 'ar',
     this.targetLanguage = 'en',
     this.resourceKind = 'questions',
+    this.sourceQuotes = const <String>[],
   });
 
   /// Null when the material must be created with [materialTitle].
@@ -51,6 +52,11 @@ class AiGenerationRequest {
 
   /// 'questions' or 'flashcards'.
   final String resourceKind;
+
+  /// Verbatim source quotes supplied by the Phase 3 knowledge map. Used to
+  /// validate literal terminology/definitions even when native PDF requests
+  /// have no extracted source text.
+  final List<String> sourceQuotes;
 
   bool get isFlashcards => resourceKind == 'flashcards';
 

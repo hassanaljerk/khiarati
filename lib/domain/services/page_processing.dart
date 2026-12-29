@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import '../entities/ai_generated_question.dart';
@@ -418,9 +419,11 @@ class PageByPageProcessor {
     required List<SourcePage> pages,
     required int requestedCount,
     required List<DedupeRecord> existing,
-    required Future<List<AiGeneratedQuestion>> Function(SourcePage page)
-        generatePage,
+    Future<List<AiGeneratedQuestion>> Function(SourcePage page)? generatePage,
+    Future<List<AiGeneratedQuestion>> Function(SourcePage page, int quota)?
+        generatePageWithQuota,
     bool Function()? isCancelled,
+    bool Function(Object error)? isFatalError,
     bool retryFailedOnly = false,
     List<SourcePage> previousPages = const <SourcePage>[],
     FutureOr<void> Function(List<SourcePage> pages)? onPagesChanged,
@@ -442,13 +445,21 @@ class PageByPageProcessor {
       }
     }
 
-    Future<_PageAttempt> runPage(SourcePage page) async {
+    Future<_PageAttempt> runPage(SourcePage page, int quota) async {
       try {
-        return _PageAttempt(
-          page: page,
-          questions: await generatePage(page),
-        );
+        final List<AiGeneratedQuestion> questions;
+        if (generatePageWithQuota != null) {
+          questions = await generatePageWithQuota(page, quota);
+        } else if (generatePage != null) {
+          questions = await generatePage(page);
+        } else {
+          throw StateError('A page generator callback is required.');
+        }
+        return _PageAttempt(page: page, questions: questions);
       } catch (error) {
+        if (isFatalError?.call(error) == true) {
+          return _PageAttempt(page: page, fatalError: error);
+        }
         return _PageAttempt(page: page, error: '$error');
       }
     }
@@ -529,6 +540,44 @@ class PageByPageProcessor {
         cursor++;
       }
 
+      // Allocate the requested count across all usable remaining pages before
+      // generating this batch; later pages receive any shortfall.
+      final int usableRemaining =
+          pages.sublist(index).where((SourcePage candidate) {
+        final SourcePage? prev = previousByNumber[candidate.pageNumber];
+        if (prev != null &&
+            (prev.status == SourcePageStatus.completed ||
+                prev.status == SourcePageStatus.skipped)) {
+          return false;
+        }
+        if (prev != null &&
+            retryFailedOnly &&
+            prev.status != SourcePageStatus.failed) {
+          return false;
+        }
+        return candidate.extractionError.isEmpty && !candidate.isBlank;
+      }).length;
+      final List<int> quotas = <int>[];
+      int plannedRemaining = requestedCount > 0
+          ? (requestedCount - accepted.length).clamp(0, requestedCount)
+          : 0;
+      int plannedUsable = usableRemaining;
+      for (int j = 0; j < batch.length; j++) {
+        int quota;
+        if (requestedCount <= 0 ||
+            plannedRemaining <= 0 ||
+            plannedUsable <= 0) {
+          quota = 0;
+        } else {
+          quota = (plannedRemaining / plannedUsable).ceil();
+          if (quota > plannedRemaining) quota = plannedRemaining;
+        }
+        quotas.add(quota);
+        plannedRemaining =
+            plannedRemaining > quota ? plannedRemaining - quota : 0;
+        if (plannedUsable > 1) plannedUsable--;
+      }
+
       final int batchStart = state.length;
       for (final SourcePage item in batch) {
         final SourcePage processing =
@@ -536,19 +585,48 @@ class PageByPageProcessor {
         state.add(processing);
       }
       await notify();
-      final List<_PageAttempt> attempts = await Future.wait(batch.map(runPage));
+      final List<_PageAttempt> attempts =
+          await Future.wait(<Future<_PageAttempt>>[
+        for (int j = 0; j < batch.length; j++) runPage(batch[j], quotas[j]),
+      ]);
+      Object? fatal;
+      for (final _PageAttempt attempt in attempts) {
+        if (attempt.fatalError != null) {
+          fatal = attempt.fatalError;
+          break;
+        }
+      }
+      if (fatal != null) {
+        for (int j = 0; j < batch.length; j++) {
+          state[batchStart + j] = batch[j].copyWith(
+            status: SourcePageStatus.pending,
+            skipReason: '',
+            error: '',
+          );
+        }
+        for (final SourcePage remaining in pages.sublist(cursor)) {
+          state.add(remaining);
+        }
+        await notify();
+        throw fatal;
+      }
+
+      final bool stopRequested = isCancelled?.call() == true;
       for (int j = 0; j < attempts.length; j++) {
         final _PageAttempt attempt = attempts[j];
         final SourcePage item = attempt.page;
         if (attempt.error != null) {
           state[batchStart + j] = item.copyWith(
-            status: SourcePageStatus.failed,
-            error: attempt.error,
+            status: stopRequested
+                ? SourcePageStatus.pending
+                : SourcePageStatus.failed,
+            error: stopRequested ? '' : attempt.error,
           );
           await notify();
           continue;
         }
-        if (accepted.length >= requestedCount && requestedCount > 0) {
+        if (quotas[j] <= 0 ||
+            (accepted.length >= requestedCount && requestedCount > 0)) {
           state[batchStart + j] = item.copyWith(
             status: SourcePageStatus.skipped,
             skipReason: 'Requested count already reached.',
@@ -566,8 +644,9 @@ class PageByPageProcessor {
         final int remaining = requestedCount > 0
             ? (requestedCount - accepted.length).clamp(0, requestedCount)
             : filtered.length;
+        final int limit = min(remaining, quotas[j]);
         final List<AiGeneratedQuestion> pageAccepted = filtered
-            .take(remaining)
+            .take(limit)
             .map(
               (AiGeneratedQuestion q) => q.copyWith(
                 sourcePage: item.pageNumber,
@@ -581,11 +660,21 @@ class PageByPageProcessor {
           await onPageAccepted(item, pageAccepted);
         }
         state[batchStart + j] = item.copyWith(
-          status: SourcePageStatus.completed,
+          status: stopRequested
+              ? SourcePageStatus.pending
+              : SourcePageStatus.completed,
           error: '',
           skipReason: '',
         );
         await notify();
+      }
+      if (stopRequested) {
+        cancelled = true;
+        for (final SourcePage remaining in pages.sublist(cursor)) {
+          state.add(remaining);
+        }
+        await notify();
+        break;
       }
       index = cursor;
     }
@@ -604,9 +693,11 @@ class _PageAttempt {
     required this.page,
     this.questions,
     this.error,
+    this.fatalError,
   });
 
   final SourcePage page;
   final List<AiGeneratedQuestion>? questions;
   final String? error;
+  final Object? fatalError;
 }

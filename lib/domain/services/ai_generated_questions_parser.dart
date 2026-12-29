@@ -225,18 +225,25 @@ class AiGeneratedQuestionsParser {
       }
     }
 
+    final List<String> verificationSources = <String>[
+      if (request.sourceText.trim().isNotEmpty) request.sourceText,
+      for (final String quote in request.sourceQuotes)
+        if (quote.trim().isNotEmpty) quote,
+    ];
     if (type == AiQuestionType.definitions) {
       final String term = _text(row['term']);
       if (term.isEmpty) {
         issues.add('Definitions $number must include a term.');
-      } else {
-        final String source = request.sourceText.trim();
-        if (source.isNotEmpty &&
-            !source.toLowerCase().contains(term.toLowerCase())) {
-          issues.add(
-            'Definitions $number term must be present in the supplied source.',
-          );
-        }
+      } else if (verificationSources.isEmpty) {
+        issues.add(
+          'Definitions $number term cannot be verified without source text or source quotes.',
+        );
+      } else if (!verificationSources.any(
+        (String source) => source.toLowerCase().contains(term.toLowerCase()),
+      )) {
+        issues.add(
+          'Definitions $number term must be present in the supplied source.',
+        );
       }
     }
     if (type == AiQuestionType.understandingAnalysis &&
@@ -247,34 +254,44 @@ class AiGeneratedQuestionsParser {
       );
     }
     if (type == AiQuestionType.translationWriting) {
-      final String source = request.sourceText.trim();
-      if (source.isNotEmpty && answer.isNotEmpty) {
-        if (!RegExp(r'[A-Za-z]').hasMatch(answer)) {
+      if (answer.isNotEmpty) {
+        if (verificationSources.isEmpty) {
           issues.add(
-            'English terminology $number correct_answer must be an English '
-            'term, not a translation.',
+            'English terminology $number cannot be verified without source '
+            'text or source quotes.',
           );
-        } else if (!source.contains(answer)) {
-          issues.add(
-            'English terminology $number correct_answer must appear literally '
-            'in the supplied source.',
-          );
-        }
-        for (final String alternative in accepted) {
-          if (alternative.isEmpty) continue;
-          if (!RegExp(r'[A-Za-z]').hasMatch(alternative)) {
+        } else {
+          if (!RegExp(r'[A-Za-z]').hasMatch(answer)) {
             issues.add(
-              'English terminology $number accepted_answers must contain only '
-              'English terms from the source.',
+              'English terminology $number correct_answer must be an English '
+              'term, not a translation.',
             );
-            break;
+          } else if (!verificationSources.any(
+            (String source) => source.contains(answer),
+          )) {
+            issues.add(
+              'English terminology $number correct_answer must appear literally '
+              'in the supplied source.',
+            );
           }
-          if (!source.contains(alternative)) {
-            issues.add(
-              'English terminology $number accepted_answers must appear '
-              'literally in the supplied source.',
-            );
-            break;
+          for (final String alternative in accepted) {
+            if (alternative.isEmpty) continue;
+            if (!RegExp(r'[A-Za-z]').hasMatch(alternative)) {
+              issues.add(
+                'English terminology $number accepted_answers must contain only '
+                'English terms from the source.',
+              );
+              break;
+            }
+            if (!verificationSources.any(
+              (String source) => source.contains(alternative),
+            )) {
+              issues.add(
+                'English terminology $number accepted_answers must appear '
+                'literally in the supplied source.',
+              );
+              break;
+            }
           }
         }
       }

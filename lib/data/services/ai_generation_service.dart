@@ -96,6 +96,22 @@ class AiGenerationService {
   final String? _sourceDirectory;
   final PersistedPageStore _pageStore;
   final int _pageConcurrency;
+
+  static const Set<String> _fatalGenerationCodes = <String>{
+    'missingKey',
+    'invalidKey',
+    'permissionDenied',
+    'modelNotFound',
+    'unsupportedModel',
+    'quota',
+    'request',
+    'blocked',
+    'sourceTooLarge',
+    'missingSource',
+    'sourceFileMissing',
+    'invalidLanguage',
+    'invalidCount',
+  };
   final DateTime Function() _clock;
   final Random _random;
 
@@ -380,8 +396,11 @@ class AiGenerationService {
 
       await stage(AiGenerationStage.identifyingInformation);
 
+      // Native PDF requests must carry the PDF itself (inlineData/fileUri),
+      // never hand-written extractor text. Page-by-page processing is used for
+      // form-feed separated text sources only.
       final bool usePageProcessing =
-          current.sourceKind == 'pdf' || current.sourceText.contains('\f');
+          current.sourceKind != 'pdf' && current.sourceText.contains('\f');
       if (usePageProcessing) {
         const SourcePageExtractor extractor = SourcePageExtractor();
         final String fingerprint = extractor.fingerprintFor(
@@ -389,7 +408,7 @@ class AiGenerationService {
           sourceText: current.sourceText,
           pdfBytes: sourceBytes,
         );
-        final PersistedPageDocument? persisted = await _pageStore.load(
+        final PersistedPageDocument? persisted = await _pageStore.loadContent(
           fingerprint: fingerprint,
           ownerId: current.materialId,
         );
@@ -410,7 +429,7 @@ class AiGenerationService {
           if (extraction.pages.isEmpty) {
             throw const AiGenerationException('missingSource');
           }
-          await _pageStore.save(
+          await _pageStore.saveContent(
             extraction: extraction,
             pages: extraction.pages,
             sourceKind: current.sourceKind,
@@ -418,8 +437,13 @@ class AiGenerationService {
             ownerId: current.materialId,
           );
         }
+        final Map<int, PageProgressEntry> progress =
+            await _pageStore.loadProgress(
+          operationId: current.id,
+          ownerId: current.materialId,
+        );
         final List<SourcePage> previousPages =
-            persisted?.pages ?? const <SourcePage>[];
+            _pageStore.applyProgress(extraction.pages, progress);
         if (!_pageStore.beginJob(fingerprint, ownerId: current.materialId)) {
           throw const AiGenerationException('pageJobAlreadyRunning');
         }
@@ -448,7 +472,9 @@ class AiGenerationService {
           onUpdate?.call(current);
         }
 
-        await updatePageProgress(extraction.pages);
+        await updatePageProgress(
+          previousPages.isNotEmpty ? previousPages : extraction.pages,
+        );
         int pageGenerated = current.generatedCount;
         int pageBatches = current.completedBatches;
         int pageRejected = current.rejectedDuplicates;
@@ -463,18 +489,22 @@ class AiGenerationService {
             existing: existing,
             previousPages: previousPages,
             isCancelled: () => _stopRequests.contains(current.id),
+            isFatalError: (Object error) =>
+                error is AiGenerationException &&
+                _fatalGenerationCodes.contains(error.code),
             onPagesChanged: (List<SourcePage> pages) async {
-              await _pageStore.save(
-                extraction: extraction,
+              await _pageStore.saveProgress(
+                operationId: current.id,
                 pages: pages,
-                sourceKind: current.sourceKind,
-                sourceTitle: current.sourceTitle,
                 ownerId: current.materialId,
               );
               await updatePageProgress(pages);
             },
-            generatePage: (SourcePage page) async {
-              final int remaining = current.requestedCount - pageGenerated;
+            generatePageWithQuota: (SourcePage page, int quota) async {
+              final int remaining = min(
+                quota,
+                current.requestedCount - pageGenerated,
+              );
               if (remaining <= 0) return const <AiGeneratedQuestion>[];
               final List<AiGeneratedQuestion> candidates =
                   <AiGeneratedQuestion>[];
@@ -649,11 +679,9 @@ class AiGenerationService {
         } finally {
           _pageStore.endJob(fingerprint, ownerId: current.materialId);
         }
-        await _pageStore.save(
-          extraction: extraction,
+        await _pageStore.saveProgress(
+          operationId: current.id,
           pages: result.pages,
-          sourceKind: current.sourceKind,
-          sourceTitle: current.sourceTitle,
           ownerId: current.materialId,
         );
         await updatePageProgress(result.pages);

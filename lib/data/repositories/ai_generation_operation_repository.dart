@@ -27,7 +27,7 @@ class AiGenerationOperationRepository {
       _toRow(operation),
       conflictAlgorithm: ConflictAlgorithm.abort,
     );
-    _persistPageProgress(operation);
+    await _persistPageProgress(operation);
   }
 
   Future<void> update(AiGenerationOperation operation) async {
@@ -37,17 +37,21 @@ class AiGenerationOperationRepository {
       where: 'id = ?',
       whereArgs: <Object?>[operation.id],
     );
-    _persistPageProgress(operation);
+    await _persistPageProgress(operation);
   }
 
   String get _pageProgressPath =>
       p.join(p.dirname(_db.path), 'ai_operation_progress.json');
 
-  Map<String, Object?> _readPageProgress() {
+  static const int _maxPageProgressEntries = 50;
+  static const Duration _pageProgressRetention = Duration(days: 7);
+  Future<void> _progressWriteQueue = Future<void>.value();
+
+  Future<Map<String, Object?>> _readPageProgress() async {
     final File file = File(_pageProgressPath);
-    if (!file.existsSync()) return <String, Object?>{};
+    if (!await file.exists()) return <String, Object?>{};
     try {
-      final Object? decoded = jsonDecode(file.readAsStringSync());
+      final Object? decoded = jsonDecode(await file.readAsString());
       return decoded is Map
           ? decoded.cast<String, Object?>()
           : <String, Object?>{};
@@ -56,32 +60,60 @@ class AiGenerationOperationRepository {
     }
   }
 
-  void _persistPageProgress(AiGenerationOperation operation) {
-    final bool hasProgress = operation.totalPages > 0 ||
-        operation.currentPage > 0 ||
-        operation.completedPages > 0 ||
-        operation.skippedPages > 0 ||
-        operation.failedPages > 0;
-    final Map<String, Object?> map = _readPageProgress();
-    if (hasProgress) {
-      map[operation.id] = <String, Object?>{
-        'totalPages': operation.totalPages,
-        'currentPage': operation.currentPage,
-        'completedPages': operation.completedPages,
-        'skippedPages': operation.skippedPages,
-        'failedPages': operation.failedPages,
-      };
-    } else if (!map.containsKey(operation.id)) {
-      return;
-    } else {
-      map.remove(operation.id);
-    }
+  Future<void> _persistPageProgress(AiGenerationOperation operation) {
+    final Future<void> write =
+        _progressWriteQueue.then((_) => _writePageProgress(operation));
+    _progressWriteQueue = write.catchError((Object _) {});
+    return write;
+  }
+
+  Future<void> _writePageProgress(AiGenerationOperation operation) async {
     try {
+      final bool hasProgress = operation.totalPages > 0 ||
+          operation.currentPage > 0 ||
+          operation.completedPages > 0 ||
+          operation.skippedPages > 0 ||
+          operation.failedPages > 0;
+      final Map<String, Object?> map = await _readPageProgress();
+      final int now = DateTime.now().millisecondsSinceEpoch;
+      if (hasProgress) {
+        map[operation.id] = <String, Object?>{
+          'totalPages': operation.totalPages,
+          'currentPage': operation.currentPage,
+          'completedPages': operation.completedPages,
+          'skippedPages': operation.skippedPages,
+          'failedPages': operation.failedPages,
+          'updatedAt': now,
+        };
+      } else if (!map.containsKey(operation.id)) {
+        return;
+      } else {
+        map.remove(operation.id);
+      }
+      map.removeWhere((String _, Object? value) {
+        if (value is! Map) return true;
+        final int updatedAt = (value['updatedAt'] as int?) ?? 0;
+        return now - updatedAt > _pageProgressRetention.inMilliseconds;
+      });
+      if (map.length > _maxPageProgressEntries) {
+        final List<MapEntry<String, Object?>> entries = map.entries
+            .toList(growable: false)
+          ..sort((MapEntry<String, Object?> a, MapEntry<String, Object?> b) {
+            final int aTime = ((a.value as Map)['updatedAt'] as int?) ?? 0;
+            final int bTime = ((b.value as Map)['updatedAt'] as int?) ?? 0;
+            return aTime.compareTo(bTime);
+          });
+        for (final MapEntry<String, Object?> entry in entries.take(
+          map.length - _maxPageProgressEntries,
+        )) {
+          map.remove(entry.key);
+        }
+      }
       final File file = File(_pageProgressPath);
-      file.parent.createSync(recursive: true);
+      await file.parent.create(recursive: true);
       final File temp = File('${file.path}.tmp');
-      temp.writeAsStringSync(jsonEncode(map), flush: true);
-      temp.renameSync(file.path);
+      await temp.writeAsString(jsonEncode(map), flush: true);
+      await temp.rename(file.path);
     } catch (_) {
       // Page progress persistence is supplementary; the operation row remains
       // authoritative and a sidecar failure must not fail generation.
@@ -125,7 +157,7 @@ class AiGenerationOperationRepository {
     if (rows.isEmpty) return null;
     return _withPageProgress(
       _fromRow(rows.first),
-      _readPageProgress(),
+      await _readPageProgress(),
     );
   }
 
@@ -142,7 +174,7 @@ class AiGenerationOperationRepository {
     if (rows.isEmpty) return null;
     return _withPageProgress(
       _fromRow(rows.first),
-      _readPageProgress(),
+      await _readPageProgress(),
     );
   }
 
@@ -167,7 +199,7 @@ class AiGenerationOperationRepository {
     if (rows.isEmpty) return null;
     return _withPageProgress(
       _fromRow(rows.first),
-      _readPageProgress(),
+      await _readPageProgress(),
     );
   }
 
@@ -181,7 +213,7 @@ class AiGenerationOperationRepository {
       orderBy: 'updated_at DESC',
       limit: limit,
     );
-    final Map<String, Object?> progress = _readPageProgress();
+    final Map<String, Object?> progress = await _readPageProgress();
     return rows
         .map((Map<String, Object?> row) =>
             _withPageProgress(_fromRow(row), progress))
