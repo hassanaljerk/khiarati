@@ -32,48 +32,55 @@ class StudyToolsScreen extends ConsumerWidget {
     final AppPalette palette = AppPalette.of(context);
     final List<_ToolEntry> tools = <_ToolEntry>[
       _ToolEntry(
+          'flashcards',
           LucideIcons.layers,
           l10n.toolFlashcards,
           l10n.toolFlashcardsDesc,
           (SubjectChoice c) =>
               FlashcardsScreen(bankId: c.bankId, bankTitle: c.title)),
       _ToolEntry(
+          'errors',
           LucideIcons.notebookPen,
           l10n.toolErrors,
           l10n.toolErrorsDesc,
           (SubjectChoice c) =>
               ErrorNotebookScreen(bankId: c.bankId, bankTitle: c.title)),
       _ToolEntry(
+          'notes',
           LucideIcons.stickyNote,
           l10n.toolNotes,
           l10n.toolNotesDesc,
           (SubjectChoice c) =>
               NotesScreen(bankId: c.bankId, bankTitle: c.title)),
       _ToolEntry(
+          'bookmarks',
           LucideIcons.bookmark,
           l10n.toolBookmarks,
           l10n.toolBookmarksDesc,
           (SubjectChoice c) =>
               BookmarksScreen(bankId: c.bankId, bankTitle: c.title)),
       _ToolEntry(
+          'true_false',
           LucideIcons.circleCheck,
           l10n.toolTrueFalse,
           l10n.toolTrueFalseDesc,
           (SubjectChoice c) =>
               TrueFalseScreen(bankId: c.bankId, bankTitle: c.title)),
       _ToolEntry(
+          'terms',
           LucideIcons.languages,
           l10n.toolTerms,
           l10n.toolTermsDesc,
           (SubjectChoice c) =>
               TermsScreen(bankId: c.bankId, bankTitle: c.title)),
       _ToolEntry(
+          'exam',
           LucideIcons.timer,
           l10n.toolExam,
           l10n.toolExamDesc,
           (SubjectChoice c) =>
               ExamSetupScreen(bankId: c.bankId, bankTitle: c.title)),
-      _ToolEntry(LucideIcons.brain, l10n.toolSmartReview,
+      _ToolEntry('smart_review', LucideIcons.brain, l10n.toolSmartReview,
           l10n.toolSmartReviewDesc, null),
     ];
     return AppPage(
@@ -86,39 +93,32 @@ class StudyToolsScreen extends ConsumerWidget {
         const SizedBox(height: 16),
         LayoutBuilder(
           builder: (BuildContext context, BoxConstraints box) {
+            final bool compact = box.maxWidth < 360;
+            final double gap = compact ? 8 : 12;
             final List<Widget> cards = <Widget>[
               for (final _ToolEntry tool in tools)
                 _ToolCard(
+                  key: ValueKey<String>('study-tool-${tool.id}'),
                   icon: tool.icon,
                   title: tool.title,
                   subtitle: tool.subtitle,
+                  compact: compact,
                   onTap: () => _openTool(context, ref, tool),
                 ),
             ];
-            if (box.maxWidth < 320) {
-              return Column(
-                children: <Widget>[
-                  for (int i = 0; i < cards.length; i++)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Reveal(order: i, child: cards[i]),
-                    ),
-                ],
-              );
-            }
             final List<Widget> rows = <Widget>[];
             for (int i = 0; i < cards.length; i += 2) {
               final Widget first = cards[i];
               final Widget? second = i + 1 < cards.length ? cards[i + 1] : null;
               rows.add(
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
+                  padding: EdgeInsets.only(bottom: gap),
                   child: IntrinsicHeight(
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
                         Expanded(child: Reveal(order: i, child: first)),
-                        const SizedBox(width: 12),
+                        SizedBox(width: gap),
                         Expanded(
                           child: second == null
                               ? const SizedBox.shrink()
@@ -209,8 +209,15 @@ class StudyToolsScreen extends ConsumerWidget {
 }
 
 class _ToolEntry {
-  const _ToolEntry(this.icon, this.title, this.subtitle, this.builder);
+  const _ToolEntry(
+    this.id,
+    this.icon,
+    this.title,
+    this.subtitle,
+    this.builder,
+  );
 
+  final String id;
   final IconData icon;
   final String title;
   final String subtitle;
@@ -219,22 +226,26 @@ class _ToolEntry {
 
 class _ToolCard extends StatelessWidget {
   const _ToolCard({
+    super.key,
     required this.icon,
     required this.title,
     required this.subtitle,
     required this.onTap,
+    this.compact = false,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = AppPalette.of(context);
     return AppCard(
       onTap: onTap,
+      padding: EdgeInsets.all(compact ? 12 : 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -251,8 +262,7 @@ class _ToolCard extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             title,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
+            softWrap: true,
             style: TextStyle(
               color: palette.text,
               fontSize: 15,
@@ -263,8 +273,7 @@ class _ToolCard extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             subtitle,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
+            softWrap: true,
             style: TextStyle(
               color: palette.sub,
               fontSize: 12,

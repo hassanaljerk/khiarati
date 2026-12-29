@@ -42,8 +42,8 @@ Allowed statuses: `PENDING`, `COLLECTED`, `IN_PROGRESS`, `TESTING`, `BLOCKED`, `
 | TASK 14 | TASK 02 — AUTOMATIC SOURCE PREPROCESSING AND PERSISTENT PAGE STORAGE | COMPLETED — CI run 52460987028 passed 529 tests |
 | TASK 15 | TASK 03 — AI GENERATION ENGINE PERFORMANCE OPTIMIZATION | COMPLETED — CI run 52467717477 passed 531 tests |
 | TASK 16 | TASK 04 — GENERATION RELIABILITY, VALIDATION, RECOVERY AND PROGRESSIVE RESULTS | COMPLETED — CI run 52480576256 passed 531 tests |
-| TASK 17 | TASK 05 — FINAL PERFORMANCE BENCHMARKS AND QUALITY VERIFICATION | IMPLEMENTATION COMPLETED / VERIFICATION PENDING |
-| TASK 18 | RESPONSIVE TWO-COLUMN STUDY TOOLS GRID (RTL PRESERVATION) | COLLECTED |
+| TASK 17 | TASK 05 — FINAL PERFORMANCE BENCHMARKS AND QUALITY VERIFICATION | COMPLETED — CI run 52481332662 passed 531 tests |
+| TASK 18 | RESPONSIVE TWO-COLUMN STUDY TOOLS GRID (RTL PRESERVATION) | IMPLEMENTATION COMPLETED / VERIFICATION PENDING |
 
 ## Task Slots
 
@@ -629,9 +629,10 @@ Improve reliability without weakening content rules. Add deterministic validatio
 
 ### TASK 17
 
-- **Status:** IMPLEMENTATION COMPLETED / VERIFICATION PENDING
+- **Status:** COMPLETED — CI run 52481332662 passed 531 tests
 - **Original title:** TASK 17 — TASK 05 — FINAL PERFORMANCE BENCHMARKS AND QUALITY VERIFICATION
 - **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
+- **Execution record:** Added reproducible benchmark tool and `docs/generation-benchmarks.md` with serial/concurrent metrics, extraction/parse/prompt timings, token proxy, quality/compatibility verification summary, and unavailable live/device limitations. GitHub Actions run `52481332662` passed formatting, analyze, and 531 tests.
 - **Original prompt:**
 
 ```text
@@ -643,7 +644,7 @@ Perform end-to-end verification of TASK 02–04. Make only narrow fixes for defe
 
 ### TASK 18
 
-- **Status:** COLLECTED
+- **Status:** IMPLEMENTATION COMPLETED / VERIFICATION PENDING
 - **Original title:** TASK 18 — TASK 18 — RESPONSIVE TWO-COLUMN STUDY TOOLS GRID (RTL PRESERVATION)
 - **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
 - **Original prompt:**
