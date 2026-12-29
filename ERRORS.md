@@ -27,16 +27,18 @@ final error report.
 | --- | --- | --- | --- | --- |
 | E-001 | TASK 01 | Environmental verification limitation | Medium | RESOLVED — verified by CI run 52449546499 |
 | E-002 | TASK 02 | Environmental verification limitation | Medium | RESOLVED — CI run 52449546499 passed 493 tests |
-| E-003 | TASK 02 | Confirmed defect — external MCQ prompt omitted shared global rules | Medium | FIXED IN CODE — Flutter verification blocked by E-002 |
-| E-004 | TASK 02 | Confirmed defect — MCQ parser accepted malformed options and missed required checks | High | FIXED IN CODE — Flutter verification blocked by E-002 |
-| E-005 | TASK 02 | Confirmed defect — MCQ response schema omitted explanation requirement and option-count constraints | Medium | FIXED IN CODE — Flutter verification blocked by E-002 |
-| E-006 | TASK 02 | Confirmed defect — source exhaustion/partial MCQ results could fail the operation | Medium | FIXED IN CODE — Flutter verification blocked by E-002 |
+| E-003 | TASK 02 | Confirmed defect — external MCQ prompt omitted shared global rules | Medium | RESOLVED — verified by CI run 52449546499 (493 tests) |
+| E-004 | TASK 02 | Confirmed defect — MCQ parser accepted malformed options and missed required checks | High | RESOLVED — verified by CI run 52449546499 (493 tests) |
+| E-005 | TASK 02 | Confirmed defect — MCQ response schema omitted explanation requirement and option-count constraints | Medium | RESOLVED — verified by CI run 52449546499 (493 tests) |
+| E-006 | TASK 02 | Confirmed defect — source exhaustion/partial MCQ results could fail the operation | Medium | RESOLVED — verified by CI run 52449546499 (493 tests) |
 | E-007 | TASK 01–02 | CI test failure on verification branch run 52448999286 | Medium | RESOLVED — rerun 52449546499 passed 493 tests |
 | E-008 | TASK 06 | CI analyze lint failure in run 52451594821 | Low | RESOLVED — rerun 52451869680 passed 504 tests |
 | E-009 | TASK 11 | CI analyze failure in run 52455567625 | Low | RESOLVED — rerun 52458378138 passed 520 tests |
 | E-010 | TASK 11 | Page-processing unit test fixtures deduplicated across pages in run 52456327172 | Low | RESOLVED — rerun 52458378138 passed 520 tests |
 | E-011 | TASK 15 | CI analyze unnecessary import in run 52461812220 | Low | RESOLVED — rerun 52467717477 passed 531 tests |
 | E-012 | TASK 16 | CI widget test failed because page progress was not persisted (run 52478547370) | Medium | RESOLVED — run 52480576256 passed 531 tests |
+| E-013 | TASK 11, 17 | Environmental/feature limitation — no live Gemini, OCR or physical-device benchmark environment | Medium | OPEN / UNRESOLVED LIMITATION |
+| E-014 | TASK 18 | Environmental limitation — no physical Android emulator/device verification | Low | OPEN / UNRESOLVED LIMITATION |
 
 ---
 
@@ -238,7 +240,8 @@ final error report.
   and `QuestionPrompt.text` start/end compatibility.
 - **Verification:** Pure Dart smoke harness `MCQ_PURE_DART_CHECKS_OK`; pure-Dart
   `dart analyze` reported no issues. Flutter tests remain blocked by E-002.
-- **Current status:** FIXED IN CODE — Flutter verification blocked by E-002.
+- **Resolution (2026-12-29):** Verified by GitHub Actions `Verify Tests` run `52449546499` on commit `de7ffe4448d35c07b531015a5e642618fd5c11ed` (493 tests passed), with subsequent task-cycle CI runs through `52482267318`.
+- **Current status:** RESOLVED — verified by CI run 52449546499.
 
 ---
 
@@ -268,7 +271,8 @@ final error report.
   model-dependent rather than being falsely claimed as deterministic.
 - **Verification:** Pure Dart smoke harness `MCQ_PURE_DART_CHECKS_OK`; pure-Dart
   `dart analyze` reported no issues. Flutter tests remain blocked by E-002.
-- **Current status:** FIXED IN CODE — Flutter verification blocked by E-002.
+- **Resolution (2026-12-29):** Verified by GitHub Actions `Verify Tests` run `52449546499` on commit `de7ffe4448d35c07b531015a5e642618fd5c11ed` (493 tests passed), with subsequent task-cycle CI runs through `52482267318`.
+- **Current status:** RESOLVED — verified by CI run 52449546499.
 
 ---
 
@@ -289,7 +293,8 @@ final error report.
   `minItems: 4` / `maxItems: 4` to the MCQ options schema.
 - **Verification:** Pure Dart smoke harness `MCQ_PURE_DART_CHECKS_OK`; pure-Dart
   `dart analyze` reported no issues. Flutter tests remain blocked by E-002.
-- **Current status:** FIXED IN CODE — Flutter verification blocked by E-002.
+- **Resolution (2026-12-29):** Verified by GitHub Actions `Verify Tests` run `52449546499` on commit `de7ffe4448d35c07b531015a5e642618fd5c11ed` (493 tests passed), with subsequent task-cycle CI runs through `52482267318`.
+- **Current status:** RESOLVED — verified by CI run 52449546499.
 
 ---
 
@@ -327,7 +332,8 @@ final error report.
   `dart analyze` on the changed pure-Dart files reported no issues. The new
   integration tests are written but cannot be executed locally because
   Flutter/sqflite test tooling is unavailable (E-002).
-- **Current status:** FIXED IN CODE — Flutter verification blocked by E-002.
+- **Resolution (2026-12-29):** Verified by GitHub Actions `Verify Tests` run `52449546499` on commit `de7ffe4448d35c07b531015a5e642618fd5c11ed` (493 tests passed), with subsequent task-cycle CI runs through `52482267318`.
+- **Current status:** RESOLVED — verified by CI run 52449546499.
 
 ---
 
@@ -451,6 +457,46 @@ final error report.
 - **Fix applied:** Added an additive file-backed sidecar (`ai_operation_progress.json`) in `AiGenerationOperationRepository` to persist and reload page progress fields without a schema migration.
 - **Resolution (2026-12-29):** Added synchronous file-backed page-progress sidecar in `AiGenerationOperationRepository` (avoiding async file I/O in widget-test fake-async); canceled hanging run `52479144275`; rerun `52480576256` passed analyze and 531 tests.
 - **Current status:** RESOLVED — run 52480576256 passed.
+
+---
+
+## E-013 — Live Gemini, OCR and physical-device benchmark metrics unavailable
+
+- **Related tasks:** TASK 11 and TASK 17
+- **Type:** Environmental/feature limitation (not a confirmed code defect)
+- **Severity:** Medium
+- **Affected files/components:** `lib/domain/services/page_processing.dart`
+  (best-effort pure-Dart PDF text extraction; pages without extractable text are
+  marked failed with OCR-required reason), `tool/benchmark_generation.dart`,
+  `docs/generation-benchmarks.md`.
+- **Evidence:** No live Gemini API key or network/provider quota is available
+  in the verification environment; the offline app has no bundled OCR engine;
+  benchmark tool reports `live_gemini_metrics: unavailable (no live API key in
+  verification environment)`. Mocked deterministic benchmarks and Flutter
+  integration tests passed.
+- **Impact:** Live Gemini latency/token/cost, real PDF OCR quality and real
+  device memory/timing remain unmeasured. Image-only PDF pages fail explicitly
+  and are never silently skipped or filled with invented content.
+- **Current status:** OPEN / UNRESOLVED LIMITATION — documented for a dedicated
+  resolution/measurement phase; no code defect claimed.
+
+---
+
+## E-014 — Physical Android emulator/device verification unavailable for TASK 18
+
+- **Related task:** TASK 18
+- **Type:** Environmental limitation (verification gap, not a code defect)
+- **Severity:** Low
+- **Affected files/components:** `lib/features/study_tools/study_tools_screen.dart`,
+  `test/widget/study_tools_grid_test.dart`.
+- **Evidence:** Flutter widget tests passed on GitHub Actions at 320×900 and
+  430×900 logical surfaces in LTR and RTL; no Android emulator/device is
+  available in the Termux environment or CI job for physical rendering checks.
+- **Impact:** Narrow/wider phone layout, two-column count, order, RTL mirroring,
+  non-truncation and callbacks are verified by widget tests and analyzer, but
+  not on a physical Android device/emulator.
+- **Current status:** OPEN / UNRESOLVED LIMITATION — state clearly in final
+  verification report.
 
 ---
 

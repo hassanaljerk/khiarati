@@ -43,7 +43,7 @@ Allowed statuses: `PENDING`, `COLLECTED`, `IN_PROGRESS`, `TESTING`, `BLOCKED`, `
 | TASK 15 | TASK 03 — AI GENERATION ENGINE PERFORMANCE OPTIMIZATION | COMPLETED — CI run 52467717477 passed 531 tests |
 | TASK 16 | TASK 04 — GENERATION RELIABILITY, VALIDATION, RECOVERY AND PROGRESSIVE RESULTS | COMPLETED — CI run 52480576256 passed 531 tests |
 | TASK 17 | TASK 05 — FINAL PERFORMANCE BENCHMARKS AND QUALITY VERIFICATION | COMPLETED — CI run 52481332662 passed 531 tests |
-| TASK 18 | RESPONSIVE TWO-COLUMN STUDY TOOLS GRID (RTL PRESERVATION) | IMPLEMENTATION COMPLETED / VERIFICATION PENDING |
+| TASK 18 | RESPONSIVE TWO-COLUMN STUDY TOOLS GRID (RTL PRESERVATION) | COMPLETED — CI run 52482267318 passed 534 tests |
 
 ## Task Slots
 
@@ -644,9 +644,10 @@ Perform end-to-end verification of TASK 02–04. Make only narrow fixes for defe
 
 ### TASK 18
 
-- **Status:** IMPLEMENTATION COMPLETED / VERIFICATION PENDING
+- **Status:** COMPLETED — CI run 52482267318 passed 534 tests
 - **Original title:** TASK 18 — TASK 18 — RESPONSIVE TWO-COLUMN STUDY TOOLS GRID (RTL PRESERVATION)
 - **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
+- **Execution record:** Replaced responsive fallback/single-column and truncated labels with an always-two-column grid using equal-height row pairs, adaptive compact spacing/padding, full wrapping labels, preserved original tool order/actions/design, stable keys, and focused widget tests for column count/order/RTL/sizing/non-truncation/callbacks. GitHub Actions run `52482267318` passed formatting, analyze, and 534 tests. Physical emulator/device verification remains unavailable (E-014).
 - **Original prompt:**
 
 ```text
