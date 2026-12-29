@@ -34,6 +34,7 @@ final error report.
 | E-007 | TASK 01–02 | CI test failure on verification branch run 52448999286 | Medium | RESOLVED — rerun 52449546499 passed 493 tests |
 | E-008 | TASK 06 | CI analyze lint failure in run 52451594821 | Low | RESOLVED — rerun 52451869680 passed 504 tests |
 | E-009 | TASK 11 | CI analyze failure in run 52455567625 | Low | FIXED IN CODE — awaiting rerun |
+| E-010 | TASK 11 | Page-processing unit test fixtures deduplicated across pages in run 52456327172 | Low | FIXED IN CODE — awaiting rerun |
 
 ---
 
@@ -397,6 +398,24 @@ final error report.
   `test/unit/page_processing_test.dart:55`.
 - **Fix applied:** Corrected the flashcard class name and made the PDF test
   fixture `const`.
+- **Current status:** FIXED IN CODE — awaiting rerun.
+
+---
+
+## E-010 — Page-processing unit test fixtures deduplicated across pages in run 52456327172
+
+- **Related task:** TASK 11
+- **Type:** CI/test failure (test fixtures)
+- **Severity:** Low
+- **Tested commit:** `07bd034c63881031e90af7f28b26cc029fa609e5`
+- **Workflow run:** `52456327172`
+- **Actual result:** Analyze passed; four page-processing unit tests failed because
+  fixture questions for different pages were lexically similar enough for
+  `QuestionDeduplicator` to treat them as duplicates, so expected accepted counts
+  were 1 instead of 2. Affected tests: processor independence, cancellation/resume,
+  retryFailedOnly, literal terminology page scope.
+- **Fix applied:** Used distinct per-page question/answer/objective fixtures and
+  distinct literal terminology questions per page.
 - **Current status:** FIXED IN CODE — awaiting rerun.
 
 ---

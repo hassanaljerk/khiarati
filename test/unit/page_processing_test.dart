@@ -29,6 +29,27 @@ void main() {
     );
   }
 
+  AiGeneratedQuestion pageQuestion(SourcePage page) {
+    const List<String> tokens = <String>[
+      'alpha',
+      'bravo',
+      'charlie',
+      'delta',
+      'echo',
+      'foxtrot',
+    ];
+    final String token = tokens[(page.pageNumber - 1) % tokens.length];
+    return AiGeneratedQuestion(
+      question: 'What is the $token fact for page ${page.pageNumber}?',
+      correctAnswer: 'Answer $token',
+      questionType: AiQuestionType.multipleChoice,
+      difficulty: QuestionDifficulty.medium,
+      options: const <String>['Alpha', 'Bravo', 'Gamma', 'Delta'],
+      explanation: 'Grounded in the source.',
+      learningObjective: 'Identify $token on page ${page.pageNumber}',
+    );
+  }
+
   test('text extraction preserves page order, numbers, identity and blanks',
       () {
     final PageExtractionResult result = extractor.extractText(
@@ -106,9 +127,7 @@ endstream endobj
       generatePage: (SourcePage page) async {
         calledPages.add(page.pageNumber);
         seenTexts.add(page.text);
-        return <AiGeneratedQuestion>[
-          question('Question from page ${page.pageNumber}?'),
-        ];
+        return <AiGeneratedQuestion>[pageQuestion(page)];
       },
     );
     expect(calledPages, <int>[1, 3]);
@@ -138,7 +157,7 @@ endstream endobj
       requestedCount: 5,
       existing: const <DedupeRecord>[],
       generatePage: (SourcePage page) async => <AiGeneratedQuestion>[
-        question('Question from page ${page.pageNumber}?'),
+        pageQuestion(page),
       ],
     );
     expect(failedResult.hasFailedPages, isTrue);
@@ -162,9 +181,7 @@ endstream endobj
       generatePage: (SourcePage page) async {
         firstRunPages.add(page.pageNumber);
         if (page.pageNumber == 1) cancelled = true;
-        return <AiGeneratedQuestion>[
-          question('Question from page ${page.pageNumber}?'),
-        ];
+        return <AiGeneratedQuestion>[pageQuestion(page)];
       },
     );
     expect(first.cancelled, isTrue);
@@ -183,9 +200,7 @@ endstream endobj
       previousPages: first.pages,
       generatePage: (SourcePage page) async {
         resumePages.add(page.pageNumber);
-        return <AiGeneratedQuestion>[
-          question('Question from page ${page.pageNumber}?'),
-        ];
+        return <AiGeneratedQuestion>[pageQuestion(page)];
       },
     );
     expect(resumePages, <int>[2, 3]);
@@ -208,9 +223,7 @@ endstream endobj
       generatePage: (SourcePage page) async {
         calls++;
         if (page.pageNumber == 2) throw StateError('temporary OCR failure');
-        return <AiGeneratedQuestion>[
-          question('Question from page ${page.pageNumber}?'),
-        ];
+        return <AiGeneratedQuestion>[pageQuestion(page)];
       },
     );
     expect(calls, 2);
@@ -223,15 +236,21 @@ endstream endobj
       pages: extraction.pages,
       requestedCount: 10,
       existing: <DedupeRecord>[
-        DedupeRecord.fromGenerated(question('Question from page 1?')),
+        DedupeRecord.fromGenerated(
+          pageQuestion(
+            const SourcePage(
+              pageNumber: 1,
+              text: 'Page one.',
+              sourceId: 'text:test',
+            ),
+          ),
+        ),
       ],
       previousPages: initial.pages,
       retryFailedOnly: true,
       generatePage: (SourcePage page) async {
         retriedPages.add(page.pageNumber);
-        return <AiGeneratedQuestion>[
-          question('Question from page ${page.pageNumber}?'),
-        ];
+        return <AiGeneratedQuestion>[pageQuestion(page)];
       },
     );
     expect(retriedPages, <int>[2]);
@@ -300,12 +319,14 @@ endstream endobj
           raw: jsonEncode(<String, Object?>{
             'questions': <Map<String, Object?>>[
               <String, Object?>{
-                'question': 'ما المصطلح الإنجليزي الموجود حرفيًا؟',
+                'question':
+                    'ما المصطلح الإنجليزي الموجود حرفيًا في الصفحة ${page.pageNumber}؟',
                 'source_language': 'ar',
                 'target_language': 'en',
                 'correct_answer': answer,
                 'accepted_answers': <String>[answer],
-                'learning_objective': 'Extract literal term',
+                'learning_objective':
+                    'Extract literal term from page ${page.pageNumber}',
               },
             ],
           }),
