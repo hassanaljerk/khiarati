@@ -481,7 +481,7 @@ class AiGenerationService {
                     _parser.parseFlashcards(raw);
                 issues = parsed.issues;
                 parsedCandidates = <AiGeneratedQuestion>[
-                  for (final AiFlashcard card in parsed.cards)
+                  for (final AiGeneratedFlashcard card in parsed.cards)
                     AiGeneratedQuestion(
                       question: card.front,
                       correctAnswer: card.back,

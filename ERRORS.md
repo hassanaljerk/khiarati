@@ -33,6 +33,7 @@ final error report.
 | E-006 | TASK 02 | Confirmed defect — source exhaustion/partial MCQ results could fail the operation | Medium | FIXED IN CODE — Flutter verification blocked by E-002 |
 | E-007 | TASK 01–02 | CI test failure on verification branch run 52448999286 | Medium | RESOLVED — rerun 52449546499 passed 493 tests |
 | E-008 | TASK 06 | CI analyze lint failure in run 52451594821 | Low | RESOLVED — rerun 52451869680 passed 504 tests |
+| E-009 | TASK 11 | CI analyze failure in run 52455567625 | Low | FIXED IN CODE — awaiting rerun |
 
 ---
 
@@ -379,6 +380,24 @@ final error report.
   `42d237aabc36aa71a3f50113dba1840ccba0ffd3`; analyze and all 504 tests
   passed (`All tests passed!`).
 - **Current status:** RESOLVED — rerun 52451869680 passed.
+
+---
+
+## E-009 — CI analyze failure in run 52455567625
+
+- **Related task:** TASK 11
+- **Type:** CI/analyze failure (compile error and lint)
+- **Severity:** Low
+- **Tested commit:** `03c43e72b4f89bfed08bf988566a86cb8cafb0dd`
+- **Workflow run:** `52455567625`
+- **Actual result:** Formatting and localization checks passed; `flutter analyze`
+  failed with `undefined_class` for `AiFlashcard` in
+  `lib/data/services/ai_generation_service.dart:484` (correct class:
+  `AiGeneratedFlashcard`) and `prefer_const_declarations` for the PDF fixture in
+  `test/unit/page_processing_test.dart:55`.
+- **Fix applied:** Corrected the flashcard class name and made the PDF test
+  fixture `const`.
+- **Current status:** FIXED IN CODE — awaiting rerun.
 
 ---
 

@@ -52,7 +52,7 @@ void main() {
 
   test('PDF extraction detects pages, reads text and flags OCR-required pages',
       () {
-    final String pdf = '''%PDF-1.4
+    const String pdf = '''%PDF-1.4
 1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
 2 0 obj << /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >> endobj
 3 0 obj << /Type /Page /Parent 2 0 R /Contents 4 0 R >> endobj
