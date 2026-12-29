@@ -122,8 +122,6 @@ void main() {
     WidgetTester tester,
   ) async {
     final BankRepository banks = BankRepository(database);
-    final AiGenerationOperationRepository operations =
-        AiGenerationOperationRepository(database);
     final int materialId =
         await banks.createMaterial(const StudyMaterial(title: 'Biology'));
     final int bankId = await banks.create(
@@ -168,7 +166,6 @@ void main() {
       startedAt: now,
       finishedAt: now.add(const Duration(seconds: 42)),
     );
-    await operations.insert(operation);
 
     await tester.binding.setSurfaceSize(const Size(800, 1800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
