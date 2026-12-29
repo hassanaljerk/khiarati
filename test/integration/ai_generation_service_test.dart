@@ -698,4 +698,82 @@ void main() {
     expect(updated.sourceFileName, 'physics.pdf');
     expect(updated.sourceFilePath, '/tmp/physics.pdf');
   });
+
+  test('within-batch MCQ duplicates are rejected before saving', () async {
+    final AiGenerationService service = serviceWith(
+      MockClient((http.Request req) async {
+        return _gemini(
+          _batchJson(<Map<String, Object?>>[
+            _mcq(1),
+            _mcq(1),
+            _mcq(2),
+            _mcq(3),
+          ]),
+        );
+      }),
+    );
+    final AiGenerationOperation prepared =
+        await service.prepare(request(count: 3), config: config);
+    final AiGenerationOperation done = await service.run(
+      operation: prepared,
+      config: config,
+      apiKey: 'test-key',
+    );
+    expect(done.status, AiGenerationStatus.completed);
+    expect(done.generatedCount, 3);
+    expect(done.rejectedDuplicates, 1);
+    final List<Question> stored = await questions.getByBank(done.bankId!);
+    expect(stored.length, 3);
+    expect(stored.map((Question q) => q.text).toSet().length, 3);
+  });
+
+  test(
+      'insufficient source completes with partial results, not fabricated ones',
+      () async {
+    int calls = 0;
+    final AiGenerationService service = serviceWith(
+      MockClient((http.Request req) async {
+        calls++;
+        if (calls == 1) {
+          return _gemini(
+            _batchJson(<Map<String, Object?>>[_mcq(1)]),
+          );
+        }
+        return _gemini(_batchJson(const <Map<String, Object?>>[]));
+      }),
+    );
+    final AiGenerationOperation prepared =
+        await service.prepare(request(count: 5), config: config);
+    final AiGenerationOperation done = await service.run(
+      operation: prepared,
+      config: config,
+      apiKey: 'test-key',
+    );
+    expect(done.status, AiGenerationStatus.completed);
+    expect(done.generatedCount, 1);
+    expect(done.completedBatches, 1);
+    expect(done.errorDetail, contains('source supported 1 of 5'));
+    expect(calls, 2);
+    final List<Question> stored = await questions.getByBank(done.bankId!);
+    expect(stored.length, 1);
+    expect(stored.single.text, contains('concept1'));
+  });
+
+  test('malformed MCQ responses fail safely without saving questions',
+      () async {
+    final AiGenerationService service = serviceWith(
+      MockClient((http.Request req) async => _gemini('not json')),
+    );
+    final AiGenerationOperation prepared =
+        await service.prepare(request(count: 1), config: config);
+    final AiGenerationOperation failed = await service.run(
+      operation: prepared,
+      config: config,
+      apiKey: 'test-key',
+    );
+    expect(failed.status, AiGenerationStatus.failed);
+    expect(failed.errorCode, 'invalidResponse');
+    expect(failed.generatedCount, 0);
+    expect((await questions.getByBank(failed.bankId!)).isEmpty, isTrue);
+  });
 }

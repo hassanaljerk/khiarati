@@ -453,6 +453,7 @@ class AiGenerationService {
         await stage(AiGenerationStage.validatingQuestions);
         List<AiGeneratedQuestion> candidates = const <AiGeneratedQuestion>[];
         List<String> issues = const <String>[];
+        bool sourceExhausted = false;
         if (current.isFlashcards) {
           final AiFlashcardParseResult parsed = _parser.parseFlashcards(raw);
           issues = parsed.issues;
@@ -474,7 +475,10 @@ class AiGenerationService {
           );
           issues = parsed.issues;
           candidates = parsed.questions;
+          sourceExhausted = parsed.sourceExhausted;
         }
+        final bool mcqQuestions = !current.isFlashcards &&
+            current.questionType == AiQuestionType.multipleChoice;
         if (candidates.isEmpty) {
           if (issues.isNotEmpty) {
             // One malformed batch does not destroy already saved batches.
@@ -482,7 +486,13 @@ class AiGenerationService {
               errorDetail: issues.take(3).join(' '),
             );
           }
+          // For MCQ, an explicit empty questions array means the source cannot
+          // support more items. Preserve any already-saved partial results
+          // instead of treating source exhaustion as a malformed response.
+          // Other content types keep their pre-TASK-02 behavior.
+          if (mcqQuestions && sourceExhausted) break;
           if (attempts >= maxBatches) {
+            if (mcqQuestions && generated > 0) break;
             await fail(
               'invalidResponse',
               issues.take(3).join(' '),
@@ -499,6 +509,7 @@ class AiGenerationService {
         if (accepted.isEmpty) {
           current = current.copyWith(rejectedDuplicates: rejected);
           if (attempts >= maxBatches) {
+            if (mcqQuestions && generated > 0) break;
             await fail(
               'duplicatesOnly',
               'No new, non-duplicate items could be generated.',

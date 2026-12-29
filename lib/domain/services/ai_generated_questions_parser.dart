@@ -4,6 +4,7 @@ import '../entities/ai_generated_question.dart';
 import '../entities/ai_generation_request.dart';
 import '../entities/ai_question_type.dart';
 import 'generated_questions_parser.dart';
+import 'question_deduplicator.dart';
 
 /// Validates one type-specific AI batch before anything can be saved.
 ///
@@ -34,11 +35,12 @@ class AiGeneratedQuestionsParser {
     }
     final Object? rawQuestions = decoded['questions'];
     if (rawQuestions is! List || rawQuestions.isEmpty) {
-      return const AiBatchParseResult(
-        questions: <AiGeneratedQuestion>[],
-        issues: <String>[
+      return AiBatchParseResult(
+        questions: const <AiGeneratedQuestion>[],
+        issues: const <String>[
           'Response did not contain a non-empty questions array.'
         ],
+        sourceExhausted: rawQuestions is List && rawQuestions.isEmpty,
       );
     }
 
@@ -127,9 +129,22 @@ class AiGeneratedQuestionsParser {
     if (question.isEmpty) {
       issues.add('Question $number has no question text.');
     }
-    final String answer = _text(row['correct_answer']);
-    if (answer.isEmpty) {
+    final Object? rawAnswer = row['correct_answer'];
+    final String answer = _text(rawAnswer);
+    if (rawAnswer == null || (rawAnswer is String && answer.isEmpty)) {
       issues.add('Question $number has no correct answer.');
+    } else if (rawAnswer is! String) {
+      issues.add(
+        rawAnswer is List && rawAnswer.isEmpty
+            ? 'Question $number has no correct answer.'
+            : 'Question $number must have exactly one correct answer.',
+      );
+    }
+    if (type == AiQuestionType.multipleChoice) {
+      final Object? extraCorrect = row['correct_answers'];
+      if (extraCorrect is List && extraCorrect.isNotEmpty) {
+        issues.add('MCQ $number must have exactly one correct answer.');
+      }
     }
     final String objective = _text(row['learning_objective']);
     final String explanation = _text(row['explanation']);
@@ -138,25 +153,40 @@ class AiGeneratedQuestionsParser {
     List<String> options = const <String>[];
     int correctIndex = 0;
     if (type == AiQuestionType.multipleChoice) {
-      options = _stringList(row['options']);
-      if (options.length != 4) {
+      final Object? rawOptions = row['options'];
+      if (rawOptions is! List || rawOptions.length != 4) {
         issues.add('MCQ $number must have exactly four options.');
-      } else if (options.toSet().length != 4) {
-        issues.add('MCQ $number has duplicate options.');
       } else {
-        final int match =
-            options.indexWhere((String option) => option == answer);
-        if (match == -1) {
-          issues.add(
-            'MCQ $number correct_answer must exactly match one option.',
-          );
+        final List<String>? parsedOptions = _strictOptions(rawOptions);
+        if (parsedOptions == null) {
+          issues.add('MCQ $number has empty or malformed options.');
         } else {
-          correctIndex = match;
+          options = parsedOptions;
+          if (options.toSet().length != 4) {
+            issues.add('MCQ $number has duplicate options.');
+          } else if (_hasEquivalentOptions(options)) {
+            issues.add('MCQ $number has duplicate or equivalent options.');
+          } else if (_hasForbiddenOption(options)) {
+            issues.add('MCQ $number contains an ambiguous all/none option.');
+          } else {
+            final int match =
+                options.indexWhere((String option) => option == answer);
+            if (answer.isNotEmpty && match == -1) {
+              issues.add(
+                'MCQ $number correct_answer must exactly match one option.',
+              );
+            } else if (answer.isNotEmpty) {
+              correctIndex = match;
+            }
+            final String? balanceError = _optionBalanceError(options);
+            if (balanceError != null) {
+              issues.add('MCQ $number $balanceError');
+            }
+          }
         }
-        final String? balanceError = _optionBalanceError(options);
-        if (balanceError != null) {
-          issues.add('MCQ $number $balanceError');
-        }
+      }
+      if (issues.isEmpty && explanation.isEmpty) {
+        issues.add('MCQ $number must include an explanation.');
       }
     } else if (type == AiQuestionType.trueFalse) {
       final String normalized = answer.toLowerCase().trim();
@@ -225,6 +255,52 @@ class AiGeneratedQuestionsParser {
       return 'options are not similar in length (words).';
     }
     return null;
+  }
+
+  /// MCQ options are parsed strictly: all four raw entries must be non-empty
+  /// strings. Invalid entries are never silently dropped to make a shorter
+  /// list look valid.
+  List<String>? _strictOptions(Object? value) {
+    if (value is! List) return null;
+    final List<String> options = <String>[];
+    for (final Object? item in value) {
+      if (item is! String) return null;
+      final String trimmed = item.trim();
+      if (trimmed.isEmpty) return null;
+      options.add(trimmed);
+    }
+    return options;
+  }
+
+  /// Deterministic duplicate check after case, whitespace, punctuation and
+  /// Arabic-variant normalization. This catches mechanically equivalent
+  /// options; true semantic equivalence still requires model review.
+  bool _hasEquivalentOptions(List<String> options) {
+    const QuestionDeduplicator deduplicator = QuestionDeduplicator();
+    final Set<String> normalized = <String>{};
+    for (final String option in options) {
+      final String key = deduplicator.normalize(option);
+      if (key.isEmpty) return true;
+      normalized.add(key);
+    }
+    return normalized.length != options.length;
+  }
+
+  bool _hasForbiddenOption(List<String> options) {
+    const Set<String> forbidden = <String>{
+      'all of the above',
+      'none of the above',
+      'all the above',
+      'none the above',
+      'كل ما سبق',
+      'لا شيء مما سبق',
+    };
+    for (final String option in options) {
+      final String key =
+          option.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+      if (forbidden.contains(key)) return true;
+    }
+    return false;
   }
 
   String _text(Object? value) => value is String ? value.trim() : '';

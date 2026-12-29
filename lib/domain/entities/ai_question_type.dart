@@ -35,7 +35,7 @@ enum AiQuestionType {
       case AiQuestionType.questionAnswer:
         return 'Question and Answer';
       case AiQuestionType.translationWriting:
-        return 'English Information Writing';
+        return 'English Terminology Extraction';
       case AiQuestionType.definitions:
         return 'Definitions and Terminology';
       case AiQuestionType.understandingAnalysis:

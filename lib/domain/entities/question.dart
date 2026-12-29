@@ -79,7 +79,7 @@ class Question {
   /// and manually imported questions.
   final String learningObjective;
 
-  /// Translation/source metadata for the English information writing type.
+  /// Source/target metadata for the English terminology extraction type.
   final String sourceLanguage;
   final String targetLanguage;
 

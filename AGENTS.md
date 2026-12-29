@@ -101,10 +101,15 @@ Rules:
    `SettingsController.completeOnboarding()` and persists the flag. Settings →
    About can replay the same screen as a pushed route without touching the
    flag.
-7. **KQ2 is the default question format.** The one complete generation prompt
-   is `QuestionPrompt.text` in `domain/services/question_prompt.dart`; the
-   prompt screen displays it verbatim and copies it in full (no second variant).
-   The small example lives in `domain/services/import_examples.dart` and is KQ2.
+7. **KQ2 is the default manual-import format.** `PromptTemplateLibrary` in
+   `domain/services/prompt_templates.dart` is the single source of truth for the
+   complete prompt library covering Multiple Choice, True/False, Fill in the
+   Blank, Open-ended Q&A, English Terminology Extraction, Definitions,
+   Understanding and Analysis, and Flashcards. Internal Gemini generation and
+   the external copy-prompt screen both build from its shared global and
+   specialized type modules; MCQ external copy remains importable KQ2. The
+   `QuestionPrompt` and `LectureGenerationPrompt` classes delegate to the same
+   library. The small KQ2 example lives in `domain/services/import_examples.dart`.
 8. **Explanations use one widget:** `core/widgets/explanation_card.dart`
    (title Explanation / الشرح, lightbulb icon, soft rounded container) in the
    quiz feedback, results review, browse screen and import preview.
@@ -274,11 +279,12 @@ the hand-written trees:
   text, `e` required explanation. Full spec in `docs/json-protocol.md`.
 - Legacy **`KHIARATI_MCQ_V1`** remains accepted for backward compatibility (same
   fields as before; explanation/topic/difficulty optional).
-- The matching AI prompt is the single `QuestionPrompt.text` in
-  `domain/services/question_prompt.dart`, shown verbatim by
-  `features/prompts/prompt_screen.dart` together with the KQ2 field dictionary
-  and a small valid example. Keep it in sync with the protocol and parser
-  whenever either changes; update `docs/ai-prompt.md` too.
+- The prompt source of truth is `PromptTemplateLibrary` in
+  `domain/services/prompt_templates.dart`. `QuestionPrompt.text` and
+  `LectureGenerationPrompt` delegate to its MCQ/KQ2 external prompt;
+  `features/prompts/prompt_screen.dart` dynamically builds every prompt-library
+  content type from the same templates. Keep KQ2 protocol/parser changes and
+  prompt templates in sync, and update `docs/ai-prompt.md` too.
 - The parser never invents data. Malformed questions are reported with their
   question number and id, not silently accepted. KQ2 requires unique ids, at
   least two unique non-empty options, an exact match for `a`, and a non-empty
@@ -311,9 +317,10 @@ the hand-written trees:
 - **Dedicated AI generation:** `features/ai_generation/` (settings screen +
   full-screen progress) is independent of the legacy PDF lecture flow. It
   selects material/source, one of seven question types, custom count (1–500,
-  auto-batched), difficulty and output language/translation direction, builds
-  the request from the single `AiPromptEngine` (exact common system prompt +
-  seven type prompts + schemas), validates with
+  auto-batched), difficulty and output language/terminology context, builds
+  the request from the single `AiPromptEngine` facade over
+  `PromptTemplateLibrary` (shared global instructions + eight specialized
+  content-type modules + examples + validation rules + schemas), validates with
   `AiGeneratedQuestionsParser` (including strict MCQ option-length balance),
   deduplicates with `QuestionDeduplicator` against the batch, all banks under
   the material and previous sessions, saves incrementally per batch inside a

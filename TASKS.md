@@ -1,3 +1,650 @@
+# TASKS.md — Khiarati Task Collection & Management
+
+## Collection Rules — Phase 1
+
+- This section is the active task-management record for the incoming original task prompts.
+- Each separate task-prompt message is one independent task.
+- Task numbers are assigned in the exact order received.
+- Each received prompt must be recorded verbatim, including its original title and complete instructions.
+- Do not execute, analyze, implement, test, or modify application functionality during collection.
+- Do not invent, merge, split, rewrite, omit, rename, or reorder tasks.
+- Received prompts are marked `COLLECTED`; unreceived slots remain `PENDING`.
+- No task may be marked `COMPLETED` during collection.
+- Execution must not begin until all prompts are collected, verified, and the owner gives explicit authorization.
+- Preserve all existing project work and uncommitted changes. Do not commit, push, merge, publish, deploy, or release without explicit authorization.
+
+## Documentation Audit Note
+
+- All 18 independent task prompts (`TASK 01`–`TASK 18`) are recorded verbatim in received order inside the fenced `Original prompt` blocks below.
+- The owner confirmed the count is 18 tasks.
+- TASK 01 was executed before this collection cycle and must not be executed again; its verification limitation is preserved as E-001 in `ERRORS.md`.
+- No separate ChatGPT-adjusted execution prompt texts were present in the available project record at audit time. They are not fabricated here; each slot records that fact explicitly, and any separately supplied adjusted prompt must be stored in its own field without modifying the original prompt.
+
+## Status Tracking
+
+Allowed statuses: `PENDING`, `COLLECTED`, `IN_PROGRESS`, `TESTING`, `BLOCKED`, `COMPLETED`.
+
+| Task | Title | Status |
+| --- | --- | --- |
+| TASK 01 | CRITICAL ADDITION — CREATE, EMBED AND INTEGRATE ALL PROMPT TEMPLATES | COMPLETED (previously executed; E-001 open) |
+| TASK 02 | MULTIPLE CHOICE QUESTION GENERATION (MCQ) | BLOCKED (local implementation complete; Flutter verification E-002) |
+| TASK 03 | TRUE / FALSE QUESTION GENERATION | COLLECTED |
+| TASK 04 | FILL IN THE BLANK GENERATION | COLLECTED |
+| TASK 05 | OPEN-ENDED QUESTIONS AND ANSWERS | COLLECTED |
+| TASK 06 | ENGLISH TERMINOLOGY EXTRACTION | COLLECTED |
+| TASK 07 | DEFINITIONS GENERATION | COLLECTED |
+| TASK 08 | UNDERSTANDING AND ANALYSIS GENERATION | COLLECTED |
+| TASK 09 | FLASHCARD GENERATION | COLLECTED |
+| TASK 10 | GLOBAL GENERATION RULES | COLLECTED |
+| TASK 11 | PAGE-BY-PAGE SOURCE PROCESSING — MANDATORY | COLLECTED |
+| TASK 12 | FINAL INTEGRATION AND VERIFICATION | COLLECTED |
+| TASK 13 | TASK 01 — COMPREHENSIVE GENERATION PIPELINE AUDIT AND BASELINE | COLLECTED |
+| TASK 14 | TASK 02 — AUTOMATIC SOURCE PREPROCESSING AND PERSISTENT PAGE STORAGE | COLLECTED |
+| TASK 15 | TASK 03 — AI GENERATION ENGINE PERFORMANCE OPTIMIZATION | COLLECTED |
+| TASK 16 | TASK 04 — GENERATION RELIABILITY, VALIDATION, RECOVERY AND PROGRESSIVE RESULTS | COLLECTED |
+| TASK 17 | TASK 05 — FINAL PERFORMANCE BENCHMARKS AND QUALITY VERIFICATION | COLLECTED |
+| TASK 18 | RESPONSIVE TWO-COLUMN STUDY TOOLS GRID (RTL PRESERVATION) | COLLECTED |
+
+## Task Slots
+
+### TASK 01
+
+- **Status:** COMPLETED (previously executed; E-001 open)
+- **Original title:** CRITICAL ADDITION — CREATE, EMBED AND INTEGRATE ALL PROMPT TEMPLATES
+- **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
+- **Execution record:** Previously executed before this collection cycle; do not execute again. Outstanding verification limitation: E-001 in `ERRORS.md`.
+- **Original prompt:**
+
+```text
+CRITICAL ADDITION — CREATE, EMBED AND INTEGRATE ALL PROMPT TEMPLATES
+
+You are responsible for authoring the actual AI prompts yourself.
+
+Do NOT ask the user to provide prompt texts.
+Do NOT leave placeholder prompts, generic instructions or TODO comments.
+Do NOT merely describe the prompts in documentation.
+
+1. Inspect the existing application
+
+Before making changes:
+
+- Inspect the existing project architecture.
+- Identify all supported content types and their actual JSON schemas.
+- Locate the Gemini generation service and external prompt-copying implementation.
+- Identify the existing document extraction and page-processing pipeline.
+- Preserve the existing application architecture and UI wherever possible.
+
+Do not assume that all content types share one JSON schema. Use the actual schemas and parsers supported by the application.
+
+2. Author the complete prompt library
+
+Create complete, production-ready, specialized prompt templates for:
+
+1. Multiple Choice Questions.
+2. True / False.
+3. Fill in the Blank.
+4. Open-ended Questions and Answers.
+5. English Terminology Extraction.
+6. Definitions.
+7. Understanding and Analysis.
+8. Flashcards.
+
+Write the actual instructions, rules, constraints, validation requirements and examples required for each type.
+
+3. Store prompts inside the application
+
+Implement a maintainable internal prompt-template system.
+
+The templates must:
+
+- Be part of the application source code.
+- Be available during normal application execution.
+- Work without external hosting or manually supplied prompt files.
+- Support dynamic injection of user settings and source content.
+
+4. One source of truth
+
+Internal Gemini generation and external prompt copying MUST use the same underlying prompt templates.
+
+Avoid duplicated prompt definitions.
+
+Create shared global instructions and specialized type-specific modules where appropriate.
+
+5. Integrate with Gemini
+
+The internal Gemini generation service must automatically select the correct specialized template based on the selected content type.
+
+The actual specialized instructions must be included in the generation request.
+
+Do not leave the prompt library disconnected from the generation service.
+
+6. Integrate external prompt copying
+
+The copy-prompt feature must build its final prompt dynamically using the same template system.
+
+Include:
+
+- Selected content type.
+- Requested question count.
+- Selected language.
+- Difficulty.
+- Other applicable user settings.
+- Source content requirements.
+- Exact JSON output contract.
+
+7. Mandatory specialized requirements
+
+English Terminology:
+
+- Extract only English terminology literally present in the original Arabic source.
+- Never translate Arabic words into English.
+- Never invent English terms.
+- Preserve exact spelling and complete multi-word terminology.
+- Verify every term against the original source text.
+
+Multiple Choice:
+
+- Exactly four options.
+- Exactly one correct answer.
+- Homogeneous options in category, grammatical structure and approximate length.
+- Plausible and challenging distractors.
+- No duplicate or semantically equivalent options.
+- Do not reveal the correct answer through wording or formatting.
+- Ground answers and explanations in the source.
+
+Every other content type must have its own appropriate specialized requirements.
+
+8. Scope control
+
+Do not redesign unrelated screens or remove existing functionality.
+
+Do not change unrelated database structures or services.
+
+Make only the changes necessary to implement the requested integrated prompt system.
+
+Do not merge, publish, push or release changes unless explicitly authorized.
+
+Implement the system, not just documentation about it.
+```
+
+### TASK 02
+
+- **Status:** BLOCKED
+- **Original title:** TASK 02 — MULTIPLE CHOICE QUESTION GENERATION (MCQ)
+- **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
+- **Execution record:** Audited existing MCQ prompt/parser/schema/service; fixed confirmed gaps E-003–E-006 in `prompt_templates.dart`, `ai_generated_questions_parser.dart`, `ai_generated_question.dart`, `ai_generation_service.dart`, docs, and added focused unit/integration tests. Local pure-Dart checks passed (`MCQ_PURE_DART_CHECKS_OK`, `TASK02_CLOSURE_PURE_DART_CHECKS_OK`, `dart analyze` on pure files, `dart format` check, l10n/release checks, `git diff --check`). Closure audit (2026-12-29) searched for Flutter outside PATH and checked local/GitHub workflows; no usable Flutter SDK or authorized remote verification path for the uncommitted working tree exists without a prohibited commit/push. TASK 02 remains BLOCKED only on `flutter analyze`, focused/full Flutter tests, widget tests and CI (E-002). TASK 03 not started.
+- **Original prompt:**
+
+```text
+TASK 02 — MULTIPLE CHOICE QUESTION GENERATION (MCQ)
+
+Audit, Complete, Validate, and Test Existing Implementation
+
+The previous TASK 01 implemented a centralized prompt-template library covering all eight content types.
+
+Its implementation report explicitly claims that MCQ specialization is already implemented, including:
+
+- Exactly four options.
+- Exactly one correct answer.
+- Homogeneous and comparable options.
+- Plausible distractors.
+- Prevention of answer leakage.
+- Source-grounded answers and explanations.
+- Existing strict option-length balance rules.
+
+Therefore, this task is NOT a fresh implementation.
+
+Your responsibility is to audit the existing MCQ implementation against the complete requirements below, identify actual gaps, fix only confirmed defects, and add comprehensive regression tests.
+
+Do not duplicate existing functionality or introduce a second MCQ prompt definition.
+
+1. Preserve Existing Architecture
+
+Inspect and reuse:
+
+- "lib/domain/services/prompt_templates.dart"
+- "lib/domain/services/ai_prompt_engine.dart"
+- "lib/domain/services/question_prompt.dart"
+- "lib/domain/services/lecture_generation_prompt.dart"
+- "lib/domain/entities/ai_question_type.dart"
+- "lib/domain/entities/ai_generation_request.dart"
+- Existing MCQ parsers, validators, entities, and generation services.
+- Existing internal Gemini generation flow.
+- Existing external PromptScreen flow.
+
+Maintain PromptTemplateLibrary as the single source of truth.
+
+Do not break:
+
+- Existing "QuestionPrompt.text" compatibility.
+- Existing KQ2 MCQ import contract.
+- Existing stored question records.
+- Existing generation and practice screens.
+- Existing localization and public APIs.
+
+2. MCQ Generation Requirements
+
+Verify that both internal generation and external prompt copying enforce all the following rules.
+
+Source grounding
+
+- Generate questions exclusively from the supplied source.
+- Do not use unsupported external knowledge.
+- Every correct answer must be directly supported by the source.
+- Every explanation must be supported by the source.
+- Do not invent missing information.
+- Return fewer questions rather than fabricate questions when the source cannot support the requested count.
+
+Exact option structure
+
+Every question must contain:
+
+- Exactly four options.
+- Exactly one correct answer.
+- One unambiguously correct answer.
+- No missing, empty, or malformed options.
+
+Option quality
+
+Options must be:
+
+- Scientifically and conceptually homogeneous.
+- Grammatically comparable.
+- Similar in approximate length and detail.
+- Consistent in category and level of specificity.
+
+Distractors must be plausible and relevant.
+
+Reject:
+
+- Humorous or absurd distractors.
+- Obviously incorrect or unrelated options.
+- Duplicate options.
+- Semantically equivalent options.
+- Overlapping options that could both reasonably be correct.
+- Options that reveal the answer through wording or formatting.
+
+The correct answer must not be noticeably longer, more detailed, or stylistically different from the distractors.
+
+Difficulty and output settings
+
+Respect:
+
+- Requested question count.
+- Selected difficulty.
+- Requested output language.
+- Lecture or exercise title.
+- Source content and source requirements.
+- Batch number and batch size.
+- Previously tested questions and duplicate prevention.
+
+3. Internal Gemini Generation
+
+Audit the complete internal flow:
+
+"AiGenerationService → AiPromptEngine → PromptTemplateLibrary"
+
+Verify that:
+
+1. Selecting MCQ always selects the specialized MCQ template.
+2. All required generation parameters reach the prompt builder.
+3. The actual MCQ Gemini response schema matches the existing parser.
+4. Exactly four options and one correct answer are validated after generation.
+5. Invalid or ambiguous questions are rejected or safely handled.
+6. Partial valid results are preserved when appropriate.
+7. Insufficient source material does not cause fabricated questions.
+8. Batch generation does not introduce duplicates.
+
+Do not assume prompt instructions alone guarantee valid model output. Inspect the actual post-generation validation path.
+
+If a validation gap exists, implement the smallest compatible correction and add regression tests.
+
+4. External Prompt Copying
+
+Audit PromptScreen and the external MCQ prompt builder.
+
+Verify that:
+
+- MCQ is selected correctly.
+- The generated prompt includes all mandatory MCQ rules.
+- Source content is handled correctly.
+- Question count, language, difficulty, and title are respected.
+- The output contract matches the actual MCQ parser schema.
+- The default MCQ prompt preserves the existing KQ2 compatibility contract.
+- Copying works through the existing interface.
+
+Internal and external generation must share the same MCQ production rules.
+
+Do not create a separate independent set of MCQ instructions.
+
+5. JSON Schema and Parser Compatibility
+
+Inspect the actual parser and its expected JSON structure.
+
+Verify:
+
+- Required fields.
+- Option representation.
+- Correct-answer representation.
+- Explanation fields.
+- Field types.
+- Nullability and optional fields.
+- Existing KQ2 import compatibility.
+
+Do not invent a new schema or replace the existing one without a demonstrated technical necessity.
+
+Test actual valid and invalid JSON examples against the real parser.
+
+6. Required Regression Tests
+
+Extend the existing prompt-template tests or add focused MCQ tests.
+
+At minimum, test:
+
+1. Exactly four options are required.
+2. Fewer than four options are rejected.
+3. More than four options are rejected.
+4. Exactly one correct answer is required.
+5. Zero correct answers are rejected.
+6. Multiple correct answers are rejected.
+7. Empty options are rejected.
+8. Exact duplicate options are rejected.
+9. Semantically equivalent or overlapping options are checked.
+10. Ambiguous questions are rejected where deterministically detectable.
+11. Correct-answer length imbalance is detected using existing strict rules.
+12. Unsupported answers and explanations fail source-grounding validation where verifiable.
+13. Valid MCQ JSON passes the real parser.
+14. Invalid MCQ JSON fails safely.
+15. Internal MCQ prompt includes all mandatory rules.
+16. External MCQ prompt includes the same mandatory rules.
+17. Legacy "QuestionPrompt.text" remains compatible.
+18. KQ2 import compatibility remains intact.
+19. Batch duplicate prevention works.
+20. Insufficient source material does not cause fabricated questions.
+
+Do not implement unreliable semantic validation using simplistic string matching and claim it guarantees semantic correctness.
+
+Clearly distinguish deterministic automated checks from model-dependent semantic quality checks.
+
+7. Verification
+
+Determine whether Flutter tooling is available.
+
+If available, execute:
+
+- "flutter analyze"
+- Focused MCQ tests.
+- "flutter test" for the full suite when practical.
+- Existing prompt-template and generation widget tests.
+- Formatting checks.
+- "git diff --check".
+
+If Flutter tooling is unavailable, execute every relevant Dart-level verification possible and explicitly document the limitation.
+
+Never report unexecuted tests as passed.
+
+8. Scope and Restrictions
+
+- Do not reimplement the centralized prompt library.
+- Do not duplicate the MCQ template.
+- Do not modify unrelated content types.
+- Do not modify database schemas or migrations.
+- Do not weaken existing validation to make tests pass.
+- Do not delete existing compatibility code.
+- Preserve all current uncommitted changes.
+- Do not commit, push, merge, publish, deploy, or release anything.
+- Do not independently choose TASK 03 or start another task.
+
+9. Final Report
+
+Provide:
+
+1. Existing MCQ implementation discovered.
+2. Requirements already satisfied.
+3. Confirmed gaps.
+4. Changes made and their justification.
+5. Internal generation verification.
+6. External prompt verification.
+7. JSON schema and parser compatibility results.
+8. Regression test results.
+9. Flutter analysis and test results.
+10. Exact files changed.
+11. Remaining limitations.
+12. Git branch, HEAD commit, and working-tree status.
+
+Clearly distinguish previously existing implementation from changes introduced by TASK 02.
+
+Stop after completing TASK 02 and provide the report.
+```
+
+### TASK 03
+
+- **Status:** COLLECTED
+- **Original title:** TASK 03 — TRUE / FALSE QUESTION GENERATION
+- **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
+- **Original prompt:**
+
+```text
+TASK 03
+TRUE / FALSE QUESTION GENERATION
+
+Implement the True/False prompt for both internal generation and external copying. Create clear, self-contained statements that can be judged using the supplied source alone. Each statement should test one meaningful concept. Avoid ambiguity, vague qualifiers, double negatives, and trick wording. False statements must be plausible, and their explanations must identify and correct the false part using the source. Avoid duplicates. Balance true and false items where possible without distorting facts. Respect count, language, difficulty, and source. Use the existing parser's exact JSON schema. Return fewer valid items rather than invent. Add schema, truth-value, explanation, duplication, and source-grounding tests.
+```
+
+### TASK 04
+
+- **Status:** COLLECTED
+- **Original title:** TASK 04 — FILL IN THE BLANK GENERATION
+- **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
+- **Original prompt:**
+
+```text
+TASK 04
+FILL IN THE BLANK GENERATION
+
+Implement the Fill-in-the-Blank prompt for internal generation and external copying. Create meaningful source-grounded sentences with one clearly identifiable missing word, phrase, value, or concept. The context must make the expected answer fair and unambiguous. Avoid blanks with many equally valid answers unless the existing model supports accepted alternatives. Preserve terminology, symbols, units, and spelling. Do not require information absent from the source. Include the answer and explanation where supported. Use the actual existing JSON schema, not an assumed MCQ/KQ2 schema. Respect source, count, language, and difficulty. Return fewer items if necessary. Test schema, blank placement, answer validity, ambiguity, duplicates, and source support.
+```
+
+### TASK 05
+
+- **Status:** COLLECTED
+- **Original title:** TASK 05 — OPEN-ENDED QUESTIONS AND ANSWERS
+- **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
+- **Original prompt:**
+
+```text
+TASK 05
+OPEN-ENDED QUESTIONS AND ANSWERS
+
+Implement the open-ended Q&A prompt for internal generation and external copying. Generate focused questions requiring meaningful written answers. Answers must directly address the question, include essential source-supported points, and avoid outside facts or invented examples. Avoid vague, excessively broad, compound, or repetitive questions. Match answer depth to difficulty and available source content. Use the exact existing Q&A JSON schema. Respect count, language, difficulty, and source settings. Return fewer questions if the source is insufficient. Test schema, completeness constraints, empty content, duplicates, and source grounding.
+```
+
+### TASK 06
+
+- **Status:** COLLECTED
+- **Original title:** TASK 06 — ENGLISH TERMINOLOGY EXTRACTION
+- **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
+- **Original prompt:**
+
+```text
+TASK 06
+ENGLISH TERMINOLOGY EXTRACTION
+
+Implement English terminology extraction as literal extraction, NOT translation. Extract only English words or multi-word terms that literally occur in the supplied Arabic source. Never translate Arabic terms into English, use general knowledge, or invent terminology. Preserve exact spelling, capitalization, and multi-word boundaries, such as Cell Membrane. Questions and explanations may be Arabic, while the answer must be the exact original English term. Every term must pass a literal substring check against the original source text. Preserve page number and source reference where available. Extract only from the current page during page-by-page processing. If there are insufficient terms, return fewer items and report that fact. Use the actual existing JSON schema. Add tests rejecting translated, invented, misspelled, or non-literal terms.
+```
+
+### TASK 07
+
+- **Status:** COLLECTED
+- **Original title:** TASK 07 — DEFINITIONS GENERATION
+- **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
+- **Original prompt:**
+
+```text
+TASK 07
+DEFINITIONS GENERATION
+
+Implement the Definitions prompt for both generation paths. Select meaningful concepts actually present in the source and define them accurately according to the source. Do not add definitions from general knowledge when the source does not support them. Avoid circular definitions, merging distinct concepts, unsupported synonyms, and duplicated entries. Preserve technical distinctions and terminology. Respect count, language, difficulty, and source. Use the exact existing definitions parser schema. Return fewer definitions rather than invent. Test schema, source presence, definition completeness, duplicates, and unsupported claims.
+```
+
+### TASK 08
+
+- **Status:** COLLECTED
+- **Original title:** TASK 08 — UNDERSTANDING AND ANALYSIS GENERATION
+- **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
+- **Original prompt:**
+
+```text
+TASK 08
+UNDERSTANDING AND ANALYSIS GENERATION
+
+Implement the Understanding & Analysis prompt for internal and external generation. Create questions testing comprehension, relationships, reasoning, comparison, and interpretation of ideas supported by the source. Questions must require understanding, not merely copying a sentence. Answers must be derivable from the source; do not introduce outside facts or speculative causal relationships. Ask one focused analytical task at a time. Provide clear model answers. Match reasoning complexity to the selected difficulty. Avoid duplicates and superficial rewordings. Use the actual existing JSON schema. Respect source, count, language, and difficulty. Return fewer valid questions when necessary. Test schema, source traceability, answer presence, duplicates, and unsupported claims.
+```
+
+### TASK 09
+
+- **Status:** COLLECTED
+- **Original title:** TASK 09 — FLASHCARD GENERATION
+- **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
+- **Original prompt:**
+
+```text
+TASK 09
+FLASHCARD GENERATION
+
+Implement the Flashcards prompt for both internal generation and external copying. Each card must test one clearly defined fact, term, relationship, or concept. The front must provide a focused question or cue; the back must provide a concise, correct, source-grounded answer. Avoid broad cards testing many facts, trivial clues, duplicate cards, and outside information. Preserve terminology, values, symbols, and distinctions. Respect count, language, difficulty, and source. Use the exact existing flashcard JSON schema. Return fewer cards rather than invent. Test schema, front/back completeness, duplicates, and source support.
+```
+
+### TASK 10
+
+- **Status:** COLLECTED
+- **Original title:** TASK 10 — GLOBAL GENERATION RULES
+- **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
+- **Original prompt:**
+
+```text
+TASK 10
+GLOBAL GENERATION RULES
+
+Create one shared global ruleset for all eight Study Tools. Use only the selected source as factual authority. Never invent or supplement facts from general knowledge. Respect user-selected type, count, language, difficulty, and supported metadata. Use each type's actual existing JSON schema. Produce valid machine-readable JSON in the required format, validate before saving, and reject malformed or incomplete records. Avoid ambiguity, repetition, superficial paraphrases, and answer-revealing clues. Preserve source/page traceability. Internal generation and copied external prompts must use the same authoritative templates and settings builder. Apply deterministic validation wherever possible and semantic review where code alone cannot prove quality. Report insufficient source material honestly.
+```
+
+### TASK 11
+
+- **Status:** COLLECTED
+- **Original title:** TASK 11 — PAGE-BY-PAGE SOURCE PROCESSING — MANDATORY
+- **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
+- **Original prompt:**
+
+```text
+TASK 11
+PAGE-BY-PAGE SOURCE PROCESSING — MANDATORY
+
+Implement actual page-by-page processing in application code, not just prompt instructions. Detect document page count and use the existing PDF/OCR extraction pipeline. Extract and retain each page separately with its page number and source identity. Starting at page one, process each page independently: extract, assess usefulness, generate using only that page, validate schema and source support, check duplicates, persist results and status, then proceed. Record blank or irrelevant pages as skipped with a reason. Do not silently skip pages or mix later-page content into the current page. English terminology must be checked against the current page's original text. Bounded batching is allowed only if page boundaries and independent validation/attribution are preserved. Track total/current/completed/skipped/failed pages and generated items. Persist completed work, support cancellation, resume, and retry only failed pages. Merge results after processing all pages and check cross-page duplicates. Never report completion while pages remain unprocessed. Add tests for boundaries, page attribution, OCR failures, retries, resume, duplicates, and literal term matching.
+```
+
+### TASK 12
+
+- **Status:** COLLECTED
+- **Original title:** TASK 12 — FINAL INTEGRATION AND VERIFICATION
+- **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
+- **Original prompt:**
+
+```text
+TASK 12
+FINAL INTEGRATION AND VERIFICATION
+
+Integrate all eight templates, global rules, page-by-page processing, and the existing Study Tools UI. Verify each tool uses its correct template. Internal generation and external copy must share the same template source and settings. Copied prompts must include the selected type, source context, count, language, difficulty, and supported settings. Verify each output schema against its actual parser. Confirm page orchestration is implemented in code and page references are preserved. Preserve existing UI, navigation, data, and unrelated features. Run Flutter analysis and relevant unit/widget/integration/parser/template/generation tests. Inspect the final diff for TODOs, placeholders, fake outputs, dead controls, and unrelated changes. Report exact files, mappings, schemas, page behavior, actual tests, and limitations. Do not commit, push, merge, or publish.
+```
+
+### TASK 13
+
+- **Status:** COLLECTED
+- **Original title:** TASK 13 — TASK 01 — COMPREHENSIVE GENERATION PIPELINE AUDIT AND BASELINE
+- **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
+- **Original prompt:**
+
+```text
+TASK 13
+TASK 01 — COMPREHENSIVE GENERATION PIPELINE AUDIT AND BASELINE
+
+AUDIT ONLY — make no implementation changes. Inspect the actual pipeline from source selection and extraction through Gemini requests, parsing, validation, persistence, progress, retry, and recovery. Measure end-to-end time, extraction time, per-page time, request count and duration, token usage where available, batch sizes, concurrency, validation time, time to first result, retry rate, failures, and memory/database costs where measurable. Identify repeated extraction, duplicated prompt construction, unnecessary requests, serial bottlenecks, poor batching, blocking UI, and missing persistence/resume. Do not invent metrics. Provide exact files/symbols and a call-flow map, reproducible baseline results or unavailable metrics, evidence-based bottlenecks, risks/quotas, and a prioritized plan for TASK 02–05. Run only safe audit checks. Do not change source, schemas, database, prompts, UI, or configuration. Do not commit/push/merge/publish.
+```
+
+### TASK 14
+
+- **Status:** COLLECTED
+- **Original title:** TASK 14 — TASK 02 — AUTOMATIC SOURCE PREPROCESSING AND PERSISTENT PAGE STORAGE
+- **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
+- **Original prompt:**
+
+```text
+TASK 14
+TASK 02 — AUTOMATIC SOURCE PREPROCESSING AND PERSISTENT PAGE STORAGE
+
+Implement automatic source preprocessing based on the verified audit. When a document is added, detect pages and extract/store each page separately using existing extraction/OCR capabilities. Track stable source fingerprint, page count, extraction version, timestamps, and per-page states. Make processing idempotent and prevent duplicate jobs. Reprocess safely when source content or extraction version changes. Support partial failure, resume, and targeted retry. Preserve ownership and existing data. Avoid unnecessary full-document memory copies. Add migrations only when necessary and follow project conventions; never destructively reset production data. Connect generation to persisted page content so extraction is reused. Test new/unchanged/changed sources, duplicate jobs, failures, retries, resume, ordering, ownership, and migrations. Report exact files and actual results. No commit/push/merge/publish.
+```
+
+### TASK 15
+
+- **Status:** COLLECTED
+- **Original title:** TASK 15 — TASK 03 — AI GENERATION ENGINE PERFORMANCE OPTIMIZATION
+- **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
+- **Original prompt:**
+
+```text
+TASK 15
+TASK 03 — AI GENERATION ENGINE PERFORMANCE OPTIMIZATION
+
+Optimize the real generation engine using audit evidence and persisted page data. Reuse preprocessed page content and shared prompt templates. Avoid repeated extraction and redundant prompt construction. Use intelligent bounded batches while preserving page boundaries. Introduce conservative configurable concurrency only when safe, initially around 2–3 requests if supported by actual Gemini quotas and device/network constraints. Respect rate limits, memory, and request-size limits. Reduce unnecessary payload/token usage without removing essential source context, quality rules, or schemas. Cache only safe deterministic intermediate results with keys covering source fingerprint, page, template version, settings, and model configuration. Prevent duplicate outputs across batches. Preserve cancellation and recovery. Never trade correctness, MCQ quality, terminology literalness, or schema validity for speed. Benchmark equivalent runs against TASK 01 and report actual improvements, request counts, timing, retries, and token metrics where available. Add concurrency, batching, caching, rate-limit, and quality regression tests. No commit/push/merge/publish.
+```
+
+### TASK 16
+
+- **Status:** COLLECTED
+- **Original title:** TASK 16 — TASK 04 — GENERATION RELIABILITY, VALIDATION, RECOVERY AND PROGRESSIVE RESULTS
+- **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
+- **Original prompt:**
+
+```text
+TASK 16
+TASK 04 — GENERATION RELIABILITY, VALIDATION, RECOVERY AND PROGRESSIVE RESULTS
+
+Improve reliability without weakening content rules. Add deterministic validation for JSON/schema, required fields, types, option counts, answer references, non-empty text, duplicates, and literal English-term source matching. Add semantic checks where practical for ambiguity, source support, MCQ single-answer quality, and plausible distractors; do not claim simple string checks prove semantic quality. Use bounded retries/backoff for transient network/rate-limit errors; do not endlessly retry permanent content/schema failures. Retry only failed pages/batches where possible. Persist accepted results progressively and make cancellation/resume safe. Prevent duplicate jobs and writes. Preserve completed results if later work fails. Show truthful progress: total/current/completed/skipped/failed pages, completed batches, generated/accepted questions, and current state. Do not fake progress. Keep UI responsive and preserve navigation/design. Test malformed JSON, invalid schemas, rate limits, timeouts, retries, cancellation, resume, partial persistence, duplicates, progress accuracy, and UI transitions. Report exact files and actual results. No commit/push/merge/publish.
+```
+
+### TASK 17
+
+- **Status:** COLLECTED
+- **Original title:** TASK 17 — TASK 05 — FINAL PERFORMANCE BENCHMARKS AND QUALITY VERIFICATION
+- **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
+- **Original prompt:**
+
+```text
+TASK 17
+TASK 05 — FINAL PERFORMANCE BENCHMARKS AND QUALITY VERIFICATION
+
+Perform end-to-end verification of TASK 02–04. Make only narrow fixes for defects introduced by those tasks. Run reproducible before/after benchmarks on equivalent sources/settings and varied document sizes. Report total duration, time to first accepted result, extraction time, request count, batch sizes, concurrency, parsing/validation time, retries/failures, accepted versus requested count, and token/cost proxies where available. Verify all eight content types, MCQ four-option/one-answer rules, literal English term extraction, page boundaries and attribution, duplicate handling, schemas, persistence, resume/recovery, and existing data preservation. Run Flutter analysis, relevant unit/widget/integration/generation/migration tests. State what was not physically tested. Provide a before/after metrics table, exact files, actual outcomes, limitations, and evidence-based readiness assessment. No commit/push/merge/publish.
+```
+
+### TASK 18
+
+- **Status:** COLLECTED
+- **Original title:** TASK 18 — TASK 18 — RESPONSIVE TWO-COLUMN STUDY TOOLS GRID (RTL PRESERVATION)
+- **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
+- **Original prompt:**
+
+```text
+TASK 18
+TASK 18 — RESPONSIVE TWO-COLUMN STUDY TOOLS GRID (RTL PRESERVATION)
+
+Modify the actual existing Study Tools screen in Khiarati. Replace its vertically stacked single-column cards with an exactly two-column mobile grid. First inspect the real screen, widget tree, card widgets, scrolling, navigation callbacks, theme, spacing, and RTL behavior. Use the smallest safe GridView/SliverGrid or equivalent implementation. Preserve existing app bar/header and natural vertical scrolling; do not add horizontal scrolling. Keep all tools in their original order with their original navigation/actions. Preserve background, card colors, icons, icon backgrounds, rounded corners, typography, hierarchy, and design language. Center content appropriately. Prevent overflow, clipping, and unwanted truncation without deleting or arbitrarily shortening labels. Use balanced padding and comfortable touch targets on narrow Android screens. Adapt to narrow and wider phone widths while retaining two columns on mobile. Do not create a duplicate screen or modify business logic or unrelated features. Run flutter analyze and relevant tests; add focused widget tests for column count, order, RTL, sizing, and callbacks. Verify narrow/wider emulator/device sizes if available; state clearly if physical verification was unavailable. Report exact files and actual results. Complete TASK 18 only. Do not commit, push, merge, or publish.
+```
+
+---
+
+## Historical Project Tracker (preserved)
+
 # TASKS.md — Khiarati work tracker
 
 `[x]` implemented **and verified** (CI green for the change) · `[ ]` not started

@@ -122,7 +122,7 @@ void main() {
     expect(find.text('Multiple Choice'), findsWidgets);
     expect(find.text('True or False'), findsOneWidget);
     expect(find.text('Fill in the Blanks'), findsOneWidget);
-    expect(find.text('English Information Writing'), findsOneWidget);
+    expect(find.text('English Terminology Extraction'), findsOneWidget);
   });
 
   testWidgets('answer practice checks typed answers and records history', (

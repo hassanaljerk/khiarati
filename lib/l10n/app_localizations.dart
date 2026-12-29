@@ -150,6 +150,9 @@ class AppLocalizations {
   String get importIntro => _strings['importIntro']!;
   String get promptTitle => _strings['promptTitle']!;
   String get promptIntro => _strings['promptIntro']!;
+  String get promptTypeEnglishTerminology => _strings['promptTypeEnglishTerminology']!;
+  String get promptJsonOutputTitle => _strings['promptJsonOutputTitle']!;
+  String get promptJsonOutputIntro => _strings['promptJsonOutputIntro']!;
   String get promptCopy => _strings['promptCopy']!;
   String get promptCopied => _strings['promptCopied']!;
   String get promptOpenDesc => _strings['promptOpenDesc']!;
@@ -1209,11 +1212,14 @@ const Map<String, String> _en = <String, String>{
   'quizAnswered': '{answered} answered',
   'importTitle': 'Import questions',
   'importIntro': 'Paste the JSON your AI tool produced. KQ2 is the default format; legacy KHIARATI_MCQ_V1 payloads are still accepted.',
-  'promptTitle': 'KQ2 question generation prompt',
-  'promptIntro': 'Copy the complete prompt below into any AI assistant along with your study material, then import the KQ2 JSON it returns here.',
+  'promptTitle': 'AI prompt library',
+  'promptIntro': 'Choose a content type and settings, then copy the complete specialized prompt into any AI assistant along with your study material. KQ2 is the manual-import format for multiple-choice questions.',
+  'promptTypeEnglishTerminology': 'English Terminology Extraction',
+  'promptJsonOutputTitle': 'JSON output contract',
+  'promptJsonOutputIntro': 'The selected content type uses this JSON structure:',
   'promptCopy': 'Copy prompt',
   'promptCopied': 'Prompt copied to clipboard',
-  'promptOpenDesc': 'The complete KQ2 prompt to paste into any AI assistant.',
+  'promptOpenDesc': 'The complete specialized prompt to paste into any AI assistant.',
   'promptNote': 'The prompt works with any AI assistant that can read your material and return JSON. The imported JSON uses the compact KQ2 format.',
   'importHint': 'Paste JSON here',
   'importPaste': 'Paste from clipboard',
@@ -1839,7 +1845,7 @@ const Map<String, String> _en = <String, String>{
   'aiTypeTrueFalse': 'True or False',
   'aiTypeFillBlank': 'Fill in the Blanks',
   'aiTypeQuestionAnswer': 'Question and Answer',
-  'aiTypeTranslation': 'English Information Writing',
+  'aiTypeTranslation': 'English Terminology Extraction',
   'aiTypeDefinitions': 'Definitions and Terminology',
   'aiTypeUnderstanding': 'Understanding and Analysis',
   'aiQuestionCount': 'Question count',
@@ -2058,7 +2064,7 @@ const Map<String, String> _en = <String, String>{
   'v2TypeTrueFalseDesc': 'Statements you judge true or false',
   'v2TypeFillBlankDesc': 'Incomplete sentences you complete with the right answer',
   'v2TypeQuestionAnswerDesc': 'Open questions with model answers',
-  'v2TypeTranslationDesc': 'Translate and write information in English',
+  'v2TypeTranslationDesc': 'Extract exact English terminology present in Arabic sources',
   'v2TypeDefinitionsDesc': 'Scientific terms and definitions',
   'v2TypeUnderstandingDesc': 'Understanding, analysis and comparison of ideas',
   'v2TypeBankSummary': '{banks} banks · {questions} questions',
@@ -2253,11 +2259,14 @@ const Map<String, String> _ar = <String, String>{
   'quizAnswered': 'أُجيب عن {answered}',
   'importTitle': 'استيراد أسئلة',
   'importIntro': 'الصق ملف JSON الذي أنتجته أداة الذكاء الاصطناعي. صيغة KQ2 هي الافتراضية، ولا تزال ملفات KHIARATI_MCQ_V1 القديمة مدعومة.',
-  'promptTitle': 'برومت توليد الأسئلة KQ2',
-  'promptIntro': 'انسخ البرومت الكامل أدناه إلى أي أداة ذكاء اصطناعي مع مادة الدراسة، ثم استورد ملف JSON بصيغة KQ2 الناتج هنا.',
+  'promptTitle': 'مكتبة برومتات الذكاء الاصطناعي',
+  'promptIntro': 'اختر نوع المحتوى والإعدادات، ثم انسخ البرومت المتخصص الكامل إلى أي أداة ذكاء اصطناعي مع مادة الدراسة. صيغة KQ2 هي صيغة الاستيراد اليدوي لأسئلة الاختيار من متعدد.',
+  'promptTypeEnglishTerminology': 'استخراج المصطلحات الإنجليزية',
+  'promptJsonOutputTitle': 'عقد إخراج JSON',
+  'promptJsonOutputIntro': 'يستخدم نوع المحتوى المحدد بنية JSON التالية:',
   'promptCopy': 'نسخ البرومت',
   'promptCopied': 'تم نسخ البرومت إلى الحافظة',
-  'promptOpenDesc': 'برومت KQ2 الكامل للصقه في أي أداة ذكاء اصطناعي.',
+  'promptOpenDesc': 'البرومت المتخصص الكامل للصقه في أي أداة ذكاء اصطناعي.',
   'promptNote': 'يعمل البرومت مع أي أداة ذكاء اصطناعي تقرأ موادك وتعيد JSON. الملف المستورد يستخدم صيغة KQ2 المختصرة.',
   'importHint': 'الصق JSON هنا',
   'importPaste': 'لصق من الحافظة',
@@ -2883,7 +2892,7 @@ const Map<String, String> _ar = <String, String>{
   'aiTypeTrueFalse': 'صح أو خطأ',
   'aiTypeFillBlank': 'أكمل الفراغ',
   'aiTypeQuestionAnswer': 'سؤال وجواب',
-  'aiTypeTranslation': 'كتابة المعلومات بالإنجليزية',
+  'aiTypeTranslation': 'استخراج المصطلحات الإنجليزية',
   'aiTypeDefinitions': 'التعريفات والمصطلحات',
   'aiTypeUnderstanding': 'الفهم والتحليل',
   'aiQuestionCount': 'عدد الأسئلة',
@@ -3102,7 +3111,7 @@ const Map<String, String> _ar = <String, String>{
   'v2TypeTrueFalseDesc': 'عبارات تقيّمها بالصح أو الخطأ',
   'v2TypeFillBlankDesc': 'جمل ناقصة تكملها بالإجابة الصحيحة',
   'v2TypeQuestionAnswerDesc': 'أسئلة مفتوحة بإجابات نموذجية',
-  'v2TypeTranslationDesc': 'ترجمة وكتابة المعلومات بالإنجليزية',
+  'v2TypeTranslationDesc': 'استخراج المصطلحات الإنجليزية الحرفية الموجودة في المصادر العربية',
   'v2TypeDefinitionsDesc': 'مصطلحات وتعريفات علمية',
   'v2TypeUnderstandingDesc': 'فهم وتحليل ومقارنة الأفكار',
   'v2TypeBankSummary': '{banks} بنك · {questions} سؤال',

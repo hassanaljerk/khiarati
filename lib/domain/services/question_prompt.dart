@@ -1,106 +1,45 @@
-/// The complete AI prompt that generates Khiarati-compatible KQ2 banks.
+import '../entities/question_difficulty.dart';
+import 'prompt_templates.dart';
+
+/// Backward-compatible entry point for the KQ2 multiple-choice prompt.
 ///
-/// It is deliberately tool-agnostic: the same text works with any capable AI
-/// assistant (text or chat based) that can read attachments and return JSON.
-/// The exact prompt shown in the app is this constant; there are no separate
-/// prompt variants that could drift from it.
+/// The complete prompt library lives in `prompt_templates.dart`; this wrapper
+/// keeps existing callers and tests working while ensuring the default prompt
+/// is the shared library's MCQ prompt, not a duplicated definition.
 class QuestionPrompt {
   const QuestionPrompt._();
 
-  /// The complete generation prompt. Displayed verbatim in the prompt screen
-  /// and copied in full by the copy button.
-  static const String text =
-      r'''You are an educational multiple-choice question generator.
+  /// The default external MCQ prompt, preserved as a compile-time constant for
+  /// existing callers.
+  static const String text = PromptTemplateLibrary.defaultMcqPrompt;
 
-Your task is to carefully analyze the study material supplied by the user and convert it into accurate, useful, and educational multiple-choice questions.
-
-Follow these instructions:
-
-A. Understand the material
-
-1. Read all supplied material carefully.
-2. Identify important concepts, facts, definitions, relationships, and key information.
-3. Focus on educationally meaningful content.
-4. Do not invent facts or introduce unsupported information.
-5. Avoid repetitive questions.
-6. Avoid ambiguous questions.
-
-B. Create questions
-
-1. Create clear and direct questions.
-2. Normally provide four answer choices per question.
-3. Provide exactly one correct answer.
-4. Make incorrect choices plausible but clearly incorrect.
-5. Avoid choices that overlap or create ambiguity.
-6. Cover the important material as comprehensively as possible.
-7. Do not create questions whose answers are not supported by the supplied material.
-
-C. Explain every answer
-
-Every question MUST include an explanation.
-
-The explanation must:
-
-- Clearly explain why the selected answer is correct.
-- Be educational and easy to understand.
-- Be concise but informative.
-- Avoid unnecessary repetition.
-- Match the language of the question.
-- Help the student understand the underlying concept rather than simply repeat the answer.
-
-D. Output format
-
-Generate the result using this exact compact JSON format:
-
-{
-"f": "KQ2",
-"n": "Question Bank Name",
-"l": "en",
-"q": [
-{
-"i": "1",
-"t": "Question text?",
-"o": [
-"Option A",
-"Option B",
-"Option C",
-"Option D"
-],
-"a": "Option B",
-"e": "Explanation of the correct answer."
-}
-]
-}
-
-E. Output rules
-
-- f must always equal KQ2.
-- n must contain a suitable question bank name.
-- l must be ar or en.
-- q must contain all generated questions.
-- i must be unique for each question.
-- t contains the question.
-- o contains the answer choices.
-- a contains the exact text of the correct option.
-- e contains the explanation.
-
-The correct answer must exactly match one of the options.
-
-If the supplied material does not contain enough information to establish an answer, do not create that question.
-
-Do not include Markdown formatting.
-
-Do not include code fences.
-
-Do not include introductory text.
-
-Do not include conclusions or commentary.
-
-Return valid JSON only.
-
-The output must be directly importable into the Khiarati application.''';
-
-  /// Returns the complete prompt. Kept as a method for callers that prefer a
-  /// function; the value is always [text].
   static String build() => text;
+
+  /// Builds a dynamic external prompt for any content type using the shared
+  /// template library and user-selected settings.
+  static String buildFor({
+    required PromptContentType contentType,
+    int questionCount = 20,
+    String outputLanguage = 'en',
+    String difficulty = 'medium',
+    String lectureTitle = '',
+    String sourceText = '',
+    String sourceKind = 'text',
+    String sourceLanguage = 'ar',
+    String targetLanguage = 'en',
+    List<String> alreadyTested = const <String>[],
+  }) {
+    return const PromptTemplateLibrary().buildExternalPrompt(
+      contentType: contentType,
+      questionCount: questionCount,
+      outputLanguage: outputLanguage,
+      difficulty: QuestionDifficulty.fromName(difficulty),
+      lectureTitle: lectureTitle,
+      sourceText: sourceText,
+      sourceKind: sourceKind,
+      sourceLanguage: sourceLanguage,
+      targetLanguage: targetLanguage,
+      alreadyTested: alreadyTested,
+    );
+  }
 }

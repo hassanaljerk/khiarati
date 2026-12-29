@@ -1,0 +1,345 @@
+# ERRORS.md — Khiarati Global Error Log
+
+This is the permanent error-tracking document for all task execution. Every
+problem, failure, defect, limitation, or blocked test must be recorded here
+immediately, linked to its task number, and preserved for the consolidated
+final error report.
+
+## Logging Rules
+
+- Assign a unique error ID (`E-001`, `E-002`, …).
+- Link each error to its relevant task number.
+- Describe the problem precisely and distinguish **confirmed defect** from
+  **suspected issue** and **environmental limitation**.
+- Record affected files/components, exact command or test, actual output where
+  available, impact, severity, workaround, and current status.
+- Never silently ignore or discard an error.
+- Do not stop the whole project for every error; complete independent safe
+  work, mark blocked requirements honestly, and preserve task order.
+- Do not mark an incomplete task `COMPLETED` while unresolved acceptance
+  criteria remain.
+- Do not perform broad remediation outside the current task's scope; record
+  issues for the dedicated resolution phase.
+
+## Error Index
+
+| ID | Task | Type | Severity | Status |
+| --- | --- | --- | --- | --- |
+| E-001 | TASK 01 | Environmental verification limitation | Medium | OPEN / UNRESOLVED LIMITATION |
+| E-002 | TASK 02 | Environmental verification limitation | Medium | OPEN / UNRESOLVED LIMITATION |
+| E-003 | TASK 02 | Confirmed defect — external MCQ prompt omitted shared global rules | Medium | FIXED IN CODE — Flutter verification blocked by E-002 |
+| E-004 | TASK 02 | Confirmed defect — MCQ parser accepted malformed options and missed required checks | High | FIXED IN CODE — Flutter verification blocked by E-002 |
+| E-005 | TASK 02 | Confirmed defect — MCQ response schema omitted explanation requirement and option-count constraints | Medium | FIXED IN CODE — Flutter verification blocked by E-002 |
+| E-006 | TASK 02 | Confirmed defect — source exhaustion/partial MCQ results could fail the operation | Medium | FIXED IN CODE — Flutter verification blocked by E-002 |
+
+---
+
+## E-001 — Local Flutter/Android toolchain unavailable for TASK 01 verification
+
+- **Related task:** TASK 01 — Centralized prompt-template library
+- **Type:** Environmental limitation / verification gap (not a confirmed code defect)
+- **Severity:** Medium
+- **Affected files/components:** Prompt-library changes under
+  `lib/domain/services/prompt_templates.dart`, `ai_prompt_engine.dart`,
+  `question_prompt.dart`, `lecture_generation_prompt.dart`,
+  `lib/features/prompts/prompt_screen.dart`, and related tests/localizations.
+- **Exact evidence:**
+  - Local environment tool check:
+    ```text
+    flutter=
+    java=
+    gradle=
+    adb=
+    ```
+    (commands unavailable in Termux)
+  - Local verification that did run:
+    ```text
+    dart format --output=none --set-exit-if-changed ...
+    Formatted 220 files (0 changed)
+    ```
+  - Localization generator:
+    ```text
+    node tool/gen_l10n.mjs
+    Generated app_localizations.dart with 1044 messages.
+    ```
+  - Pure Dart prompt verification scripts completed with:
+    ```text
+    PROMPT_CHECKS_OK
+    ALL_PROMPTS_OK
+    ```
+- **Actual limitation:** `flutter analyze` and the full Flutter unit/widget/
+  integration test suite could not be executed in the local Termux environment
+  because Flutter and Android tooling are unavailable. CI was not triggered
+  because the task restrictions prohibited pushing changes.
+- **Impact:** The prompt-library implementation has local formatting,
+  localization-generation, and pure-Dart prompt-builder verification, but
+  Flutter analyzer/widget-test/CI verification remains unexecuted for the
+  uncommitted TASK 01 changes.
+- **Workaround applied:** Ran local `dart format`, `node tool/gen_l10n.mjs`,
+  `node tool/verify_release.mjs`, `git diff --check`, and pure Dart prompt
+  compatibility/smoke checks.
+- **Current status:** OPEN / UNRESOLVED LIMITATION — must be verified by Flutter
+  Analyze and the full test suite when execution/CI is authorized.
+
+---
+
+## E-002 — Local Flutter/Android toolchain unavailable for TASK 02 verification
+
+- **Related task:** TASK 02 — Multiple Choice Question Generation (MCQ)
+- **Type:** Environmental limitation / blocked verification (not a confirmed
+  code defect)
+- **Severity:** Medium
+- **Affected files/components:** TASK 02 changes under
+  `lib/domain/services/prompt_templates.dart`,
+  `lib/domain/services/ai_generated_questions_parser.dart`,
+  `lib/domain/entities/ai_generated_question.dart`,
+  `lib/data/services/ai_generation_service.dart`,
+  `test/unit/mcq_generation_test.dart`, and
+  `test/integration/ai_generation_service_test.dart`.
+- **Exact evidence:**
+  ```text
+  $ command -v flutter
+  (no output)
+  $ command -v java
+  (no output)
+  $ command -v gradle
+  (no output)
+  $ command -v adb
+  (no output)
+  $ dart --version
+  Dart SDK version: 3.14.3 (stable) (Tue Dec 8 00:01:08 2026 -0800) on "android_arm64"
+  ```
+  - Local checks that did run:
+    ```text
+    $ dart analyze lib/domain/services/prompt_templates.dart \
+        lib/domain/services/ai_generated_questions_parser.dart \
+        lib/domain/entities/ai_generated_question.dart \
+        lib/domain/services/question_prompt.dart \
+        lib/domain/services/ai_prompt_engine.dart \
+        lib/domain/services/import_parser.dart
+    Analyzing prompt_templates.dart, ai_generated_questions_parser.dart, ai_generated_question.dart, question_prompt.dart, ai_prompt_engine.dart, import_parser.dart...
+    No issues found!
+
+    $ dart format --output=none --set-exit-if-changed \
+        lib/app lib/core lib/data lib/domain lib/features lib/main.dart test
+    Formatted 221 files (0 changed)
+
+    $ dart --packages=.dart_tool/package_config.json \
+        /data/data/com.termux/files/usr/tmp/opencode/mcq_smoke.dart
+    MCQ_PURE_DART_CHECKS_OK
+
+    $ node tool/gen_l10n.mjs
+    Generated app_localizations.dart with 1044 messages.
+
+    $ node tool/verify_release.mjs
+    Version 1.0.3 (versionCode 3004) consistent.
+
+    $ git diff --check
+    (no output)
+    ```
+- **Actual limitation:** `flutter analyze`, focused Flutter tests
+  (`test/unit/mcq_generation_test.dart`,
+  `test/unit/ai_generated_questions_parser_test.dart`,
+  `test/unit/prompt_templates_test.dart`,
+  `test/integration/ai_generation_service_test.dart`), widget tests, and the
+  full Flutter test suite could not be executed locally because Flutter is not
+  installed in Termux. CI could not be used because TASK 02 explicitly prohibits
+  commit/push. The new integration tests therefore remain written-but-unexecuted
+  in this environment.
+- **Impact:** TASK 02 is implemented and locally pure-Dart verified, but its
+  acceptance criteria requiring Flutter analysis and Flutter test execution are
+  not fully validated; TASK 02 is recorded as `BLOCKED` with this remaining
+  requirement, and TASK 03 has not been started.
+- **Workaround applied:** Ran `dart format`, pure-Dart `dart analyze` on the
+  changed pure-Dart files, a pure-Dart MCQ/parser/prompt/KQ2 smoke harness,
+  localization generation, release-version consistency verification, and
+  `git diff --check`.
+- **Closure audit environment investigation (2026-12-29):**
+  - Checked `command -v` for `flutter`, `dart`, `fvm`, `melos`, `act`, `gh`,
+    `git`, `java`, `gradle`, `adb`, and `sdkmanager`. Only `dart`, `gh`, and
+    `git` were present; `flutter`, `fvm`, `melos`, `act`, `java`, `gradle`,
+    `adb`, and `sdkmanager` were absent.
+  - Searched outside the current PATH in `/data/data/com.termux/files/home`,
+    `/data/data/com.termux/files/usr`, and `/storage/emulated/0` (up to depth 8)
+    for a `flutter` executable/directory or `flutter_tools.snapshot`; no Flutter
+    SDK was found. `/opt`, `/usr/local`, and `/home` were not present in this
+    environment.
+  - Checked `pkg list-installed`; no Flutter, OpenJDK/Java, Gradle, or Android
+    SDK package was installed. The available Dart SDK remains 3.14.3.
+  - Inspected `.github/workflows/verify-tests.yml` and
+    `.github/workflows/android-release.yml`. Both use `actions/checkout@v5` on
+    a remote ref; `workflow_dispatch` can only verify the current remote commit
+    (`origin/main` = `028a8fa506ee641fe1a8584dfd0d88cdd92f7c68`), not the
+    uncommitted local TASK 01/TASK 02 changes. `gh` is authenticated and shows
+    prior successful runs (`52235871677`, `52310183375`) for the old remote
+    commit, but triggering them now would not verify the current working tree
+    and commit/push is prohibited.
+  - Additional pure-Dart closure checks passed:
+    ```text
+    $ dart --packages=.dart_tool/package_config.json \
+        /data/data/com.termux/files/usr/tmp/opencode/mcq_smoke.dart
+    MCQ_PURE_DART_CHECKS_OK
+    $ dart --packages=.dart_tool/package_config.json \
+        /data/data/com.termux/files/usr/tmp/opencode/task02_closure_checks.dart
+    TASK02_CLOSURE_PURE_DART_CHECKS_OK
+    $ dart format --output=none --set-exit-if-changed \
+        lib/app lib/core lib/data lib/domain lib/features lib/main.dart test
+    Formatted 221 files (0 changed)
+    $ dart analyze lib/domain/services/prompt_templates.dart \
+        lib/domain/services/ai_generated_questions_parser.dart \
+        lib/domain/entities/ai_generated_question.dart \
+        lib/domain/services/question_prompt.dart \
+        lib/domain/services/ai_prompt_engine.dart \
+        lib/domain/services/import_parser.dart
+    No issues found!
+    ```
+- **Current status:** OPEN / UNRESOLVED LIMITATION — blocked on authorized
+  Flutter/CI verification; no Flutter SDK is available locally or in an
+  already-authorized environment that can receive the uncommitted changes
+  without a prohibited commit/push.
+
+---
+
+## E-003 — External MCQ prompt omitted the shared global rules
+
+- **Related task:** TASK 02 — Multiple Choice Question Generation (MCQ)
+- **Type:** Confirmed defect (existing TASK 01 implementation gap)
+- **Severity:** Medium
+- **Affected files/components:** `lib/domain/services/prompt_templates.dart`
+  (`PromptTemplateLibrary.defaultMcqPrompt` and
+  `PromptTemplateLibrary.buildExternalPrompt`)
+- **Description:** The internal MCQ prompt included
+  `PromptTemplateLibrary.commonSystemPrompt`, but the external copy prompt used
+  only `_mcqRoleIntro`, the specialized MCQ block, settings, contract and
+  validation. Internal and external MCQ generation therefore did not share the
+  same complete global rule set.
+- **Evidence:** Code inspection of `buildExternalPrompt`: the `manualKq2`
+  branch wrote `_mcqRoleIntro` instead of `commonSystemPrompt`; the default
+  `defaultMcqPrompt` also omitted `commonSystemPrompt`. The new regression test
+  `external MCQ prompt shares the same rules and remains KQ2-compatible` asserts
+  both prompts contain `commonSystemPrompt`, `multipleChoiceInstructions` and
+  `sharedValidationRules`.
+- **Fix applied:** Added `commonSystemPrompt` to `defaultMcqPrompt` and to the
+  external MCQ prompt path while preserving the legacy role intro, KQ2 contract
+  and `QuestionPrompt.text` start/end compatibility.
+- **Verification:** Pure Dart smoke harness `MCQ_PURE_DART_CHECKS_OK`; pure-Dart
+  `dart analyze` reported no issues. Flutter tests remain blocked by E-002.
+- **Current status:** FIXED IN CODE — Flutter verification blocked by E-002.
+
+---
+
+## E-004 — MCQ parser accepted malformed options and missed required checks
+
+- **Related task:** TASK 02 — Multiple Choice Question Generation (MCQ)
+- **Type:** Confirmed defect (existing parser validation gap)
+- **Severity:** High
+- **Affected files/components:**
+  `lib/domain/services/ai_generated_questions_parser.dart`
+- **Description:** The MCQ validation path used `_stringList`, which silently
+  filtered non-string and blank option entries; a malformed five-entry list
+  containing four valid strings could therefore pass as four options. It also
+  did not reject case/whitespace/punctuation-normalized duplicate options,
+  deterministically forbidden all/none options, multiple correct-answer fields,
+  or a missing/blank MCQ explanation.
+- **Evidence:** Code inspection of `_parseQuestion` and `_stringList` before
+  TASK 02; the new tests in `test/unit/mcq_generation_test.dart` cover fewer/more
+  than four options, empty/non-string options, zero/multiple correct answers,
+  exact/normalized duplicate options, all/none options, character/word length
+  imbalance, and missing/blank explanations.
+- **Fix applied:** Added strict four-entry option parsing (no silent dropping),
+  single-correct-answer checks including list/extra-field rejection, normalized
+  duplicate detection via `QuestionDeduplicator.normalize`, deterministic
+  all/none option rejection, and a required non-empty MCQ explanation check.
+  Semantic distractor/source-grounding quality remains explicitly
+  model-dependent rather than being falsely claimed as deterministic.
+- **Verification:** Pure Dart smoke harness `MCQ_PURE_DART_CHECKS_OK`; pure-Dart
+  `dart analyze` reported no issues. Flutter tests remain blocked by E-002.
+- **Current status:** FIXED IN CODE — Flutter verification blocked by E-002.
+
+---
+
+## E-005 — MCQ response schema omitted explanation and option-count constraints
+
+- **Related task:** TASK 02 — Multiple Choice Question Generation (MCQ)
+- **Type:** Confirmed defect (schema/parser mismatch)
+- **Severity:** Medium
+- **Affected files/components:** `lib/domain/services/prompt_templates.dart`
+  (`PromptTemplateLibrary.responseSchema`)
+- **Description:** The MCQ structured-output schema had an `explanation`
+  property but did not list it as required, and its `options` array had no
+  `minItems`/`maxItems` constraints, while the prompt contract and parser require
+  an explanation and exactly four options.
+- **Evidence:** Code inspection before TASK 02; the new test
+  `MCQ response schema requires four options and explanation` checks the schema.
+- **Fix applied:** Added `explanation` to the MCQ required fields and
+  `minItems: 4` / `maxItems: 4` to the MCQ options schema.
+- **Verification:** Pure Dart smoke harness `MCQ_PURE_DART_CHECKS_OK`; pure-Dart
+  `dart analyze` reported no issues. Flutter tests remain blocked by E-002.
+- **Current status:** FIXED IN CODE — Flutter verification blocked by E-002.
+
+---
+
+## E-006 — Source exhaustion and partial MCQ results could fail the operation
+
+- **Related task:** TASK 02 — Multiple Choice Question Generation (MCQ)
+- **Type:** Confirmed defect (partial-result/source-exhaustion handling gap)
+- **Severity:** Medium
+- **Affected files/components:**
+  `lib/domain/entities/ai_generated_question.dart`,
+  `lib/domain/services/ai_generated_questions_parser.dart`,
+  `lib/data/services/ai_generation_service.dart`
+- **Description:** When the model returned an explicit empty `questions` array
+  after earlier batches had already produced valid questions, or when the retry
+  limit was reached after partial progress with only duplicates/invalid rows
+  remaining, `AiGenerationService.run` could mark the operation failed instead
+  of completing with the already-saved partial count and reporting the source
+  limitation.
+- **Evidence:** Code inspection of the `candidates.isEmpty` and `accepted.isEmpty`
+  branches; new integration tests `insufficient source completes with partial
+  results, not fabricated ones`, `within-batch MCQ duplicates are rejected
+  before saving`, and `malformed MCQ responses fail safely without saving
+  questions` were added to `test/integration/ai_generation_service_test.dart`.
+- **Fix applied:** Added `AiBatchParseResult.sourceExhausted` for an explicit
+  empty `questions` array; the service now stops on source exhaustion and
+  completes with the real partial count, and preserves partial results when the
+  retry limit is reached after some progress. This handling is restricted to
+  non-flashcard MCQ generation so non-MCQ and flashcard generation keep their
+  pre-TASK-02 behavior. Malformed responses with zero progress still fail safely
+  as `invalidResponse`.
+- **Verification:** Pure-Dart parser smoke checks confirmed
+  `sourceExhausted`; the closure audit script
+  `TASK02_CLOSURE_PURE_DART_CHECKS_OK` confirmed all six non-MCQ question types
+  still parse valid rows and that MCQ strict checks remain active; pure-Dart
+  `dart analyze` on the changed pure-Dart files reported no issues. The new
+  integration tests are written but cannot be executed locally because
+  Flutter/sqflite test tooling is unavailable (E-002).
+- **Current status:** FIXED IN CODE — Flutter verification blocked by E-002.
+
+---
+
+## Confirmed defects
+
+- E-003 — external MCQ prompt omitted shared global rules (fixed in code;
+  Flutter verification pending E-002).
+- E-004 — MCQ parser accepted malformed options and missed required checks
+  (fixed in code; Flutter verification pending E-002).
+- E-005 — MCQ schema omitted explanation requirement and option-count
+  constraints (fixed in code; Flutter verification pending E-002).
+- E-006 — source exhaustion/partial results handling gap (fixed in code; Flutter
+  verification pending E-002).
+
+## Suspected issues
+
+*(none recorded yet)*
+
+## Environmental limitations
+
+- E-001 — Flutter/Android toolchain unavailable for TASK 01 verification
+  (open).
+- E-002 — Flutter/Android toolchain unavailable for TASK 02 verification
+  (open; TASK 02 blocked).
+
+## Resolved errors
+
+*(none fully closed; E-003–E-006 are fixed in code but await Flutter test
+verification under E-002)*

@@ -85,7 +85,7 @@ void main() {
     expect(find.text('True or False'), findsOneWidget);
     expect(find.text('Fill in the Blanks'), findsOneWidget);
     expect(find.text('Question and Answer'), findsOneWidget);
-    expect(find.text('English Information Writing'), findsOneWidget);
+    expect(find.text('English Terminology Extraction'), findsOneWidget);
     expect(find.text('Definitions and Terminology'), findsOneWidget);
     expect(find.text('Understanding and Analysis'), findsOneWidget);
     expect(find.text('Difficulty'), findsWidgets);

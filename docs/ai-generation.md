@@ -46,13 +46,15 @@ button. The student chooses:
 
 - material (existing or new);
 - one of seven question types (Multiple Choice, True or False, Fill in the
-  Blanks, Question and Answer, English Information Writing, Definitions and
-  Terminology, Understanding and Analysis);
+  Blanks, Open-ended Question and Answer, English Terminology Extraction,
+  Definitions and Terminology, Understanding and Analysis), plus Flashcards as
+  the eighth prompt-library content type;
 - a custom numeric question count (`1..500`, with quick shortcuts 10/20/30/50/
   100 — the numeric field is primary);
 - difficulty (Easy / Medium / Hard);
-- output language (`ar` / `en`), plus source/target language for English
-  information writing;
+- output language (`ar` / `en`), plus source/target language context for the
+  terminology-extraction content type (the specialized terminology prompt
+  always extracts English terms literally present in an Arabic source);
 - study content: PDF (max 10 MB raw) or pasted text, and a lecture/exercise
   title;
 - a settings summary before starting.
@@ -64,18 +66,30 @@ reuses the appropriate single-type bank under the material automatically
 (then opens the progress screen). The old review-before-save PDF lecture flow
 is untouched.
 
-## 4. Central prompt engine
+## 4. Central prompt library
 
-`lib/domain/services/ai_prompt_engine.dart` is the only prompt source:
+`lib/domain/services/prompt_templates.dart` (`PromptTemplateLibrary`) is the
+single source of truth for every AI prompt:
 
-- exact common system prompt from the specification;
-- seven dedicated type prompts (A–G);
-- dynamic parameters (type, batch size/number, difficulty, output language,
-  source/target language, lecture title);
-- type-specific structured JSON output contract and Gemini
-  `responseJsonSchema`;
-- study content or attached PDF;
-- previously tested objectives/questions for additional generations.
+- shared global academic and validation instructions;
+- eight specialized modules: Multiple Choice, True/False, Fill in the Blank,
+  Open-ended Questions and Answers, English Terminology Extraction, Definitions,
+  Understanding and Analysis, and Flashcards;
+- type-specific validation requirements and JSON examples;
+- dynamic injection of type, requested count/batch settings, output language,
+  difficulty, lecture title, source content requirements/source text, and
+  previously tested items;
+- actual type-specific JSON output contracts and Gemini `responseJsonSchema`
+  definitions (MCQ external copy uses the importable KQ2 contract; other
+  content types use their actual parser contracts).
+
+`AiPromptEngine` is the internal Gemini facade over this library, and
+`PromptScreen` builds its copyable prompt dynamically from the same library.
+`QuestionPrompt` and `LectureGenerationPrompt` also delegate to the library so
+no duplicate prompt definitions exist. English Terminology Extraction extracts
+only English terms literally present in the original Arabic source, never
+translates or invents terms, preserves exact spelling and complete multi-word
+terms, and verifies every term against the source.
 
 All internal prompts are English; questions/answers follow the selected output
 language.
@@ -107,9 +121,15 @@ the configured Gemini model name.
 
 - `lib/domain/services/ai_generated_questions_parser.dart` validates each batch
   independently of the model prompt: question text and answer presence, MCQ
-  exactly four unique options, correct answer exact option match, True/False
-  classification, accepted answers, and strict MCQ option length consistency
-  (character and word spread limits) so answers cannot be guessed by length.
+  exactly four non-empty option strings (malformed entries are never silently
+  dropped), no exact or normalized duplicate options, no ambiguous all/none
+  options, a single exact correct option match, a non-empty MCQ explanation,
+  True/False classification, accepted answers, and strict MCQ option length
+  consistency (character and word spread limits) so answers cannot be guessed
+  by length. The MCQ Gemini response schema also requires the explanation and
+  exactly four options. Semantic source grounding and subtle distractor quality
+  remain model-dependent checks guided by the shared prompt; deterministic
+  validation does not claim to prove semantic correctness.
 - `lib/domain/services/question_deduplicator.dart` normalizes text (case,
   punctuation, Arabic diacritics/tatweel, alef/ya/ta-marbuta variants) and
   rejects duplicates by exact normalized question/answer, near wording with the
@@ -122,17 +142,23 @@ the configured Gemini model name.
   the prompt lists tested objectives so new material is prioritized.
 - If the source cannot support the requested number of unique questions, the
   operation completes with the real generated count and the UI reports the
-  limitation; the requested count is never silently lowered.
+  limitation; the requested count is never silently lowered. For MCQ, an
+  explicit empty questions array from the model marks the source as exhausted
+  and preserves already-saved partial results; malformed responses with no
+  saved progress still fail safely. Other content types keep their existing
+  generation behavior.
 - Server-side/application-side enforcement is backed by a per-bank unique
   `dedupe_key` partial index and transactional batch inserts. Existing questions
   and student progress are never modified or deleted.
 
 ## 7. Test coverage
 
-Unit tests: prompt engine (common prompt, all seven type prompts, all three
-difficulty levels, both languages, schemas), type parser/validator (all seven
-types, four-option/length/answer rules, invalid JSON), deduplicator
-(normalization, semantic/objective detection, cross-record filtering).
+Unit tests: prompt library and engine (shared global prompt, all eight
+content-type modules, mandatory terminology and MCQ rules, dynamic settings,
+examples, all three difficulty levels, both languages, schemas), type
+parser/validator (all seven stored types, four-option/length/answer rules,
+invalid JSON), deduplicator (normalization, semantic/objective detection,
+cross-record filtering).
 
 Integration tests with real SQLite and mocked direct Gemini HTTP: auto-created
 material/bank, same-type reuse vs different-type bank, active-operation refusal,
@@ -146,8 +172,8 @@ screen real persisted counts, model, stages and elapsed time.
 
 ## 8. Known limitations
 
-- The answer-based question types (fill in the blanks, Q&A, English information
-  writing, definitions, understanding/analysis) are generated, validated and
+- The answer-based question types (fill in the blanks, Q&A, English terminology
+  extraction, definitions, understanding/analysis) are generated, validated and
   stored under their single-type banks and shown in Browse questions, but the
   existing multiple-choice quiz/true-false practice screens do not yet have a
   dedicated graded practice UI for them. They are excluded from the MCQ selector

@@ -1,109 +1,36 @@
-# Khiarati KQ2 prompt for any AI assistant
+# Khiarati AI prompt library
 
-Khiarati embeds one complete question-generation prompt for the compact KQ2
-format. It is tool-agnostic and works with any capable AI assistant that can
-read your material and return JSON — text or chat based.
+Khiarati embeds a complete, internal prompt library for every supported content
+type:
 
-The canonical copy-ready text lives **inside the app**: open **Import → Question
-generation prompt** (or **Settings → Tools**). The screen displays the complete
-prompt, a clearly visible **Copy prompt** button that copies it in full, the
-abbreviated KQ2 field dictionary, and a small valid JSON example. The single
-source of truth is `lib/domain/services/question_prompt.dart`; the text below is
-reproduced from it.
+1. Multiple Choice Questions
+2. True / False
+3. Fill in the Blank
+4. Open-ended Questions and Answers
+5. English Terminology Extraction
+6. Definitions
+7. Understanding and Analysis
+8. Flashcards
 
-## Complete embedded prompt
+The single source of truth is `lib/domain/services/prompt_templates.dart`
+(`PromptTemplateLibrary`). It contains shared global instructions, specialized
+type modules, validation requirements, examples, JSON output contracts and
+Gemini response schemas. Internal Gemini generation (`AiPromptEngine`) and the
+external copy-prompt screen (`PromptScreen`) both build from this library; the
+copy screen injects the selected content type, requested count, output language,
+difficulty, lecture/exercise title, optional pasted source content and the exact
+JSON output contract. Both internal and external MCQ prompts include the same
+shared global rules and specialized MCQ rules; external MCQ copy remains
+importable KQ2, and the other content types use their actual parser JSON
+contracts.
 
-```text
-You are an educational multiple-choice question generator.
+English Terminology Extraction is specialized: it extracts only English
+terminology literally present in the original Arabic source, never translates
+or invents English terms, preserves exact spelling and complete multi-word
+terminology, and verifies every term against the source.
 
-Your task is to carefully analyze the study material supplied by the user and convert it into accurate, useful, and educational multiple-choice questions.
-
-Follow these instructions:
-
-A. Understand the material
-
-1. Read all supplied material carefully.
-2. Identify important concepts, facts, definitions, relationships, and key information.
-3. Focus on educationally meaningful content.
-4. Do not invent facts or introduce unsupported information.
-5. Avoid repetitive questions.
-6. Avoid ambiguous questions.
-
-B. Create questions
-
-1. Create clear and direct questions.
-2. Normally provide four answer choices per question.
-3. Provide exactly one correct answer.
-4. Make incorrect choices plausible but clearly incorrect.
-5. Avoid choices that overlap or create ambiguity.
-6. Cover the important material as comprehensively as possible.
-7. Do not create questions whose answers are not supported by the supplied material.
-
-C. Explain every answer
-
-Every question MUST include an explanation.
-
-The explanation must:
-
-- Clearly explain why the selected answer is correct.
-- Be educational and easy to understand.
-- Be concise but informative.
-- Avoid unnecessary repetition.
-- Match the language of the question.
-- Help the student understand the underlying concept rather than simply repeat the answer.
-
-D. Output format
-
-Generate the result using this exact compact JSON format:
-
-{
-"f": "KQ2",
-"n": "Question Bank Name",
-"l": "en",
-"q": [
-{
-"i": "1",
-"t": "Question text?",
-"o": [
-"Option A",
-"Option B",
-"Option C",
-"Option D"
-],
-"a": "Option B",
-"e": "Explanation of the correct answer."
-}
-]
-}
-
-E. Output rules
-
-- f must always equal KQ2.
-- n must contain a suitable question bank name.
-- l must be ar or en.
-- q must contain all generated questions.
-- i must be unique for each question.
-- t contains the question.
-- o contains the answer choices.
-- a contains the exact text of the correct option.
-- e contains the explanation.
-
-The correct answer must exactly match one of the options.
-
-If the supplied material does not contain enough information to establish an answer, do not create that question.
-
-Do not include Markdown formatting.
-
-Do not include code fences.
-
-Do not include introductory text.
-
-Do not include conclusions or commentary.
-
-Return valid JSON only.
-
-The output must be directly importable into the Khiarati application.
-```
+The canonical copy-ready prompt is always generated and shown inside the app by
+opening **Import → Question generation prompt** or **Settings → Tools**.
 
 ## KQ2 field dictionary
 

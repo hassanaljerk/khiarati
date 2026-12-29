@@ -89,12 +89,13 @@ required after install.
   is created and a non-empty name is required. Existing banks can be renamed
   without touching questions or learning history. A duplicate bank name triggers
   a warning and an offer to import into the existing bank.
-- **AI question generation** — dedicated flow: choose a material, one of seven question types, a custom count (batched automatically), difficulty and output language; PDF or pasted text source; direct Flutter-to-Gemini with the student key; real staged progress screen with elapsed time/counts/model; automatic single-type bank creation under the material; strict validation and cross-session/material duplicate prevention with resume after failures. See `docs/ai-generation.md`.
+- **AI question generation** — dedicated flow: choose a material, one of seven question types (plus Flashcards as an eighth prompt-library content type), a custom count (batched automatically), difficulty and output language; PDF or pasted text source; direct Flutter-to-Gemini with the student key; real staged progress screen with elapsed time/counts/model; automatic single-type bank creation under the material; strict validation and cross-session/material duplicate prevention with resume after failures. See `docs/ai-generation.md`.
 - **Materials** — highest library level above single-type banks; browse materials first, then their banks (existing banks keep all history as one-bank materials).
-- **Question prompt** — one complete, tool-agnostic KQ2 prompt embedded in the
-  app, shown verbatim with a full **Copy prompt** button, an explanation of
-  every abbreviated key and a small valid JSON example (Import screen and
-  Settings → Tools).
+- **Prompt library** — complete tool-agnostic prompts for Multiple Choice,
+  True/False, Fill in the Blank, Open-ended Q&A, English Terminology Extraction,
+  Definitions, Understanding and Analysis, and Flashcards. The same embedded
+  templates power internal Gemini generation and the dynamic **Copy prompt**
+  screen (Import screen and Settings → Tools); MCQ copy remains importable KQ2.
 - **Explanations** — every explanation appears in a reusable titled container
   (Explanation / الشرح) with a lightbulb icon and soft rounded background: while
   answering, in the session review, in Browse questions and in the import

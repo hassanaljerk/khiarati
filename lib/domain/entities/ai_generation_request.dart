@@ -43,7 +43,9 @@ class AiGenerationRequest {
   final Uint8List? pdfBytes;
   final String pdfFilename;
 
-  /// Translation direction for English information writing.
+  /// Source/target language context for the English terminology extraction
+  /// content type (the specialized prompt always extracts English terms
+  /// literally present in the Arabic source).
   final String sourceLanguage;
   final String targetLanguage;
 

@@ -79,10 +79,15 @@ class AiBatchParseResult {
   const AiBatchParseResult({
     required this.questions,
     required this.issues,
+    this.sourceExhausted = false,
   });
 
   final List<AiGeneratedQuestion> questions;
   final List<String> issues;
+
+  /// True when the model returned a valid JSON envelope with an explicit empty
+  /// questions array, meaning the supplied source cannot support more items.
+  final bool sourceExhausted;
 
   bool get hasQuestions => questions.isNotEmpty;
 }
