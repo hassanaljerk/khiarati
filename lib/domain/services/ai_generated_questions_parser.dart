@@ -230,10 +230,16 @@ class AiGeneratedQuestionsParser {
       for (final String quote in request.sourceQuotes)
         if (quote.trim().isNotEmpty) quote,
     ];
+    final bool nativePdfWithoutVerificationSource =
+        request.sourceKind == 'pdf' && verificationSources.isEmpty;
     if (type == AiQuestionType.definitions) {
       final String term = _text(row['term']);
       if (term.isEmpty) {
         issues.add('Definitions $number must include a term.');
+      } else if (nativePdfWithoutVerificationSource) {
+        // Native PDF requests carry the PDF file instead of extracted text.
+        // Until Phase 3 supplies knowledge-map quotes, restore the previous
+        // source-check-free behavior for native PDFs only.
       } else if (verificationSources.isEmpty) {
         issues.add(
           'Definitions $number term cannot be verified without source text or source quotes.',
@@ -255,7 +261,11 @@ class AiGeneratedQuestionsParser {
     }
     if (type == AiQuestionType.translationWriting) {
       if (answer.isNotEmpty) {
-        if (verificationSources.isEmpty) {
+        if (nativePdfWithoutVerificationSource) {
+          // Native PDFs carry no extracted text yet; Phase 3 knowledge-map
+          // quotes will re-enable literal checks. Keep previous native-PDF
+          // behavior without the literal-source check.
+        } else if (verificationSources.isEmpty) {
           issues.add(
             'English terminology $number cannot be verified without source '
             'text or source quotes.',
