@@ -38,8 +38,8 @@ Allowed statuses: `PENDING`, `COLLECTED`, `IN_PROGRESS`, `TESTING`, `BLOCKED`, `
 | TASK 10 | GLOBAL GENERATION RULES | COMPLETED — CI run 52453950370 passed 512 tests |
 | TASK 11 | PAGE-BY-PAGE SOURCE PROCESSING — MANDATORY | COMPLETED — CI run 52458378138 passed 520 tests |
 | TASK 12 | FINAL INTEGRATION AND VERIFICATION | COMPLETED — CI run 52459100064 passed 522 tests |
-| TASK 13 | TASK 01 — COMPREHENSIVE GENERATION PIPELINE AUDIT AND BASELINE | IMPLEMENTATION COMPLETED / VERIFICATION PENDING |
-| TASK 14 | TASK 02 — AUTOMATIC SOURCE PREPROCESSING AND PERSISTENT PAGE STORAGE | COLLECTED |
+| TASK 13 | TASK 01 — COMPREHENSIVE GENERATION PIPELINE AUDIT AND BASELINE | COMPLETED — CI run 52459577798 passed 522 tests |
+| TASK 14 | TASK 02 — AUTOMATIC SOURCE PREPROCESSING AND PERSISTENT PAGE STORAGE | IMPLEMENTATION COMPLETED / VERIFICATION PENDING |
 | TASK 15 | TASK 03 — AI GENERATION ENGINE PERFORMANCE OPTIMIZATION | COLLECTED |
 | TASK 16 | TASK 04 — GENERATION RELIABILITY, VALIDATION, RECOVERY AND PROGRESSIVE RESULTS | COLLECTED |
 | TASK 17 | TASK 05 — FINAL PERFORMANCE BENCHMARKS AND QUALITY VERIFICATION | COLLECTED |
@@ -569,9 +569,10 @@ Integrate all eight templates, global rules, page-by-page processing, and the ex
 
 ### TASK 13
 
-- **Status:** IMPLEMENTATION COMPLETED / VERIFICATION PENDING
+- **Status:** COMPLETED — CI run 52459577798 passed 522 tests
 - **Original title:** TASK 13 — TASK 01 — COMPREHENSIVE GENERATION PIPELINE AUDIT AND BASELINE
 - **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
+- **Execution record:** Audit-only call-flow/map, baseline availability, evidence-based bottlenecks and prioritized TASK 14–17 plan recorded in `docs/generation-pipeline-audit.md`; no source/schema/DB/prompt/UI changes. GitHub Actions run `52459577798` passed formatting, analyze, and 522 tests.
 - **Original prompt:**
 
 ```text
@@ -583,7 +584,7 @@ AUDIT ONLY — make no implementation changes. Inspect the actual pipeline from 
 
 ### TASK 14
 
-- **Status:** COLLECTED
+- **Status:** IMPLEMENTATION COMPLETED / VERIFICATION PENDING
 - **Original title:** TASK 14 — TASK 02 — AUTOMATIC SOURCE PREPROCESSING AND PERSISTENT PAGE STORAGE
 - **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
 - **Original prompt:**

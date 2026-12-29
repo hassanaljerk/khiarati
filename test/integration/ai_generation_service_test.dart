@@ -813,5 +813,15 @@ void main() {
     expect(stored.length, 2);
     expect(stored[0].externalId, contains('-p1-'));
     expect(stored[1].externalId, contains('-p2-'));
+    final Directory pageDir = Directory(p.join(dir.path, 'ai_pages'));
+    expect(pageDir.existsSync(), isTrue);
+    expect(
+      pageDir
+          .listSync()
+          .whereType<File>()
+          .where((File f) => f.path.endsWith('.json'))
+          .length,
+      1,
+    );
   });
 }

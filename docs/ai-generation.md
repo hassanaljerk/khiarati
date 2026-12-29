@@ -94,6 +94,22 @@ terms, and verifies every term against the source.
 All internal prompts are English; questions/answers follow the selected output
 language.
 
+## 4.1 Page-by-page source preprocessing and persistence (TASK 11/14)
+
+- `SourcePageExtractor` splits form-feed text sources into ordered pages and
+  performs best-effort pure-Dart PDF page/text extraction. PDF pages with no
+  extractable text are recorded as failed with an OCR-required reason; they are
+  never silently skipped or filled with invented content.
+- `PageByPageProcessor` processes pages independently in order, records
+  blank-page skips and extraction failures, preserves page references, filters
+  cross-page duplicates, and supports cancellation, resume and failed-page retry.
+- `PersistedPageStore` stores page extraction and per-page states under the
+  app database directory (`ai_pages/`) keyed by owner/material, stable source
+  fingerprint and extraction version. Unchanged sources reuse persisted pages;
+  changed content or extraction versions reprocess safely; duplicate jobs are
+  guarded. This is file-backed additive storage, so no database schema migration
+  was needed and existing data/history are untouched.
+
 ## 5. Full-screen progress (real events only)
 
 Route `/ai-progress/:operationId`. Shows the seven real stages (receiving

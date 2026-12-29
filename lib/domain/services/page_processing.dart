@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -132,9 +133,26 @@ class SourcePageExtractor {
     return extractText(sourceText, sourceTitle: sourceTitle);
   }
 
+  /// Stable fingerprint used to key persisted page extraction.
+  String fingerprintFor({
+    required String sourceKind,
+    required String sourceText,
+    Uint8List? pdfBytes,
+  }) {
+    if (sourceKind == 'pdf') {
+      final String raw =
+          latin1.decode(pdfBytes ?? Uint8List(0), allowInvalid: true);
+      return 'pdf:${_fingerprint(raw)}';
+    }
+    return 'text:${_fingerprint(sourceText)}';
+  }
+
   PageExtractionResult extractText(String sourceText,
       {String sourceTitle = ''}) {
-    final String fingerprint = 'text:${_fingerprint(sourceText)}';
+    final String fingerprint = fingerprintFor(
+      sourceKind: 'text',
+      sourceText: sourceText,
+    );
     if (sourceText.trim().isEmpty) {
       return PageExtractionResult(
         sourceFingerprint: fingerprint,
@@ -161,7 +179,11 @@ class SourcePageExtractor {
 
   PageExtractionResult extractPdf(Uint8List bytes, {String sourceTitle = ''}) {
     final String raw = latin1.decode(bytes, allowInvalid: true);
-    final String fingerprint = 'pdf:${_fingerprint(raw)}';
+    final String fingerprint = fingerprintFor(
+      sourceKind: 'pdf',
+      sourceText: '',
+      pdfBytes: bytes,
+    );
     if (bytes.isEmpty) {
       return PageExtractionResult(
         sourceFingerprint: fingerprint,
@@ -396,7 +418,7 @@ class PageByPageProcessor {
     bool Function()? isCancelled,
     bool retryFailedOnly = false,
     List<SourcePage> previousPages = const <SourcePage>[],
-    void Function(SourcePage page)? onPageChanged,
+    FutureOr<void> Function(List<SourcePage> pages)? onPagesChanged,
     Future<void> Function(SourcePage page, List<AiGeneratedQuestion> accepted)?
         onPageAccepted,
   }) async {
@@ -409,6 +431,12 @@ class PageByPageProcessor {
     int rejectedDuplicates = 0;
     bool cancelled = false;
 
+    Future<void> notify() async {
+      if (onPagesChanged != null) {
+        await onPagesChanged(List<SourcePage>.unmodifiable(state));
+      }
+    }
+
     for (final SourcePage page in pages) {
       final SourcePage? previous = previousByNumber[page.pageNumber];
       if (previous != null) {
@@ -417,14 +445,14 @@ class PageByPageProcessor {
         if (isFinished ||
             (retryFailedOnly && previous.status != SourcePageStatus.failed)) {
           state.add(previous);
-          onPageChanged?.call(previous);
+          await notify();
           continue;
         }
       }
       if (isCancelled?.call() == true) {
         cancelled = true;
         state.add(page);
-        onPageChanged?.call(page);
+        await notify();
         continue;
       }
       if (accepted.length >= requestedCount && requestedCount > 0) {
@@ -433,7 +461,7 @@ class PageByPageProcessor {
           skipReason: 'Requested count already reached.',
         );
         state.add(skipped);
-        onPageChanged?.call(skipped);
+        await notify();
         continue;
       }
       if (page.extractionError.isNotEmpty) {
@@ -442,7 +470,7 @@ class PageByPageProcessor {
           error: page.extractionError,
         );
         state.add(failed);
-        onPageChanged?.call(failed);
+        await notify();
         continue;
       }
       if (page.isBlank) {
@@ -451,14 +479,14 @@ class PageByPageProcessor {
           skipReason: 'Blank or irrelevant page.',
         );
         state.add(skipped);
-        onPageChanged?.call(skipped);
+        await notify();
         continue;
       }
 
       final SourcePage processing =
           page.copyWith(status: SourcePageStatus.processing);
       state.add(processing);
-      onPageChanged?.call(processing);
+      await notify();
       try {
         final List<AiGeneratedQuestion> candidates =
             await generatePage(processing);
@@ -490,14 +518,14 @@ class PageByPageProcessor {
           skipReason: '',
         );
         state[state.length - 1] = completed;
-        onPageChanged?.call(completed);
+        await notify();
       } catch (error) {
         final SourcePage failed = page.copyWith(
           status: SourcePageStatus.failed,
           error: '$error',
         );
         state[state.length - 1] = failed;
-        onPageChanged?.call(failed);
+        await notify();
       }
     }
 
