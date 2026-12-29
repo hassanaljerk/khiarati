@@ -776,4 +776,42 @@ void main() {
     expect(failed.generatedCount, 0);
     expect((await questions.getByBank(failed.bankId!)).isEmpty, isTrue);
   });
+
+  test('multi-page text is generated page-by-page without mixing page content',
+      () async {
+    int counter = 0;
+    final List<String> prompts = <String>[];
+    final AiGenerationService service = serviceWith(
+      MockClient((http.Request req) async {
+        final String prompt = _promptOf(req);
+        prompts.add(prompt);
+        return _gemini(
+          _batchJson(<Map<String, Object?>>[_mcq(++counter)]),
+        );
+      }),
+    );
+    final AiGenerationOperation prepared = await service.prepare(
+      request(
+        count: 2,
+        source: 'Alpha source page one.\fBeta source page two.',
+      ),
+      config: config,
+    );
+    final AiGenerationOperation done = await service.run(
+      operation: prepared,
+      config: config,
+      apiKey: 'test-key',
+    );
+    expect(done.status, AiGenerationStatus.completed);
+    expect(done.generatedCount, 2);
+    expect(prompts.length, 2);
+    expect(prompts[0], contains('Alpha source page one.'));
+    expect(prompts[0], isNot(contains('Beta source page two.')));
+    expect(prompts[1], contains('Beta source page two.'));
+    expect(prompts[1], isNot(contains('Alpha source page one.')));
+    final List<Question> stored = await questions.getByBank(done.bankId!);
+    expect(stored.length, 2);
+    expect(stored[0].externalId, contains('-p1-'));
+    expect(stored[1].externalId, contains('-p2-'));
+  });
 }

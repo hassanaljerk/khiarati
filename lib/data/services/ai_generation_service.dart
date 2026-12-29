@@ -18,6 +18,7 @@ import '../../domain/entities/question.dart';
 import '../../domain/entities/question_bank.dart';
 import '../../domain/services/ai_generated_questions_parser.dart';
 import '../../domain/services/ai_prompt_engine.dart';
+import '../../domain/services/page_processing.dart';
 import '../../domain/services/question_deduplicator.dart';
 import '../../domain/services/text_chunker.dart';
 import '../database/app_database.dart';
@@ -90,6 +91,11 @@ class AiGenerationService {
   /// this at every boundary between real work, keeps already-saved batches and
   /// ends with status [AiGenerationStatus.paused] so it can be resumed later.
   final Set<String> _stopRequests = <String>{};
+
+  /// In-memory page state used for resume/retry within the same service
+  /// instance. Persistent page storage is layered on in TASK 14.
+  final Map<String, List<SourcePage>> _pageStates =
+      <String, List<SourcePage>>{};
 
   /// Requests a graceful stop after the current in-flight request finishes.
   /// Already saved batches are never rolled back or deleted.
@@ -287,6 +293,7 @@ class AiGenerationService {
       }
       await stage(AiGenerationStage.preparingText);
       Uint8List? inlinePdf;
+      Uint8List? sourceBytes;
       List<String> chunks = const <String>[];
       if (current.sourceKind == 'pdf') {
         final File file = File(current.sourceFilePath);
@@ -294,6 +301,7 @@ class AiGenerationService {
           throw const AiGenerationException('sourceFileMissing');
         }
         final Uint8List bytes = await file.readAsBytes();
+        sourceBytes = bytes;
         if (bytes.isEmpty) {
           throw const AiGenerationException('missingSource');
         }
@@ -364,6 +372,246 @@ class AiGenerationService {
       }
 
       await stage(AiGenerationStage.identifyingInformation);
+
+      final bool usePageProcessing =
+          current.sourceKind == 'pdf' || current.sourceText.contains('\f');
+      if (usePageProcessing) {
+        final PageExtractionResult extraction =
+            await const SourcePageExtractor().extract(
+          sourceKind: current.sourceKind,
+          sourceText: current.sourceText,
+          pdfBytes: sourceBytes,
+          sourceTitle: current.sourceTitle,
+        );
+        if (extraction.pages.isEmpty) {
+          throw const AiGenerationException('missingSource');
+        }
+        final List<SourcePage> previousPages =
+            _pageStates[current.id] ?? const <SourcePage>[];
+        int pageGenerated = current.generatedCount;
+        int pageBatches = current.completedBatches;
+        int pageRejected = current.rejectedDuplicates;
+        final List<String> pageTested = List<String>.of(tested);
+        final PageProcessingResult result =
+            await const PageByPageProcessor().process(
+          pages: extraction.pages,
+          requestedCount: current.requestedCount,
+          existing: existing,
+          previousPages: previousPages,
+          isCancelled: () => _stopRequests.contains(current.id),
+          generatePage: (SourcePage page) async {
+            final int remaining = current.requestedCount - pageGenerated;
+            if (remaining <= 0) return const <AiGeneratedQuestion>[];
+            final List<AiGeneratedQuestion> candidates =
+                <AiGeneratedQuestion>[];
+            int attempts = 0;
+            final int maxPageAttempts =
+                (remaining / AppConstants.aiBatchSize).ceil() + 2;
+            while (
+                candidates.length < remaining && attempts < maxPageAttempts) {
+              if (_stopRequests.contains(current.id)) break;
+              attempts++;
+              final int batchSize =
+                  min(AppConstants.aiBatchSize, remaining - candidates.length);
+              final AiGenerationRequest pageRequest = AiGenerationRequest(
+                materialId: current.materialId,
+                materialTitle: current.materialTitle,
+                questionType: current.questionType,
+                questionCount: current.requestedCount,
+                difficulty: current.difficulty,
+                outputLanguage: current.outputLanguage,
+                lectureTitle: current.sourceTitle,
+                sourceKind: 'text',
+                sourceText: page.text,
+                sourceLanguage: current.sourceLanguage,
+                targetLanguage: current.targetLanguage,
+                resourceKind: current.resourceKind,
+              );
+              await stage(AiGenerationStage.generatingQuestions);
+              String raw;
+              String usedModel = current.model;
+              try {
+                final AiGenerationOutput output =
+                    await _ai.generateQuestionsDetailed(
+                  config: config,
+                  apiKey: apiKey,
+                  prompt: current.isFlashcards
+                      ? _promptEngine.buildFlashcardRequest(
+                          request: pageRequest,
+                          batchNumber: pageBatches + attempts,
+                          batchCount: max(1, maxPageAttempts),
+                          batchSize: batchSize,
+                          alreadyTested: pageTested.length > 250
+                              ? pageTested.sublist(pageTested.length - 250)
+                              : pageTested,
+                        )
+                      : _promptEngine.buildRequest(
+                          request: pageRequest,
+                          batchNumber: pageBatches + attempts,
+                          batchCount: max(1, maxPageAttempts),
+                          batchSize: batchSize,
+                          alreadyTested: pageTested.length > 250
+                              ? pageTested.sublist(pageTested.length - 250)
+                              : pageTested,
+                        ),
+                  responseJsonSchema: current.isFlashcards
+                      ? _promptEngine.flashcardResponseSchema()
+                      : _promptEngine.responseSchema(current.questionType),
+                );
+                raw = output.text;
+                usedModel = output.model;
+              } on AiException catch (error) {
+                throw AiGenerationException(
+                  error.code,
+                  detail: error.detail ?? '',
+                );
+              }
+              if (usedModel != current.model) {
+                current = current.copyWith(model: usedModel);
+                await _operations.update(current);
+                onUpdate?.call(current);
+              }
+              await stage(AiGenerationStage.validatingQuestions);
+              List<AiGeneratedQuestion> parsedCandidates =
+                  const <AiGeneratedQuestion>[];
+              List<String> issues = const <String>[];
+              bool sourceExhausted = false;
+              if (current.isFlashcards) {
+                final AiFlashcardParseResult parsed =
+                    _parser.parseFlashcards(raw);
+                issues = parsed.issues;
+                parsedCandidates = <AiGeneratedQuestion>[
+                  for (final AiFlashcard card in parsed.cards)
+                    AiGeneratedQuestion(
+                      question: card.front,
+                      correctAnswer: card.back,
+                      explanation: card.explanation,
+                      learningObjective: card.learningObjective,
+                      questionType: AiQuestionType.multipleChoice,
+                      difficulty: current.difficulty,
+                    ),
+                ];
+              } else {
+                final AiBatchParseResult parsed = _parser.parse(
+                  raw: raw,
+                  request: pageRequest,
+                );
+                issues = parsed.issues;
+                parsedCandidates = parsed.questions;
+                sourceExhausted = parsed.sourceExhausted;
+              }
+              if (parsedCandidates.isEmpty) {
+                if (sourceExhausted) break;
+                if (issues.isNotEmpty) {
+                  throw AiGenerationException(
+                    'invalidResponse',
+                    detail: issues.take(3).join(' '),
+                  );
+                }
+                break;
+              }
+              final List<AiGeneratedQuestion> newCandidates =
+                  _deduplicator.filter(
+                parsedCandidates,
+                existing: <DedupeRecord>[
+                  ...existing,
+                  ...candidates.map(DedupeRecord.fromGenerated),
+                ],
+              );
+              if (newCandidates.isEmpty) break;
+              for (final AiGeneratedQuestion question in newCandidates) {
+                if (candidates.length >= remaining) break;
+                candidates.add(question);
+              }
+              if (parsedCandidates.length < batchSize) break;
+            }
+            return candidates;
+          },
+          onPageAccepted:
+              (SourcePage page, List<AiGeneratedQuestion> accepted) async {
+            await stage(AiGenerationStage.savingBank);
+            final int toSave = min(
+              accepted.length,
+              current.requestedCount - pageGenerated,
+            );
+            final List<AiGeneratedQuestion> saving =
+                accepted.take(toSave).toList(growable: false);
+            if (current.isFlashcards) {
+              await _saveFlashcardBatch(
+                bankId: bankId,
+                materialId: current.materialId,
+                questions: saving,
+              );
+            } else {
+              await _saveBatch(
+                operationId: current.id,
+                batchNumber: pageBatches + 1,
+                bankId: bankId,
+                materialId: current.materialId,
+                questions: saving,
+                pageNumber: page.pageNumber,
+              );
+            }
+            pageGenerated += saving.length;
+            pageBatches++;
+            for (final AiGeneratedQuestion question in saving) {
+              pageTested.add(
+                _testedLabel(
+                  question: question.question,
+                  objective: question.learningObjective,
+                  answer: question.answerText,
+                ),
+              );
+            }
+            current = current.copyWith(
+              generatedCount: pageGenerated,
+              completedBatches: pageBatches,
+              rejectedDuplicates: pageRejected,
+            );
+            await _operations.update(current);
+            onUpdate?.call(current);
+          },
+        );
+        _pageStates[current.id] = result.pages;
+        pageRejected = current.rejectedDuplicates + result.rejectedDuplicates;
+        current = current.copyWith(
+          generatedCount: current.generatedCount,
+          completedBatches: current.completedBatches,
+          rejectedDuplicates: pageRejected,
+        );
+        await _operations.update(current);
+        onUpdate?.call(current);
+        if (_consumeStop(current.id) || result.cancelled) return await pause();
+        if (result.hasFailedPages || result.hasPendingPages) {
+          final List<String> failed = result.pages
+              .where((SourcePage p) => p.status == SourcePageStatus.failed)
+              .map((SourcePage p) => 'page ${p.pageNumber}: ${p.error}')
+              .toList(growable: false);
+          await fail(
+            'pageProcessingIncomplete',
+            failed.isEmpty
+                ? 'Some pages were not processed.'
+                : failed.take(3).join(' '),
+          );
+          return current;
+        }
+        current = current.copyWith(
+          status: AiGenerationStatus.completed,
+          stage: AiGenerationStage.completed,
+          generatedCount: current.generatedCount,
+          completedBatches: current.completedBatches,
+          rejectedDuplicates: pageRejected,
+          updatedAt: _clock(),
+          finishedAt: _clock(),
+          errorDetail: current.generatedCount < current.requestedCount
+              ? 'The source supported ${current.generatedCount} of '
+                  '${current.requestedCount} requested items.'
+              : '',
+        );
+        await _operations.update(current);
+        onUpdate?.call(current);
+        return current;
+      }
 
       int generated = current.generatedCount;
       int batches = current.completedBatches;
@@ -665,6 +913,7 @@ class AiGenerationService {
     required int bankId,
     required int materialId,
     required List<AiGeneratedQuestion> questions,
+    int pageNumber = 0,
   }) async {
     final DateTime stamp = _clock();
     await _db.transaction((Transaction txn) async {
@@ -678,7 +927,9 @@ class AiGenerationService {
         );
         final Question row = Question(
           bankId: bankId,
-          externalId: '$operationId-b$batchNumber-$index',
+          externalId: pageNumber > 0
+              ? '$operationId-p$pageNumber-b$batchNumber-$index'
+              : '$operationId-b$batchNumber-$index',
           text: question.question,
           options: <QuestionOption>[
             for (int i = 0; i < question.options.length; i++)

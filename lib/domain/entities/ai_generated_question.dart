@@ -18,6 +18,8 @@ class AiGeneratedQuestion {
     this.sourceLanguage = '',
     this.targetLanguage = '',
     this.correctAnswerIndex = 0,
+    this.sourcePage = 0,
+    this.sourceReference = '',
   });
 
   final String question;
@@ -35,6 +37,12 @@ class AiGeneratedQuestion {
   final String targetLanguage;
   final AiQuestionType questionType;
   final QuestionDifficulty difficulty;
+
+  /// One-based source page number when page-by-page processing supplied it.
+  final int sourcePage;
+
+  /// Stable source identity/reference for page-level traceability.
+  final String sourceReference;
 
   bool get isMultipleChoice => questionType == AiQuestionType.multipleChoice;
 
@@ -56,6 +64,8 @@ class AiGeneratedQuestion {
     String? sourceLanguage,
     String? targetLanguage,
     QuestionDifficulty? difficulty,
+    int? sourcePage,
+    String? sourceReference,
   }) {
     return AiGeneratedQuestion(
       question: question ?? this.question,
@@ -70,6 +80,8 @@ class AiGeneratedQuestion {
       targetLanguage: targetLanguage ?? this.targetLanguage,
       questionType: questionType,
       difficulty: difficulty ?? this.difficulty,
+      sourcePage: sourcePage ?? this.sourcePage,
+      sourceReference: sourceReference ?? this.sourceReference,
     );
   }
 }

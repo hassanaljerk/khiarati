@@ -35,8 +35,8 @@ Allowed statuses: `PENDING`, `COLLECTED`, `IN_PROGRESS`, `TESTING`, `BLOCKED`, `
 | TASK 07 | DEFINITIONS GENERATION | COMPLETED — CI run 52452348802 passed 506 tests |
 | TASK 08 | UNDERSTANDING AND ANALYSIS GENERATION | COMPLETED — CI run 52452927401 passed 508 tests |
 | TASK 09 | FLASHCARD GENERATION | COMPLETED — CI run 52453383623 passed 510 tests |
-| TASK 10 | GLOBAL GENERATION RULES | IMPLEMENTATION COMPLETED / VERIFICATION PENDING |
-| TASK 11 | PAGE-BY-PAGE SOURCE PROCESSING — MANDATORY | COLLECTED |
+| TASK 10 | GLOBAL GENERATION RULES | COMPLETED — CI run 52453950370 passed 512 tests |
+| TASK 11 | PAGE-BY-PAGE SOURCE PROCESSING — MANDATORY | IMPLEMENTATION COMPLETED / VERIFICATION PENDING |
 | TASK 12 | FINAL INTEGRATION AND VERIFICATION | COLLECTED |
 | TASK 13 | TASK 01 — COMPREHENSIVE GENERATION PIPELINE AUDIT AND BASELINE | COLLECTED |
 | TASK 14 | TASK 02 — AUTOMATIC SOURCE PREPROCESSING AND PERSISTENT PAGE STORAGE | COLLECTED |
@@ -524,9 +524,10 @@ Implement the Flashcards prompt for both internal generation and external copyin
 
 ### TASK 10
 
-- **Status:** IMPLEMENTATION COMPLETED / VERIFICATION PENDING
+- **Status:** COMPLETED — CI run 52453950370 passed 512 tests
 - **Original title:** TASK 10 — GLOBAL GENERATION RULES
 - **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
+- **Execution record:** Added shared global rules (source/page traceability, deterministic vs semantic validation), extracted shared settings/source builder used by internal and external prompts, added all-eight-tools regression tests. GitHub Actions run `52453950370` passed formatting, analyze, and 512 tests.
 - **Original prompt:**
 
 ```text
@@ -538,7 +539,7 @@ Create one shared global ruleset for all eight Study Tools. Use only the selecte
 
 ### TASK 11
 
-- **Status:** COLLECTED
+- **Status:** IMPLEMENTATION COMPLETED / VERIFICATION PENDING
 - **Original title:** TASK 11 — PAGE-BY-PAGE SOURCE PROCESSING — MANDATORY
 - **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
 - **Original prompt:**
