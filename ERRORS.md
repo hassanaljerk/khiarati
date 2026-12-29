@@ -35,6 +35,7 @@ final error report.
 | E-008 | TASK 06 | CI analyze lint failure in run 52451594821 | Low | RESOLVED — rerun 52451869680 passed 504 tests |
 | E-009 | TASK 11 | CI analyze failure in run 52455567625 | Low | RESOLVED — rerun 52458378138 passed 520 tests |
 | E-010 | TASK 11 | Page-processing unit test fixtures deduplicated across pages in run 52456327172 | Low | RESOLVED — rerun 52458378138 passed 520 tests |
+| E-011 | TASK 15 | CI analyze unnecessary import in run 52461812220 | Low | FIXED IN CODE — awaiting rerun |
 
 ---
 
@@ -419,6 +420,21 @@ final error report.
   distinct literal terminology questions per page.
 - **Resolution (2026-12-29):** Rerun `52458378138` passed analyze and 520 tests after fixture updates.
 - **Current status:** RESOLVED — rerun 52458378138 passed.
+
+---
+
+## E-011 — CI analyze unnecessary import in run 52461812220
+
+- **Related task:** TASK 15
+- **Type:** CI/analyze lint failure
+- **Severity:** Low
+- **Tested commit:** `555d9820ad2e6f5b92f21939d3ad632b2df32b7b`
+- **Workflow run:** `52461812220`
+- **Actual result:** Formatting and localization checks passed; `flutter analyze`
+  failed with `unnecessary_import` for `dart:async` in
+  `test/unit/page_processing_test.dart:1`.
+- **Fix applied:** Removed the redundant import.
+- **Current status:** FIXED IN CODE — awaiting rerun.
 
 ---
 
