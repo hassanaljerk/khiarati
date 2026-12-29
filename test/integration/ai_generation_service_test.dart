@@ -829,7 +829,7 @@ void main() {
           .whereType<File>()
           .where((File f) => f.path.endsWith('.json'))
           .length,
-      1,
+      2,
     );
   });
 }

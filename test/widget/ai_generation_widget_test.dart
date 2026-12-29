@@ -31,6 +31,16 @@ Future<void> pumpUntil(
   }
 }
 
+class _StaticOperationRepository extends AiGenerationOperationRepository {
+  _StaticOperationRepository(this.operation, AppDatabase database)
+      : super(database);
+
+  final AiGenerationOperation operation;
+
+  @override
+  Future<AiGenerationOperation?> byId(String id) async => operation;
+}
+
 Widget localized(Widget home) {
   return MaterialApp(
     locale: const Locale('en'),
@@ -165,7 +175,12 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [appDatabaseProvider.overrideWithValue(database)],
+        overrides: [
+          appDatabaseProvider.overrideWithValue(database),
+          aiGenerationOperationRepositoryProvider.overrideWithValue(
+            _StaticOperationRepository(operation, database),
+          ),
+        ],
         child: localized(
           const GenerationProgressScreen(
             operationId: 'op-widget-1',
@@ -174,16 +189,7 @@ void main() {
         ),
       ),
     );
-    // Operation progress is loaded asynchronously from the repository sidecar;
-    // let real file I/O complete under the widget tester's fake async zone.
-    for (int i = 0;
-        i < 100 && find.text('Generation complete').evaluate().isEmpty;
-        i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump();
-    }
+    await pumpUntil(tester, find.text('Generation complete'));
 
     expect(find.text('Generation complete'), findsOneWidget);
     expect(find.text('Biology'), findsOneWidget);

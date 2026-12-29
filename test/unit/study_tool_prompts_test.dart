@@ -572,6 +572,48 @@ void main() {
       expect(parsed.questions, isEmpty);
       expect(parsed.issues.join(' '), contains('source'));
     });
+
+    test('D6: terminology validates against source quotes without text', () {
+      const AiGeneratedQuestionsParser parser = AiGeneratedQuestionsParser();
+      const AiGenerationRequest request = AiGenerationRequest(
+        materialId: 1,
+        materialTitle: 'Biology',
+        questionType: AiQuestionType.translationWriting,
+        questionCount: 1,
+        difficulty: QuestionDifficulty.medium,
+        outputLanguage: 'ar',
+        lectureTitle: 'Cell biology',
+        sourceKind: 'pdf',
+        sourceText: '',
+        sourceLanguage: 'ar',
+        targetLanguage: 'en',
+        sourceQuotes: <String>['تستخدم الخلية Cell Membrane في تنظيم الدخول.'],
+      );
+      String rawFor(String answer) => jsonEncode(<String, Object?>{
+            'questions': <Map<String, Object?>>[
+              <String, Object?>{
+                'question': 'ما المصطلح الإنجليزي؟',
+                'source_language': 'ar',
+                'target_language': 'en',
+                'correct_answer': answer,
+                'accepted_answers': <String>[],
+                'learning_objective': 'Extract literal term',
+              },
+            ],
+          });
+      final AiBatchParseResult valid = parser.parse(
+        raw: rawFor('Cell Membrane'),
+        request: request,
+      );
+      expect(valid.issues, isEmpty);
+      expect(valid.questions.single.answerText, 'Cell Membrane');
+      final AiBatchParseResult invalid = parser.parse(
+        raw: rawFor('Cell Wall'),
+        request: request,
+      );
+      expect(invalid.questions, isEmpty);
+      expect(invalid.issues.join(' '), contains('literally'));
+    });
   });
 
   group('TASK 07 Definitions', () {

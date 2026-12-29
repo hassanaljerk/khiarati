@@ -186,9 +186,10 @@ endstream endobj
     );
     expect(first.cancelled, isTrue);
     expect(firstRunPages, <int>[1]);
-    expect(first.pages[0].status, SourcePageStatus.completed);
+    expect(first.pages[0].status, SourcePageStatus.pending);
     expect(first.pages[1].status, SourcePageStatus.pending);
     expect(first.pages[2].status, SourcePageStatus.pending);
+    expect(first.accepted.length, 1);
     expect(first.allPagesProcessed, isFalse);
 
     cancelled = false;
@@ -196,18 +197,27 @@ endstream endobj
     final PageProcessingResult resumed = await processor.process(
       pages: extraction.pages,
       requestedCount: 10,
-      existing: const <DedupeRecord>[],
+      existing: first.accepted
+          .map(DedupeRecord.fromGenerated)
+          .toList(growable: false),
       previousPages: first.pages,
       generatePage: (SourcePage page) async {
         resumePages.add(page.pageNumber);
         return <AiGeneratedQuestion>[pageQuestion(page)];
       },
     );
-    expect(resumePages, <int>[2, 3]);
+    expect(resumePages, <int>[1, 2, 3]);
     expect(resumed.allPagesProcessed, isTrue);
     expect(resumed.completedPages, 3);
     expect(resumed.accepted.map((AiGeneratedQuestion q) => q.sourcePage),
         <int>[2, 3]);
+    expect(
+      <String>{
+        ...first.accepted.map((AiGeneratedQuestion q) => q.question),
+        ...resumed.accepted.map((AiGeneratedQuestion q) => q.question),
+      }.length,
+      3,
+    );
   });
 
   test('retryFailedOnly retries only failed pages and preserves completed ones',

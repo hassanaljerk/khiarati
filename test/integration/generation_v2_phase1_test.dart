@@ -193,6 +193,70 @@ endstream endobj
         prompts.any((String p) => p.contains('Alpha source content')), isFalse);
   });
 
+  test('D1: a large PDF request uses fileUri instead of inlineData', () async {
+    final Uint8List largePdf = Uint8List(8 * 1024 * 1024 + 1);
+    largePdf.setRange(0, 5, utf8.encode('%PDF-'));
+    final List<Map<String, Object?>> generateBodies = <Map<String, Object?>>[];
+    final AiGenerationService service = serviceWith(
+      MockClient((http.Request req) async {
+        if (req.url.path.contains('/upload/')) {
+          return http.Response(
+            jsonEncode(<String, Object?>{
+              'file': <String, Object?>{
+                'name': 'files/large',
+                'uri':
+                    'https://generativelanguage.googleapis.com/v1beta/files/large',
+                'state': 'ACTIVE',
+              },
+            }),
+            200,
+            headers: <String, String>{
+              'content-type': 'application/json; charset=utf-8',
+            },
+          );
+        }
+        generateBodies.add(_bodyOf(req));
+        return _gemini(
+          _batchJson(<Map<String, Object?>>[_mcq(1)]),
+        );
+      }),
+    );
+    final AiGenerationOperation prepared = await service.prepare(
+      request(
+        source: '',
+        sourceKind: 'pdf',
+        pdfBytes: largePdf,
+        pdfFilename: 'large.pdf',
+        count: 1,
+      ),
+      config: config,
+    );
+    final AiGenerationOperation done = await service.run(
+      operation: prepared,
+      config: config,
+      apiKey: 'test-key',
+    );
+    expect(done.status, AiGenerationStatus.completed);
+    expect(generateBodies, isNotEmpty);
+    final Map<String, Object?> content =
+        ((generateBodies.first['contents']! as List<Object?>).first! as Map)
+            .cast<String, Object?>();
+    final List<Object?> parts = content['parts']! as List<Object?>;
+    expect(
+      parts.any((Object? part) =>
+          part is Map &&
+          part['fileData'] is Map &&
+          (part['fileData']! as Map)['fileUri'] ==
+              'https://generativelanguage.googleapis.com/v1beta/files/large'),
+      isTrue,
+    );
+    expect(
+      parts
+          .any((Object? part) => part is Map && part.containsKey('inlineData')),
+      isFalse,
+    );
+  });
+
   test('D2: two consecutive generations from one source both produce questions',
       () async {
     int counter = 0;
@@ -365,6 +429,35 @@ endstream endobj
     );
     expect(failed.status, AiGenerationStatus.failed);
     expect(failed.errorCode, 'invalidKey');
+    expect(prompts.length, 1);
+  });
+
+  test('D5: quota exhaustion stops immediately with the real error code',
+      () async {
+    final List<String> prompts = <String>[];
+    final AiGenerationService service = serviceWith(
+      MockClient((http.Request req) async {
+        prompts.add(_promptOf(req));
+        return http.Response(
+          '{"error":{"message":"Quota exceeded","status":"RESOURCE_EXHAUSTED"}}',
+          429,
+        );
+      }),
+    );
+    final AiGenerationOperation prepared = await service.prepare(
+      request(
+        source: 'Alpha page one.\fBeta page two.',
+        count: 2,
+      ),
+      config: config,
+    );
+    final AiGenerationOperation failed = await service.run(
+      operation: prepared,
+      config: config,
+      apiKey: 'test-key',
+    );
+    expect(failed.status, AiGenerationStatus.failed);
+    expect(failed.errorCode, 'quota');
     expect(prompts.length, 1);
   });
 
