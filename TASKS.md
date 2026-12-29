@@ -31,8 +31,8 @@ Allowed statuses: `PENDING`, `COLLECTED`, `IN_PROGRESS`, `TESTING`, `BLOCKED`, `
 | TASK 03 | TRUE / FALSE QUESTION GENERATION | COMPLETED — CI run 52450236395 passed 496 tests |
 | TASK 04 | FILL IN THE BLANK GENERATION | COMPLETED — CI run 52450707192 passed 499 tests |
 | TASK 05 | OPEN-ENDED QUESTIONS AND ANSWERS | COMPLETED — CI run 52451120854 passed 501 tests |
-| TASK 06 | ENGLISH TERMINOLOGY EXTRACTION | IMPLEMENTATION COMPLETED / VERIFICATION PENDING |
-| TASK 07 | DEFINITIONS GENERATION | COLLECTED |
+| TASK 06 | ENGLISH TERMINOLOGY EXTRACTION | COMPLETED — CI run 52451869680 passed 504 tests |
+| TASK 07 | DEFINITIONS GENERATION | IMPLEMENTATION COMPLETED / VERIFICATION PENDING |
 | TASK 08 | UNDERSTANDING AND ANALYSIS GENERATION | COLLECTED |
 | TASK 09 | FLASHCARD GENERATION | COLLECTED |
 | TASK 10 | GLOBAL GENERATION RULES | COLLECTED |
@@ -464,9 +464,10 @@ Implement the open-ended Q&A prompt for internal generation and external copying
 
 ### TASK 06
 
-- **Status:** IMPLEMENTATION COMPLETED / VERIFICATION PENDING
+- **Status:** COMPLETED — CI run 52451869680 passed 504 tests
 - **Original title:** TASK 06 — ENGLISH TERMINOLOGY EXTRACTION
 - **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
+- **Execution record:** Enhanced literal terminology prompt rules; added deterministic literal-substring/English-term/accepted-answer validation; updated legacy test fixtures to terminology extraction semantics; added prompt/schema/translation/invented/misspelled/duplicate tests. GitHub Actions run `52451869680` passed formatting, analyze, and 504 tests.
 - **Original prompt:**
 
 ```text
@@ -478,7 +479,7 @@ Implement English terminology extraction as literal extraction, NOT translation.
 
 ### TASK 07
 
-- **Status:** COLLECTED
+- **Status:** IMPLEMENTATION COMPLETED / VERIFICATION PENDING
 - **Original title:** TASK 07 — DEFINITIONS GENERATION
 - **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
 - **Original prompt:**

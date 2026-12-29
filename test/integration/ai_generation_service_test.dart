@@ -112,8 +112,8 @@ Map<String, Object?> _typeQuestion(AiQuestionType type, int index) {
       };
     case AiQuestionType.definitions:
       return <String, Object?>{
-        'question': 'Define term $index.',
-        'term': 'Term$index',
+        'question': 'Define the term from the source ($index).',
+        'term': 'cell',
         'correct_answer': 'Definition $index',
         'learning_objective': 'Objective $index',
       };

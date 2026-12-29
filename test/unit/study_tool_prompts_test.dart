@@ -538,4 +538,123 @@ void main() {
       expect(accepted.length, 1);
     });
   });
+
+  group('TASK 07 Definitions', () {
+    test('internal and external prompts contain all mandatory rules', () {
+      final String internal = internalPrompt(AiQuestionType.definitions);
+      final String external =
+          externalPrompt(PromptContentType.definitions, count: 11);
+      for (final String prompt in <String>[internal, external]) {
+        for (final String rule in <String>[
+          'Select meaningful concepts actually present in the supplied source',
+          'Preserve the exact scientific or educational meaning',
+          'do not merge distinct concepts or add unsupported synonyms',
+          'do not add definitions from general knowledge',
+          'avoid circular definitions',
+          'Include the exact source term in the term field',
+          'Avoid duplicate terms, duplicate definitions',
+          'exact existing definitions JSON schema',
+          'not use the MCQ/KQ2 schema',
+          'return fewer valid definitions rather than invent or repeat entries',
+        ]) {
+          expect(prompt, contains(rule), reason: rule);
+        }
+        expect(prompt, contains('"term"'));
+        expect(prompt, contains('"correct_answer"'));
+        expect(prompt, contains('"learning_objective"'));
+        expect(prompt, isNot(contains('"f": "KQ2"')));
+      }
+      expect(internal, contains('The cell is the basic unit of life.'));
+      expect(
+          external, contains('Requested question count: exactly 11 questions'));
+      expect(external, contains('Output language: ar'));
+      expect(external, contains('Difficulty: "hard"'));
+    });
+
+    test('schema, term presence, completeness and duplicates are validated',
+        () {
+      final Map<String, Object?> validRow = <String, Object?>{
+        'question': 'Define the following term: cell',
+        'term': 'Cell',
+        'correct_answer': 'The basic structural unit of life.',
+        'learning_objective': 'Cell definition',
+      };
+      final AiBatchParseResult valid = parseRows(
+        AiQuestionType.definitions,
+        <Map<String, Object?>>[validRow],
+      );
+      expect(valid.issues, isEmpty);
+      expect(valid.questions.single.term, 'Cell');
+      expect(valid.questions.single.answerText, contains('structural unit'));
+
+      final Map<String, Object?> missingTerm = <String, Object?>{
+        ...validRow,
+      }..remove('term');
+      final AiBatchParseResult noTerm = parseRows(
+        AiQuestionType.definitions,
+        <Map<String, Object?>>[missingTerm],
+      );
+      expect(noTerm.questions, isEmpty);
+      expect(noTerm.issues.single, contains('must include a term'));
+
+      final Map<String, Object?> unsupportedTerm = <String, Object?>{
+        ...validRow,
+        'term': 'Mitochondrion',
+      };
+      final AiBatchParseResult notInSource = parseRows(
+        AiQuestionType.definitions,
+        <Map<String, Object?>>[unsupportedTerm],
+      );
+      expect(notInSource.questions, isEmpty);
+      expect(
+        notInSource.issues.single,
+        contains('term must be present in the supplied source'),
+      );
+
+      final Map<String, Object?> emptyAnswer = <String, Object?>{
+        ...validRow,
+        'correct_answer': '   ',
+      };
+      final AiBatchParseResult noAnswer = parseRows(
+        AiQuestionType.definitions,
+        <Map<String, Object?>>[emptyAnswer],
+      );
+      expect(noAnswer.questions, isEmpty);
+      expect(noAnswer.issues.join(' '), contains('no correct answer'));
+
+      final Map<String, Object?> schema =
+          engine.responseSchema(AiQuestionType.definitions);
+      final Map<String, Object?> props =
+          (schema['properties']! as Map).cast<String, Object?>();
+      final Map<String, Object?> questions =
+          (props['questions']! as Map).cast<String, Object?>();
+      final Map<String, Object?> items =
+          (questions['items']! as Map).cast<String, Object?>();
+      final List<String> required = (items['required']! as List).cast<String>();
+      expect(required, contains('term'));
+
+      const QuestionDeduplicator dedupe = QuestionDeduplicator();
+      const AiGeneratedQuestion first = AiGeneratedQuestion(
+        question: 'Define the following term: cell',
+        correctAnswer: 'The basic structural unit of life.',
+        questionType: AiQuestionType.definitions,
+        difficulty: QuestionDifficulty.medium,
+        term: 'Cell',
+        learningObjective: 'Cell definition',
+      );
+      const AiGeneratedQuestion duplicate = AiGeneratedQuestion(
+        question: 'Define the following term: cell',
+        correctAnswer: 'the basic structural unit of life',
+        questionType: AiQuestionType.definitions,
+        difficulty: QuestionDifficulty.medium,
+        term: 'cell',
+        learningObjective: 'Cell definition',
+      );
+      final List<AiGeneratedQuestion> accepted = dedupe.filter(
+        <AiGeneratedQuestion>[first, duplicate],
+        existing: const <DedupeRecord>[],
+      );
+      expect(accepted.length, 1);
+    });
+  });
 }

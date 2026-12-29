@@ -275,16 +275,18 @@ MANDATORY RULES:
 Generate precise definitions and terminology questions grounded in the supplied material.
 
 MANDATORY RULES:
-1. Focus on one term or definition per item.
-2. Provide one expected model definition as the answer.
-3. Preserve the exact scientific or educational meaning from the source.
-4. Distinguish similar or easily confused terms clearly.
-5. Use terminology supported by the source; do not invent a definition or cite outside knowledge.
-6. Keep definitions concise but complete enough to distinguish the term from related concepts.
-7. Include the term in the term field and a question that asks for its definition (or identifies the term from its definition) without ambiguity.
-8. Do not use circular definitions that simply repeat the term.
-9. State the learning objective for every item.
-10. Follow the requested output language and difficulty.''';
+1. Select meaningful concepts actually present in the supplied source; focus on one term or definition per item.
+2. Provide one expected model definition as the answer, accurate according to the source.
+3. Preserve the exact scientific or educational meaning and technical distinctions from the source.
+4. Distinguish similar or easily confused terms clearly; do not merge distinct concepts or add unsupported synonyms.
+5. Use terminology supported by the source; do not add definitions from general knowledge, invent a definition or cite outside information.
+6. Keep definitions concise but complete enough to distinguish the term from related concepts, and avoid circular definitions that simply repeat the term.
+7. Include the exact source term in the term field and a question that asks for its definition (or identifies the term from its definition) without ambiguity.
+8. State a clear learning objective for every item.
+9. Avoid duplicate terms, duplicate definitions and superficial rewordings of earlier items.
+10. Follow the requested output language, difficulty, count, lecture/exercise title and source material.
+11. Use the exact existing definitions JSON schema (question, term, correct_answer, learning_objective); do not use the MCQ/KQ2 schema.
+12. If the source cannot support the requested count, return fewer valid definitions rather than invent or repeat entries.''';
 
   static const String understandingAnalysisInstructions =
       r'''G. UNDERSTANDING AND ANALYSIS
@@ -1040,8 +1042,9 @@ Rules:
           'source_language': <String, Object?>{'type': 'string'},
           'target_language': <String, Object?>{'type': 'string'},
         },
-        if (type == AiQuestionType.definitions)
+        if (type == AiQuestionType.definitions) ...<String, Object?>{
           'term': <String, Object?>{'type': 'string'},
+        },
         if (type == AiQuestionType.understandingAnalysis)
           'explanation': <String, Object?>{'type': 'string'},
       },
@@ -1051,6 +1054,7 @@ Rules:
         'learning_objective',
         if (type == AiQuestionType.multipleChoice) 'options',
         if (type == AiQuestionType.multipleChoice) 'explanation',
+        if (type == AiQuestionType.definitions) 'term',
       ],
       'additionalProperties': false,
     };

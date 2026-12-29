@@ -32,7 +32,7 @@ final error report.
 | E-005 | TASK 02 | Confirmed defect — MCQ response schema omitted explanation requirement and option-count constraints | Medium | FIXED IN CODE — Flutter verification blocked by E-002 |
 | E-006 | TASK 02 | Confirmed defect — source exhaustion/partial MCQ results could fail the operation | Medium | FIXED IN CODE — Flutter verification blocked by E-002 |
 | E-007 | TASK 01–02 | CI test failure on verification branch run 52448999286 | Medium | RESOLVED — rerun 52449546499 passed 493 tests |
-| E-008 | TASK 06 | CI analyze lint failure in run 52451594821 | Low | FIXED IN CODE — awaiting rerun |
+| E-008 | TASK 06 | CI analyze lint failure in run 52451594821 | Low | RESOLVED — rerun 52451869680 passed 504 tests |
 
 ---
 
@@ -375,7 +375,10 @@ final error report.
   `test/unit/study_tool_prompts_test.dart:450:54` for
   `final AiGenerationRequest terminologyRequest = AiGenerationRequest(...)`.
 - **Fix applied:** Made the test request `const`.
-- **Current status:** FIXED IN CODE — awaiting rerun.
+- **Resolution (2026-12-29):** Rerun `52451869680` tested commit
+  `42d237aabc36aa71a3f50113dba1840ccba0ffd3`; analyze and all 504 tests
+  passed (`All tests passed!`).
+- **Current status:** RESOLVED — rerun 52451869680 passed.
 
 ---
 

@@ -220,6 +220,20 @@ class AiGeneratedQuestionsParser {
       }
     }
 
+    if (type == AiQuestionType.definitions) {
+      final String term = _text(row['term']);
+      if (term.isEmpty) {
+        issues.add('Definitions $number must include a term.');
+      } else {
+        final String source = request.sourceText.trim();
+        if (source.isNotEmpty &&
+            !source.toLowerCase().contains(term.toLowerCase())) {
+          issues.add(
+            'Definitions $number term must be present in the supplied source.',
+          );
+        }
+      }
+    }
     if (type == AiQuestionType.translationWriting) {
       final String source = request.sourceText.trim();
       if (source.isNotEmpty && answer.isNotEmpty) {
