@@ -538,6 +538,40 @@ void main() {
       );
       expect(accepted.length, 1);
     });
+
+    test('D6: terminology extraction fails closed without source text', () {
+      const AiGeneratedQuestionsParser parser = AiGeneratedQuestionsParser();
+      const AiGenerationRequest request = AiGenerationRequest(
+        materialId: 1,
+        materialTitle: 'Biology',
+        questionType: AiQuestionType.translationWriting,
+        questionCount: 1,
+        difficulty: QuestionDifficulty.medium,
+        outputLanguage: 'ar',
+        lectureTitle: 'Cell biology',
+        sourceKind: 'pdf',
+        sourceText: '',
+        sourceLanguage: 'ar',
+        targetLanguage: 'en',
+      );
+      final AiBatchParseResult parsed = parser.parse(
+        raw: jsonEncode(<String, Object?>{
+          'questions': <Map<String, Object?>>[
+            <String, Object?>{
+              'question': 'ما المصطلح الإنجليزي؟',
+              'source_language': 'ar',
+              'target_language': 'en',
+              'correct_answer': 'Cell Membrane',
+              'accepted_answers': <String>[],
+              'learning_objective': 'Extract literal term',
+            },
+          ],
+        }),
+        request: request,
+      );
+      expect(parsed.questions, isEmpty);
+      expect(parsed.issues.join(' '), contains('source'));
+    });
   });
 
   group('TASK 07 Definitions', () {

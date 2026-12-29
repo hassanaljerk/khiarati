@@ -6,6 +6,7 @@ on:
     branches:
       - verification/task-00-task-05
       - verification/khiarati-full-task-cycle
+      - feature/generation-v2
 
 permissions:
   contents: read

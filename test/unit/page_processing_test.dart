@@ -379,4 +379,57 @@ endstream endobj
     expect(const PageByPageProcessor(maxConcurrency: 99).maxConcurrency, 3);
     expect(const PageByPageProcessor(maxConcurrency: 0).maxConcurrency, 1);
   });
+
+  test('D4: stop during page generation leaves page pending and resume dedupes',
+      () async {
+    final PageExtractionResult extraction = extractor.extractText(
+      'Page one.\fPage two.',
+    );
+    bool cancelled = false;
+    final PageProcessingResult stopped = await processor.process(
+      pages: extraction.pages,
+      requestedCount: 2,
+      existing: const <DedupeRecord>[],
+      isCancelled: () => cancelled,
+      generatePage: (SourcePage page) async {
+        if (page.pageNumber == 1) {
+          cancelled = true;
+          return <AiGeneratedQuestion>[pageQuestion(page)];
+        }
+        return <AiGeneratedQuestion>[pageQuestion(page)];
+      },
+    );
+    expect(stopped.cancelled, isTrue);
+    expect(stopped.pages[0].status, SourcePageStatus.pending);
+    expect(stopped.pages[1].status, SourcePageStatus.pending);
+    expect(stopped.accepted.length, 1);
+
+    cancelled = false;
+    final List<int> resumedPages = <int>[];
+    final PageProcessingResult resumed = await processor.process(
+      pages: extraction.pages,
+      requestedCount: 2,
+      existing: stopped.accepted
+          .map(DedupeRecord.fromGenerated)
+          .toList(growable: false),
+      previousPages: stopped.pages,
+      isCancelled: () => cancelled,
+      generatePage: (SourcePage page) async {
+        resumedPages.add(page.pageNumber);
+        return <AiGeneratedQuestion>[pageQuestion(page)];
+      },
+    );
+    expect(resumedPages, <int>[1, 2]);
+    expect(resumed.allPagesProcessed, isTrue);
+    expect(
+        resumed.pages
+            .every((SourcePage p) => p.status == SourcePageStatus.completed),
+        isTrue);
+    final Set<String> combined = <String>{
+      ...stopped.accepted.map((AiGeneratedQuestion q) => q.question),
+      ...resumed.accepted.map((AiGeneratedQuestion q) => q.question),
+    };
+    expect(combined.length, stopped.accepted.length + resumed.accepted.length);
+    expect(combined.length, 2);
+  });
 }
