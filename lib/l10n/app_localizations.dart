@@ -816,6 +816,10 @@ class AppLocalizations {
   String get aiGenerationRequested => _strings['aiGenerationRequested']!;
   String get aiGenerationGenerated => _strings['aiGenerationGenerated']!;
   String get aiGenerationBatches => _strings['aiGenerationBatches']!;
+  String get aiGenerationPages => _strings['aiGenerationPages']!;
+  String get aiGenerationPagesCompleted => _strings['aiGenerationPagesCompleted']!;
+  String get aiGenerationPagesSkipped => _strings['aiGenerationPagesSkipped']!;
+  String get aiGenerationPagesFailed => _strings['aiGenerationPagesFailed']!;
   String aiGenerationModel(Object model) => _strings['aiGenerationModel']!.replaceAll('{model}', model.toString());
   String get aiGenerationDoNotClose => _strings['aiGenerationDoNotClose']!;
   String get aiGenerationFailed => _strings['aiGenerationFailed']!;
@@ -1880,6 +1884,10 @@ const Map<String, String> _en = <String, String>{
   'aiGenerationRequested': 'Requested',
   'aiGenerationGenerated': 'Generated',
   'aiGenerationBatches': 'Completed batches',
+  'aiGenerationPages': 'Pages',
+  'aiGenerationPagesCompleted': 'Completed pages',
+  'aiGenerationPagesSkipped': 'Skipped pages',
+  'aiGenerationPagesFailed': 'Failed pages',
   'aiGenerationModel': 'Model: {model}',
   'aiGenerationDoNotClose': 'Generation is running. Keep this screen open; saved batches are kept if it fails.',
   'aiGenerationFailed': 'Generation stopped',
@@ -2927,6 +2935,10 @@ const Map<String, String> _ar = <String, String>{
   'aiGenerationRequested': 'المطلوب',
   'aiGenerationGenerated': 'المُولَّد',
   'aiGenerationBatches': 'الدفعات المكتملة',
+  'aiGenerationPages': 'الصفحات',
+  'aiGenerationPagesCompleted': 'الصفحات المكتملة',
+  'aiGenerationPagesSkipped': 'الصفحات المتخطاة',
+  'aiGenerationPagesFailed': 'الصفحات الفاشلة',
   'aiGenerationModel': 'النموذج: {model}',
   'aiGenerationDoNotClose': 'التوليد قيد التنفيذ. أبقِ هذه الشاشة مفتوحة؛ تُحفظ الدفعات الناجحة إذا فشلت العملية.',
   'aiGenerationFailed': 'توقف التوليد',

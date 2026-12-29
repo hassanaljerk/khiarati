@@ -47,6 +47,11 @@ class AiGenerationOperation {
     required this.updatedAt,
     this.resourceKind = 'questions',
     this.sourceRemoteUri = '',
+    this.totalPages = 0,
+    this.currentPage = 0,
+    this.completedPages = 0,
+    this.skippedPages = 0,
+    this.failedPages = 0,
     this.startedAt,
     this.finishedAt,
   });
@@ -86,6 +91,14 @@ class AiGenerationOperation {
   final String resourceKind;
   final String sourceRemoteUri;
 
+  /// Truthful page progress for page-by-page generation (derived from the
+  /// persisted page store; zero for non-paginated single-page text runs).
+  final int totalPages;
+  final int currentPage;
+  final int completedPages;
+  final int skippedPages;
+  final int failedPages;
+
   bool get isFlashcards => resourceKind == 'flashcards';
   final DateTime? startedAt;
   final DateTime? finishedAt;
@@ -117,6 +130,11 @@ class AiGenerationOperation {
     DateTime? finishedAt,
     String? resourceKind,
     String? sourceRemoteUri,
+    int? totalPages,
+    int? currentPage,
+    int? completedPages,
+    int? skippedPages,
+    int? failedPages,
   }) {
     return AiGenerationOperation(
       id: id,
@@ -148,6 +166,11 @@ class AiGenerationOperation {
       finishedAt: finishedAt ?? this.finishedAt,
       resourceKind: resourceKind ?? this.resourceKind,
       sourceRemoteUri: sourceRemoteUri ?? this.sourceRemoteUri,
+      totalPages: totalPages ?? this.totalPages,
+      currentPage: currentPage ?? this.currentPage,
+      completedPages: completedPages ?? this.completedPages,
+      skippedPages: skippedPages ?? this.skippedPages,
+      failedPages: failedPages ?? this.failedPages,
     );
   }
 }

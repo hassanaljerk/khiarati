@@ -412,6 +412,24 @@ class _GenerationProgressScreenState
                     label: l10n.aiGenerationBatches,
                     value: '${operation.completedBatches}',
                   ),
+                  if (operation.totalPages > 0) ...<Widget>[
+                    _Metric(
+                      label: l10n.aiGenerationPages,
+                      value: '${operation.currentPage}/${operation.totalPages}',
+                    ),
+                    _Metric(
+                      label: l10n.aiGenerationPagesCompleted,
+                      value: '${operation.completedPages}',
+                    ),
+                    _Metric(
+                      label: l10n.aiGenerationPagesSkipped,
+                      value: '${operation.skippedPages}',
+                    ),
+                    _Metric(
+                      label: l10n.aiGenerationPagesFailed,
+                      value: '${operation.failedPages}',
+                    ),
+                  ],
                 ],
               ),
               const SizedBox(height: 8),

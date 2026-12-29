@@ -797,13 +797,21 @@ void main() {
       ),
       config: config,
     );
+    final List<AiGenerationOperation> updates = <AiGenerationOperation>[];
     final AiGenerationOperation done = await service.run(
       operation: prepared,
       config: config,
       apiKey: 'test-key',
+      onUpdate: updates.add,
     );
     expect(done.status, AiGenerationStatus.completed);
     expect(done.generatedCount, 2);
+    expect(done.totalPages, 2);
+    expect(done.completedPages, 2);
+    expect(done.skippedPages, 0);
+    expect(done.failedPages, 0);
+    expect(
+        updates.any((AiGenerationOperation op) => op.totalPages == 2), isTrue);
     expect(prompts.length, 2);
     expect(prompts[0], contains('Alpha source page one.'));
     expect(prompts[0], isNot(contains('Beta source page two.')));

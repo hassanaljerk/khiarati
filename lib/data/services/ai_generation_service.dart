@@ -423,6 +423,32 @@ class AiGenerationService {
         if (!_pageStore.beginJob(fingerprint, ownerId: current.materialId)) {
           throw const AiGenerationException('pageJobAlreadyRunning');
         }
+        Future<void> updatePageProgress(List<SourcePage> pages) async {
+          int currentPage = 0;
+          int completed = 0;
+          int skipped = 0;
+          int failed = 0;
+          for (final SourcePage page in pages) {
+            if (page.status == SourcePageStatus.completed) completed++;
+            if (page.status == SourcePageStatus.skipped) skipped++;
+            if (page.status == SourcePageStatus.failed) failed++;
+            if (page.status != SourcePageStatus.pending &&
+                page.pageNumber > currentPage) {
+              currentPage = page.pageNumber;
+            }
+          }
+          current = current.copyWith(
+            totalPages: pages.length,
+            currentPage: currentPage,
+            completedPages: completed,
+            skippedPages: skipped,
+            failedPages: failed,
+          );
+          await _operations.update(current);
+          onUpdate?.call(current);
+        }
+
+        await updatePageProgress(extraction.pages);
         int pageGenerated = current.generatedCount;
         int pageBatches = current.completedBatches;
         int pageRejected = current.rejectedDuplicates;
@@ -445,6 +471,7 @@ class AiGenerationService {
                 sourceTitle: current.sourceTitle,
                 ownerId: current.materialId,
               );
+              await updatePageProgress(pages);
             },
             generatePage: (SourcePage page) async {
               final int remaining = current.requestedCount - pageGenerated;
@@ -629,6 +656,7 @@ class AiGenerationService {
           sourceTitle: current.sourceTitle,
           ownerId: current.materialId,
         );
+        await updatePageProgress(result.pages);
         pageRejected = current.rejectedDuplicates + result.rejectedDuplicates;
         current = current.copyWith(
           generatedCount: current.generatedCount,

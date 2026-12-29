@@ -40,8 +40,8 @@ Allowed statuses: `PENDING`, `COLLECTED`, `IN_PROGRESS`, `TESTING`, `BLOCKED`, `
 | TASK 12 | FINAL INTEGRATION AND VERIFICATION | COMPLETED — CI run 52459100064 passed 522 tests |
 | TASK 13 | TASK 01 — COMPREHENSIVE GENERATION PIPELINE AUDIT AND BASELINE | COMPLETED — CI run 52459577798 passed 522 tests |
 | TASK 14 | TASK 02 — AUTOMATIC SOURCE PREPROCESSING AND PERSISTENT PAGE STORAGE | COMPLETED — CI run 52460987028 passed 529 tests |
-| TASK 15 | TASK 03 — AI GENERATION ENGINE PERFORMANCE OPTIMIZATION | IMPLEMENTATION COMPLETED / VERIFICATION PENDING |
-| TASK 16 | TASK 04 — GENERATION RELIABILITY, VALIDATION, RECOVERY AND PROGRESSIVE RESULTS | COLLECTED |
+| TASK 15 | TASK 03 — AI GENERATION ENGINE PERFORMANCE OPTIMIZATION | COMPLETED — CI run 52467717477 passed 535 tests |
+| TASK 16 | TASK 04 — GENERATION RELIABILITY, VALIDATION, RECOVERY AND PROGRESSIVE RESULTS | IMPLEMENTATION COMPLETED / VERIFICATION PENDING |
 | TASK 17 | TASK 05 — FINAL PERFORMANCE BENCHMARKS AND QUALITY VERIFICATION | COLLECTED |
 | TASK 18 | RESPONSIVE TWO-COLUMN STUDY TOOLS GRID (RTL PRESERVATION) | COLLECTED |
 
@@ -599,9 +599,10 @@ Implement automatic source preprocessing based on the verified audit. When a doc
 
 ### TASK 15
 
-- **Status:** IMPLEMENTATION COMPLETED / VERIFICATION PENDING
+- **Status:** COMPLETED — CI run 52467717477 passed 535 tests
 - **Original title:** TASK 15 — TASK 03 — AI GENERATION ENGINE PERFORMANCE OPTIMIZATION
 - **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
+- **Execution record:** Added bounded configurable page concurrency (1–3) in `PageByPageProcessor` and `AiGenerationService`, deterministic cache key covering source/page/template/settings/model, persisted page reuse, shared templates, and concurrency/order/quality/cache tests. GitHub Actions run `52467717477` passed formatting, analyze, and 535 tests.
 - **Original prompt:**
 
 ```text
@@ -613,7 +614,7 @@ Optimize the real generation engine using audit evidence and persisted page data
 
 ### TASK 16
 
-- **Status:** COLLECTED
+- **Status:** IMPLEMENTATION COMPLETED / VERIFICATION PENDING
 - **Original title:** TASK 16 — TASK 04 — GENERATION RELIABILITY, VALIDATION, RECOVERY AND PROGRESSIVE RESULTS
 - **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
 - **Original prompt:**

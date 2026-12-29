@@ -148,6 +148,11 @@ void main() {
       targetLanguage: 'en',
       errorCode: '',
       errorDetail: '',
+      totalPages: 3,
+      currentPage: 3,
+      completedPages: 2,
+      skippedPages: 1,
+      failedPages: 0,
       createdAt: now,
       updatedAt: now,
       startedAt: now,
@@ -183,6 +188,11 @@ void main() {
     expect(find.text('Saving the question bank'), findsOneWidget);
     expect(find.text('0:42'), findsOneWidget);
     expect(find.text('20'), findsWidgets);
+    expect(find.text('Pages'), findsOneWidget);
+    expect(find.text('3/3'), findsOneWidget);
+    expect(find.text('Completed pages'), findsOneWidget);
+    expect(find.text('Skipped pages'), findsOneWidget);
+    expect(find.text('Failed pages'), findsOneWidget);
     expect(find.text('Open the bank'), findsOneWidget);
   });
 }
