@@ -319,14 +319,16 @@ endstream endobj
           raw: jsonEncode(<String, Object?>{
             'questions': <Map<String, Object?>>[
               <String, Object?>{
-                'question':
-                    'ما المصطلح الإنجليزي الموجود حرفيًا في الصفحة ${page.pageNumber}؟',
+                'question': page.pageNumber == 1
+                    ? 'ما المصطلح الإنجليزي الأول؟'
+                    : 'أي مصطلح إنجليزي ظهر لاحقًا؟',
                 'source_language': 'ar',
                 'target_language': 'en',
                 'correct_answer': answer,
                 'accepted_answers': <String>[answer],
-                'learning_objective':
-                    'Extract literal term from page ${page.pageNumber}',
+                'learning_objective': page.pageNumber == 1
+                    ? 'First page terminology'
+                    : 'Second page terminology',
               },
             ],
           }),
