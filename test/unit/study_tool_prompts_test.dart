@@ -312,4 +312,98 @@ void main() {
       expect(accepted.length, 1);
     });
   });
+
+  group('TASK 05 Open-ended Questions and Answers', () {
+    test('internal and external prompts contain all mandatory rules', () {
+      final String internal = internalPrompt(AiQuestionType.questionAnswer);
+      final String external =
+          externalPrompt(PromptContentType.questionAnswer, count: 9);
+      for (final String prompt in <String>[internal, external]) {
+        for (final String rule in <String>[
+          'one focused question per item requiring a meaningful written answer',
+          'directly addresses the question',
+          'essential source-supported points',
+          'vague, excessively broad, compound, multi-part, repetitive',
+          'matching answer depth to the requested difficulty',
+          'Do not require outside facts, external knowledge, invented examples',
+          'State a clear learning objective',
+          'Avoid duplicate questions',
+          'exact existing open-ended Q&A JSON schema',
+          'not use the MCQ/KQ2 schema',
+          'return fewer valid questions rather than invent facts or filler',
+        ]) {
+          expect(prompt, contains(rule), reason: rule);
+        }
+        expect(prompt, contains('"question"'));
+        expect(prompt, contains('"correct_answer"'));
+        expect(prompt, contains('"learning_objective"'));
+        expect(prompt, isNot(contains('"f": "KQ2"')));
+      }
+      expect(internal, contains('The cell is the basic unit of life.'));
+      expect(
+          external, contains('Requested question count: exactly 9 questions'));
+      expect(external, contains('Output language: ar'));
+      expect(external, contains('Difficulty: "hard"'));
+    });
+
+    test('schema, completeness, empty content and duplicates are validated',
+        () {
+      final Map<String, Object?> validRow = <String, Object?>{
+        'question': 'What is the basic unit of life?',
+        'correct_answer': 'The cell',
+        'learning_objective': 'Cell definition',
+      };
+      final AiBatchParseResult valid = parseRows(
+        AiQuestionType.questionAnswer,
+        <Map<String, Object?>>[validRow],
+      );
+      expect(valid.issues, isEmpty);
+      expect(valid.questions.single.question, contains('basic unit of life'));
+      expect(valid.questions.single.answerText, 'The cell');
+      expect(valid.questions.single.learningObjective, 'Cell definition');
+
+      final Map<String, Object?> emptyQuestion = <String, Object?>{
+        ...validRow,
+        'question': '   ',
+      };
+      final AiBatchParseResult noQuestion = parseRows(
+        AiQuestionType.questionAnswer,
+        <Map<String, Object?>>[emptyQuestion],
+      );
+      expect(noQuestion.questions, isEmpty);
+      expect(noQuestion.issues.join(' '), contains('no question text'));
+
+      final Map<String, Object?> emptyAnswer = <String, Object?>{
+        ...validRow,
+        'correct_answer': '',
+      };
+      final AiBatchParseResult noAnswer = parseRows(
+        AiQuestionType.questionAnswer,
+        <Map<String, Object?>>[emptyAnswer],
+      );
+      expect(noAnswer.questions, isEmpty);
+      expect(noAnswer.issues.join(' '), contains('no correct answer'));
+
+      const QuestionDeduplicator dedupe = QuestionDeduplicator();
+      const AiGeneratedQuestion first = AiGeneratedQuestion(
+        question: 'What is the basic unit of life?',
+        correctAnswer: 'The cell',
+        questionType: AiQuestionType.questionAnswer,
+        difficulty: QuestionDifficulty.medium,
+        learningObjective: 'Cell definition',
+      );
+      const AiGeneratedQuestion duplicate = AiGeneratedQuestion(
+        question: 'what is the basic unit of life',
+        correctAnswer: 'the cell',
+        questionType: AiQuestionType.questionAnswer,
+        difficulty: QuestionDifficulty.medium,
+        learningObjective: 'Cell definition',
+      );
+      final List<AiGeneratedQuestion> accepted = dedupe.filter(
+        <AiGeneratedQuestion>[first, duplicate],
+        existing: const <DedupeRecord>[],
+      );
+      expect(accepted.length, 1);
+    });
+  });
 }

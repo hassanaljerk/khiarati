@@ -29,8 +29,8 @@ Allowed statuses: `PENDING`, `COLLECTED`, `IN_PROGRESS`, `TESTING`, `BLOCKED`, `
 | TASK 01 | CRITICAL ADDITION — CREATE, EMBED AND INTEGRATE ALL PROMPT TEMPLATES | COMPLETED — verified by CI run 52449546499 |
 | TASK 02 | MULTIPLE CHOICE QUESTION GENERATION (MCQ) | COMPLETED — CI run 52449546499 passed 493 tests |
 | TASK 03 | TRUE / FALSE QUESTION GENERATION | COMPLETED — CI run 52450236395 passed 496 tests |
-| TASK 04 | FILL IN THE BLANK GENERATION | IMPLEMENTATION COMPLETED / VERIFICATION PENDING |
-| TASK 05 | OPEN-ENDED QUESTIONS AND ANSWERS | COLLECTED |
+| TASK 04 | FILL IN THE BLANK GENERATION | COMPLETED — CI run 52450707192 passed 499 tests |
+| TASK 05 | OPEN-ENDED QUESTIONS AND ANSWERS | IMPLEMENTATION COMPLETED / VERIFICATION PENDING |
 | TASK 06 | ENGLISH TERMINOLOGY EXTRACTION | COLLECTED |
 | TASK 07 | DEFINITIONS GENERATION | COLLECTED |
 | TASK 08 | UNDERSTANDING AND ANALYSIS GENERATION | COLLECTED |
@@ -434,9 +434,10 @@ Implement the True/False prompt for both internal generation and external copyin
 
 ### TASK 04
 
-- **Status:** IMPLEMENTATION COMPLETED / VERIFICATION PENDING
+- **Status:** COMPLETED — CI run 52450707192 passed 499 tests
 - **Original title:** TASK 04 — FILL IN THE BLANK GENERATION
 - **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
+- **Execution record:** Enhanced Fill-in-the-Blank prompt rules; added exactly-one-blank parser validation; added schema/blank/answer/duplicate/source tests. GitHub Actions run `52450707192` passed formatting, analyze, and 499 tests.
 - **Original prompt:**
 
 ```text
@@ -448,7 +449,7 @@ Implement the Fill-in-the-Blank prompt for internal generation and external copy
 
 ### TASK 05
 
-- **Status:** COLLECTED
+- **Status:** IMPLEMENTATION COMPLETED / VERIFICATION PENDING
 - **Original title:** TASK 05 — OPEN-ENDED QUESTIONS AND ANSWERS
 - **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
 - **Original prompt:**

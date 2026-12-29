@@ -232,16 +232,18 @@ MANDATORY RULES:
 Generate short-answer/open-ended study questions grounded in the supplied material.
 
 MANDATORY RULES:
-1. Generate exactly one focused question per item.
-2. Provide exactly one clear model answer that directly answers the question.
-3. Avoid multi-part questions; each item tests one learning objective.
-4. Keep answers accurate, complete enough to be useful, and proportionate to the question.
-5. Prefer concise answers (a phrase, one sentence, or a short explanation as appropriate).
-6. Do not require external knowledge not present in the source.
-7. Avoid vague questions such as "Tell me about..." unless the expected answer is explicitly delimited in the source.
-8. State the learning objective for each item.
-9. Use the requested output language and difficulty.
-10. Do not include grading rubrics unless asked; the model answer is the reference answer.''';
+1. Generate exactly one focused question per item requiring a meaningful written answer.
+2. Provide exactly one clear model answer that directly addresses the question and includes the essential source-supported points.
+3. Avoid vague, excessively broad, compound, multi-part, repetitive or superficial questions; each item tests one learning objective.
+4. Keep answers accurate, complete enough to be useful, and proportionate to the question and available source content.
+5. Prefer concise answers (a phrase, one sentence, or a short explanation as appropriate), matching answer depth to the requested difficulty.
+6. Do not require outside facts, external knowledge, invented examples or personal opinion not present in the source.
+7. Avoid vague prompts such as "Tell me about..." unless the expected answer is explicitly delimited in the source.
+8. State a clear learning objective for each item.
+9. Use the requested output language, difficulty, count and lecture/exercise title.
+10. Avoid duplicate questions and rewordings of earlier items.
+11. Use the exact existing open-ended Q&A JSON schema (question, correct_answer, learning_objective); do not use the MCQ/KQ2 schema or add grading rubrics unless requested.
+12. If the source is insufficient, return fewer valid questions rather than invent facts or filler.''';
 
   static const String englishTerminologyInstructions =
       r'''E. ENGLISH TERMINOLOGY EXTRACTION
