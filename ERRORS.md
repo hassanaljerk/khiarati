@@ -31,6 +31,7 @@ final error report.
 | E-004 | TASK 02 | Confirmed defect — MCQ parser accepted malformed options and missed required checks | High | FIXED IN CODE — Flutter verification blocked by E-002 |
 | E-005 | TASK 02 | Confirmed defect — MCQ response schema omitted explanation requirement and option-count constraints | Medium | FIXED IN CODE — Flutter verification blocked by E-002 |
 | E-006 | TASK 02 | Confirmed defect — source exhaustion/partial MCQ results could fail the operation | Medium | FIXED IN CODE — Flutter verification blocked by E-002 |
+| E-007 | TASK 01–02 | CI test failure on verification branch run 52448999286 | Medium | FIXED IN CODE — awaiting rerun |
 
 ---
 
@@ -317,6 +318,39 @@ final error report.
 
 ---
 
+## E-007 — CI verification run 52448999286 failed three tests
+
+- **Related tasks:** TASK 01 and TASK 02
+- **Type:** CI/test failure (confirmed defects in prompt library/tests)
+- **Severity:** Medium
+- **Tested commit:** `71f0fe56b207dc371d45ebb391247b3d48e49984`
+- **Workflow run:** `52448999286` (`Verify Tests`, push on
+  `verification/khiarati-full-task-cycle`)
+- **Actual result:** Formatting, localization sync, and `flutter analyze`
+  passed; `flutter test --reporter expanded` failed with 3 failing tests out of
+  490 tests (`Some tests failed`).
+- **Failing tests and evidence:**
+  1. `test/unit/prompt_templates_test.dart` — `library exposes all eight
+     specialized content types`: expected every specialized module to contain
+     `MANDATORY RULES`; MCQ instructions began with `A. Understand the
+     material` and lacked that heading.
+  2. `test/unit/mcq_generation_test.dart` — `exactly one correct answer is
+     required: zero and multiple fail`: test used `contains(...)` directly on a
+     list of issue strings, comparing element equality rather than substring;
+     actual issue list was `['Question 1 has no correct answer.']`.
+  3. `test/widget/app_widgets_test.dart` — `the copy button copies the entire
+     prompt`: the prompt screen became taller after TASK 01 added settings
+     fields, so the copy button was off-screen at the default 800x600 test
+     surface (`Offset(400.0, 1109.0)` outside root bounds) and the tap missed;
+     clipboard remained null.
+- **Fix applied:** Added the `MANDATORY RULES:` heading to the specialized MCQ
+  instructions; changed the MCQ test assertions to search joined issue text;
+  set the widget test surface size to `800x4500` before pumping the prompt
+  screen (matching the existing prompt-display test).
+- **Current status:** FIXED IN CODE — awaiting rerun on the verification branch.
+
+---
+
 ## Confirmed defects
 
 - E-003 — external MCQ prompt omitted shared global rules (fixed in code;
@@ -327,6 +361,8 @@ final error report.
   constraints (fixed in code; Flutter verification pending E-002).
 - E-006 — source exhaustion/partial results handling gap (fixed in code; Flutter
   verification pending E-002).
+- E-007 — CI run 52448999286 failed three tests; fixes applied and rerun
+  pending.
 
 ## Suspected issues
 

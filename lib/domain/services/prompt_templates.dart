@@ -141,8 +141,8 @@ SHARED VALIDATION REQUIREMENTS:
 - Confirm JSON syntax is valid, with no Markdown fences, comments or trailing text.
 - If the source cannot support the requested number of unique items, return only valid items; never fabricate filler.''';
 
-  static const String multipleChoiceInstructions =
-      r'''A. Understand the material
+  static const String multipleChoiceInstructions = r'''MANDATORY RULES:
+A. Understand the material
 
 1. Read all supplied material carefully.
 2. Identify important concepts, facts, definitions, relationships, and key information.

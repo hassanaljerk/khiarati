@@ -99,24 +99,30 @@ void main() {
     final Map<String, Object?> missing = validRow()..remove('correct_answer');
     final AiBatchParseResult missingResult = parseRow(missing);
     expect(missingResult.questions, isEmpty);
-    expect(missingResult.issues, contains('no correct answer'));
+    expect(missingResult.issues.join(' '), contains('no correct answer'));
 
     final Map<String, Object?> blank = validRow()..['correct_answer'] = '  ';
     final AiBatchParseResult blankResult = parseRow(blank);
     expect(blankResult.questions, isEmpty);
-    expect(blankResult.issues, contains('no correct answer'));
+    expect(blankResult.issues.join(' '), contains('no correct answer'));
 
     final Map<String, Object?> multiple = validRow()
       ..['correct_answer'] = <String>['Alpha', 'Bravo'];
     final AiBatchParseResult multipleResult = parseRow(multiple);
     expect(multipleResult.questions, isEmpty);
-    expect(multipleResult.issues, contains('exactly one correct answer'));
+    expect(
+      multipleResult.issues.join(' '),
+      contains('exactly one correct answer'),
+    );
 
     final Map<String, Object?> extraField = validRow()
       ..['correct_answers'] = <String>['Alpha', 'Bravo'];
     final AiBatchParseResult extraResult = parseRow(extraField);
     expect(extraResult.questions, isEmpty);
-    expect(extraResult.issues, contains('exactly one correct answer'));
+    expect(
+      extraResult.issues.join(' '),
+      contains('exactly one correct answer'),
+    );
 
     final Map<String, Object?> mismatch = validRow()
       ..['correct_answer'] = 'Omega';

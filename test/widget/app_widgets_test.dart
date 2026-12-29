@@ -336,6 +336,8 @@ void main() {
   testWidgets('the copy button copies the entire prompt', (
     WidgetTester tester,
   ) async {
+    await tester.binding.setSurfaceSize(const Size(800, 4500));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     String? copied;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
