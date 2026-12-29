@@ -46,6 +46,7 @@ final error report.
 | E-019 | Generation v2 | Confirmed defect — terminology source check skipped when source text was empty (D6) | Medium | RESOLVED — Phase 1 CI run 52529964290 green |
 | E-020 | Generation v2 | Confirmed defect — synchronous progress sidecar blocked UI thread and never pruned (D7) | Medium | RESOLVED — Phase 1 CI run 52529964290 green |
 | E-021 | Generation v2 | Documentation defect — misleading reports/benchmark interpretation (D8) | Medium | RESOLVED — documentation corrected in Phase 1 |
+| E-022 | Generation v2 | Regression from D6 — native PDF Definitions/terminology rejected without source text or quotes | High | RESOLVED — CI run 52573696686 green |
 
 ---
 
@@ -580,6 +581,18 @@ final error report.
 
 ---
 
+## E-022 — Regression from D6: native PDF Definitions and terminology rejected
+
+- **Related task:** Generation v2 Phase 1 follow-up (D6 regression)
+- **Type:** Confirmed code regression (high severity)
+- **Affected files/components:** `lib/domain/services/ai_generated_questions_parser.dart`, `lib/data/services/ai_generation_service.dart`, `test/integration/generation_v2_phase1_test.dart`.
+- **Evidence / reproduction:** Native PDF requests send `sourceKind: 'pdf'`, `sourceText: ''` and no `sourceQuotes`; D6 fail-closed validation rejected every Definitions and English terminology item. Failing service-level reproduction tests for both types ran in red CI `52572605194` (commit `6573b6890871eb1b746c6ff60ee8c2e222822fe3`), both failed with status `failed` instead of `completed`.
+- **Fix applied:** Parser now skips the literal-source/term-source check only for native PDF requests with no extracted text or quotes (`sourceKind == 'pdf'` and empty verification sources), restoring previous behavior for that path; text sources remain strict/fail-closed, and quote validation still applies when `sourceQuotes` are present. Updated D6 unit test to use a text source for fail-closed coverage and added native-PDF acceptance unit test.
+- **Verification:** Green CI `52573696686` on commit `6b74453ea202d4313334ce419895e3eb36d25eb8` passed formatting, analyze, and all tests including the new service-level PDF Definitions/terminology tests.
+- **Current status:** RESOLVED — CI run `52573696686` green.
+
+---
+
 ## Confirmed defects
 
 - Historical TASK 02 items E-003–E-006 are resolved and verified by CI; see their entries above.
@@ -601,3 +614,4 @@ final error report.
 - E-013 — D1 PDF defect fixed; verified by Phase 1 CI run `52529964290`.
 - E-015–E-020 — D2–D7 defects fixed; verified by Phase 1 CI run `52529964290`.
 - E-021 — D8 documentation corrections applied in Phase 1.
+- E-022 — D6 native PDF regression fixed and verified by CI run `52573696686`.

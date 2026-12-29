@@ -34,8 +34,10 @@ E-001, E-002 (environmental verification limitations resolved by GitHub Actions)
 E-003–E-006 (TASK 02 confirmed defects fixed and verified), E-007–E-012
 (CI/test failures fixed and verified by reruns), and Generation v2 Phase 1:
 E-013 (D1 PDF defect, previously misclassified), E-015–E-020 (D2–D7 defects),
-and E-021 (D8 documentation corrections). **E-013 is resolved code defect, not
-an active environmental limitation.**
+and E-021 (D8 documentation corrections), plus E-022 (D6 native PDF
+Definitions/terminology regression fixed and verified by CI run
+`52573696686`). **E-013 is resolved code defect, not an active environmental
+limitation.**
 
 Generation v2 Phase 1 fixes were verified green by GitHub Actions run
 `52529964290` on commit `f65e41a4fdb9b580c901bdc1f0d65c34b3306d7f` (all
