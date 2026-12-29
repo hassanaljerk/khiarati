@@ -257,6 +257,105 @@ endstream endobj
     );
   });
 
+  test('D6 regression: native PDF Definitions request is accepted', () async {
+    const String pdfText = '''%PDF-1.4
+1 0 obj << /Type /Page /Contents 2 0 R >> endobj
+2 0 obj << /Length 25 >> stream
+BT (Alpha source content) Tj ET
+endstream endobj
+''';
+    final Uint8List pdfBytes = Uint8List.fromList(utf8.encode(pdfText));
+    final List<Map<String, Object?>> bodies = <Map<String, Object?>>[];
+    final AiGenerationService service = serviceWith(
+      MockClient((http.Request req) async {
+        bodies.add(_bodyOf(req));
+        return _gemini(
+          _batchJson(<Map<String, Object?>>[
+            <String, Object?>{
+              'question': 'Define the following term: cell',
+              'term': 'Cell',
+              'correct_answer': 'The basic structural unit of life.',
+              'learning_objective': 'Cell definition',
+            },
+          ]),
+        );
+      }),
+    );
+    final AiGenerationOperation prepared = await service.prepare(
+      request(
+        source: '',
+        sourceKind: 'pdf',
+        pdfBytes: pdfBytes,
+        pdfFilename: 'definitions.pdf',
+        type: AiQuestionType.definitions,
+        count: 1,
+      ),
+      config: config,
+    );
+    final AiGenerationOperation done = await service.run(
+      operation: prepared,
+      config: config,
+      apiKey: 'test-key',
+    );
+    expect(done.status, AiGenerationStatus.completed);
+    expect(done.generatedCount, 1);
+    expect(bodies, isNotEmpty);
+    final List<Question> stored = await questions.getByBank(done.bankId!);
+    expect(stored.length, 1);
+    expect(stored.single.answerText, 'The basic structural unit of life.');
+  });
+
+  test('D6 regression: native PDF English terminology request is accepted',
+      () async {
+    const String pdfText = '''%PDF-1.4
+1 0 obj << /Type /Page /Contents 2 0 R >> endobj
+2 0 obj << /Length 25 >> stream
+BT (Alpha source content) Tj ET
+endstream endobj
+''';
+    final Uint8List pdfBytes = Uint8List.fromList(utf8.encode(pdfText));
+    final List<Map<String, Object?>> bodies = <Map<String, Object?>>[];
+    final AiGenerationService service = serviceWith(
+      MockClient((http.Request req) async {
+        bodies.add(_bodyOf(req));
+        return _gemini(
+          _batchJson(<Map<String, Object?>>[
+            <String, Object?>{
+              'question': 'ما المصطلح الإنجليزي؟',
+              'source_language': 'ar',
+              'target_language': 'en',
+              'correct_answer': 'Cell Membrane',
+              'accepted_answers': <String>[],
+              'learning_objective': 'Extract literal term',
+            },
+          ]),
+        );
+      }),
+    );
+    final AiGenerationOperation prepared = await service.prepare(
+      request(
+        source: '',
+        sourceKind: 'pdf',
+        pdfBytes: pdfBytes,
+        pdfFilename: 'terminology.pdf',
+        type: AiQuestionType.translationWriting,
+        count: 1,
+      ),
+      config: config,
+    );
+    final AiGenerationOperation done = await service.run(
+      operation: prepared,
+      config: config,
+      apiKey: 'test-key',
+    );
+    expect(done.status, AiGenerationStatus.completed);
+    expect(done.generatedCount, 1);
+    expect(bodies, isNotEmpty);
+    final List<Question> stored = await questions.getByBank(done.bankId!);
+    expect(stored.length, 1);
+    expect(stored.single.answerText, 'Cell Membrane');
+  });
+
   test('D2: two consecutive generations from one source both produce questions',
       () async {
     int counter = 0;
