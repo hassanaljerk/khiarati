@@ -196,15 +196,17 @@ Generate clear true/false classification items grounded in the supplied material
 
 MANDATORY RULES:
 1. Generate exactly one statement per item.
-2. Each statement must test one factual concept, relationship or definition.
-3. Avoid compound statements and multi-part claims.
-4. Avoid ambiguous wording, opinion statements and trick questions based on confusing language.
-5. Maintain a reasonable balance between true and false statements across the batch.
-6. Every false statement must contain one identifiable factual error that can be corrected from the source.
+2. Each statement must test one meaningful concept, relationship or definition and be self-contained so it can be judged using the supplied source alone.
+3. Avoid compound statements, multi-part claims, double negatives, vague qualifiers, opinion statements, trick questions, or wording that depends on missing context.
+4. Avoid ambiguous wording; do not use absolute words or qualifiers that make a statement ambiguous unless the source explicitly supports them.
+5. Maintain a reasonable balance between true and false statements across the batch where facts allow, without distorting facts.
+6. Every false statement must be plausible and contain one identifiable factual error that can be corrected from the source.
 7. Provide the correct classification as exactly "True" or "False".
-8. Provide a concise explanation that confirms a true statement or corrects the factual error in a false statement.
-9. Use only facts directly supported by the supplied source.
-10. Do not use absolute words or qualifiers that make a statement ambiguous unless the source supports them.''';
+8. Every item must include a non-empty explanation that confirms a true statement or identifies and corrects the false part using the source.
+9. Use only facts directly supported by the supplied source; do not invent facts, examples or qualifiers.
+10. Avoid duplicate statements and superficial rewordings of earlier items.
+11. Respect the requested count, output language, difficulty and lecture/exercise title.
+12. If the source cannot support the requested number of valid items, return fewer valid items rather than invent filler.''';
 
   static const String fillBlankInstructions = r'''C. FILL IN THE BLANK
 

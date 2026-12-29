@@ -26,9 +26,9 @@ Allowed statuses: `PENDING`, `COLLECTED`, `IN_PROGRESS`, `TESTING`, `BLOCKED`, `
 
 | Task | Title | Status |
 | --- | --- | --- |
-| TASK 01 | CRITICAL ADDITION — CREATE, EMBED AND INTEGRATE ALL PROMPT TEMPLATES | COMPLETED (previously executed; E-001 open) |
-| TASK 02 | MULTIPLE CHOICE QUESTION GENERATION (MCQ) | BLOCKED (local implementation complete; Flutter verification E-002) |
-| TASK 03 | TRUE / FALSE QUESTION GENERATION | COLLECTED |
+| TASK 01 | CRITICAL ADDITION — CREATE, EMBED AND INTEGRATE ALL PROMPT TEMPLATES | COMPLETED — verified by CI run 52449546499 |
+| TASK 02 | MULTIPLE CHOICE QUESTION GENERATION (MCQ) | COMPLETED — CI run 52449546499 passed 493 tests |
+| TASK 03 | TRUE / FALSE QUESTION GENERATION | IMPLEMENTATION COMPLETED / VERIFICATION PENDING |
 | TASK 04 | FILL IN THE BLANK GENERATION | COLLECTED |
 | TASK 05 | OPEN-ENDED QUESTIONS AND ANSWERS | COLLECTED |
 | TASK 06 | ENGLISH TERMINOLOGY EXTRACTION | COLLECTED |
@@ -49,7 +49,7 @@ Allowed statuses: `PENDING`, `COLLECTED`, `IN_PROGRESS`, `TESTING`, `BLOCKED`, `
 
 ### TASK 01
 
-- **Status:** COMPLETED (previously executed; E-001 open)
+- **Status:** COMPLETED — verified by CI run 52449546499
 - **Original title:** CRITICAL ADDITION — CREATE, EMBED AND INTEGRATE ALL PROMPT TEMPLATES
 - **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
 - **Execution record:** Previously executed before this collection cycle; do not execute again. Outstanding verification limitation: E-001 in `ERRORS.md`.
@@ -169,10 +169,10 @@ Implement the system, not just documentation about it.
 
 ### TASK 02
 
-- **Status:** BLOCKED
+- **Status:** COMPLETED — CI run 52449546499 passed 493 tests
 - **Original title:** TASK 02 — MULTIPLE CHOICE QUESTION GENERATION (MCQ)
 - **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
-- **Execution record:** Audited existing MCQ prompt/parser/schema/service; fixed confirmed gaps E-003–E-006 in `prompt_templates.dart`, `ai_generated_questions_parser.dart`, `ai_generated_question.dart`, `ai_generation_service.dart`, docs, and added focused unit/integration tests. Local pure-Dart checks passed (`MCQ_PURE_DART_CHECKS_OK`, `TASK02_CLOSURE_PURE_DART_CHECKS_OK`, `dart analyze` on pure files, `dart format` check, l10n/release checks, `git diff --check`). Closure audit (2026-12-29) searched for Flutter outside PATH and checked local/GitHub workflows; no usable Flutter SDK or authorized remote verification path for the uncommitted working tree exists without a prohibited commit/push. TASK 02 remains BLOCKED only on `flutter analyze`, focused/full Flutter tests, widget tests and CI (E-002). TASK 03 not started.
+- **Execution record:** Audited existing MCQ prompt/parser/schema/service; fixed confirmed gaps E-003–E-006 in `prompt_templates.dart`, `ai_generated_questions_parser.dart`, `ai_generated_question.dart`, `ai_generation_service.dart`, docs, and added focused unit/integration tests. Local pure-Dart checks passed (`MCQ_PURE_DART_CHECKS_OK`, `TASK02_CLOSURE_PURE_DART_CHECKS_OK`). GitHub Actions `Verify Tests` run `52449546499` on commit `de7ffe4448d35c07b531015a5e642618fd5c11ed` passed formatting, localization sync, `flutter analyze`, and all 493 tests (`All tests passed!`). TASK 02 is COMPLETED.
 - **Original prompt:**
 
 ```text
@@ -419,7 +419,7 @@ Stop after completing TASK 02 and provide the report.
 
 ### TASK 03
 
-- **Status:** COLLECTED
+- **Status:** IMPLEMENTATION COMPLETED / VERIFICATION PENDING
 - **Original title:** TASK 03 — TRUE / FALSE QUESTION GENERATION
 - **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
 - **Original prompt:**

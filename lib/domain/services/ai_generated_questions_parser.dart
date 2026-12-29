@@ -204,6 +204,9 @@ class AiGeneratedQuestionsParser {
         options = const <String>['True', 'False'];
         correctIndex = truth ? 0 : 1;
       }
+      if (issues.isEmpty && explanation.isEmpty) {
+        issues.add('True/False $number must include an explanation.');
+      }
     }
 
     if (issues.isNotEmpty) {

@@ -1,0 +1,192 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:khiarati/domain/entities/ai_generated_question.dart';
+import 'package:khiarati/domain/entities/ai_generation_request.dart';
+import 'package:khiarati/domain/entities/ai_question_type.dart';
+import 'package:khiarati/domain/entities/question_difficulty.dart';
+import 'package:khiarati/domain/services/ai_generated_questions_parser.dart';
+import 'package:khiarati/domain/services/ai_prompt_engine.dart';
+import 'package:khiarati/domain/services/prompt_templates.dart';
+import 'package:khiarati/domain/services/question_deduplicator.dart';
+
+void main() {
+  const AiGeneratedQuestionsParser parser = AiGeneratedQuestionsParser();
+  const AiPromptEngine engine = AiPromptEngine();
+  const PromptTemplateLibrary library = PromptTemplateLibrary();
+
+  AiGenerationRequest request(
+    AiQuestionType type, {
+    int count = 5,
+    String source = 'The cell is the basic unit of life.',
+  }) {
+    return AiGenerationRequest(
+      materialId: 1,
+      materialTitle: 'Biology',
+      questionType: type,
+      questionCount: count,
+      difficulty: QuestionDifficulty.medium,
+      outputLanguage: 'en',
+      lectureTitle: 'Cell biology',
+      sourceKind: 'text',
+      sourceText: source,
+    );
+  }
+
+  String batch(List<Map<String, Object?>> rows) =>
+      jsonEncode(<String, Object?>{'questions': rows});
+
+  AiBatchParseResult parseRows(
+    AiQuestionType type,
+    List<Map<String, Object?>> rows,
+  ) {
+    return parser.parse(raw: batch(rows), request: request(type));
+  }
+
+  String internalPrompt(AiQuestionType type, {int count = 5}) {
+    return engine.buildRequest(
+      request: request(type, count: count),
+      batchNumber: 1,
+      batchCount: 1,
+      batchSize: 3,
+      alreadyTested: const <String>['Previously tested objective'],
+    );
+  }
+
+  String externalPrompt(
+    PromptContentType type, {
+    int count = 7,
+    String difficulty = 'hard',
+  }) {
+    return library.buildExternalPrompt(
+      contentType: type,
+      questionCount: count,
+      outputLanguage: 'ar',
+      difficulty: QuestionDifficulty.fromName(difficulty),
+      lectureTitle: 'Cell biology',
+      sourceText: 'The cell is the basic unit of life.',
+    );
+  }
+
+  group('TASK 03 True/False', () {
+    test('internal and external prompts contain all mandatory rules', () {
+      final String internal = internalPrompt(AiQuestionType.trueFalse);
+      final String external =
+          externalPrompt(PromptContentType.trueFalse, count: 6);
+      for (final String prompt in <String>[internal, external]) {
+        for (final String rule in <String>[
+          'self-contained',
+          'judged using the supplied source alone',
+          'one meaningful concept',
+          'double negatives',
+          'vague qualifiers',
+          'trick questions',
+          'plausible',
+          'identifies and corrects the false part',
+          'balance between true and false',
+          'non-empty explanation',
+          'return fewer valid items rather than invent filler',
+          'Use only facts directly supported by the supplied source',
+          'Avoid duplicate statements',
+        ]) {
+          expect(prompt, contains(rule), reason: rule);
+        }
+        expect(prompt, contains('"correct_answer"'));
+        expect(prompt, contains('"explanation"'));
+        expect(prompt, contains('"learning_objective"'));
+      }
+      expect(internal, contains('Questions requested in this batch: 3'));
+      expect(internal, contains('Difficulty: medium'));
+      expect(internal, contains('Output language: en'));
+      expect(internal, contains('Cell biology'));
+      expect(internal, contains('The cell is the basic unit of life.'));
+      expect(
+          external, contains('Requested question count: exactly 6 questions'));
+      expect(external, contains('Output language: ar'));
+      expect(external, contains('Difficulty: "hard"'));
+    });
+
+    test('truth values, schema and required explanation are validated', () {
+      final Map<String, Object?> trueRow = <String, Object?>{
+        'question': 'The cell is the basic unit of life.',
+        'correct_answer': 'True',
+        'explanation': 'The source states this directly.',
+        'learning_objective': 'Cell definition',
+      };
+      final Map<String, Object?> falseRow = <String, Object?>{
+        'question': 'Plants have no cell wall.',
+        'correct_answer': 'False',
+        'explanation': 'Plants have cell walls.',
+        'learning_objective': 'Plant cell structure',
+      };
+      final AiBatchParseResult valid = parseRows(
+        AiQuestionType.trueFalse,
+        <Map<String, Object?>>[trueRow, falseRow],
+      );
+      expect(valid.issues, isEmpty);
+      expect(valid.questions.length, 2);
+      expect(valid.questions.first.options, <String>['True', 'False']);
+      expect(valid.questions.first.correctAnswerIndex, 0);
+      expect(valid.questions.last.correctAnswerIndex, 1);
+
+      final Map<String, Object?> badTruth = <String, Object?>{
+        ...trueRow,
+        'correct_answer': 'Maybe',
+      };
+      final AiBatchParseResult invalidTruth = parseRows(
+        AiQuestionType.trueFalse,
+        <Map<String, Object?>>[badTruth],
+      );
+      expect(invalidTruth.questions, isEmpty);
+      expect(invalidTruth.issues.single, contains('True or False'));
+
+      final Map<String, Object?> missingExplanation = <String, Object?>{
+        ...trueRow,
+      }..remove('explanation');
+      final AiBatchParseResult missing = parseRows(
+        AiQuestionType.trueFalse,
+        <Map<String, Object?>>[missingExplanation],
+      );
+      expect(missing.questions, isEmpty);
+      expect(missing.issues.single, contains('must include an explanation'));
+
+      final Map<String, Object?> blankExplanation = <String, Object?>{
+        ...trueRow,
+        'explanation': '   ',
+      };
+      final AiBatchParseResult blank = parseRows(
+        AiQuestionType.trueFalse,
+        <Map<String, Object?>>[blankExplanation],
+      );
+      expect(blank.questions, isEmpty);
+      expect(blank.issues.single, contains('must include an explanation'));
+    });
+
+    test('duplicate true/false items are filtered deterministically', () {
+      const QuestionDeduplicator dedupe = QuestionDeduplicator();
+      const AiGeneratedQuestion first = AiGeneratedQuestion(
+        question: 'The cell is the basic unit of life.',
+        correctAnswer: 'True',
+        questionType: AiQuestionType.trueFalse,
+        difficulty: QuestionDifficulty.medium,
+        options: <String>['True', 'False'],
+        explanation: 'The source states this directly.',
+        learningObjective: 'Cell definition',
+      );
+      const AiGeneratedQuestion duplicate = AiGeneratedQuestion(
+        question: 'The cell is the basic unit of life',
+        correctAnswer: 'true',
+        questionType: AiQuestionType.trueFalse,
+        difficulty: QuestionDifficulty.medium,
+        options: <String>['True', 'False'],
+        explanation: 'The source states this directly.',
+        learningObjective: 'Cell definition',
+      );
+      final List<AiGeneratedQuestion> accepted = dedupe.filter(
+        <AiGeneratedQuestion>[first, duplicate],
+        existing: const <DedupeRecord>[],
+      );
+      expect(accepted.length, 1);
+    });
+  });
+}

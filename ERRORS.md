@@ -25,13 +25,13 @@ final error report.
 
 | ID | Task | Type | Severity | Status |
 | --- | --- | --- | --- | --- |
-| E-001 | TASK 01 | Environmental verification limitation | Medium | OPEN / UNRESOLVED LIMITATION |
-| E-002 | TASK 02 | Environmental verification limitation | Medium | OPEN / UNRESOLVED LIMITATION |
+| E-001 | TASK 01 | Environmental verification limitation | Medium | RESOLVED — verified by CI run 52449546499 |
+| E-002 | TASK 02 | Environmental verification limitation | Medium | RESOLVED — CI run 52449546499 passed 493 tests |
 | E-003 | TASK 02 | Confirmed defect — external MCQ prompt omitted shared global rules | Medium | FIXED IN CODE — Flutter verification blocked by E-002 |
 | E-004 | TASK 02 | Confirmed defect — MCQ parser accepted malformed options and missed required checks | High | FIXED IN CODE — Flutter verification blocked by E-002 |
 | E-005 | TASK 02 | Confirmed defect — MCQ response schema omitted explanation requirement and option-count constraints | Medium | FIXED IN CODE — Flutter verification blocked by E-002 |
 | E-006 | TASK 02 | Confirmed defect — source exhaustion/partial MCQ results could fail the operation | Medium | FIXED IN CODE — Flutter verification blocked by E-002 |
-| E-007 | TASK 01–02 | CI test failure on verification branch run 52448999286 | Medium | FIXED IN CODE — awaiting rerun |
+| E-007 | TASK 01–02 | CI test failure on verification branch run 52448999286 | Medium | RESOLVED — rerun 52449546499 passed 493 tests |
 
 ---
 
@@ -79,8 +79,13 @@ final error report.
 - **Workaround applied:** Ran local `dart format`, `node tool/gen_l10n.mjs`,
   `node tool/verify_release.mjs`, `git diff --check`, and pure Dart prompt
   compatibility/smoke checks.
-- **Current status:** OPEN / UNRESOLVED LIMITATION — must be verified by Flutter
-  Analyze and the full test suite when execution/CI is authorized.
+- **Resolution (2026-12-29):** GitHub Actions workflow `Verify Tests` run
+  `52449546499` tested commit
+  `de7ffe4448d35c07b531015a5e642618fd5c11ed` on the temporary verification
+  branch. Formatting, localization sync, `flutter analyze`, and all 493 tests
+  passed (`All tests passed!`). The previous local tooling limitation is
+  resolved by the authorized GitHub verification environment.
+- **Current status:** RESOLVED — CI run 52449546499 passed.
 
 ---
 
@@ -194,10 +199,13 @@ final error report.
         lib/domain/services/import_parser.dart
     No issues found!
     ```
-- **Current status:** OPEN / UNRESOLVED LIMITATION — blocked on authorized
-  Flutter/CI verification; no Flutter SDK is available locally or in an
-  already-authorized environment that can receive the uncommitted changes
-  without a prohibited commit/push.
+- **Resolution (2026-12-29):** GitHub Actions workflow `Verify Tests` run
+  `52449546499` tested commit
+  `de7ffe4448d35c07b531015a5e642618fd5c11ed` on the temporary verification
+  branch. Formatting, localization sync, `flutter analyze`, and all 493 tests
+  passed (`All tests passed!`), including the focused MCQ tests and AI
+  generation service integration tests. The blocker is resolved for TASK 02.
+- **Current status:** RESOLVED — CI run 52449546499 passed.
 
 ---
 
@@ -347,7 +355,10 @@ final error report.
   instructions; changed the MCQ test assertions to search joined issue text;
   set the widget test surface size to `800x4500` before pumping the prompt
   screen (matching the existing prompt-display test).
-- **Current status:** FIXED IN CODE — awaiting rerun on the verification branch.
+- **Resolution (2026-12-29):** Rerun `52449546499` tested commit
+  `de7ffe4448d35c07b531015a5e642618fd5c11ed`; formatting, localization sync,
+  `flutter analyze`, and all 493 tests passed (`All tests passed!`).
+- **Current status:** RESOLVED — rerun 52449546499 passed.
 
 ---
 
@@ -377,5 +388,10 @@ final error report.
 
 ## Resolved errors
 
-*(none fully closed; E-003–E-006 are fixed in code but await Flutter test
-verification under E-002)*
+- E-001 — resolved by CI run `52449546499` (commit
+  `de7ffe4448d35c07b531015a5e642618fd5c11ed`): 493 tests passed.
+- E-002 — resolved by CI run `52449546499` (commit
+  `de7ffe4448d35c07b531015a5e642618fd5c11ed`): 493 tests passed.
+- E-003–E-006 — fixed in TASK 02 code; Flutter verification completed by CI run
+  `52449546499` (493 tests passed).
+- E-007 — fixed test/prompt failures; rerun `52449546499` passed 493 tests.
