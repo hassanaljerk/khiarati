@@ -904,4 +904,102 @@ void main() {
       expect(accepted.length, 1);
     });
   });
+
+  group('TASK 10 Global Generation Rules', () {
+    test(
+        'all eight tools share global rules, settings builder and traceability',
+        () {
+      for (final PromptContentType type in PromptContentType.values) {
+        final AiQuestionType aiType =
+            PromptTemplateLibrary.aiQuestionTypeFor(type);
+        final AiGenerationRequest baseRequest = AiGenerationRequest(
+          materialId: 1,
+          materialTitle: 'Biology',
+          questionType: aiType,
+          questionCount: 9,
+          difficulty: QuestionDifficulty.hard,
+          outputLanguage: 'en',
+          lectureTitle: 'Cell biology',
+          sourceKind: 'text',
+          sourceText: 'The cell is the basic unit of life.',
+          resourceKind:
+              type == PromptContentType.flashcards ? 'flashcards' : 'questions',
+        );
+        final String internal = type == PromptContentType.flashcards
+            ? engine.buildFlashcardRequest(
+                request: baseRequest,
+                batchNumber: 1,
+                batchCount: 1,
+                batchSize: 3,
+                alreadyTested: const <String>[],
+              )
+            : engine.buildRequest(
+                request: baseRequest,
+                batchNumber: 1,
+                batchCount: 1,
+                batchSize: 3,
+                alreadyTested: const <String>[],
+              );
+        final String external = library.buildExternalPrompt(
+          contentType: type,
+          questionCount: 9,
+          outputLanguage: 'en',
+          difficulty: QuestionDifficulty.hard,
+          lectureTitle: 'Cell biology',
+          sourceText: 'The cell is the basic unit of life.',
+        );
+        for (final String prompt in <String>[internal, external]) {
+          expect(prompt, contains(PromptTemplateLibrary.commonSystemPrompt),
+              reason: type.name);
+          expect(
+            prompt,
+            contains(PromptTemplateLibrary.specializedInstructions[type]!),
+            reason: type.name,
+          );
+          expect(prompt, contains(PromptTemplateLibrary.sharedValidationRules),
+              reason: type.name);
+          expect(prompt, contains('Preserve source and page traceability'),
+              reason: type.name);
+          expect(prompt, contains('Apply deterministic validation'),
+              reason: type.name);
+          expect(prompt, contains('semantic quality'), reason: type.name);
+          expect(prompt, contains('The cell is the basic unit of life.'),
+              reason: type.name);
+          expect(prompt, contains('Cell biology'), reason: type.name);
+          expect(prompt, contains('Output language: en'), reason: type.name);
+          expect(prompt, contains('Difficulty'), reason: type.name);
+          expect(prompt, contains('Content type:'), reason: type.name);
+          expect(prompt, isNot(contains('TODO')), reason: type.name);
+          expect(prompt, isNot(contains('{{')), reason: type.name);
+        }
+      }
+    });
+
+    test(
+        'shared settings builder preserves count, language, difficulty and source',
+        () {
+      final String internal = internalPrompt(
+        AiQuestionType.multipleChoice,
+        count: 13,
+      );
+      final String external = externalPrompt(
+        PromptContentType.multipleChoice,
+        count: 13,
+        difficulty: 'easy',
+      );
+      expect(internal, contains('Questions requested in this batch: 3'));
+      expect(internal, contains('Difficulty: medium'));
+      expect(internal, contains('Output language: en'));
+      expect(internal, contains('Cell biology'));
+      expect(internal, contains('The cell is the basic unit of life.'));
+      expect(
+          external, contains('Requested question count: exactly 13 questions'));
+      expect(external, contains('Difficulty: "easy"'));
+      expect(external, contains('Output language: ar'));
+      expect(external, contains('Cell biology'));
+      expect(external, contains('The cell is the basic unit of life.'));
+      expect(external, contains('"f": "KQ2"'));
+      expect(external, contains('"o"'));
+    });
+  });
 }

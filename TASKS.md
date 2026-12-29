@@ -34,8 +34,8 @@ Allowed statuses: `PENDING`, `COLLECTED`, `IN_PROGRESS`, `TESTING`, `BLOCKED`, `
 | TASK 06 | ENGLISH TERMINOLOGY EXTRACTION | COMPLETED — CI run 52451869680 passed 504 tests |
 | TASK 07 | DEFINITIONS GENERATION | COMPLETED — CI run 52452348802 passed 506 tests |
 | TASK 08 | UNDERSTANDING AND ANALYSIS GENERATION | COMPLETED — CI run 52452927401 passed 508 tests |
-| TASK 09 | FLASHCARD GENERATION | IMPLEMENTATION COMPLETED / VERIFICATION PENDING |
-| TASK 10 | GLOBAL GENERATION RULES | COLLECTED |
+| TASK 09 | FLASHCARD GENERATION | COMPLETED — CI run 52453383623 passed 510 tests |
+| TASK 10 | GLOBAL GENERATION RULES | IMPLEMENTATION COMPLETED / VERIFICATION PENDING |
 | TASK 11 | PAGE-BY-PAGE SOURCE PROCESSING — MANDATORY | COLLECTED |
 | TASK 12 | FINAL INTEGRATION AND VERIFICATION | COLLECTED |
 | TASK 13 | TASK 01 — COMPREHENSIVE GENERATION PIPELINE AUDIT AND BASELINE | COLLECTED |
@@ -509,9 +509,10 @@ Implement the Understanding & Analysis prompt for internal and external generati
 
 ### TASK 09
 
-- **Status:** IMPLEMENTATION COMPLETED / VERIFICATION PENDING
+- **Status:** COMPLETED — CI run 52453383623 passed 510 tests
 - **Original title:** TASK 09 — FLASHCARD GENERATION
 - **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
+- **Execution record:** Enhanced Flashcards prompt rules; added required learning_objective validation; added prompt/schema/front-back/duplicate tests. GitHub Actions run `52453383623` passed formatting, analyze, and 510 tests.
 - **Original prompt:**
 
 ```text
@@ -523,7 +524,7 @@ Implement the Flashcards prompt for both internal generation and external copyin
 
 ### TASK 10
 
-- **Status:** COLLECTED
+- **Status:** IMPLEMENTATION COMPLETED / VERIFICATION PENDING
 - **Original title:** TASK 10 — GLOBAL GENERATION RULES
 - **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
 - **Original prompt:**
