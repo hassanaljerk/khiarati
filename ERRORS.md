@@ -35,7 +35,8 @@ final error report.
 | E-008 | TASK 06 | CI analyze lint failure in run 52451594821 | Low | RESOLVED — rerun 52451869680 passed 504 tests |
 | E-009 | TASK 11 | CI analyze failure in run 52455567625 | Low | RESOLVED — rerun 52458378138 passed 520 tests |
 | E-010 | TASK 11 | Page-processing unit test fixtures deduplicated across pages in run 52456327172 | Low | RESOLVED — rerun 52458378138 passed 520 tests |
-| E-011 | TASK 15 | CI analyze unnecessary import in run 52461812220 | Low | FIXED IN CODE — awaiting rerun |
+| E-011 | TASK 15 | CI analyze unnecessary import in run 52461812220 | Low | RESOLVED — rerun 52467717477 passed 531 tests |
+| E-012 | TASK 16 | CI widget test failed because page progress was not persisted (run 52478547370) | Medium | FIXED IN CODE — awaiting rerun |
 
 ---
 
@@ -434,6 +435,20 @@ final error report.
   failed with `unnecessary_import` for `dart:async` in
   `test/unit/page_processing_test.dart:1`.
 - **Fix applied:** Removed the redundant import.
+- **Resolution (2026-12-29):** Rerun `52467717477` passed analyze and 531 tests after removing the redundant import.
+- **Current status:** RESOLVED — rerun 52467717477 passed.
+
+---
+
+## E-012 — TASK 16 CI widget test missing page metrics in run 52478547370
+
+- **Related task:** TASK 16
+- **Type:** CI/test failure (progress persistence gap)
+- **Severity:** Medium
+- **Tested commit:** `5d2632a627c085ad4a612a88bd3ca76c489fbf26`
+- **Workflow run:** `52478547370`
+- **Actual result:** Analyze passed; widget test `progress screen shows real persisted counts, model and stages` failed because `Pages` metric was not shown: operation page progress fields were not persisted in SQLite and were lost on reload from `AiGenerationOperationRepository`.
+- **Fix applied:** Added an additive file-backed sidecar (`ai_operation_progress.json`) in `AiGenerationOperationRepository` to persist and reload page progress fields without a schema migration.
 - **Current status:** FIXED IN CODE — awaiting rerun.
 
 ---

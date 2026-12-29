@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import '../../domain/entities/ai_generation_operation.dart';
@@ -23,6 +27,7 @@ class AiGenerationOperationRepository {
       _toRow(operation),
       conflictAlgorithm: ConflictAlgorithm.abort,
     );
+    await _persistPageProgress(operation);
   }
 
   Future<void> update(AiGenerationOperation operation) async {
@@ -31,6 +36,71 @@ class AiGenerationOperationRepository {
       _toRow(operation),
       where: 'id = ?',
       whereArgs: <Object?>[operation.id],
+    );
+    await _persistPageProgress(operation);
+  }
+
+  String get _pageProgressPath =>
+      p.join(p.dirname(_db.path), 'ai_operation_progress.json');
+
+  Future<Map<String, Object?>> _readPageProgress() async {
+    final File file = File(_pageProgressPath);
+    if (!await file.exists()) return <String, Object?>{};
+    try {
+      final Object? decoded = jsonDecode(await file.readAsString());
+      return decoded is Map
+          ? decoded.cast<String, Object?>()
+          : <String, Object?>{};
+    } catch (_) {
+      return <String, Object?>{};
+    }
+  }
+
+  Future<void> _persistPageProgress(AiGenerationOperation operation) async {
+    final bool hasProgress = operation.totalPages > 0 ||
+        operation.currentPage > 0 ||
+        operation.completedPages > 0 ||
+        operation.skippedPages > 0 ||
+        operation.failedPages > 0;
+    final Map<String, Object?> map = await _readPageProgress();
+    if (hasProgress) {
+      map[operation.id] = <String, Object?>{
+        'totalPages': operation.totalPages,
+        'currentPage': operation.currentPage,
+        'completedPages': operation.completedPages,
+        'skippedPages': operation.skippedPages,
+        'failedPages': operation.failedPages,
+      };
+    } else if (!map.containsKey(operation.id)) {
+      return;
+    } else {
+      map.remove(operation.id);
+    }
+    try {
+      final File file = File(_pageProgressPath);
+      await file.parent.create(recursive: true);
+      final File temp = File('${file.path}.tmp');
+      await temp.writeAsString(jsonEncode(map), flush: true);
+      await temp.rename(file.path);
+    } catch (_) {
+      // Page progress persistence is supplementary; the operation row remains
+      // authoritative and a sidecar failure must not fail generation.
+    }
+  }
+
+  AiGenerationOperation _withPageProgress(
+    AiGenerationOperation operation,
+    Map<String, Object?> progress,
+  ) {
+    final Object? raw = progress[operation.id];
+    if (raw is! Map) return operation;
+    final Map<String, Object?> data = raw.cast<String, Object?>();
+    return operation.copyWith(
+      totalPages: (data['totalPages'] as int?) ?? 0,
+      currentPage: (data['currentPage'] as int?) ?? 0,
+      completedPages: (data['completedPages'] as int?) ?? 0,
+      skippedPages: (data['skippedPages'] as int?) ?? 0,
+      failedPages: (data['failedPages'] as int?) ?? 0,
     );
   }
 
@@ -52,7 +122,11 @@ class AiGenerationOperationRepository {
       whereArgs: <Object?>[id],
       limit: 1,
     );
-    return rows.isEmpty ? null : _fromRow(rows.first);
+    if (rows.isEmpty) return null;
+    return _withPageProgress(
+      _fromRow(rows.first),
+      await _readPageProgress(),
+    );
   }
 
   /// The newest operation recorded for one bank, used when the student opens
@@ -65,7 +139,11 @@ class AiGenerationOperationRepository {
       orderBy: 'updated_at DESC, created_at DESC',
       limit: 1,
     );
-    return rows.isEmpty ? null : _fromRow(rows.first);
+    if (rows.isEmpty) return null;
+    return _withPageProgress(
+      _fromRow(rows.first),
+      await _readPageProgress(),
+    );
   }
 
   Future<AiGenerationOperation?> activeFor({
@@ -86,7 +164,11 @@ class AiGenerationOperationRepository {
       orderBy: 'created_at DESC',
       limit: 1,
     );
-    return rows.isEmpty ? null : _fromRow(rows.first);
+    if (rows.isEmpty) return null;
+    return _withPageProgress(
+      _fromRow(rows.first),
+      await _readPageProgress(),
+    );
   }
 
   /// Unfinished (running) and failed operations, newest first, for the
@@ -99,7 +181,11 @@ class AiGenerationOperationRepository {
       orderBy: 'updated_at DESC',
       limit: limit,
     );
-    return rows.map(_fromRow).toList(growable: false);
+    final Map<String, Object?> progress = await _readPageProgress();
+    return rows
+        .map((Map<String, Object?> row) =>
+            _withPageProgress(_fromRow(row), progress))
+        .toList(growable: false);
   }
 
   Future<void> markStaleRunningAsFailed({
