@@ -36,8 +36,8 @@ Allowed statuses: `PENDING`, `COLLECTED`, `IN_PROGRESS`, `TESTING`, `BLOCKED`, `
 | TASK 08 | UNDERSTANDING AND ANALYSIS GENERATION | COMPLETED — CI run 52452927401 passed 508 tests |
 | TASK 09 | FLASHCARD GENERATION | COMPLETED — CI run 52453383623 passed 510 tests |
 | TASK 10 | GLOBAL GENERATION RULES | COMPLETED — CI run 52453950370 passed 512 tests |
-| TASK 11 | PAGE-BY-PAGE SOURCE PROCESSING — MANDATORY | IMPLEMENTATION COMPLETED / VERIFICATION PENDING |
-| TASK 12 | FINAL INTEGRATION AND VERIFICATION | COLLECTED |
+| TASK 11 | PAGE-BY-PAGE SOURCE PROCESSING — MANDATORY | COMPLETED — CI run 52458378138 passed 520 tests |
+| TASK 12 | FINAL INTEGRATION AND VERIFICATION | IMPLEMENTATION COMPLETED / VERIFICATION PENDING |
 | TASK 13 | TASK 01 — COMPREHENSIVE GENERATION PIPELINE AUDIT AND BASELINE | COLLECTED |
 | TASK 14 | TASK 02 — AUTOMATIC SOURCE PREPROCESSING AND PERSISTENT PAGE STORAGE | COLLECTED |
 | TASK 15 | TASK 03 — AI GENERATION ENGINE PERFORMANCE OPTIMIZATION | COLLECTED |
@@ -539,9 +539,10 @@ Create one shared global ruleset for all eight Study Tools. Use only the selecte
 
 ### TASK 11
 
-- **Status:** IMPLEMENTATION COMPLETED / VERIFICATION PENDING
+- **Status:** COMPLETED — CI run 52458378138 passed 520 tests
 - **Original title:** TASK 11 — PAGE-BY-PAGE SOURCE PROCESSING — MANDATORY
 - **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
+- **Execution record:** Added `SourcePageExtractor`/`PageByPageProcessor` with text form-feed and best-effort PDF page extraction, OCR-failure recording, independent page generation, blank-page skipping, cancellation/resume/retryFailedOnly, cross-page duplicate filtering, page attribution, and `AiGenerationService` page-by-page orchestration for multi-page/PDF sources. Added unit and service integration tests. GitHub Actions run `52458378138` passed formatting, analyze, and 520 tests.
 - **Original prompt:**
 
 ```text
@@ -553,7 +554,7 @@ Implement actual page-by-page processing in application code, not just prompt in
 
 ### TASK 12
 
-- **Status:** COLLECTED
+- **Status:** IMPLEMENTATION COMPLETED / VERIFICATION PENDING
 - **Original title:** TASK 12 — FINAL INTEGRATION AND VERIFICATION
 - **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
 - **Original prompt:**

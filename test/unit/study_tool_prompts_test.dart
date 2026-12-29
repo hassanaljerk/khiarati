@@ -7,6 +7,7 @@ import 'package:khiarati/domain/entities/ai_question_type.dart';
 import 'package:khiarati/domain/entities/question_difficulty.dart';
 import 'package:khiarati/domain/services/ai_generated_questions_parser.dart';
 import 'package:khiarati/domain/services/ai_prompt_engine.dart';
+import 'package:khiarati/domain/services/page_processing.dart';
 import 'package:khiarati/domain/services/prompt_templates.dart';
 import 'package:khiarati/domain/services/question_deduplicator.dart';
 
@@ -1000,6 +1001,214 @@ void main() {
       expect(external, contains('The cell is the basic unit of life.'));
       expect(external, contains('"f": "KQ2"'));
       expect(external, contains('"o"'));
+    });
+  });
+
+  group('TASK 12 Final integration and verification', () {
+    test('all eight tools use matching templates, settings and parsers', () {
+      for (final PromptContentType type in PromptContentType.values) {
+        final String display = PromptTemplateLibrary.displayName(type);
+        final String source = type == PromptContentType.englishTerminology
+            ? 'المصدر يحتوي Cell Membrane هنا.'
+            : type == PromptContentType.definitions
+                ? 'The cell is the basic unit of life.'
+                : 'Source material for integration.';
+        final String external = library.buildExternalPrompt(
+          contentType: type,
+          questionCount: 4,
+          outputLanguage: 'ar',
+          difficulty: QuestionDifficulty.easy,
+          lectureTitle: 'Final title',
+          sourceText: source,
+        );
+        expect(external, contains(display), reason: type.name);
+        expect(external, contains('Output language: ar'), reason: type.name);
+        expect(external, contains('Difficulty: "easy"'), reason: type.name);
+        expect(external, contains('Final title'), reason: type.name);
+        expect(external, contains(source), reason: type.name);
+        expect(
+          external,
+          contains(PromptTemplateLibrary.specializedInstructions[type]!),
+          reason: type.name,
+        );
+        expect(external, isNot(contains('TODO')), reason: type.name);
+        expect(external, isNot(contains('placeholder')), reason: type.name);
+
+        final AiQuestionType aiType =
+            PromptTemplateLibrary.aiQuestionTypeFor(type);
+        final AiGenerationRequest aiRequest = AiGenerationRequest(
+          materialId: 1,
+          materialTitle: 'Biology',
+          questionType: aiType,
+          questionCount: 4,
+          difficulty: QuestionDifficulty.easy,
+          outputLanguage: 'ar',
+          lectureTitle: 'Final title',
+          sourceKind: 'text',
+          sourceText: source,
+          resourceKind:
+              type == PromptContentType.flashcards ? 'flashcards' : 'questions',
+        );
+        final String internal = type == PromptContentType.flashcards
+            ? engine.buildFlashcardRequest(
+                request: aiRequest,
+                batchNumber: 1,
+                batchCount: 1,
+                batchSize: 4,
+                alreadyTested: const <String>[],
+              )
+            : engine.buildRequest(
+                request: aiRequest,
+                batchNumber: 1,
+                batchCount: 1,
+                batchSize: 4,
+                alreadyTested: const <String>[],
+              );
+        expect(internal, contains(display), reason: type.name);
+        expect(internal, contains(source), reason: type.name);
+        expect(internal, contains('Final title'), reason: type.name);
+        expect(
+          internal,
+          contains(PromptTemplateLibrary.specializedInstructions[type]!),
+          reason: type.name,
+        );
+        expect(
+          internal,
+          contains(PromptTemplateLibrary.commonSystemPrompt),
+          reason: type.name,
+        );
+
+        // Verify each prompt maps to a parser that accepts its actual schema.
+        if (type == PromptContentType.flashcards) {
+          final AiFlashcardParseResult parsed =
+              parser.parseFlashcards(jsonEncode(<String, Object?>{
+            'cards': <Map<String, Object?>>[
+              <String, Object?>{
+                'front': 'What is the cell?',
+                'back': 'The basic unit of life.',
+                'explanation': 'Stated in the source.',
+                'learning_objective': 'Define cell',
+              },
+            ],
+          }));
+          expect(parsed.issues, isEmpty, reason: type.name);
+          expect(parsed.cards.length, 1, reason: type.name);
+          continue;
+        }
+        final Map<String, Object?> row;
+        switch (type) {
+          case PromptContentType.multipleChoice:
+            row = <String, Object?>{
+              'question': 'Which option is supported?',
+              'options': <String>['Alpha', 'Bravo', 'Gamma', 'Delta'],
+              'correct_answer': 'Alpha',
+              'explanation': 'The source supports Alpha.',
+              'learning_objective': 'Identify Alpha',
+            };
+            break;
+          case PromptContentType.trueFalse:
+            row = <String, Object?>{
+              'question': 'The cell is the basic unit of life.',
+              'correct_answer': 'True',
+              'explanation': 'The source states this directly.',
+              'learning_objective': 'Cell definition',
+            };
+            break;
+          case PromptContentType.fillBlank:
+            row = <String, Object?>{
+              'question': 'The basic unit of life is the ______.',
+              'correct_answer': 'cell',
+              'accepted_answers': <String>['cell'],
+              'learning_objective': 'Cell definition',
+            };
+            break;
+          case PromptContentType.questionAnswer:
+            row = <String, Object?>{
+              'question': 'What is the basic unit of life?',
+              'correct_answer': 'The cell',
+              'learning_objective': 'Cell definition',
+            };
+            break;
+          case PromptContentType.englishTerminology:
+            row = <String, Object?>{
+              'question': 'ما المصطلح الإنجليزي الموجود حرفيًا؟',
+              'source_language': 'ar',
+              'target_language': 'en',
+              'correct_answer': 'Cell Membrane',
+              'accepted_answers': <String>['Cell Membrane'],
+              'learning_objective': 'Extract literal term',
+            };
+            break;
+          case PromptContentType.definitions:
+            row = <String, Object?>{
+              'question': 'Define the following term: cell',
+              'term': 'Cell',
+              'correct_answer': 'The basic structural unit of life.',
+              'learning_objective': 'Cell definition',
+            };
+            break;
+          case PromptContentType.understandingAnalysis:
+            row = <String, Object?>{
+              'question': 'Why is the cell considered the basic unit of life?',
+              'correct_answer':
+                  'Because all living organisms are made of cells.',
+              'explanation': 'The source states this directly.',
+              'learning_objective': 'Explain cell importance',
+            };
+            break;
+          case PromptContentType.flashcards:
+            continue;
+        }
+        final AiBatchParseResult parsed = parser.parse(
+          raw: batch(<Map<String, Object?>>[row]),
+          request: AiGenerationRequest(
+            materialId: 1,
+            materialTitle: 'Biology',
+            questionType: aiType,
+            questionCount: 1,
+            difficulty: QuestionDifficulty.easy,
+            outputLanguage: 'ar',
+            lectureTitle: 'Final title',
+            sourceKind: 'text',
+            sourceText: source,
+            resourceKind: 'questions',
+          ),
+        );
+        expect(parsed.issues, isEmpty, reason: type.name);
+        expect(parsed.questions.length, 1, reason: type.name);
+      }
+    });
+
+    test('page orchestration preserves page references end to end', () async {
+      const SourcePageExtractor extractor = SourcePageExtractor();
+      const PageByPageProcessor processor = PageByPageProcessor();
+      final PageExtractionResult extraction = extractor.extractText(
+        'Alpha page content.\fBeta page content.',
+        sourceTitle: 'Final source',
+      );
+      final PageProcessingResult result = await processor.process(
+        pages: extraction.pages,
+        requestedCount: 4,
+        existing: const <DedupeRecord>[],
+        generatePage: (SourcePage page) async => <AiGeneratedQuestion>[
+          AiGeneratedQuestion(
+            question: page.pageNumber == 1 ? 'What is Alpha?' : 'What is Beta?',
+            correctAnswer: page.pageNumber == 1 ? 'Alpha' : 'Beta',
+            questionType: AiQuestionType.multipleChoice,
+            difficulty: QuestionDifficulty.easy,
+            options: const <String>['Alpha', 'Bravo', 'Gamma', 'Delta'],
+            explanation: 'Grounded in the page.',
+            learningObjective:
+                page.pageNumber == 1 ? 'Identify Alpha' : 'Identify Beta',
+          ),
+        ],
+      );
+      expect(result.allPagesProcessed, isTrue);
+      expect(result.accepted.length, 2);
+      expect(result.accepted[0].sourcePage, 1);
+      expect(result.accepted[0].sourceReference, contains('#page:1'));
+      expect(result.accepted[1].sourcePage, 2);
+      expect(result.accepted[1].sourceReference, contains('#page:2'));
     });
   });
 }
