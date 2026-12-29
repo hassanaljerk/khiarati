@@ -3,6 +3,13 @@
 Audit date: 2026-12-29. This is an audit-only document; no source, schema,
 database, prompt, UI or configuration behavior was changed by TASK 13.
 
+> **Generation v2 Phase 1 correction (D8):** The audit's PDF observations must
+> not be read as an environment-only limitation. Sending extractor text instead
+> of the PDF was a code defect (D1), now fixed by native `inlineData`/`fileUri`
+> PDF attachment. The hand-written extractor was tested only against simplified
+> PDFs; the TASK 17 numbers are mocked scheduling measurements, not real Gemini
+> performance. See `ERRORS.md` E-013/E-015–E-021.
+
 ## Scope and call-flow map
 
 1. **Source selection / request** — `AiGenerationScreen` builds

@@ -37,8 +37,15 @@ final error report.
 | E-010 | TASK 11 | Page-processing unit test fixtures deduplicated across pages in run 52456327172 | Low | RESOLVED — rerun 52458378138 passed 520 tests |
 | E-011 | TASK 15 | CI analyze unnecessary import in run 52461812220 | Low | RESOLVED — rerun 52467717477 passed 531 tests |
 | E-012 | TASK 16 | CI widget test failed because page progress was not persisted (run 52478547370) | Medium | RESOLVED — run 52480576256 passed 531 tests |
-| E-013 | TASK 11, 17 | Environmental/feature limitation — no live Gemini, OCR or physical-device benchmark environment | Medium | OPEN / UNRESOLVED LIMITATION |
+| E-013 | TASK 11, 17 | Confirmed defect — PDF requests sent extractor text instead of the PDF file (D1); previously misclassified | High | RESOLVED — Phase 1 CI run 52529964290 green |
 | E-014 | TASK 18 | Environmental limitation — no physical Android emulator/device verification | Low | OPEN / UNRESOLVED LIMITATION |
+| E-015 | Generation v2 | Confirmed defect — page progress cache keyed by source prevented second generation (D2) | High | RESOLVED — Phase 1 CI run 52529964290 green |
+| E-016 | Generation v2 | Confirmed defect — first page consumed the whole requested count (D3) | High | RESOLVED — Phase 1 CI run 52529964290 green |
+| E-017 | Generation v2 | Confirmed defect — stopping marked a partial page completed (D4) | High | RESOLVED — Phase 1 CI run 52529964290 green |
+| E-018 | Generation v2 | Confirmed defect — fatal API errors repeated per page and hidden (D5) | High | RESOLVED — Phase 1 CI run 52529964290 green |
+| E-019 | Generation v2 | Confirmed defect — terminology source check skipped when source text was empty (D6) | Medium | RESOLVED — Phase 1 CI run 52529964290 green |
+| E-020 | Generation v2 | Confirmed defect — synchronous progress sidecar blocked UI thread and never pruned (D7) | Medium | RESOLVED — Phase 1 CI run 52529964290 green |
+| E-021 | Generation v2 | Documentation defect — misleading reports/benchmark interpretation (D8) | Medium | RESOLVED — documentation corrected in Phase 1 |
 
 ---
 
@@ -460,25 +467,16 @@ final error report.
 
 ---
 
-## E-013 — Live Gemini, OCR and physical-device benchmark metrics unavailable
+## E-013 — PDF requests sent extractor text instead of the PDF file (D1)
 
-- **Related tasks:** TASK 11 and TASK 17
-- **Type:** Environmental/feature limitation (not a confirmed code defect)
-- **Severity:** Medium
-- **Affected files/components:** `lib/domain/services/page_processing.dart`
-  (best-effort pure-Dart PDF text extraction; pages without extractable text are
-  marked failed with OCR-required reason), `tool/benchmark_generation.dart`,
-  `docs/generation-benchmarks.md`.
-- **Evidence:** No live Gemini API key or network/provider quota is available
-  in the verification environment; the offline app has no bundled OCR engine;
-  benchmark tool reports `live_gemini_metrics: unavailable (no live API key in
-  verification environment)`. Mocked deterministic benchmarks and Flutter
-  integration tests passed.
-- **Impact:** Live Gemini latency/token/cost, real PDF OCR quality and real
-  device memory/timing remain unmeasured. Image-only PDF pages fail explicitly
-  and are never silently skipped or filled with invented content.
-- **Current status:** OPEN / UNRESOLVED LIMITATION — documented for a dedicated
-  resolution/measurement phase; no code defect claimed.
+- **Related tasks:** TASK 11, TASK 17, Generation v2 Phase 1 (D1)
+- **Type:** Confirmed code defect (high severity); **previously misclassified as an environmental/feature limitation**
+- **Affected files/components:** `lib/data/services/ai_generation_service.dart` page path, `lib/domain/services/page_processing.dart` extractor.
+- **Evidence / reproduction:** The Phase 1 red CI run `52517517233` failed the reproduction test because a PDF request contained only `text` and no `inlineData`/`fileData`; prompt contained extractor text (`Alpha source content`). The old hand-written extractor returns no text for ASCII85+Flate or TrueType-font PDFs and garbage for some LibreOffice exports; old extractor tests used simplified hand-written PDFs.
+- **Impact:** Native PDFs were silently degraded or failed, and extractor text could be sent instead of the file.
+- **Fix applied:** PDF generation now uses the native file path again: small PDFs are attached as `inlineData` (base64 PDF bytes) and large PDFs upload through the Files API and attach as `fileData/fileUri`; no extractor text appears in PDF requests. Form-feed text sources retain page-by-page processing.
+- **Verification:** Phase 1 green CI run `52529964290` on commit `f65e41a4fdb9b580c901bdc1f0d65c34b3306d7f` passed formatting, analyze, and all tests, including inline PDF and large `fileUri` reproduction tests.
+- **Current status:** RESOLVED — Phase 1 CI run `52529964290` green.
 
 ---
 
@@ -500,18 +498,92 @@ final error report.
 
 ---
 
+## E-015 — Page progress cache keyed by source prevented second generation (D2)
+
+- **Related task:** Generation v2 Phase 1 (D2)
+- **Type:** Confirmed code defect (high severity)
+- **Affected files/components:** `lib/data/services/persisted_page_store.dart`, `lib/data/services/ai_generation_service.dart`.
+- **Evidence / reproduction:** Red CI run `52517517233` failed both D2 reproduction tests: a second generation from the same source produced 0 questions (expected 2), and a second question type produced 0.
+- **Fix applied:** Separated content cache (`pages_<owner>_<fingerprint>.json`, content only) from per-operation progress (`progress_<owner>_<operationId>.json`); operations start pending and resume only their own progress.
+- **Verification:** D2 reproduction tests passed in green CI run `52529964290`; persisted store tests cover content/progress isolation.
+- **Current status:** RESOLVED — Phase 1 CI run `52529964290` green.
+
+---
+
+## E-016 — First page consumed the whole requested count (D3)
+
+- **Related task:** Generation v2 Phase 1 (D3)
+- **Affected files/components:** `lib/domain/services/page_processing.dart`, `lib/data/services/ai_generation_service.dart`.
+- **Type:** Confirmed code defect (high severity)
+- **Evidence / reproduction:** Red CI run `52517517233` D3 test failed: prompts never contained later page text because page 1 consumed all 6 requested items.
+- **Fix applied:** `PageByPageProcessor` allocates quotas across all usable remaining pages before generation and redistributes any shortfall to later pages; `generatePageWithQuota` respects the per-page quota.
+- **Verification:** D3 test passed in green CI run `52529964290`; later pages received requests and saved questions were spread across pages.
+- **Current status:** RESOLVED — Phase 1 CI run `52529964290` green.
+
+---
+
+## E-017 — Stopping marked a partial page as completed (D4)
+
+- **Related task:** Generation v2 Phase 1 (D4)
+- **Affected files/components:** `lib/domain/services/page_processing.dart`, `lib/data/services/ai_generation_service.dart`.
+- **Type:** Confirmed code defect (high severity)
+- **Evidence / reproduction:** Red CI run `52517517233` D4 test failed: expected `SourcePageStatus.pending`, actual `SourcePageStatus.completed` after cancellation during page generation.
+- **Fix applied:** On stop, valid partial results are preserved/deduped but the page and remaining pages stay pending; resume revisits the page without duplicating accepted questions.
+- **Verification:** D4 unit test and updated cancellation/resume test passed in green CI run `52529964290`.
+- **Current status:** RESOLVED — Phase 1 CI run `52529964290` green.
+
+---
+
+## E-018 — Fatal API errors repeated per page and hidden (D5)
+
+- **Related task:** Generation v2 Phase 1 (D5)
+- **Affected files/components:** `lib/domain/services/page_processing.dart`, `lib/data/services/ai_generation_service.dart`.
+- **Type:** Confirmed code defect (high severity)
+- **Evidence / reproduction:** Red CI run `52517517233` D5 test expected `invalidKey` after 1 request; actual `pageProcessingIncomplete` after requests to every page.
+- **Fix applied:** Processor supports fatal error propagation; service classifies authentication, quota, request and related fatal codes, stops immediately, preserves saved questions, and reports the real code. UI already maps those codes; page-processing failure maps through localized error.
+- **Verification:** Authentication (`invalidKey`) and quota (`quota`) tests passed in green CI run `52529964290`, each with exactly one request.
+- **Current status:** RESOLVED — Phase 1 CI run `52529964290` green.
+
+---
+
+## E-019 — Terminology term check skipped without source text (D6)
+
+- **Related task:** Generation v2 Phase 1 (D6)
+- **Affected files/components:** `lib/domain/services/ai_generated_questions_parser.dart`, `lib/domain/entities/ai_generation_request.dart`.
+- **Type:** Confirmed code defect (medium severity)
+- **Evidence / reproduction:** Red CI run `52517517233` D6 test expected terminology rejection with empty `sourceText`; parser accepted the question.
+- **Fix applied:** Added optional `sourceQuotes` to requests (Phase 3 knowledge-map hook) and fail-closed verification using source text and/or quotes; empty source+quotes rejects unverifiable terminology and definitions instead of skipping. Source-quote acceptance test added.
+- **Verification:** D6 fail-closed and source-quote tests passed in green CI run `52529964290`.
+- **Current status:** RESOLVED — Phase 1 CI run `52529964290` green.
+
+---
+
+## E-020 — Synchronous progress sidecar blocked UI thread and never pruned (D7)
+
+- **Related task:** Generation v2 Phase 1 (D7)
+- **Affected files/components:** `lib/data/repositories/ai_generation_operation_repository.dart`, `test/widget/ai_generation_widget_test.dart`.
+- **Type:** Confirmed code defect (medium severity)
+- **Evidence / reproduction:** Red CI run `52517517233` D7 test expected ≤50 entries; sidecar retained all 55; code inspection showed synchronous read/rewrite on every update.
+- **Fix applied:** Asynchronous serialized write queue with atomic writes, 7-day retention and 50-entry cap pruning; widget test now overrides the repository with a static operation repository instead of forcing synchronous production behavior.
+- **Verification:** D7 pruning test and widget tests passed in green CI run `52529964290`.
+- **Current status:** RESOLVED — Phase 1 CI run `52529964290` green.
+
+---
+
+## E-021 — Misleading reports and benchmark interpretation (D8)
+
+- **Related task:** Generation v2 Phase 1 (D8)
+- **Type:** Documentation defect (medium severity)
+- **Affected files/components:** `ERRORS.md`, `FINAL_ERROR_REPORT.md`, `docs/generation-benchmarks.md`, `docs/generation-pipeline-audit.md`.
+- **Correction applied:** Reclassified E-013 as code defect D1; documented simplified hand-written PDF extractor tests; marked TASK 17 benchmark as mocked scheduling only (not real Gemini performance; 10/20 acceptance was the script's mocked one-per-page behavior); corrected stale pending/blocked summary sections. E-014 remains open until owner tests on a real phone.
+- **Current status:** RESOLVED — documentation corrected in Phase 1.
+
+---
+
 ## Confirmed defects
 
-- E-003 — external MCQ prompt omitted shared global rules (fixed in code;
-  Flutter verification pending E-002).
-- E-004 — MCQ parser accepted malformed options and missed required checks
-  (fixed in code; Flutter verification pending E-002).
-- E-005 — MCQ schema omitted explanation requirement and option-count
-  constraints (fixed in code; Flutter verification pending E-002).
-- E-006 — source exhaustion/partial results handling gap (fixed in code; Flutter
-  verification pending E-002).
-- E-007 — CI run 52448999286 failed three tests; fixes applied and rerun
-  pending.
+- Historical TASK 02 items E-003–E-006 are resolved and verified by CI; see their entries above.
+- Generation v2 Phase 1 confirmed defects E-013 and E-015–E-020 are resolved and verified by green CI run `52529964290`; E-021 is a corrected documentation defect.
 
 ## Suspected issues
 
@@ -519,17 +591,13 @@ final error report.
 
 ## Environmental limitations
 
-- E-001 — Flutter/Android toolchain unavailable for TASK 01 verification
-  (open).
-- E-002 — Flutter/Android toolchain unavailable for TASK 02 verification
-  (open; TASK 02 blocked).
+- E-014 — no physical Android emulator/device verification for TASK 18; remains **OPEN** until the owner tests on the phone.
 
 ## Resolved errors
 
-- E-001 — resolved by CI run `52449546499` (commit
-  `de7ffe4448d35c07b531015a5e642618fd5c11ed`): 493 tests passed.
-- E-002 — resolved by CI run `52449546499` (commit
-  `de7ffe4448d35c07b531015a5e642618fd5c11ed`): 493 tests passed.
-- E-003–E-006 — fixed in TASK 02 code; Flutter verification completed by CI run
-  `52449546499` (493 tests passed).
-- E-007 — fixed test/prompt failures; rerun `52449546499` passed 493 tests.
+- E-001, E-002 — resolved by CI run `52449546499` (493 tests).
+- E-003–E-006 — TASK 02 defects fixed and verified by CI run `52449546499`.
+- E-007–E-012 — CI/test failures fixed and verified by later task-cycle runs through `52482267318`.
+- E-013 — D1 PDF defect fixed; verified by Phase 1 CI run `52529964290`.
+- E-015–E-020 — D2–D7 defects fixed; verified by Phase 1 CI run `52529964290`.
+- E-021 — D8 documentation corrections applied in Phase 1.

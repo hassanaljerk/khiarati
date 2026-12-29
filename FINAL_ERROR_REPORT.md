@@ -6,33 +6,6 @@ from the active unresolved list below.
 
 ## 1. Active unresolved items
 
-### E-013 — Live Gemini, OCR and physical-device benchmark metrics unavailable
-
-- **Related tasks:** TASK 11, TASK 17
-- **Description:** The offline verification environment has no live Gemini API
-  key/network quota, no bundled OCR engine, and no physical Android device for
-  timing/memory measurement. PDF extraction is best-effort pure-Dart text
-  extraction; image-only PDF pages are explicitly marked failed with an
-  OCR-required reason and are never silently skipped or filled with invented
-  content.
-- **Evidence:** `tool/benchmark_generation.dart` reports
-  `live_gemini_metrics: unavailable (no live API key in verification
-  environment)`; `docs/generation-benchmarks.md` documents deterministic mocked
-  timings and the unavailable live/device metrics; TASK 11/17 unit and
-  integration tests passed on CI.
-- **Root cause:** Environmental/feature limitation, not an established code
-  defect.
-- **Severity and impact:** Medium. Live latency/token/cost, OCR quality on
-  scanned PDFs, and physical device memory/runtime are unmeasured.
-- **Affected files/components:** `lib/domain/services/page_processing.dart`,
-  `tool/benchmark_generation.dart`, `docs/generation-benchmarks.md`.
-- **Dependencies/relationships:** PDF page extraction and page-by-page
-  generation; TASK 17 benchmark reporting.
-- **Recommended resolution:** In a later resolution phase, run a controlled
-  live-Gemini benchmark with a restricted key, integrate/verify an OCR path for
-  image-only PDFs if required, and measure on representative Android devices.
-- **Current status:** OPEN / UNRESOLVED LIMITATION.
-
 ### E-014 — Physical Android emulator/device verification unavailable for TASK 18
 
 - **Related tasks:** TASK 18
@@ -41,7 +14,7 @@ from the active unresolved list below.
   Android emulator/device was available for rendering/touch checks.
 - **Evidence:** CI run `52482267318` passed formatting, analyze, and 534 tests,
   including `test/widget/study_tools_grid_test.dart`; environment has no
-  emulator/device tooling (see E-001/E-002 investigation).
+  emulator/device tooling.
 - **Root cause:** Environmental limitation, not a confirmed code defect.
 - **Severity and impact:** Low. Layout, two-column count, order, RTL mirroring,
   non-truncation and navigation callbacks are covered by widget tests but not
@@ -50,7 +23,8 @@ from the active unresolved list below.
   `test/widget/study_tools_grid_test.dart`.
 - **Dependencies/relationships:** TASK 18 responsive Study Tools grid.
 - **Recommended resolution:** Manually inspect on narrow (≤320 dp) and wider
-  Android devices/emulators during the dedicated verification phase.
+  Android devices/emulators. **E-014 stays open until the owner tests on the
+  phone.**
 - **Current status:** OPEN / UNRESOLVED LIMITATION.
 
 ## 2. Resolved errors (excluded from active list)
@@ -58,7 +32,15 @@ from the active unresolved list below.
 `ERRORS.md` contains full history and resolution evidence for:
 E-001, E-002 (environmental verification limitations resolved by GitHub Actions),
 E-003–E-006 (TASK 02 confirmed defects fixed and verified), E-007–E-012
-(CI/test failures fixed and verified by reruns).
+(CI/test failures fixed and verified by reruns), and Generation v2 Phase 1:
+E-013 (D1 PDF defect, previously misclassified), E-015–E-020 (D2–D7 defects),
+and E-021 (D8 documentation corrections). **E-013 is resolved code defect, not
+an active environmental limitation.**
+
+Generation v2 Phase 1 fixes were verified green by GitHub Actions run
+`52529964290` on commit `f65e41a4fdb9b580c901bdc1f0d65c34b3306d7f` (all
+formatting, analyze and tests passed); the subsequent documentation-only commit
+is verified by the final green workflow run recorded in the Phase 1 report.
 
 ## 3. Task-by-task status and CI evidence
 

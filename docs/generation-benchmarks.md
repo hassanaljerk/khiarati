@@ -1,5 +1,16 @@
 # TASK 17 — Final Performance Benchmarks and Quality Verification
 
+> **Correction (Generation v2 Phase 1, D8):** This is a **mocked local
+> microbenchmark**, not a real Gemini performance or quality benchmark. The
+> ~49% "speedup" measures only mocked `Future.delayed(15 ms)` scheduling in
+> `PageByPageProcessor`; it says nothing about real Gemini latency, throughput
+> or cost. The script accepted 10 of 20 requested items because it intentionally
+> mocks one item per page, not because the pipeline cannot produce 20. The
+> earlier E-013 classification of PDF failure as an environment limitation was
+> also wrong: PDF extraction was a code defect (D1), fixed in Phase 1 by sending
+> the PDF file itself (`inlineData`/`fileUri`). Real before/after Gemini
+> measurement and a 30-question manual-review sample are planned for Phase 6.
+
 Date: 2026-12-29. Environment: Termux on Android, Dart 3.14.3; Flutter
 verification runs through GitHub Actions `Verify Tests` (Flutter 3.50.4,
 JDK 17). The benchmark script is `tool/benchmark_generation.dart` and uses
@@ -22,8 +33,8 @@ TASK 15 configurable bounded concurrency (`maxConcurrency: 2`).
 
 | Metric | Serial baseline | Concurrent (2) | Result |
 | --- | ---: | ---: | --- |
-| Total duration (ms) | 244 | 124 | ~49% lower in mocked run |
-| Time to first accepted page result (ms) | 31 | 18 | earlier first result |
+| Total duration (ms) | 244 | 124 | mocked scheduling only — **not real Gemini performance** |
+| Time to first accepted page result (ms) | 31 | 18 | mocked scheduling only |
 | Page extraction (10 pages, ms) | 4 | 4 | unchanged/reused |
 | Request count | 10 | 10 | no extra requests |
 | Max active requests | 1 | 2 | bounded concurrency honored |
@@ -33,10 +44,12 @@ TASK 15 configurable bounded concurrency (`maxConcurrency: 2`).
 | Prompt construction (100 builds) | — | 8 ms | shared template builder |
 | Prompt payload proxy | — | 8,518 chars / ~2,130 tokens (`chars/4`) | rules/schemas retained |
 
-Persisted page reuse (TASK 14) avoids repeated extraction for unchanged source
+Persisted page content reuse avoids repeated extraction for unchanged source
 content/extraction version; changed content/version reprocesses safely. Live
 Gemini latency, real token billing, device memory, physical Android runtime and
-OCR accuracy remain **unavailable** in this environment and are not fabricated.
+real PDF/OCR quality remain **unavailable** in this environment and are not
+fabricated. The earlier hand-written PDF extractor tests used simplified PDFs;
+native PDF requests now carry the actual PDF file instead of extractor text.
 
 ## Quality and compatibility verification
 
