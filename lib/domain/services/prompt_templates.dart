@@ -313,16 +313,18 @@ MANDATORY RULES:
 Generate focused study flashcards strictly from the supplied study material.
 
 MANDATORY RULES:
-1. Each card has a concise front (term, question or prompt) and a clear back (answer or explanation).
-2. Test one concept per card; avoid duplicate, overlapping or trivially similar cards.
-3. Keep wording accurate and preserve the source meaning.
-4. The front must not reveal the back or rely on formatting tricks.
-5. The back must answer or explain the front directly and be self-contained enough for review.
-6. Use the requested output language, difficulty and source material only.
-7. Provide a short learning_objective for every card for duplicate prevention.
-8. A card should be useful for active recall; avoid long paragraph fronts.
-9. Explanation is optional and should add a concise clarification directly grounded in the source.
-10. Do not invent facts, examples or definitions.''';
+1. Each card must test one clearly defined fact, term, relationship or concept; avoid broad cards testing many facts.
+2. Each card has a focused, concise front (question, term or cue) and a concise, correct, source-grounded back (answer or explanation).
+3. Avoid trivial clues, duplicate cards, overlapping or trivially similar cards, and outside information.
+4. Preserve exact terminology, values, symbols and distinctions from the source.
+5. Keep wording accurate and preserve the source meaning; do not invent facts, examples or definitions.
+6. The front must not reveal the back or rely on formatting tricks; the back must answer or explain the front directly and be self-contained enough for review.
+7. Use the requested output language, difficulty, count, lecture/exercise title and source material only.
+8. Provide a short non-empty learning_objective for every card for duplicate prevention.
+9. A card should be useful for active recall; avoid long paragraph fronts.
+10. Explanation is optional and should add a concise clarification directly grounded in the source.
+11. Use the exact existing flashcard JSON schema (cards with front, back, explanation, learning_objective); do not use the MCQ/KQ2 schema.
+12. If the source cannot support the requested number of unique cards, return fewer valid cards rather than invent filler.''';
 
   static const Map<PromptContentType, String> specializedInstructions =
       <PromptContentType, String>{

@@ -106,12 +106,17 @@ class AiGeneratedQuestionsParser {
         issues.add('Card $number must have front and back text.');
         continue;
       }
+      final String learningObjective = _text(item['learning_objective']);
+      if (learningObjective.isEmpty) {
+        issues.add('Card $number must include a learning_objective.');
+        continue;
+      }
       cards.add(
         AiGeneratedFlashcard(
           front: front,
           back: back,
           explanation: _text(item['explanation']),
-          learningObjective: _text(item['learning_objective']),
+          learningObjective: learningObjective,
         ),
       );
     }

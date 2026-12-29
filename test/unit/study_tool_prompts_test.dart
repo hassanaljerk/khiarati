@@ -768,4 +768,140 @@ void main() {
       expect(accepted.length, 1);
     });
   });
+
+  group('TASK 09 Flashcards', () {
+    test('internal and external prompts contain all mandatory rules', () {
+      const AiGenerationRequest flashRequest = AiGenerationRequest(
+        materialId: 1,
+        materialTitle: 'Biology',
+        questionType: AiQuestionType.multipleChoice,
+        questionCount: 8,
+        difficulty: QuestionDifficulty.medium,
+        outputLanguage: 'en',
+        lectureTitle: 'Cell biology',
+        sourceKind: 'text',
+        sourceText: 'The cell is the basic unit of life.',
+        resourceKind: 'flashcards',
+      );
+      final String internal = engine.buildFlashcardRequest(
+        request: flashRequest,
+        batchNumber: 1,
+        batchCount: 1,
+        batchSize: 3,
+        alreadyTested: const <String>['Previously tested objective'],
+      );
+      final String external =
+          externalPrompt(PromptContentType.flashcards, count: 8);
+      for (final String prompt in <String>[internal, external]) {
+        for (final String rule in <String>[
+          'one clearly defined fact, term, relationship or concept',
+          'focused, concise front',
+          'concise, correct, source-grounded back',
+          'Avoid trivial clues, duplicate cards, overlapping or trivially similar cards, and outside information',
+          'Preserve exact terminology, values, symbols and distinctions',
+          'non-empty learning_objective',
+          'exact existing flashcard JSON schema',
+          'not use the MCQ/KQ2 schema',
+          'return fewer valid cards rather than invent filler',
+        ]) {
+          expect(prompt, contains(rule), reason: rule);
+        }
+        expect(prompt, contains('FLASHCARDS'));
+        expect(prompt, contains('"cards"'));
+        expect(prompt, contains('"front"'));
+        expect(prompt, contains('"back"'));
+        expect(prompt, contains('"learning_objective"'));
+      }
+      expect(internal, contains('Cards requested in this batch: 3'));
+      expect(internal, contains('Difficulty: medium'));
+      expect(internal, contains('Output language: en'));
+      expect(internal, contains('Cell biology'));
+      expect(internal, contains('The cell is the basic unit of life.'));
+      expect(external, contains('Requested flashcard count: exactly 8 cards'));
+      expect(external, contains('Output language: ar'));
+      expect(external, contains('Difficulty: "hard"'));
+    });
+
+    test('flashcard schema, front/back completeness and duplicates are checked',
+        () {
+      const AiGeneratedQuestionsParser parser = AiGeneratedQuestionsParser();
+      final String validJson = jsonEncode(<String, Object?>{
+        'cards': <Map<String, Object?>>[
+          <String, Object?>{
+            'front': 'What is the basic unit of life?',
+            'back': 'The cell',
+            'explanation': 'Stated in the source.',
+            'learning_objective': 'Cell definition',
+          },
+        ],
+      });
+      final AiFlashcardParseResult valid = parser.parseFlashcards(validJson);
+      expect(valid.issues, isEmpty);
+      expect(valid.cards.single.front, contains('basic unit of life'));
+      expect(valid.cards.single.back, 'The cell');
+      expect(valid.cards.single.learningObjective, 'Cell definition');
+
+      final AiFlashcardParseResult missingBack = parser.parseFlashcards(
+        jsonEncode(<String, Object?>{
+          'cards': <Map<String, Object?>>[
+            <String, Object?>{
+              'front': 'Missing back',
+              'learning_objective': 'Cell definition',
+            },
+          ],
+        }),
+      );
+      expect(missingBack.cards, isEmpty);
+      expect(missingBack.issues.single, contains('front and back'));
+
+      final AiFlashcardParseResult missingObjective = parser.parseFlashcards(
+        jsonEncode(<String, Object?>{
+          'cards': <Map<String, Object?>>[
+            <String, Object?>{
+              'front': 'What is the basic unit of life?',
+              'back': 'The cell',
+            },
+          ],
+        }),
+      );
+      expect(missingObjective.cards, isEmpty);
+      expect(
+        missingObjective.issues.single,
+        contains('must include a learning_objective'),
+      );
+
+      final Map<String, Object?> schema = engine.flashcardResponseSchema();
+      final Map<String, Object?> props =
+          (schema['properties']! as Map).cast<String, Object?>();
+      final Map<String, Object?> cards =
+          (props['cards']! as Map).cast<String, Object?>();
+      final Map<String, Object?> items =
+          (cards['items']! as Map).cast<String, Object?>();
+      final List<String> required = (items['required']! as List).cast<String>();
+      expect(required, contains('front'));
+      expect(required, contains('back'));
+      expect(required, contains('learning_objective'));
+
+      const QuestionDeduplicator dedupe = QuestionDeduplicator();
+      const AiGeneratedQuestion first = AiGeneratedQuestion(
+        question: 'What is the basic unit of life?',
+        correctAnswer: 'The cell',
+        questionType: AiQuestionType.multipleChoice,
+        difficulty: QuestionDifficulty.medium,
+        learningObjective: 'Cell definition',
+      );
+      const AiGeneratedQuestion duplicate = AiGeneratedQuestion(
+        question: 'what is the basic unit of life',
+        correctAnswer: 'the cell',
+        questionType: AiQuestionType.multipleChoice,
+        difficulty: QuestionDifficulty.medium,
+        learningObjective: 'Cell definition',
+      );
+      final List<AiGeneratedQuestion> accepted = dedupe.filter(
+        <AiGeneratedQuestion>[first, duplicate],
+        existing: const <DedupeRecord>[],
+      );
+      expect(accepted.length, 1);
+    });
+  });
 }
