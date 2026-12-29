@@ -188,6 +188,17 @@ class AiGeneratedQuestionsParser {
       if (issues.isEmpty && explanation.isEmpty) {
         issues.add('MCQ $number must include an explanation.');
       }
+    } else if (type == AiQuestionType.fillBlank) {
+      if (question.isNotEmpty) {
+        final Iterable<RegExpMatch> blanks =
+            RegExp(r'_{3,}').allMatches(question);
+        if (blanks.length != 1) {
+          issues.add(
+            'Fill-in-the-blank $number must contain exactly one clearly '
+            'marked blank (______).',
+          );
+        }
+      }
     } else if (type == AiQuestionType.trueFalse) {
       final String normalized = answer.toLowerCase().trim();
       final bool? truth =

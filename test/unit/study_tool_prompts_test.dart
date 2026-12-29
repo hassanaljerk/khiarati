@@ -189,4 +189,127 @@ void main() {
       expect(accepted.length, 1);
     });
   });
+
+  group('TASK 04 Fill in the Blank', () {
+    test('internal and external prompts contain all mandatory rules', () {
+      final String internal = internalPrompt(AiQuestionType.fillBlank);
+      final String external =
+          externalPrompt(PromptContentType.fillBlank, count: 8);
+      for (final String prompt in <String>[internal, external]) {
+        for (final String rule in <String>[
+          'meaningful, complete educational sentence',
+          'one clearly identifiable missing word, phrase, value or concept',
+          'exactly one clearly marked blank',
+          'fair and unambiguous',
+          'multiple equally valid answers',
+          'accepted_answers',
+          'Preserve exact terminology, spelling, numbers, symbols, units',
+          'do not require information absent from the source',
+          'actual existing fill-in-the-blank JSON schema',
+          'not the MCQ/KQ2 schema',
+          'return fewer valid items rather than invent filler',
+          'Avoid duplicate sentences',
+        ]) {
+          expect(prompt, contains(rule), reason: rule);
+        }
+        expect(prompt, contains('"accepted_answers"'));
+        expect(prompt, contains('"learning_objective"'));
+        expect(prompt, isNot(contains('"f": "KQ2"')));
+      }
+      expect(internal, contains('The cell is the basic unit of life.'));
+      expect(
+          external, contains('Requested question count: exactly 8 questions'));
+      expect(external, contains('Output language: ar'));
+      expect(external, contains('Difficulty: "hard"'));
+    });
+
+    test('blank placement, answer validity and schema are validated', () {
+      final Map<String, Object?> validRow = <String, Object?>{
+        'question': 'The basic unit of life is the ______.',
+        'correct_answer': 'cell',
+        'accepted_answers': <String>['the cell'],
+        'learning_objective': 'Cell definition',
+      };
+      final AiBatchParseResult valid = parseRows(
+        AiQuestionType.fillBlank,
+        <Map<String, Object?>>[validRow],
+      );
+      expect(valid.issues, isEmpty);
+      expect(valid.questions.length, 1);
+      expect(valid.questions.single.answerText, 'cell');
+      expect(valid.questions.single.acceptedAnswers, <String>['the cell']);
+      expect(valid.questions.single.options, isEmpty);
+
+      final Map<String, Object?> missingBlank = <String, Object?>{
+        ...validRow,
+        'question': 'The basic unit of life is the cell.',
+      };
+      final AiBatchParseResult noBlank = parseRows(
+        AiQuestionType.fillBlank,
+        <Map<String, Object?>>[missingBlank],
+      );
+      expect(noBlank.questions, isEmpty);
+      expect(
+          noBlank.issues.single, contains('exactly one clearly marked blank'));
+
+      final Map<String, Object?> multipleBlanks = <String, Object?>{
+        ...validRow,
+        'question': 'The ______ is the ______ of life.',
+      };
+      final AiBatchParseResult twoBlanks = parseRows(
+        AiQuestionType.fillBlank,
+        <Map<String, Object?>>[multipleBlanks],
+      );
+      expect(twoBlanks.questions, isEmpty);
+      expect(
+        twoBlanks.issues.single,
+        contains('exactly one clearly marked blank'),
+      );
+
+      final Map<String, Object?> emptyAnswer = <String, Object?>{
+        ...validRow,
+        'correct_answer': '   ',
+      };
+      final AiBatchParseResult noAnswer = parseRows(
+        AiQuestionType.fillBlank,
+        <Map<String, Object?>>[emptyAnswer],
+      );
+      expect(noAnswer.questions, isEmpty);
+      expect(noAnswer.issues.join(' '), contains('no correct answer'));
+
+      final Map<String, Object?> missingQuestion = <String, Object?>{
+        ...validRow,
+      }..remove('question');
+      final AiBatchParseResult noQuestion = parseRows(
+        AiQuestionType.fillBlank,
+        <Map<String, Object?>>[missingQuestion],
+      );
+      expect(noQuestion.questions, isEmpty);
+      expect(noQuestion.issues.join(' '), contains('no question text'));
+    });
+
+    test('duplicate fill-in-the-blank items are filtered deterministically',
+        () {
+      const QuestionDeduplicator dedupe = QuestionDeduplicator();
+      const AiGeneratedQuestion first = AiGeneratedQuestion(
+        question: 'The basic unit of life is the ______.',
+        correctAnswer: 'cell',
+        questionType: AiQuestionType.fillBlank,
+        difficulty: QuestionDifficulty.medium,
+        learningObjective: 'Cell definition',
+      );
+      const AiGeneratedQuestion duplicate = AiGeneratedQuestion(
+        question: 'the basic unit of life is the ______',
+        correctAnswer: 'the cell',
+        questionType: AiQuestionType.fillBlank,
+        difficulty: QuestionDifficulty.medium,
+        learningObjective: 'Cell definition',
+      );
+      final List<AiGeneratedQuestion> accepted = dedupe.filter(
+        <AiGeneratedQuestion>[first, duplicate],
+        existing: const <DedupeRecord>[],
+      );
+      expect(accepted.length, 1);
+    });
+  });
 }

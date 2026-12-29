@@ -28,8 +28,8 @@ Allowed statuses: `PENDING`, `COLLECTED`, `IN_PROGRESS`, `TESTING`, `BLOCKED`, `
 | --- | --- | --- |
 | TASK 01 | CRITICAL ADDITION — CREATE, EMBED AND INTEGRATE ALL PROMPT TEMPLATES | COMPLETED — verified by CI run 52449546499 |
 | TASK 02 | MULTIPLE CHOICE QUESTION GENERATION (MCQ) | COMPLETED — CI run 52449546499 passed 493 tests |
-| TASK 03 | TRUE / FALSE QUESTION GENERATION | IMPLEMENTATION COMPLETED / VERIFICATION PENDING |
-| TASK 04 | FILL IN THE BLANK GENERATION | COLLECTED |
+| TASK 03 | TRUE / FALSE QUESTION GENERATION | COMPLETED — CI run 52450236395 passed 496 tests |
+| TASK 04 | FILL IN THE BLANK GENERATION | IMPLEMENTATION COMPLETED / VERIFICATION PENDING |
 | TASK 05 | OPEN-ENDED QUESTIONS AND ANSWERS | COLLECTED |
 | TASK 06 | ENGLISH TERMINOLOGY EXTRACTION | COLLECTED |
 | TASK 07 | DEFINITIONS GENERATION | COLLECTED |
@@ -419,9 +419,10 @@ Stop after completing TASK 02 and provide the report.
 
 ### TASK 03
 
-- **Status:** IMPLEMENTATION COMPLETED / VERIFICATION PENDING
+- **Status:** COMPLETED — CI run 52450236395 passed 496 tests
 - **Original title:** TASK 03 — TRUE / FALSE QUESTION GENERATION
 - **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
+- **Execution record:** Enhanced True/False specialized prompt rules; added required non-empty explanation validation; added focused schema/truth/explanation/duplicate/source-grounding prompt tests. GitHub Actions run `52450236395` passed formatting, analyze, and 496 tests.
 - **Original prompt:**
 
 ```text
@@ -433,7 +434,7 @@ Implement the True/False prompt for both internal generation and external copyin
 
 ### TASK 04
 
-- **Status:** COLLECTED
+- **Status:** IMPLEMENTATION COMPLETED / VERIFICATION PENDING
 - **Original title:** TASK 04 — FILL IN THE BLANK GENERATION
 - **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
 - **Original prompt:**

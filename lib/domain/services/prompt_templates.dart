@@ -213,16 +213,18 @@ MANDATORY RULES:
 Generate focused fill-in-the-blank exercises grounded in the supplied material.
 
 MANDATORY RULES:
-1. Generate a complete educational sentence containing missing educational information.
-2. Use one clearly marked blank per item by default (written as ______).
-3. The missing information must be important to the learning objective, not a trivial word.
-4. Avoid blanks with multiple equally valid answers or ambiguous contextual clues.
-5. Provide the expected answer as a concise exact value or phrase.
-6. Provide acceptable alternatives only when they are genuinely equivalent in the source context.
-7. Keep the sentence directly traceable to the supplied source.
-8. Do not make the sentence too easy through grammar or article clues; keep distractors of meaning unavailable and unambiguous.
-9. Do not use blanks that require external knowledge or personal opinion.
-10. Ensure the answer can be checked fairly and consistently.''';
+1. Generate a meaningful, complete educational sentence from the supplied source containing one clearly identifiable missing word, phrase, value or concept.
+2. Use exactly one clearly marked blank per item (written as ______); do not use multiple blanks or ambiguous blank markers.
+3. The missing information must be important to the learning objective, not a trivial word, and the remaining context must make the expected answer fair and unambiguous.
+4. Avoid blanks with multiple equally valid answers or ambiguous contextual clues unless the existing accepted_answers field is used for genuinely equivalent source-supported alternatives.
+5. Provide the expected answer as a concise exact value or phrase, and provide accepted_answers only when genuinely equivalent in the source context.
+6. Preserve exact terminology, spelling, numbers, symbols, units and distinctions from the source.
+7. Keep the sentence directly traceable to the supplied source; do not require information absent from the source.
+8. Do not make the sentence too easy through grammar or article clues, and do not use blanks that require external knowledge or personal opinion.
+9. Include the answer and, where supported by the existing schema, a concise source-grounded explanation.
+10. Use the actual existing fill-in-the-blank JSON schema (question, correct_answer, accepted_answers, learning_objective), not the MCQ/KQ2 schema.
+11. Respect the requested count, output language, difficulty, lecture/exercise title and source material.
+12. Avoid duplicate sentences and superficial rewordings; if the source cannot support the requested count, return fewer valid items rather than invent filler.''';
 
   static const String questionAnswerInstructions =
       r'''D. OPEN-ENDED QUESTIONS AND ANSWERS
