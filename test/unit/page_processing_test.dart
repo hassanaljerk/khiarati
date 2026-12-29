@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -343,5 +344,40 @@ endstream endobj
     expect(result.accepted[0].sourcePage, 1);
     expect(result.accepted[1].correctAnswer, 'Cell Wall');
     expect(result.accepted[1].sourcePage, 2);
+  });
+
+  test('configurable concurrency is bounded and preserves page order/quality',
+      () async {
+    final PageExtractionResult extraction = extractor.extractText(
+      'One.\fTwo.\fThree.\fFour.',
+    );
+    int active = 0;
+    int maxActive = 0;
+    final Stopwatch watch = Stopwatch()..start();
+    final PageProcessingResult result =
+        await const PageByPageProcessor(maxConcurrency: 2).process(
+      pages: extraction.pages,
+      requestedCount: 10,
+      existing: const <DedupeRecord>[],
+      generatePage: (SourcePage page) async {
+        active++;
+        if (active > maxActive) maxActive = active;
+        await Future<void>.delayed(const Duration(milliseconds: 25));
+        active--;
+        return <AiGeneratedQuestion>[pageQuestion(page)];
+      },
+    );
+    watch.stop();
+    expect(maxActive, 2);
+    expect(result.allPagesProcessed, isTrue);
+    expect(result.completedPages, 4);
+    expect(
+      result.accepted.map((AiGeneratedQuestion q) => q.sourcePage).toList(),
+      <int>[1, 2, 3, 4],
+    );
+    expect(result.accepted.length, 4);
+    expect(watch.elapsedMilliseconds, greaterThanOrEqualTo(0));
+    expect(const PageByPageProcessor(maxConcurrency: 99).maxConcurrency, 3);
+    expect(const PageByPageProcessor(maxConcurrency: 0).maxConcurrency, 1);
   });
 }

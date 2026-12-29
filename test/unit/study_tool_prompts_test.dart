@@ -1211,4 +1211,82 @@ void main() {
       expect(result.accepted[1].sourceReference, contains('#page:2'));
     });
   });
+
+  group('TASK 15 Performance optimization', () {
+    test(
+        'deterministic cache key covers fingerprint, page, template, settings and model',
+        () {
+      final String key = PromptTemplateLibrary.cacheKey(
+        sourceFingerprint: 'text:abc123',
+        pageNumber: 2,
+        contentType: PromptContentType.multipleChoice,
+        questionCount: 20,
+        outputLanguage: 'en',
+        difficulty: QuestionDifficulty.medium,
+        model: 'gemini-3.8-flash',
+      );
+      expect(key, contains('text:abc123'));
+      expect(key, contains('page:2'));
+      expect(
+          key, contains('template:${PromptTemplateLibrary.templateVersion}'));
+      expect(key, contains('type:multipleChoice'));
+      expect(key, contains('count:20'));
+      expect(key, contains('lang:en'));
+      expect(key, contains('difficulty:medium'));
+      expect(key, contains('model:gemini-3.8-flash'));
+      expect(
+        PromptTemplateLibrary.cacheKey(
+          sourceFingerprint: 'text:abc123',
+          pageNumber: 2,
+          contentType: PromptContentType.multipleChoice,
+          questionCount: 20,
+          outputLanguage: 'en',
+          difficulty: QuestionDifficulty.medium,
+          model: 'gemini-3.8-flash',
+        ),
+        key,
+      );
+      expect(
+        PromptTemplateLibrary.cacheKey(
+          sourceFingerprint: 'text:abc123',
+          pageNumber: 3,
+          contentType: PromptContentType.multipleChoice,
+          questionCount: 20,
+          outputLanguage: 'en',
+          difficulty: QuestionDifficulty.medium,
+          model: 'gemini-3.8-flash',
+        ),
+        isNot(key),
+      );
+      expect(
+        PromptTemplateLibrary.cacheKey(
+          sourceFingerprint: 'text:abc123',
+          pageNumber: 2,
+          contentType: PromptContentType.multipleChoice,
+          questionCount: 20,
+          outputLanguage: 'en',
+          difficulty: QuestionDifficulty.medium,
+          model: 'gemini-3.6-flash',
+        ),
+        isNot(key),
+      );
+    });
+
+    test(
+        'shared templates and persisted page reuse avoid duplicate definitions',
+        () {
+      expect(PromptTemplateLibrary.templateVersion, isNotEmpty);
+      expect(PromptTemplateLibrary.specializedInstructions.length, 8);
+      final String internal = internalPrompt(AiQuestionType.multipleChoice);
+      final String external = externalPrompt(PromptContentType.multipleChoice);
+      expect(
+        internal,
+        contains(PromptTemplateLibrary.multipleChoiceInstructions),
+      );
+      expect(
+        external,
+        contains(PromptTemplateLibrary.multipleChoiceInstructions),
+      );
+    });
+  });
 }

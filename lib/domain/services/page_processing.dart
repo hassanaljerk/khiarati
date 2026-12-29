@@ -405,9 +405,14 @@ class SourcePageExtractor {
 class PageByPageProcessor {
   const PageByPageProcessor({
     this.deduplicator = const QuestionDeduplicator(),
-  });
+    int maxConcurrency = 1,
+  }) : maxConcurrency =
+            maxConcurrency < 1 ? 1 : (maxConcurrency > 3 ? 3 : maxConcurrency);
 
   final QuestionDeduplicator deduplicator;
+
+  /// Conservative upper bound for parallel page requests (1..3).
+  final int maxConcurrency;
 
   Future<PageProcessingResult> process({
     required List<SourcePage> pages,
@@ -437,7 +442,20 @@ class PageByPageProcessor {
       }
     }
 
-    for (final SourcePage page in pages) {
+    Future<_PageAttempt> runPage(SourcePage page) async {
+      try {
+        return _PageAttempt(
+          page: page,
+          questions: await generatePage(page),
+        );
+      } catch (error) {
+        return _PageAttempt(page: page, error: '$error');
+      }
+    }
+
+    int index = 0;
+    while (index < pages.length) {
+      final SourcePage page = pages[index];
       final SourcePage? previous = previousByNumber[page.pageNumber];
       if (previous != null) {
         final bool isFinished = previous.status == SourcePageStatus.completed ||
@@ -446,6 +464,7 @@ class PageByPageProcessor {
             (retryFailedOnly && previous.status != SourcePageStatus.failed)) {
           state.add(previous);
           await notify();
+          index++;
           continue;
         }
       }
@@ -453,6 +472,7 @@ class PageByPageProcessor {
         cancelled = true;
         state.add(page);
         await notify();
+        index++;
         continue;
       }
       if (accepted.length >= requestedCount && requestedCount > 0) {
@@ -462,6 +482,7 @@ class PageByPageProcessor {
         );
         state.add(skipped);
         await notify();
+        index++;
         continue;
       }
       if (page.extractionError.isNotEmpty) {
@@ -471,6 +492,7 @@ class PageByPageProcessor {
         );
         state.add(failed);
         await notify();
+        index++;
         continue;
       }
       if (page.isBlank) {
@@ -480,16 +502,62 @@ class PageByPageProcessor {
         );
         state.add(skipped);
         await notify();
+        index++;
         continue;
       }
 
-      final SourcePage processing =
-          page.copyWith(status: SourcePageStatus.processing);
-      state.add(processing);
+      // Collect a bounded batch of consecutive eligible pages. Each page still
+      // receives only its own text and its own independent validation/dedupe.
+      final List<SourcePage> batch = <SourcePage>[page];
+      int cursor = index + 1;
+      while (batch.length < maxConcurrency && cursor < pages.length) {
+        final SourcePage candidate = pages[cursor];
+        final SourcePage? candidatePrevious =
+            previousByNumber[candidate.pageNumber];
+        if (candidatePrevious != null) {
+          final bool isFinished =
+              candidatePrevious.status == SourcePageStatus.completed ||
+                  candidatePrevious.status == SourcePageStatus.skipped;
+          if (isFinished ||
+              (retryFailedOnly &&
+                  candidatePrevious.status != SourcePageStatus.failed)) {
+            break;
+          }
+        }
+        if (candidate.extractionError.isNotEmpty || candidate.isBlank) break;
+        batch.add(candidate);
+        cursor++;
+      }
+
+      final int batchStart = state.length;
+      for (final SourcePage item in batch) {
+        final SourcePage processing =
+            item.copyWith(status: SourcePageStatus.processing);
+        state.add(processing);
+      }
       await notify();
-      try {
+      final List<_PageAttempt> attempts = await Future.wait(batch.map(runPage));
+      for (int j = 0; j < attempts.length; j++) {
+        final _PageAttempt attempt = attempts[j];
+        final SourcePage item = attempt.page;
+        if (attempt.error != null) {
+          state[batchStart + j] = item.copyWith(
+            status: SourcePageStatus.failed,
+            error: attempt.error,
+          );
+          await notify();
+          continue;
+        }
+        if (accepted.length >= requestedCount && requestedCount > 0) {
+          state[batchStart + j] = item.copyWith(
+            status: SourcePageStatus.skipped,
+            skipReason: 'Requested count already reached.',
+          );
+          await notify();
+          continue;
+        }
         final List<AiGeneratedQuestion> candidates =
-            await generatePage(processing);
+            attempt.questions ?? const <AiGeneratedQuestion>[];
         final List<AiGeneratedQuestion> filtered = deduplicator.filter(
           candidates,
           existing: seen,
@@ -502,31 +570,24 @@ class PageByPageProcessor {
             .take(remaining)
             .map(
               (AiGeneratedQuestion q) => q.copyWith(
-                sourcePage: page.pageNumber,
-                sourceReference: page.reference,
+                sourcePage: item.pageNumber,
+                sourceReference: item.reference,
               ),
             )
             .toList(growable: false);
         accepted.addAll(pageAccepted);
         seen.addAll(pageAccepted.map(DedupeRecord.fromGenerated));
         if (pageAccepted.isNotEmpty && onPageAccepted != null) {
-          await onPageAccepted(page, pageAccepted);
+          await onPageAccepted(item, pageAccepted);
         }
-        final SourcePage completed = page.copyWith(
+        state[batchStart + j] = item.copyWith(
           status: SourcePageStatus.completed,
           error: '',
           skipReason: '',
         );
-        state[state.length - 1] = completed;
-        await notify();
-      } catch (error) {
-        final SourcePage failed = page.copyWith(
-          status: SourcePageStatus.failed,
-          error: '$error',
-        );
-        state[state.length - 1] = failed;
         await notify();
       }
+      index = cursor;
     }
 
     return PageProcessingResult(
@@ -536,4 +597,16 @@ class PageByPageProcessor {
       cancelled: cancelled,
     );
   }
+}
+
+class _PageAttempt {
+  const _PageAttempt({
+    required this.page,
+    this.questions,
+    this.error,
+  });
+
+  final SourcePage page;
+  final List<AiGeneratedQuestion>? questions;
+  final String? error;
 }

@@ -61,6 +61,7 @@ class AiGenerationService {
     QuestionDeduplicator deduplicator = const QuestionDeduplicator(),
     String? sourceDirectory,
     PersistedPageStore? pageStore,
+    int pageConcurrency = 1,
     DateTime Function()? clock,
     Random? random,
   })  : _db = database.db,
@@ -77,6 +78,9 @@ class AiGenerationService {
             PersistedPageStore(
               directory: p.join(p.dirname(database.db.path), 'ai_pages'),
             ),
+        _pageConcurrency = pageConcurrency < 1
+            ? 1
+            : (pageConcurrency > 3 ? 3 : pageConcurrency),
         _clock = clock ?? DateTime.now,
         _random = random ?? Random.secure();
 
@@ -91,6 +95,7 @@ class AiGenerationService {
   final QuestionDeduplicator _deduplicator;
   final String? _sourceDirectory;
   final PersistedPageStore _pageStore;
+  final int _pageConcurrency;
   final DateTime Function() _clock;
   final Random _random;
 
@@ -424,7 +429,9 @@ class AiGenerationService {
         final List<String> pageTested = List<String>.of(tested);
         late final PageProcessingResult result;
         try {
-          result = await const PageByPageProcessor().process(
+          result = await PageByPageProcessor(
+            maxConcurrency: _pageConcurrency,
+          ).process(
             pages: extraction.pages,
             requestedCount: current.requestedCount,
             existing: existing,

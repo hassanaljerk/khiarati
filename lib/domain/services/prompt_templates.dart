@@ -30,6 +30,26 @@ enum PromptContentType {
 class PromptTemplateLibrary {
   const PromptTemplateLibrary();
 
+  /// Version of the prompt templates; include in deterministic cache keys.
+  static const String templateVersion = 'prompt-library-v2';
+
+  /// Deterministic key for safe prompt/result caching. It covers source
+  /// fingerprint, page, template version, content type, count, language,
+  /// difficulty and model configuration.
+  static String cacheKey({
+    required String sourceFingerprint,
+    required int pageNumber,
+    required PromptContentType contentType,
+    required int questionCount,
+    required String outputLanguage,
+    required QuestionDifficulty difficulty,
+    required String model,
+  }) {
+    return '$sourceFingerprint|page:$pageNumber|template:$templateVersion|'
+        'type:${contentType.name}|count:$questionCount|lang:$outputLanguage|'
+        'difficulty:${difficulty.name}|model:$model';
+  }
+
   static PromptContentType contentTypeForAiQuestionType(AiQuestionType type) {
     switch (type) {
       case AiQuestionType.multipleChoice:
