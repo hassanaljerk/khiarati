@@ -32,8 +32,8 @@ Allowed statuses: `PENDING`, `COLLECTED`, `IN_PROGRESS`, `TESTING`, `BLOCKED`, `
 | TASK 04 | FILL IN THE BLANK GENERATION | COMPLETED — CI run 52450707192 passed 499 tests |
 | TASK 05 | OPEN-ENDED QUESTIONS AND ANSWERS | COMPLETED — CI run 52451120854 passed 501 tests |
 | TASK 06 | ENGLISH TERMINOLOGY EXTRACTION | COMPLETED — CI run 52451869680 passed 504 tests |
-| TASK 07 | DEFINITIONS GENERATION | IMPLEMENTATION COMPLETED / VERIFICATION PENDING |
-| TASK 08 | UNDERSTANDING AND ANALYSIS GENERATION | COLLECTED |
+| TASK 07 | DEFINITIONS GENERATION | COMPLETED — CI run 52452348802 passed 506 tests |
+| TASK 08 | UNDERSTANDING AND ANALYSIS GENERATION | IMPLEMENTATION COMPLETED / VERIFICATION PENDING |
 | TASK 09 | FLASHCARD GENERATION | COLLECTED |
 | TASK 10 | GLOBAL GENERATION RULES | COLLECTED |
 | TASK 11 | PAGE-BY-PAGE SOURCE PROCESSING — MANDATORY | COLLECTED |
@@ -479,9 +479,10 @@ Implement English terminology extraction as literal extraction, NOT translation.
 
 ### TASK 07
 
-- **Status:** IMPLEMENTATION COMPLETED / VERIFICATION PENDING
+- **Status:** COMPLETED — CI run 52452348802 passed 506 tests
 - **Original title:** TASK 07 — DEFINITIONS GENERATION
 - **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
+- **Execution record:** Enhanced Definitions prompt rules; added required term and source-presence validation; schema requires term; added prompt/schema/term/source/duplicate tests. GitHub Actions run `52452348802` passed formatting, analyze, and 506 tests.
 - **Original prompt:**
 
 ```text
@@ -493,7 +494,7 @@ Implement the Definitions prompt for both generation paths. Select meaningful co
 
 ### TASK 08
 
-- **Status:** COLLECTED
+- **Status:** IMPLEMENTATION COMPLETED / VERIFICATION PENDING
 - **Original title:** TASK 08 — UNDERSTANDING AND ANALYSIS GENERATION
 - **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
 - **Original prompt:**

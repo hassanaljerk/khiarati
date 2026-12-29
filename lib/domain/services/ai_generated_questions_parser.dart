@@ -234,6 +234,13 @@ class AiGeneratedQuestionsParser {
         }
       }
     }
+    if (type == AiQuestionType.understandingAnalysis &&
+        issues.isEmpty &&
+        explanation.isEmpty) {
+      issues.add(
+        'Understanding and analysis $number must include an explanation.',
+      );
+    }
     if (type == AiQuestionType.translationWriting) {
       final String source = request.sourceText.trim();
       if (source.isNotEmpty && answer.isNotEmpty) {

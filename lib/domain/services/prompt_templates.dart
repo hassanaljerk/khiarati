@@ -294,16 +294,19 @@ MANDATORY RULES:
 Generate higher-order comprehension and analysis questions grounded in the supplied material.
 
 MANDATORY RULES:
-1. Test comprehension, comparison, interpretation, cause/effect, classification or reasoning.
-2. Each question must focus on one main learning objective.
-3. Every reasoning step required by the model answer must be supported by the supplied material.
-4. Avoid requiring external knowledge, unstated assumptions or personal opinion.
-5. Provide one clear model answer; include an explanation that makes the reasoning explicit and source-grounded.
-6. Avoid trivial recall questions; ask why, how, what follows, how concepts relate, or what evidence supports a conclusion.
-7. Avoid questions with multiple equally valid interpretations unless the source clearly resolves them.
-8. Keep the question and model answer in the requested output language.
-9. State one clear learning objective for every item.
-10. Do not include unsupported predictions or value judgments.''';
+1. Test comprehension, relationships, comparison, interpretation, cause/effect, classification or reasoning supported by the source.
+2. Questions must require understanding rather than merely copying a sentence from the source.
+3. Each question must focus on one main learning objective and ask one focused analytical task at a time; avoid compound multi-part questions.
+4. Every reasoning step required by the model answer must be derivable from the supplied material.
+5. Avoid requiring external knowledge, outside facts, unstated assumptions, speculative causal relationships or personal opinion.
+6. Provide one clear model answer and a non-empty explanation that makes the reasoning explicit and source-grounded.
+7. Avoid trivial recall questions and superficial rewordings; ask why, how, what follows, how concepts relate, or what evidence supports a conclusion.
+8. Avoid questions with multiple equally valid interpretations unless the source clearly resolves them.
+9. Match the reasoning complexity to the selected difficulty while keeping the question and model answer in the requested output language.
+10. State one clear learning objective for every item.
+11. Avoid duplicate questions and do not include unsupported predictions or value judgments.
+12. Use the exact existing understanding-and-analysis JSON schema (question, correct_answer, explanation, learning_objective); do not use the MCQ/KQ2 schema.
+13. Respect the requested count, lecture/exercise title and source; if the source cannot support the requested count, return fewer valid questions rather than invent content.''';
 
   static const String flashcardInstructions = r'''FLASHCARDS
 
@@ -1054,6 +1057,7 @@ Rules:
         'learning_objective',
         if (type == AiQuestionType.multipleChoice) 'options',
         if (type == AiQuestionType.multipleChoice) 'explanation',
+        if (type == AiQuestionType.understandingAnalysis) 'explanation',
         if (type == AiQuestionType.definitions) 'term',
       ],
       'additionalProperties': false,
