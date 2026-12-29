@@ -220,6 +220,40 @@ class AiGeneratedQuestionsParser {
       }
     }
 
+    if (type == AiQuestionType.translationWriting) {
+      final String source = request.sourceText.trim();
+      if (source.isNotEmpty && answer.isNotEmpty) {
+        if (!RegExp(r'[A-Za-z]').hasMatch(answer)) {
+          issues.add(
+            'English terminology $number correct_answer must be an English '
+            'term, not a translation.',
+          );
+        } else if (!source.contains(answer)) {
+          issues.add(
+            'English terminology $number correct_answer must appear literally '
+            'in the supplied source.',
+          );
+        }
+        for (final String alternative in accepted) {
+          if (alternative.isEmpty) continue;
+          if (!RegExp(r'[A-Za-z]').hasMatch(alternative)) {
+            issues.add(
+              'English terminology $number accepted_answers must contain only '
+              'English terms from the source.',
+            );
+            break;
+          }
+          if (!source.contains(alternative)) {
+            issues.add(
+              'English terminology $number accepted_answers must appear '
+              'literally in the supplied source.',
+            );
+            break;
+          }
+        }
+      }
+    }
+
     if (issues.isNotEmpty) {
       return _Result(question: null, issues: issues);
     }

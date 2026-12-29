@@ -103,11 +103,11 @@ Map<String, Object?> _typeQuestion(AiQuestionType type, int index) {
       };
     case AiQuestionType.translationWriting:
       return <String, Object?>{
-        'question': 'Translate item $index.',
+        'question': 'Extract the literal English term $index.',
         'source_language': 'ar',
         'target_language': 'en',
-        'correct_answer': 'Translation $index',
-        'accepted_answers': <String>['Alt $index'],
+        'correct_answer': 'cell',
+        'accepted_answers': <String>['cell'],
         'learning_objective': 'Objective $index',
       };
     case AiQuestionType.definitions:

@@ -174,14 +174,12 @@ void main() {
     final AiBatchParseResult writing = parser.parse(
       raw: json(<Map<String, Object?>>[
         <String, Object?>{
-          'question': 'الخلية هي وحدة بناء الكائن الحي.',
+          'question': 'ما المصطلح الإنجليزي الموجود حرفيًا في النص؟',
           'source_language': 'ar',
           'target_language': 'en',
-          'correct_answer': 'The cell is the building unit of the organism.',
-          'accepted_answers': <String>[
-            'The cell is the structural unit of life.'
-          ],
-          'learning_objective': 'Translate the definition of the cell',
+          'correct_answer': 'cell',
+          'accepted_answers': <String>['cell'],
+          'learning_objective': 'Extract a literal English term',
         },
       ]),
       request: request(AiQuestionType.translationWriting),

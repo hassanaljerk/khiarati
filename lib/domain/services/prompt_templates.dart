@@ -264,7 +264,11 @@ MANDATORY RULES:
 11. Use accepted_answers only for exact spelling/case variants that also appear verbatim in the source; otherwise use an empty array.
 12. One item = one verified English term or complete multi-word term; do not group unrelated terms in one answer.
 13. Do not extract common English function words, isolated Latin letters, file extensions, product names or boilerplate unless they function as study terminology in the source.
-14. If the source contains no English terminology, return only valid items supported by the source; do not translate to create any.''';
+14. Every correct_answer must pass a literal substring check against the original source text; reject translated, invented, misspelled or non-literal terms.
+15. During page-by-page processing, extract only from the current page's original text and never use later pages.
+16. Preserve page number and source reference where available in the supplied metadata.
+17. If there are insufficient terms, return fewer valid items and report that fact honestly; never translate or invent to reach the requested count.
+18. Use the actual existing English terminology JSON schema (question, source_language, target_language, correct_answer, accepted_answers, learning_objective); do not use the MCQ/KQ2 schema.''';
 
   static const String definitionsInstructions = r'''F. DEFINITIONS
 

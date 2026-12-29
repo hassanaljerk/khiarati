@@ -406,4 +406,136 @@ void main() {
       expect(accepted.length, 1);
     });
   });
+
+  group('TASK 06 English Terminology Extraction', () {
+    test('internal and external prompts enforce literal extraction rules', () {
+      final String internal = internalPrompt(AiQuestionType.translationWriting);
+      final String external = externalPrompt(
+        PromptContentType.englishTerminology,
+        count: 10,
+      );
+      for (final String prompt in <String>[internal, external]) {
+        for (final String rule in <String>[
+          'Extract only English terminology literally present in the original Arabic source.',
+          'Never translate Arabic words into English.',
+          'Never invent English terms.',
+          'Preserve exact spelling and complete multi-word terminology.',
+          'Every correct_answer must pass a literal substring check against the original source text',
+          'reject translated, invented, misspelled or non-literal terms',
+          'During page-by-page processing, extract only from the current page\'s original text',
+          'Preserve page number and source reference where available',
+          'return fewer valid items and report that fact honestly',
+          'actual existing English terminology JSON schema',
+          'not use the MCQ/KQ2 schema',
+        ]) {
+          expect(prompt, contains(rule), reason: rule);
+        }
+        expect(prompt, contains('"source_language"'));
+        expect(prompt, contains('"target_language"'));
+        expect(prompt, contains('"correct_answer"'));
+        expect(prompt, isNot(contains('"f": "KQ2"')));
+      }
+      expect(internal, contains('Source language: ar'));
+      expect(internal, contains('Target language: en'));
+      expect(
+          external, contains('Requested question count: exactly 10 questions'));
+      expect(external, contains('Source language: ar'));
+      expect(external, contains('Target language: en'));
+    });
+
+    test('literal terms pass and translated/invented/misspelled terms fail',
+        () {
+      const String arabicSource =
+          'تستخدم الخلية Cell Membrane في تنظيم الدخول.';
+      final AiGenerationRequest terminologyRequest = AiGenerationRequest(
+        materialId: 1,
+        materialTitle: 'Biology',
+        questionType: AiQuestionType.translationWriting,
+        questionCount: 5,
+        difficulty: QuestionDifficulty.medium,
+        outputLanguage: 'ar',
+        lectureTitle: 'Cell biology',
+        sourceKind: 'text',
+        sourceText: arabicSource,
+        sourceLanguage: 'ar',
+        targetLanguage: 'en',
+      );
+      Map<String, Object?> row(String answer,
+              {List<String> accepted = const <String>[]}) =>
+          <String, Object?>{
+            'question': 'ما المصطلح الإنجليزي الموجود حرفيًا؟',
+            'source_language': 'ar',
+            'target_language': 'en',
+            'correct_answer': answer,
+            'accepted_answers': accepted,
+            'learning_objective': 'Extract a literal English term',
+          };
+
+      final AiBatchParseResult valid = parser.parse(
+        raw: batch(<Map<String, Object?>>[
+          row('Cell Membrane', accepted: <String>['Cell Membrane']),
+        ]),
+        request: terminologyRequest,
+      );
+      expect(valid.issues, isEmpty);
+      expect(valid.questions.single.answerText, 'Cell Membrane');
+      expect(valid.questions.single.sourceLanguage, 'ar');
+      expect(valid.questions.single.targetLanguage, 'en');
+
+      for (final Map<String, Object?> invalidRow in <Map<String, Object?>>[
+        row('Nucleus'), // invented/translated, not literally present
+        row('Cell Membrain'), // misspelled
+        row('الخلية'), // Arabic word, not an English term
+      ]) {
+        final AiBatchParseResult result = parser.parse(
+          raw: batch(<Map<String, Object?>>[invalidRow]),
+          request: terminologyRequest,
+        );
+        expect(result.questions, isEmpty);
+        expect(result.issues, isNotEmpty);
+      }
+
+      final AiBatchParseResult badAccepted = parser.parse(
+        raw: batch(<Map<String, Object?>>[
+          row('Cell Membrane', accepted: <String>['Cell Wall']),
+        ]),
+        request: terminologyRequest,
+      );
+      expect(badAccepted.questions, isEmpty);
+      expect(
+        badAccepted.issues.join(' '),
+        contains('accepted_answers must appear literally'),
+      );
+
+      final AiBatchParseResult emptyAnswer = parser.parse(
+        raw: batch(<Map<String, Object?>>[row('')]),
+        request: terminologyRequest,
+      );
+      expect(emptyAnswer.questions, isEmpty);
+      expect(emptyAnswer.issues.join(' '), contains('no correct answer'));
+    });
+
+    test('duplicate terminology items are filtered deterministically', () {
+      const QuestionDeduplicator dedupe = QuestionDeduplicator();
+      const AiGeneratedQuestion first = AiGeneratedQuestion(
+        question: 'ما المصطلح الإنجليزي الموجود حرفيًا؟',
+        correctAnswer: 'Cell Membrane',
+        questionType: AiQuestionType.translationWriting,
+        difficulty: QuestionDifficulty.medium,
+        learningObjective: 'Extract a literal English term',
+      );
+      const AiGeneratedQuestion duplicate = AiGeneratedQuestion(
+        question: 'ما المصطلح الإنجليزي الموجود حرفيًا',
+        correctAnswer: 'cell membrane',
+        questionType: AiQuestionType.translationWriting,
+        difficulty: QuestionDifficulty.medium,
+        learningObjective: 'Extract a literal English term',
+      );
+      final List<AiGeneratedQuestion> accepted = dedupe.filter(
+        <AiGeneratedQuestion>[first, duplicate],
+        existing: const <DedupeRecord>[],
+      );
+      expect(accepted.length, 1);
+    });
+  });
 }
