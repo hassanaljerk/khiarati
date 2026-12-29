@@ -41,8 +41,8 @@ Allowed statuses: `PENDING`, `COLLECTED`, `IN_PROGRESS`, `TESTING`, `BLOCKED`, `
 | TASK 13 | TASK 01 — COMPREHENSIVE GENERATION PIPELINE AUDIT AND BASELINE | COMPLETED — CI run 52459577798 passed 522 tests |
 | TASK 14 | TASK 02 — AUTOMATIC SOURCE PREPROCESSING AND PERSISTENT PAGE STORAGE | COMPLETED — CI run 52460987028 passed 529 tests |
 | TASK 15 | TASK 03 — AI GENERATION ENGINE PERFORMANCE OPTIMIZATION | COMPLETED — CI run 52467717477 passed 531 tests |
-| TASK 16 | TASK 04 — GENERATION RELIABILITY, VALIDATION, RECOVERY AND PROGRESSIVE RESULTS | IMPLEMENTATION COMPLETED / VERIFICATION PENDING |
-| TASK 17 | TASK 05 — FINAL PERFORMANCE BENCHMARKS AND QUALITY VERIFICATION | COLLECTED |
+| TASK 16 | TASK 04 — GENERATION RELIABILITY, VALIDATION, RECOVERY AND PROGRESSIVE RESULTS | COMPLETED — CI run 52480576256 passed 531 tests |
+| TASK 17 | TASK 05 — FINAL PERFORMANCE BENCHMARKS AND QUALITY VERIFICATION | IMPLEMENTATION COMPLETED / VERIFICATION PENDING |
 | TASK 18 | RESPONSIVE TWO-COLUMN STUDY TOOLS GRID (RTL PRESERVATION) | COLLECTED |
 
 ## Task Slots
@@ -614,9 +614,10 @@ Optimize the real generation engine using audit evidence and persisted page data
 
 ### TASK 16
 
-- **Status:** IMPLEMENTATION COMPLETED / VERIFICATION PENDING
+- **Status:** COMPLETED — CI run 52480576256 passed 531 tests
 - **Original title:** TASK 16 — TASK 04 — GENERATION RELIABILITY, VALIDATION, RECOVERY AND PROGRESSIVE RESULTS
 - **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
+- **Execution record:** Added truthful page progress fields to operations and progress UI, persisted sidecar without schema migration, localized page metrics, and added integration/widget assertions. Existing deterministic validation/retry/recovery/cancellation/duplicate tests retained. GitHub Actions run `52480576256` passed formatting, analyze, and 531 tests.
 - **Original prompt:**
 
 ```text
@@ -628,7 +629,7 @@ Improve reliability without weakening content rules. Add deterministic validatio
 
 ### TASK 17
 
-- **Status:** COLLECTED
+- **Status:** IMPLEMENTATION COMPLETED / VERIFICATION PENDING
 - **Original title:** TASK 17 — TASK 05 — FINAL PERFORMANCE BENCHMARKS AND QUALITY VERIFICATION
 - **Adjusted execution prompt:** Not separately supplied in the available project record; see original prompt and execution-cycle instructions. Do not fabricate adjusted text.
 - **Original prompt:**

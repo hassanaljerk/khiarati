@@ -36,7 +36,7 @@ final error report.
 | E-009 | TASK 11 | CI analyze failure in run 52455567625 | Low | RESOLVED — rerun 52458378138 passed 520 tests |
 | E-010 | TASK 11 | Page-processing unit test fixtures deduplicated across pages in run 52456327172 | Low | RESOLVED — rerun 52458378138 passed 520 tests |
 | E-011 | TASK 15 | CI analyze unnecessary import in run 52461812220 | Low | RESOLVED — rerun 52467717477 passed 531 tests |
-| E-012 | TASK 16 | CI widget test failed because page progress was not persisted (run 52478547370) | Medium | FIXED IN CODE — awaiting rerun |
+| E-012 | TASK 16 | CI widget test failed because page progress was not persisted (run 52478547370) | Medium | RESOLVED — run 52480576256 passed 531 tests |
 
 ---
 
@@ -449,7 +449,8 @@ final error report.
 - **Workflow run:** `52478547370`
 - **Actual result:** Analyze passed; widget test `progress screen shows real persisted counts, model and stages` failed because `Pages` metric was not shown: operation page progress fields were not persisted in SQLite and were lost on reload from `AiGenerationOperationRepository`.
 - **Fix applied:** Added an additive file-backed sidecar (`ai_operation_progress.json`) in `AiGenerationOperationRepository` to persist and reload page progress fields without a schema migration.
-- **Current status:** FIXED IN CODE — awaiting rerun.
+- **Resolution (2026-12-29):** Added synchronous file-backed page-progress sidecar in `AiGenerationOperationRepository` (avoiding async file I/O in widget-test fake-async); canceled hanging run `52479144275`; rerun `52480576256` passed analyze and 531 tests.
+- **Current status:** RESOLVED — run 52480576256 passed.
 
 ---
 
