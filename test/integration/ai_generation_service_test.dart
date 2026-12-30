@@ -893,6 +893,61 @@ void main() {
     expect(stored.rejectedReasons['duplicate'], 1);
   });
 
+  test('timeToFirstQuestionMs includes baseTotalTimeMs after resume', () async {
+    final AiGenerationService service = serviceWith(
+      MockClient((http.Request req) async {
+        return _gemini(
+          _batchJson(<Map<String, Object?>>[_mcq(1)]),
+        );
+      }),
+    );
+    final AiGenerationOperation prepared =
+        await service.prepare(request(count: 1), config: config);
+    final AiGenerationOperation paused = prepared.copyWith(
+      status: AiGenerationStatus.paused,
+      totalTimeMs: 1200,
+      generatedCount: 0,
+    );
+    await operations.update(paused);
+    final AiGenerationOperation done = await service.resume(
+      operationId: paused.id,
+      config: config,
+      apiKey: 'test-key',
+    );
+    expect(done.status, AiGenerationStatus.completed);
+    expect(done.generatedCount, 1);
+    expect(done.timeToFirstQuestionMs, greaterThanOrEqualTo(1200));
+  });
+
+  test(
+      'timeToFirstQuestionMs is not computed for old operations with saved questions',
+      () async {
+    final AiGenerationService service = serviceWith(
+      MockClient((http.Request req) async {
+        return _gemini(
+          _batchJson(<Map<String, Object?>>[_mcq(2)]),
+        );
+      }),
+    );
+    final AiGenerationOperation prepared =
+        await service.prepare(request(count: 2), config: config);
+    final AiGenerationOperation paused = prepared.copyWith(
+      status: AiGenerationStatus.paused,
+      totalTimeMs: 500,
+      generatedCount: 1,
+      timeToFirstQuestionMs: 0,
+    );
+    await operations.update(paused);
+    final AiGenerationOperation done = await service.resume(
+      operationId: paused.id,
+      config: config,
+      apiKey: 'test-key',
+    );
+    expect(done.status, AiGenerationStatus.completed);
+    expect(done.generatedCount, 2);
+    expect(done.timeToFirstQuestionMs, 0);
+  });
+
   test('service sends medium thinking level for understanding analysis',
       () async {
     Map<String, Object?>? capturedBody;

@@ -257,6 +257,7 @@ class AiGenerationService {
     AiGenerationOperation current = operation;
     final Stopwatch runWatch = Stopwatch()..start();
     final int baseTotalTimeMs = operation.totalTimeMs;
+    final bool hadSavedQuestionsAtStart = operation.generatedCount > 0;
     int firstQuestionMs = operation.timeToFirstQuestionMs;
     int requestCount = operation.requestCount;
     int inputTokens = operation.inputTokens;
@@ -266,10 +267,17 @@ class AiGenerationService {
     final Map<String, int> rejectedReasons =
         Map<String, int>.of(operation.rejectedReasons);
 
-    void applyMetrics() {
-      if (firstQuestionMs == 0 && current.generatedCount > 0) {
-        firstQuestionMs = runWatch.elapsedMilliseconds;
+    void markFirstQuestionIfNeeded(int generatedCount) {
+      if (firstQuestionMs != 0 ||
+          hadSavedQuestionsAtStart ||
+          generatedCount <= 0) {
+        return;
       }
+      firstQuestionMs = baseTotalTimeMs + runWatch.elapsedMilliseconds;
+    }
+
+    void applyMetrics() {
+      markFirstQuestionIfNeeded(current.generatedCount);
       current = current.copyWith(
         timeToFirstQuestionMs: firstQuestionMs,
         totalTimeMs: baseTotalTimeMs + runWatch.elapsedMilliseconds,
@@ -716,9 +724,7 @@ class AiGenerationService {
               }
               pageGenerated += saving.length;
               pageBatches++;
-              if (firstQuestionMs == 0 && pageGenerated > 0) {
-                firstQuestionMs = runWatch.elapsedMilliseconds;
-              }
+              markFirstQuestionIfNeeded(pageGenerated);
               for (final AiGeneratedQuestion question in saving) {
                 pageTested.add(
                   _testedLabel(
@@ -988,9 +994,7 @@ class AiGenerationService {
         );
         generated += saving.length;
         batches++;
-        if (firstQuestionMs == 0 && generated > 0) {
-          firstQuestionMs = runWatch.elapsedMilliseconds;
-        }
+        markFirstQuestionIfNeeded(generated);
         applyMetrics();
         current = current.copyWith(
           generatedCount: generated,
