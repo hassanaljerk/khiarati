@@ -161,6 +161,14 @@ void main() {
       completedPages: 2,
       skippedPages: 1,
       failedPages: 0,
+      timeToFirstQuestionMs: 1500,
+      totalTimeMs: 45000,
+      requestCount: 3,
+      inputTokens: 100,
+      outputTokens: 20,
+      thinkingTokens: 5,
+      cachedTokens: 40,
+      rejectedReasons: const <String, int>{'duplicate': 2},
       createdAt: now,
       updatedAt: now,
       startedAt: now,
@@ -205,6 +213,15 @@ void main() {
     expect(find.text('Completed pages'), findsOneWidget);
     expect(find.text('Skipped pages'), findsOneWidget);
     expect(find.text('Failed pages'), findsOneWidget);
+    expect(find.text('Generation metrics (testing)'), findsOneWidget);
+    expect(find.text('Time to first question'), findsOneWidget);
+    expect(find.text('Total time'), findsOneWidget);
+    expect(find.text('Requests'), findsOneWidget);
+    expect(find.text('Input tokens'), findsOneWidget);
+    expect(find.text('Output tokens'), findsOneWidget);
+    expect(find.text('Thinking tokens'), findsOneWidget);
+    expect(find.text('Cached tokens'), findsOneWidget);
+    expect(find.text('Rejected reasons: Duplicate: 2'), findsOneWidget);
     expect(find.text('Open the bank'), findsOneWidget);
   });
 }

@@ -440,6 +440,69 @@ class _GenerationProgressScreenState
             ],
           ),
         ),
+        const SizedBox(height: 12),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                l10n.aiGenerationMetricsTitle,
+                style: TextStyle(
+                  color: palette.text,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 18,
+                runSpacing: 12,
+                children: <Widget>[
+                  _Metric(
+                    label: l10n.aiGenerationTimeToFirstQuestion,
+                    value: _formatDuration(
+                      Duration(
+                        milliseconds: operation.timeToFirstQuestionMs,
+                      ),
+                    ),
+                  ),
+                  _Metric(
+                    label: l10n.aiGenerationTotalTime,
+                    value: _formatDuration(
+                      Duration(milliseconds: operation.totalTimeMs),
+                    ),
+                  ),
+                  _Metric(
+                    label: l10n.aiGenerationRequests,
+                    value: '${operation.requestCount}',
+                  ),
+                  _Metric(
+                    label: l10n.aiGenerationInputTokens,
+                    value: '${operation.inputTokens}',
+                  ),
+                  _Metric(
+                    label: l10n.aiGenerationOutputTokens,
+                    value: '${operation.outputTokens}',
+                  ),
+                  _Metric(
+                    label: l10n.aiGenerationThinkingTokens,
+                    value: '${operation.thinkingTokens}',
+                  ),
+                  _Metric(
+                    label: l10n.aiGenerationCachedTokens,
+                    value: '${operation.cachedTokens}',
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                '${l10n.aiGenerationRejectedReasons}: '
+                '${operation.rejectedReasons.isEmpty ? l10n.aiGenerationNone : operation.rejectedReasons.entries.map((MapEntry<String, int> entry) => '${_rejectedReasonLabel(l10n, entry.key)}: ${entry.value}').join(', ')}',
+                style: TextStyle(fontSize: 12, color: palette.sub),
+              ),
+            ],
+          ),
+        ),
         if (_log.isNotEmpty) ...<Widget>[
           const SizedBox(height: 12),
           AppCard(
@@ -654,6 +717,17 @@ class _GenerationProgressScreenState
     }
     final String detail = operation.errorDetail.trim();
     return detail.isEmpty ? base : '$base\n$detail';
+  }
+
+  String _rejectedReasonLabel(AppLocalizations l10n, String reason) {
+    switch (reason) {
+      case 'duplicate':
+        return l10n.aiGenerationReasonDuplicate;
+      case 'invalid':
+        return l10n.aiGenerationReasonInvalid;
+      default:
+        return reason;
+    }
   }
 
   String _formatDuration(Duration duration) {

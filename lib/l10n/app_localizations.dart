@@ -820,6 +820,18 @@ class AppLocalizations {
   String get aiGenerationPagesCompleted => _strings['aiGenerationPagesCompleted']!;
   String get aiGenerationPagesSkipped => _strings['aiGenerationPagesSkipped']!;
   String get aiGenerationPagesFailed => _strings['aiGenerationPagesFailed']!;
+  String get aiGenerationMetricsTitle => _strings['aiGenerationMetricsTitle']!;
+  String get aiGenerationTimeToFirstQuestion => _strings['aiGenerationTimeToFirstQuestion']!;
+  String get aiGenerationTotalTime => _strings['aiGenerationTotalTime']!;
+  String get aiGenerationRequests => _strings['aiGenerationRequests']!;
+  String get aiGenerationInputTokens => _strings['aiGenerationInputTokens']!;
+  String get aiGenerationOutputTokens => _strings['aiGenerationOutputTokens']!;
+  String get aiGenerationThinkingTokens => _strings['aiGenerationThinkingTokens']!;
+  String get aiGenerationCachedTokens => _strings['aiGenerationCachedTokens']!;
+  String get aiGenerationRejectedReasons => _strings['aiGenerationRejectedReasons']!;
+  String get aiGenerationNone => _strings['aiGenerationNone']!;
+  String get aiGenerationReasonDuplicate => _strings['aiGenerationReasonDuplicate']!;
+  String get aiGenerationReasonInvalid => _strings['aiGenerationReasonInvalid']!;
   String aiGenerationModel(Object model) => _strings['aiGenerationModel']!.replaceAll('{model}', model.toString());
   String get aiGenerationDoNotClose => _strings['aiGenerationDoNotClose']!;
   String get aiGenerationFailed => _strings['aiGenerationFailed']!;
@@ -1888,6 +1900,18 @@ const Map<String, String> _en = <String, String>{
   'aiGenerationPagesCompleted': 'Completed pages',
   'aiGenerationPagesSkipped': 'Skipped pages',
   'aiGenerationPagesFailed': 'Failed pages',
+  'aiGenerationMetricsTitle': 'Generation metrics (testing)',
+  'aiGenerationTimeToFirstQuestion': 'Time to first question',
+  'aiGenerationTotalTime': 'Total time',
+  'aiGenerationRequests': 'Requests',
+  'aiGenerationInputTokens': 'Input tokens',
+  'aiGenerationOutputTokens': 'Output tokens',
+  'aiGenerationThinkingTokens': 'Thinking tokens',
+  'aiGenerationCachedTokens': 'Cached tokens',
+  'aiGenerationRejectedReasons': 'Rejected reasons',
+  'aiGenerationNone': 'None',
+  'aiGenerationReasonDuplicate': 'Duplicate',
+  'aiGenerationReasonInvalid': 'Invalid',
   'aiGenerationModel': 'Model: {model}',
   'aiGenerationDoNotClose': 'Generation is running. Keep this screen open; saved batches are kept if it fails.',
   'aiGenerationFailed': 'Generation stopped',
@@ -2939,6 +2963,18 @@ const Map<String, String> _ar = <String, String>{
   'aiGenerationPagesCompleted': 'الصفحات المكتملة',
   'aiGenerationPagesSkipped': 'الصفحات المتخطاة',
   'aiGenerationPagesFailed': 'الصفحات الفاشلة',
+  'aiGenerationMetricsTitle': 'مقاييس التوليد (للاختبار)',
+  'aiGenerationTimeToFirstQuestion': 'الوقت حتى أول سؤال',
+  'aiGenerationTotalTime': 'الوقت الكلي',
+  'aiGenerationRequests': 'الطلبات',
+  'aiGenerationInputTokens': 'توكنات الإدخال',
+  'aiGenerationOutputTokens': 'توكنات الإخراج',
+  'aiGenerationThinkingTokens': 'توكنات التفكير',
+  'aiGenerationCachedTokens': 'التوكنات المخزنة مؤقتًا',
+  'aiGenerationRejectedReasons': 'أسباب الرفض',
+  'aiGenerationNone': 'لا شيء',
+  'aiGenerationReasonDuplicate': 'مكرر',
+  'aiGenerationReasonInvalid': 'غير صالح',
   'aiGenerationModel': 'النموذج: {model}',
   'aiGenerationDoNotClose': 'التوليد قيد التنفيذ. أبقِ هذه الشاشة مفتوحة؛ تُحفظ الدفعات الناجحة إذا فشلت العملية.',
   'aiGenerationFailed': 'توقف التوليد',
