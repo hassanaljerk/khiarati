@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 
 import '../../domain/entities/ai_config.dart';
+import '../../domain/entities/ai_question_type.dart';
 
 /// A safe, coded Gemini failure. The API key is never included in [detail] or
 /// [toString].
@@ -52,10 +53,23 @@ class AiRequestSpec {
 /// Result of a direct Gemini generation call with the model actually used
 /// (which may be the verified fallback model).
 class AiGenerationOutput {
-  const AiGenerationOutput({required this.text, required this.model});
+  const AiGenerationOutput({
+    required this.text,
+    required this.model,
+    this.inputTokens = 0,
+    this.outputTokens = 0,
+    this.thinkingTokens = 0,
+    this.cachedTokens = 0,
+    this.requestCount = 1,
+  });
 
   final String text;
   final String model;
+  final int inputTokens;
+  final int outputTokens;
+  final int thinkingTokens;
+  final int cachedTokens;
+  final int requestCount;
 }
 
 /// Parsed information from a Gemini generateContent response.
@@ -64,11 +78,19 @@ class AiResponseInfo {
     required this.text,
     this.finishReason,
     this.blockReason,
+    this.inputTokens = 0,
+    this.outputTokens = 0,
+    this.thinkingTokens = 0,
+    this.cachedTokens = 0,
   });
 
   final String text;
   final String? finishReason;
   final String? blockReason;
+  final int inputTokens;
+  final int outputTokens;
+  final int thinkingTokens;
+  final int cachedTokens;
 }
 
 /// JSON Schema for the KQ2 question-bank response, used with Gemini structured
@@ -154,6 +176,49 @@ class AiService {
     );
   }
 
+  /// Maps a generation task to its thinking level. Recall, terminology,
+  /// definitions, true/false and flashcards use low; open-ended and
+  /// understanding/analysis tasks use medium.
+  static String thinkingLevelForTask(
+    AiQuestionType type, {
+    bool flashcards = false,
+  }) {
+    if (flashcards) return 'low';
+    switch (type) {
+      case AiQuestionType.multipleChoice:
+      case AiQuestionType.trueFalse:
+      case AiQuestionType.fillBlank:
+      case AiQuestionType.translationWriting:
+      case AiQuestionType.definitions:
+        return 'low';
+      case AiQuestionType.questionAnswer:
+      case AiQuestionType.understandingAnalysis:
+        return 'medium';
+    }
+  }
+
+  /// Resolves a requested thinking level for a specific model. Returns null
+  /// when the model does not support that level so unsupported values are
+  /// never sent (including on fallback requests).
+  static String? resolveThinkingLevelForModel(
+    String model,
+    String? requestedLevel,
+  ) {
+    final String requested = (requestedLevel ?? '').trim().toLowerCase();
+    if (requested.isEmpty) return null;
+    const Set<String> known = <String>{
+      'minimal',
+      'low',
+      'medium',
+      'high',
+      'xhigh',
+    };
+    if (!known.contains(requested)) return null;
+    final GeminiModelSpec? spec = geminiModelSpec(model);
+    if (spec == null || !spec.supportsThinkingLevel(requested)) return null;
+    return requested;
+  }
+
   static AiRequestSpec buildRequest({
     required AiConfig config,
     required String apiKey,
@@ -164,6 +229,7 @@ class AiService {
     Map<String, Object?>? responseJsonSchema,
     String? fileUri,
     String? fileMimeType,
+    String? thinkingLevel,
   }) {
     final String model = config.model.trim();
     final GeminiModelSpec? modelSpec = geminiModelSpec(model);
@@ -181,8 +247,9 @@ class AiService {
     }
     final String base = config.baseUrl.trim().replaceAll(RegExp(r'/+$'), '');
     final String? filename = pdfFilename?.trim();
+    // File/media parts precede the instruction text so Gemini can apply
+    // implicit caching to the stable file prefix.
     final List<Map<String, Object?>> parts = <Map<String, Object?>>[
-      <String, Object?>{'text': prompt},
       if (fileUri != null && fileUri.trim().isNotEmpty)
         <String, Object?>{
           'fileData': <String, Object?>{
@@ -199,6 +266,7 @@ class AiService {
               'displayName': filename,
           },
         },
+      <String, Object?>{'text': prompt},
     ];
 
     final Map<String, Object?> generationConfig = <String, Object?>{};
@@ -208,6 +276,13 @@ class AiService {
         generationConfig['responseJsonSchema'] =
             responseJsonSchema ?? kKq2ResponseJsonSchema;
       }
+    }
+    final String? resolvedThinkingLevel =
+        resolveThinkingLevelForModel(model, thinkingLevel);
+    if (resolvedThinkingLevel != null) {
+      generationConfig['thinkingConfig'] = <String, Object?>{
+        'thinkingLevel': resolvedThinkingLevel.toUpperCase(),
+      };
     }
 
     return AiRequestSpec(
@@ -244,9 +319,32 @@ class AiService {
         blockReason = value;
       }
     }
+    int inputTokens = 0;
+    int outputTokens = 0;
+    int thinkingTokens = 0;
+    int cachedTokens = 0;
+    final Object? usage = json['usageMetadata'];
+    if (usage is Map) {
+      int tokenInt(String key) {
+        final Object? value = usage[key];
+        return value is int ? value : (value is num ? value.toInt() : 0);
+      }
+
+      inputTokens = tokenInt('promptTokenCount');
+      outputTokens = tokenInt('candidatesTokenCount');
+      thinkingTokens = tokenInt('thoughtsTokenCount');
+      cachedTokens = tokenInt('cachedContentTokenCount');
+    }
     final Object? candidates = json['candidates'];
     if (candidates is! List || candidates.isEmpty) {
-      return AiResponseInfo(text: '', blockReason: blockReason);
+      return AiResponseInfo(
+        text: '',
+        blockReason: blockReason,
+        inputTokens: inputTokens,
+        outputTokens: outputTokens,
+        thinkingTokens: thinkingTokens,
+        cachedTokens: cachedTokens,
+      );
     }
     String? finishReason;
     final StringBuffer buffer = StringBuffer();
@@ -276,6 +374,10 @@ class AiService {
       text: buffer.toString(),
       finishReason: finishReason,
       blockReason: blockReason,
+      inputTokens: inputTokens,
+      outputTokens: outputTokens,
+      thinkingTokens: thinkingTokens,
+      cachedTokens: cachedTokens,
     );
   }
 
@@ -363,10 +465,11 @@ class AiService {
     Map<String, Object?>? responseJsonSchema,
     String? fileUri,
     String? fileMimeType,
+    String? thinkingLevel,
   }) async {
     final String primary = config.model.trim();
     try {
-      final String text = await _send(
+      final AiGenerationOutput output = await _sendDetailed(
         config: config,
         apiKey: apiKey,
         prompt: prompt,
@@ -376,8 +479,9 @@ class AiService {
         responseJsonSchema: responseJsonSchema,
         fileUri: fileUri,
         fileMimeType: fileMimeType,
+        thinkingLevel: thinkingLevel,
       );
-      return AiGenerationOutput(text: text, model: primary);
+      return output;
     } on AiException catch (error) {
       final String fallback = config.fallbackModel.trim();
       final bool eligible = fallback.isNotEmpty &&
@@ -390,7 +494,7 @@ class AiService {
       final bool available = await _isModelAvailable(
           config: config, apiKey: apiKey, model: fallback);
       if (!available) rethrow;
-      final String text = await _send(
+      final AiGenerationOutput output = await _sendDetailed(
         config: config.copyWith(model: fallback),
         apiKey: apiKey,
         prompt: prompt,
@@ -400,8 +504,17 @@ class AiService {
         responseJsonSchema: responseJsonSchema,
         fileUri: fileUri,
         fileMimeType: fileMimeType,
+        thinkingLevel: thinkingLevel,
       );
-      return AiGenerationOutput(text: text, model: fallback);
+      return AiGenerationOutput(
+        text: output.text,
+        model: fallback,
+        inputTokens: output.inputTokens,
+        outputTokens: output.outputTokens,
+        thinkingTokens: output.thinkingTokens,
+        cachedTokens: output.cachedTokens,
+        requestCount: output.requestCount + 1,
+      );
     }
   }
 
@@ -549,6 +662,32 @@ class AiService {
     String? fileUri,
     String? fileMimeType,
   }) async {
+    final AiGenerationOutput output = await _sendDetailed(
+      config: config,
+      apiKey: apiKey,
+      prompt: prompt,
+      pdfBytes: pdfBytes,
+      pdfFilename: pdfFilename,
+      jsonResponse: jsonResponse,
+      responseJsonSchema: responseJsonSchema,
+      fileUri: fileUri,
+      fileMimeType: fileMimeType,
+    );
+    return output.text;
+  }
+
+  Future<AiGenerationOutput> _sendDetailed({
+    required AiConfig config,
+    required String apiKey,
+    required String prompt,
+    Uint8List? pdfBytes,
+    String? pdfFilename,
+    required bool jsonResponse,
+    Map<String, Object?>? responseJsonSchema,
+    String? fileUri,
+    String? fileMimeType,
+    String? thinkingLevel,
+  }) async {
     final String key = apiKey.trim();
     if (key.isEmpty) throw const AiException('missingKey');
     final String model = config.model.trim();
@@ -568,6 +707,7 @@ class AiService {
       responseJsonSchema: responseJsonSchema,
       fileUri: fileUri,
       fileMimeType: fileMimeType,
+      thinkingLevel: thinkingLevel,
     );
     final Map<String, Object?> decoded = await _requestJson(spec, apiKey: key);
     final AiResponseInfo info = parseResponse(decoded);
@@ -585,7 +725,14 @@ class AiService {
     if (text.isEmpty) {
       throw AiException('empty', detail: finish);
     }
-    return text;
+    return AiGenerationOutput(
+      text: text,
+      model: model,
+      inputTokens: info.inputTokens,
+      outputTokens: info.outputTokens,
+      thinkingTokens: info.thinkingTokens,
+      cachedTokens: info.cachedTokens,
+    );
   }
 
   Future<Map<String, Object?>> _requestJson(

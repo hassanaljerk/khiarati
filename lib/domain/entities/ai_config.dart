@@ -26,11 +26,19 @@ class GeminiModelSpec {
     required this.id,
     required this.supportsPdf,
     required this.supportsStructuredOutput,
+    required this.thinkingLevels,
   });
 
   final String id;
   final bool supportsPdf;
   final bool supportsStructuredOutput;
+
+  /// Supported thinking levels from the official Gemini thinking-levels table
+  /// (normalized lowercase). Unsupported values are never sent.
+  final Set<String> thinkingLevels;
+
+  bool supportsThinkingLevel(String level) =>
+      thinkingLevels.contains(level.trim().toLowerCase());
 }
 
 const List<GeminiModelSpec> kGeminiModels = <GeminiModelSpec>[
@@ -38,16 +46,19 @@ const List<GeminiModelSpec> kGeminiModels = <GeminiModelSpec>[
     id: 'gemini-3.8-flash',
     supportsPdf: true,
     supportsStructuredOutput: true,
+    thinkingLevels: <String>{'low', 'medium', 'high'},
   ),
   GeminiModelSpec(
     id: 'gemini-3.6-flash',
     supportsPdf: true,
     supportsStructuredOutput: true,
+    thinkingLevels: <String>{'minimal', 'low', 'medium', 'high'},
   ),
   GeminiModelSpec(
     id: 'gemini-3.5-flash-lite',
     supportsPdf: true,
     supportsStructuredOutput: true,
+    thinkingLevels: <String>{'minimal', 'low', 'medium', 'high'},
   ),
 ];
 

@@ -185,9 +185,10 @@ void main() {
         as Map)['parts'] as List<Object?>);
     expect(parts.length, 2);
     final Map<String, Object?> pdfPart =
-        ((parts[1] as Map)['inlineData'] as Map).cast<String, Object?>();
+        ((parts.first as Map)['inlineData'] as Map).cast<String, Object?>();
     expect(pdfPart['mimeType'], 'application/pdf');
     expect(pdfPart['data'], base64Encode(pdf));
+    expect(((parts.last as Map)['text'] as String), isNotEmpty);
     final Map<String, Object?> gen =
         (sent['generationConfig'] as Map).cast<String, Object?>();
     expect(gen['responseMimeType'], 'application/json');

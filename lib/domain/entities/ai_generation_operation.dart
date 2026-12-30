@@ -52,6 +52,14 @@ class AiGenerationOperation {
     this.completedPages = 0,
     this.skippedPages = 0,
     this.failedPages = 0,
+    this.timeToFirstQuestionMs = 0,
+    this.totalTimeMs = 0,
+    this.requestCount = 0,
+    this.inputTokens = 0,
+    this.outputTokens = 0,
+    this.thinkingTokens = 0,
+    this.cachedTokens = 0,
+    this.rejectedReasons = const <String, int>{},
     this.startedAt,
     this.finishedAt,
   });
@@ -99,6 +107,16 @@ class AiGenerationOperation {
   final int skippedPages;
   final int failedPages;
 
+  /// Per-operation reliability/performance metrics recorded from real events.
+  final int timeToFirstQuestionMs;
+  final int totalTimeMs;
+  final int requestCount;
+  final int inputTokens;
+  final int outputTokens;
+  final int thinkingTokens;
+  final int cachedTokens;
+  final Map<String, int> rejectedReasons;
+
   bool get isFlashcards => resourceKind == 'flashcards';
   final DateTime? startedAt;
   final DateTime? finishedAt;
@@ -135,6 +153,14 @@ class AiGenerationOperation {
     int? completedPages,
     int? skippedPages,
     int? failedPages,
+    int? timeToFirstQuestionMs,
+    int? totalTimeMs,
+    int? requestCount,
+    int? inputTokens,
+    int? outputTokens,
+    int? thinkingTokens,
+    int? cachedTokens,
+    Map<String, int>? rejectedReasons,
   }) {
     return AiGenerationOperation(
       id: id,
@@ -171,6 +197,15 @@ class AiGenerationOperation {
       completedPages: completedPages ?? this.completedPages,
       skippedPages: skippedPages ?? this.skippedPages,
       failedPages: failedPages ?? this.failedPages,
+      timeToFirstQuestionMs:
+          timeToFirstQuestionMs ?? this.timeToFirstQuestionMs,
+      totalTimeMs: totalTimeMs ?? this.totalTimeMs,
+      requestCount: requestCount ?? this.requestCount,
+      inputTokens: inputTokens ?? this.inputTokens,
+      outputTokens: outputTokens ?? this.outputTokens,
+      thinkingTokens: thinkingTokens ?? this.thinkingTokens,
+      cachedTokens: cachedTokens ?? this.cachedTokens,
+      rejectedReasons: rejectedReasons ?? this.rejectedReasons,
     );
   }
 }

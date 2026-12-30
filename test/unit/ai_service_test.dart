@@ -9,6 +9,7 @@ import 'package:khiarati/core/utils/api_key_mask.dart';
 import 'package:khiarati/data/repositories/ai_settings_repository.dart';
 import 'package:khiarati/data/services/ai_service.dart';
 import 'package:khiarati/domain/entities/ai_config.dart';
+import 'package:khiarati/domain/entities/ai_question_type.dart';
 import 'package:khiarati/domain/entities/question.dart';
 import 'package:khiarati/domain/services/ai_educational_prompts.dart';
 import 'package:khiarati/domain/services/generated_questions_parser.dart';
@@ -20,9 +21,11 @@ http.Response _geminiResponse(
   String text, {
   String finishReason = 'STOP',
   bool includeThoughtPart = false,
+  Map<String, Object?>? usageMetadata,
 }) {
   return http.Response(
     jsonEncode(<String, Object?>{
+      if (usageMetadata != null) 'usageMetadata': usageMetadata,
       'candidates': <Object?>[
         <String, Object?>{
           'content': <String, Object?>{
@@ -86,15 +89,16 @@ void main() {
         (contents.first! as Map).cast<String, Object?>();
     final List<Object?> parts = content['parts']! as List<Object?>;
     expect(parts.length, 2);
-    expect(
-      ((parts.first! as Map).cast<String, Object?>())['text'],
-      'Generate questions',
-    );
-    final Map<String, Object?> inline = ((parts[1]! as Map)
+    // File/media parts precede instruction text for implicit caching.
+    final Map<String, Object?> inline = ((parts.first! as Map)
         .cast<String, Object?>())['inlineData']! as Map<String, Object?>;
     expect(inline['mimeType'], 'application/pdf');
     expect(inline['data'], base64Encode(pdf));
     expect(inline['displayName'], 'lecture.pdf');
+    expect(
+      ((parts.last! as Map).cast<String, Object?>())['text'],
+      'Generate questions',
+    );
     final Map<String, Object?> gen =
         (spec.body['generationConfig']! as Map).cast<String, Object?>();
     expect(gen['responseMimeType'], 'application/json');
@@ -111,6 +115,101 @@ void main() {
       jsonResponse: false,
     );
     expect(spec.body.containsKey('generationConfig'), isFalse);
+  });
+
+  test('thinking level is selected per task and only sent when supported', () {
+    expect(
+        AiService.thinkingLevelForTask(AiQuestionType.multipleChoice), 'low');
+    expect(AiService.thinkingLevelForTask(AiQuestionType.trueFalse), 'low');
+    expect(AiService.thinkingLevelForTask(AiQuestionType.fillBlank), 'low');
+    expect(
+      AiService.thinkingLevelForTask(AiQuestionType.translationWriting),
+      'low',
+    );
+    expect(AiService.thinkingLevelForTask(AiQuestionType.definitions), 'low');
+    expect(
+      AiService.thinkingLevelForTask(
+        AiQuestionType.multipleChoice,
+        flashcards: true,
+      ),
+      'low',
+    );
+    expect(AiService.thinkingLevelForTask(AiQuestionType.questionAnswer),
+        'medium');
+    expect(
+      AiService.thinkingLevelForTask(AiQuestionType.understandingAnalysis),
+      'medium',
+    );
+
+    final AiRequestSpec low = AiService.buildRequest(
+      config: const AiConfig.gemini(model: 'gemini-3.8-flash'),
+      apiKey: secret,
+      prompt: 'x',
+      thinkingLevel: 'low',
+    );
+    final Map<String, Object?> lowGen =
+        (low.body['generationConfig']! as Map).cast<String, Object?>();
+    expect(
+      (lowGen['thinkingConfig']! as Map)['thinkingLevel'],
+      'LOW',
+    );
+
+    final AiRequestSpec unsupported = AiService.buildRequest(
+      config: const AiConfig.gemini(model: 'gemini-3.8-flash'),
+      apiKey: secret,
+      prompt: 'x',
+      thinkingLevel: 'minimal',
+    );
+    final Map<String, Object?> unsupportedGen =
+        (unsupported.body['generationConfig']! as Map).cast<String, Object?>();
+    expect(unsupportedGen.containsKey('thinkingConfig'), isFalse);
+    expect(
+      AiService.resolveThinkingLevelForModel('gemini-3.8-flash', 'minimal'),
+      isNull,
+    );
+    expect(
+      AiService.resolveThinkingLevelForModel('gemini-3.6-flash', 'minimal'),
+      'minimal',
+    );
+
+    final AiRequestSpec supportedMinimal = AiService.buildRequest(
+      config: const AiConfig.gemini(model: 'gemini-3.6-flash'),
+      apiKey: secret,
+      prompt: 'x',
+      thinkingLevel: 'minimal',
+    );
+    final Map<String, Object?> minimalGen =
+        (supportedMinimal.body['generationConfig']! as Map)
+            .cast<String, Object?>();
+    expect(
+      (minimalGen['thinkingConfig']! as Map)['thinkingLevel'],
+      'MINIMAL',
+    );
+  });
+
+  test('parses usageMetadata token counts from Gemini responses', () {
+    final AiResponseInfo info = AiService.parseResponse(<String, Object?>{
+      'usageMetadata': <String, Object?>{
+        'promptTokenCount': 120,
+        'candidatesTokenCount': 30,
+        'thoughtsTokenCount': 12,
+        'cachedContentTokenCount': 45,
+      },
+      'candidates': <Object?>[
+        <String, Object?>{
+          'content': <String, Object?>{
+            'parts': <Object?>[
+              <String, Object?>{'text': '{"ok":true}'},
+            ],
+          },
+          'finishReason': 'STOP',
+        },
+      ],
+    });
+    expect(info.inputTokens, 120);
+    expect(info.outputTokens, 30);
+    expect(info.thinkingTokens, 12);
+    expect(info.cachedTokens, 45);
   });
 
   test('removed/unsupported model identifiers are rejected, not substituted',

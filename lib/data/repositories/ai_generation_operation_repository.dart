@@ -73,7 +73,15 @@ class AiGenerationOperationRepository {
           operation.currentPage > 0 ||
           operation.completedPages > 0 ||
           operation.skippedPages > 0 ||
-          operation.failedPages > 0;
+          operation.failedPages > 0 ||
+          operation.timeToFirstQuestionMs > 0 ||
+          operation.totalTimeMs > 0 ||
+          operation.requestCount > 0 ||
+          operation.inputTokens > 0 ||
+          operation.outputTokens > 0 ||
+          operation.thinkingTokens > 0 ||
+          operation.cachedTokens > 0 ||
+          operation.rejectedReasons.isNotEmpty;
       final Map<String, Object?> map = await _readPageProgress();
       final int now = DateTime.now().millisecondsSinceEpoch;
       if (hasProgress) {
@@ -83,6 +91,14 @@ class AiGenerationOperationRepository {
           'completedPages': operation.completedPages,
           'skippedPages': operation.skippedPages,
           'failedPages': operation.failedPages,
+          'timeToFirstQuestionMs': operation.timeToFirstQuestionMs,
+          'totalTimeMs': operation.totalTimeMs,
+          'requestCount': operation.requestCount,
+          'inputTokens': operation.inputTokens,
+          'outputTokens': operation.outputTokens,
+          'thinkingTokens': operation.thinkingTokens,
+          'cachedTokens': operation.cachedTokens,
+          'rejectedReasons': operation.rejectedReasons,
           'updatedAt': now,
         };
       } else if (!map.containsKey(operation.id)) {
@@ -127,12 +143,26 @@ class AiGenerationOperationRepository {
     final Object? raw = progress[operation.id];
     if (raw is! Map) return operation;
     final Map<String, Object?> data = raw.cast<String, Object?>();
+    final Object? rawReasons = data['rejectedReasons'];
+    final Map<String, int> rejectedReasons = <String, int>{
+      if (rawReasons is Map)
+        for (final MapEntry<Object?, Object?> entry in rawReasons.entries)
+          if (entry.value is int) '${entry.key}': entry.value as int,
+    };
     return operation.copyWith(
       totalPages: (data['totalPages'] as int?) ?? 0,
       currentPage: (data['currentPage'] as int?) ?? 0,
       completedPages: (data['completedPages'] as int?) ?? 0,
       skippedPages: (data['skippedPages'] as int?) ?? 0,
       failedPages: (data['failedPages'] as int?) ?? 0,
+      timeToFirstQuestionMs: (data['timeToFirstQuestionMs'] as int?) ?? 0,
+      totalTimeMs: (data['totalTimeMs'] as int?) ?? 0,
+      requestCount: (data['requestCount'] as int?) ?? 0,
+      inputTokens: (data['inputTokens'] as int?) ?? 0,
+      outputTokens: (data['outputTokens'] as int?) ?? 0,
+      thinkingTokens: (data['thinkingTokens'] as int?) ?? 0,
+      cachedTokens: (data['cachedTokens'] as int?) ?? 0,
+      rejectedReasons: rejectedReasons,
     );
   }
 

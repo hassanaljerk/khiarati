@@ -237,6 +237,59 @@ void main() {
     expect(fallbackCalls, 0);
   });
 
+  test('thinking level is resolved per model on primary and fallback',
+      () async {
+    final List<Map<String, Object?>> bodies = <Map<String, Object?>>[];
+    final AiService service = AiService(
+      retryDelay: Duration.zero,
+      maxAttempts: 1,
+      client: MockClient((http.Request request) async {
+        if (request.method == 'GET') {
+          return http.Response(
+            jsonEncode(<String, Object?>{
+              'models': <Object?>[
+                <String, Object?>{'name': 'models/gemini-3.8-flash'},
+                <String, Object?>{'name': 'models/gemini-3.6-flash'},
+              ],
+            }),
+            200,
+          );
+        }
+        bodies.add(
+          (jsonDecode(utf8.decode(request.bodyBytes)) as Map)
+              .cast<String, Object?>(),
+        );
+        if (request.url.path.contains('gemini-3.8-flash')) {
+          return http.Response(
+            '{"error":{"message":"high demand"}}',
+            503,
+          );
+        }
+        return _okText('fallback ok');
+      }),
+    );
+    final AiGenerationOutput output = await service.generateQuestionsDetailed(
+      config: const AiConfig.gemini(
+        model: 'gemini-3.8-flash',
+        fallbackModel: 'gemini-3.6-flash',
+      ),
+      apiKey: key,
+      prompt: 'generate',
+      thinkingLevel: 'minimal',
+    );
+    expect(output.model, 'gemini-3.6-flash');
+    expect(bodies.length, 2);
+    final Map<String, Object?> primaryGen =
+        (bodies[0]['generationConfig']! as Map).cast<String, Object?>();
+    expect(primaryGen.containsKey('thinkingConfig'), isFalse);
+    final Map<String, Object?> fallbackGen =
+        (bodies[1]['generationConfig']! as Map).cast<String, Object?>();
+    expect(
+      (fallbackGen['thinkingConfig']! as Map)['thinkingLevel'],
+      'MINIMAL',
+    );
+  });
+
   test('large PDF upload request goes directly to Gemini Files API', () async {
     final Uint8List bytes = Uint8List.fromList(utf8.encode('%PDF fake large'));
     http.Request? captured;
@@ -284,13 +337,14 @@ void main() {
             .cast<String, Object?>();
     final List<Object?> parts = content['parts']! as List<Object?>;
     final Map<String, Object?> part =
-        (parts.last! as Map).cast<String, Object?>();
+        (parts.first! as Map).cast<String, Object?>();
     expect(part.containsKey('fileData'), isTrue);
     expect(part.containsKey('inlineData'), isFalse);
     final Map<String, Object?> fileData =
         (part['fileData']! as Map).cast<String, Object?>();
     expect(fileData['mimeType'], 'application/pdf');
     expect(fileData['fileUri'], contains('/files/abc'));
+    expect(((parts.last! as Map).cast<String, Object?>())['text'], 'generate');
   });
 
   test('text chunker splits long text with overlap without losing content', () {

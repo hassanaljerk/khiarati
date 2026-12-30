@@ -50,7 +50,10 @@ String _promptOf(http.Request request) {
   final Map<String, Object?> content =
       (contents.first! as Map).cast<String, Object?>();
   final List<Object?> parts = content['parts']! as List<Object?>;
-  return ((parts.first! as Map).cast<String, Object?>())['text']! as String;
+  for (final Object? part in parts) {
+    if (part is Map && part['text'] is String) return part['text']! as String;
+  }
+  return '';
 }
 
 int _batchSizeOf(String prompt) {

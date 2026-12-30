@@ -255,12 +255,53 @@ class AiGenerationService {
     void Function(AiGenerationOperation operation)? onUpdate,
   }) async {
     AiGenerationOperation current = operation;
+    final Stopwatch runWatch = Stopwatch()..start();
+    final int baseTotalTimeMs = operation.totalTimeMs;
+    int firstQuestionMs = operation.timeToFirstQuestionMs;
+    int requestCount = operation.requestCount;
+    int inputTokens = operation.inputTokens;
+    int outputTokens = operation.outputTokens;
+    int thinkingTokens = operation.thinkingTokens;
+    int cachedTokens = operation.cachedTokens;
+    final Map<String, int> rejectedReasons =
+        Map<String, int>.of(operation.rejectedReasons);
+
+    void applyMetrics() {
+      if (firstQuestionMs == 0 && current.generatedCount > 0) {
+        firstQuestionMs = runWatch.elapsedMilliseconds;
+      }
+      current = current.copyWith(
+        timeToFirstQuestionMs: firstQuestionMs,
+        totalTimeMs: baseTotalTimeMs + runWatch.elapsedMilliseconds,
+        requestCount: requestCount,
+        inputTokens: inputTokens,
+        outputTokens: outputTokens,
+        thinkingTokens: thinkingTokens,
+        cachedTokens: cachedTokens,
+        rejectedReasons: Map<String, int>.unmodifiable(rejectedReasons),
+      );
+    }
+
+    void addOutput(AiGenerationOutput output) {
+      requestCount += output.requestCount;
+      inputTokens += output.inputTokens;
+      outputTokens += output.outputTokens;
+      thinkingTokens += output.thinkingTokens;
+      cachedTokens += output.cachedTokens;
+    }
+
+    void addRejection(String reason, int count) {
+      if (count <= 0) return;
+      rejectedReasons[reason] = (rejectedReasons[reason] ?? 0) + count;
+    }
+
     Future<void> stage(
       AiGenerationStage next, {
       int? generated,
       int? batches,
       int? rejected,
     }) async {
+      applyMetrics();
       current = current.copyWith(
         status: AiGenerationStatus.running,
         stage: next,
@@ -276,6 +317,7 @@ class AiGenerationService {
     }
 
     Future<void> fail(String code, String detail) async {
+      applyMetrics();
       current = current.copyWith(
         status: AiGenerationStatus.failed,
         // Keep the stage that was actually active; the UI marks it failed.
@@ -291,6 +333,7 @@ class AiGenerationService {
 
     _stopRequests.remove(current.id);
     Future<AiGenerationOperation> pause() async {
+      applyMetrics();
       current = current.copyWith(
         status: AiGenerationStatus.paused,
         stage: current.stage,
@@ -561,10 +604,16 @@ class AiGenerationService {
                     responseJsonSchema: current.isFlashcards
                         ? _promptEngine.flashcardResponseSchema()
                         : _promptEngine.responseSchema(current.questionType),
+                    thinkingLevel: AiService.thinkingLevelForTask(
+                      current.questionType,
+                      flashcards: current.isFlashcards,
+                    ),
                   );
                   raw = output.text;
                   usedModel = output.model;
+                  addOutput(output);
                 } on AiException catch (error) {
+                  requestCount++;
                   throw AiGenerationException(
                     error.code,
                     detail: error.detail ?? '',
@@ -604,6 +653,9 @@ class AiGenerationService {
                   parsedCandidates = parsed.questions;
                   sourceExhausted = parsed.sourceExhausted;
                 }
+                if (issues.isNotEmpty) {
+                  addRejection('invalid', issues.length);
+                }
                 if (parsedCandidates.isEmpty) {
                   if (sourceExhausted) break;
                   if (issues.isNotEmpty) {
@@ -622,6 +674,12 @@ class AiGenerationService {
                     ...candidates.map(DedupeRecord.fromGenerated),
                   ],
                 );
+                final int duplicateCandidates =
+                    parsedCandidates.length - newCandidates.length;
+                if (duplicateCandidates > 0) {
+                  pageRejected += duplicateCandidates;
+                  addRejection('duplicate', duplicateCandidates);
+                }
                 if (newCandidates.isEmpty) break;
                 for (final AiGeneratedQuestion question in newCandidates) {
                   if (candidates.length >= remaining) break;
@@ -658,6 +716,9 @@ class AiGenerationService {
               }
               pageGenerated += saving.length;
               pageBatches++;
+              if (firstQuestionMs == 0 && pageGenerated > 0) {
+                firstQuestionMs = runWatch.elapsedMilliseconds;
+              }
               for (final AiGeneratedQuestion question in saving) {
                 pageTested.add(
                   _testedLabel(
@@ -667,6 +728,7 @@ class AiGenerationService {
                   ),
                 );
               }
+              applyMetrics();
               current = current.copyWith(
                 generatedCount: pageGenerated,
                 completedBatches: pageBatches,
@@ -684,13 +746,17 @@ class AiGenerationService {
           pages: result.pages,
           ownerId: current.materialId,
         );
-        await updatePageProgress(result.pages);
+        if (result.rejectedDuplicates > 0) {
+          addRejection('duplicate', result.rejectedDuplicates);
+        }
         pageRejected = current.rejectedDuplicates + result.rejectedDuplicates;
+        applyMetrics();
         current = current.copyWith(
           generatedCount: current.generatedCount,
           completedBatches: current.completedBatches,
           rejectedDuplicates: pageRejected,
         );
+        await updatePageProgress(result.pages);
         await _operations.update(current);
         onUpdate?.call(current);
         if (_consumeStop(current.id) || result.cancelled) return await pause();
@@ -707,6 +773,7 @@ class AiGenerationService {
           );
           return current;
         }
+        applyMetrics();
         current = current.copyWith(
           status: AiGenerationStatus.completed,
           stage: AiGenerationStage.completed,
@@ -795,10 +862,16 @@ class AiGenerationService {
                 ? null
                 : current.sourceRemoteUri,
             fileMimeType: 'application/pdf',
+            thinkingLevel: AiService.thinkingLevelForTask(
+              current.questionType,
+              flashcards: current.isFlashcards,
+            ),
           );
           raw = output.text;
           usedModel = output.model;
+          addOutput(output);
         } on AiException catch (error) {
+          requestCount++;
           if (_consumeStop(current.id)) return await pause();
           await fail(error.code, error.detail ?? '');
           return current;
@@ -837,6 +910,9 @@ class AiGenerationService {
           candidates = parsed.questions;
           sourceExhausted = parsed.sourceExhausted;
         }
+        if (issues.isNotEmpty) {
+          addRejection('invalid', issues.length);
+        }
         final bool mcqQuestions = !current.isFlashcards &&
             current.questionType == AiQuestionType.multipleChoice;
         if (candidates.isEmpty) {
@@ -866,6 +942,7 @@ class AiGenerationService {
             _deduplicator.filter(candidates, existing: existing);
         final int duplicates = candidates.length - accepted.length;
         rejected += duplicates;
+        addRejection('duplicate', duplicates);
         if (accepted.isEmpty) {
           current = current.copyWith(rejectedDuplicates: rejected);
           if (attempts >= maxBatches) {
@@ -911,6 +988,10 @@ class AiGenerationService {
         );
         generated += saving.length;
         batches++;
+        if (firstQuestionMs == 0 && generated > 0) {
+          firstQuestionMs = runWatch.elapsedMilliseconds;
+        }
+        applyMetrics();
         current = current.copyWith(
           generatedCount: generated,
           completedBatches: batches,
@@ -920,6 +1001,7 @@ class AiGenerationService {
         onUpdate?.call(current);
       }
 
+      applyMetrics();
       current = current.copyWith(
         status: AiGenerationStatus.completed,
         stage: AiGenerationStage.completed,

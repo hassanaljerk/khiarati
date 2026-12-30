@@ -26,9 +26,13 @@ import 'package:khiarati/domain/entities/question_type.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-http.Response _gemini(String text) {
+http.Response _gemini(
+  String text, {
+  Map<String, Object?>? usageMetadata,
+}) {
   return http.Response(
     jsonEncode(<String, Object?>{
+      if (usageMetadata != null) 'usageMetadata': usageMetadata,
       'candidates': <Object?>[
         <String, Object?>{
           'content': <String, Object?>{
@@ -55,7 +59,10 @@ String _promptOf(http.Request request) {
   final Map<String, Object?> content =
       (contents.first! as Map).cast<String, Object?>();
   final List<Object?> parts = content['parts']! as List<Object?>;
-  return ((parts.first! as Map).cast<String, Object?>())['text']! as String;
+  for (final Object? part in parts) {
+    if (part is Map && part['text'] is String) return part['text']! as String;
+  }
+  return '';
 }
 
 int _batchSizeOf(String prompt) {
@@ -830,6 +837,97 @@ void main() {
           .where((File f) => f.path.endsWith('.json'))
           .length,
       2,
+    );
+  });
+
+  test('operation metrics record requests, tokens, timing and rejected reasons',
+      () async {
+    Map<String, Object?>? capturedBody;
+    final AiGenerationService service = serviceWith(
+      MockClient((http.Request req) async {
+        capturedBody = (jsonDecode(utf8.decode(req.bodyBytes)) as Map)
+            .cast<String, Object?>();
+        return _gemini(
+          _batchJson(<Map<String, Object?>>[_mcq(1), _mcq(1)]),
+          usageMetadata: <String, Object?>{
+            'promptTokenCount': 100,
+            'candidatesTokenCount': 20,
+            'thoughtsTokenCount': 5,
+            'cachedContentTokenCount': 40,
+          },
+        );
+      }),
+    );
+    final AiGenerationOperation prepared =
+        await service.prepare(request(count: 1), config: config);
+    final AiGenerationOperation done = await service.run(
+      operation: prepared,
+      config: config,
+      apiKey: 'test-key',
+    );
+    expect(done.status, AiGenerationStatus.completed);
+    expect(done.generatedCount, 1);
+    expect(done.requestCount, 1);
+    expect(done.inputTokens, 100);
+    expect(done.outputTokens, 20);
+    expect(done.thinkingTokens, 5);
+    expect(done.cachedTokens, 40);
+    expect(done.rejectedDuplicates, 1);
+    expect(done.rejectedReasons['duplicate'], 1);
+    expect(done.timeToFirstQuestionMs, greaterThanOrEqualTo(0));
+    expect(done.totalTimeMs, greaterThanOrEqualTo(done.timeToFirstQuestionMs));
+    final Map<String, Object?> generationConfig =
+        (capturedBody!['generationConfig']! as Map).cast<String, Object?>();
+    expect(
+      (generationConfig['thinkingConfig']! as Map)['thinkingLevel'],
+      'LOW',
+    );
+
+    final AiGenerationOperation? stored = await operations.byId(done.id);
+    expect(stored, isNotNull);
+    expect(stored!.requestCount, 1);
+    expect(stored.inputTokens, 100);
+    expect(stored.outputTokens, 20);
+    expect(stored.thinkingTokens, 5);
+    expect(stored.cachedTokens, 40);
+    expect(stored.rejectedReasons['duplicate'], 1);
+  });
+
+  test('service sends medium thinking level for understanding analysis',
+      () async {
+    Map<String, Object?>? capturedBody;
+    final AiGenerationService service = serviceWith(
+      MockClient((http.Request req) async {
+        capturedBody = (jsonDecode(utf8.decode(req.bodyBytes)) as Map)
+            .cast<String, Object?>();
+        return _gemini(
+          _batchJson(<Map<String, Object?>>[
+            <String, Object?>{
+              'question': 'Why is the cell considered the basic unit of life?',
+              'correct_answer':
+                  'Because all living organisms are made of cells.',
+              'explanation': 'The source states this directly.',
+              'learning_objective': 'Explain cell importance',
+            },
+          ]),
+        );
+      }),
+    );
+    final AiGenerationOperation prepared = await service.prepare(
+      request(type: AiQuestionType.understandingAnalysis, count: 1),
+      config: config,
+    );
+    final AiGenerationOperation done = await service.run(
+      operation: prepared,
+      config: config,
+      apiKey: 'test-key',
+    );
+    expect(done.status, AiGenerationStatus.completed);
+    final Map<String, Object?> generationConfig =
+        (capturedBody!['generationConfig']! as Map).cast<String, Object?>();
+    expect(
+      (generationConfig['thinkingConfig']! as Map)['thinkingLevel'],
+      'MEDIUM',
     );
   });
 }
