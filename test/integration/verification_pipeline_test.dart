@@ -160,7 +160,7 @@ String _verifierResponse(
   bool multipleCorrect = false,
   bool sourceSupports = true,
 }) {
-  final List<String> ids = RegExp(r'QUESTION (\S+)')
+  final List<String> ids = RegExp(r'QUESTION (p\d+-i\d+)')
       .allMatches(prompt)
       .map((RegExpMatch m) => m.group(1)!)
       .toList();
@@ -366,7 +366,7 @@ void main() {
       onStream: () => streamCalls++,
       onVerifier: (String prompt) async {
         verifierCalls++;
-        return _errorResponse(500, 'verifier unavailable');
+        return _errorResponse(400, 'verifier unavailable');
       },
     );
     final AiGenerationService service = serviceWith(client);

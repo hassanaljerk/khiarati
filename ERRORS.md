@@ -835,6 +835,16 @@ final error report.
 
 ---
 
+## E-045 — CI run 52980516696 verifier mock matched the prompt title
+
+- **Related task:** Part D / Phase 5 verification.
+- **Type:** Test fixture bug.
+- **Evidence:** Verify Tests run `52980516696` on commit `6240975` passed analyze and streaming tests; verification tests all recorded `verifierFailure` because the test mock's `QUESTION (\S+)` regex also matched the prompt title "QUESTION VERIFICATION", producing an unknown questionId. The verifier-failure test used HTTP 500, which the client legitimately retried (8 HTTP calls).
+- **Fix applied:** Restrict the mock regex to item ids (`QUESTION (p\d+-i\d+)`) and use a non-retryable HTTP 400 for the simulated verifier failure.
+- **Verification:** Pending next Verify Tests run. **Status: OPEN — fixes pushed for verification.**
+
+---
+
 ## Confirmed defects
 
 - Historical TASK 02 items E-003–E-006 are resolved and verified by CI; see their entries above.
