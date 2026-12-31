@@ -558,7 +558,7 @@ class AiGenerationService {
             if (item.quote.trim().isNotEmpty) item.quote.trim(),
         }.toList(growable: false);
         List<GenerationDraft> activeDrafts = current.isAccuratePipeline
-            ? await _draftStore.load(current.id)
+            ? List<GenerationDraft>.of(await _draftStore.load(current.id))
             : <GenerationDraft>[];
         if (activeDrafts.isNotEmpty) {
           activeDrafts.removeWhere(

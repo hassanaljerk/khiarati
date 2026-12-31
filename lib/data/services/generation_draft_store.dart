@@ -21,14 +21,14 @@ class GenerationDraftStore {
 
   Future<List<GenerationDraft>> load(String operationId) async {
     final File file = File(_path(operationId));
-    if (!await file.exists()) return const <GenerationDraft>[];
+    if (!await file.exists()) return <GenerationDraft>[];
     try {
       final Object? decoded = jsonDecode(await file.readAsString());
-      if (decoded is! Map) return const <GenerationDraft>[];
+      if (decoded is! Map) return <GenerationDraft>[];
       final Map<String, Object?> json = decoded.cast<String, Object?>();
-      if (json['operationId'] != operationId) return const <GenerationDraft>[];
+      if (json['operationId'] != operationId) return <GenerationDraft>[];
       final Object? raw = json['drafts'];
-      if (raw is! List) return const <GenerationDraft>[];
+      if (raw is! List) return <GenerationDraft>[];
       final List<GenerationDraft> drafts = <GenerationDraft>[];
       for (final Object? item in raw) {
         final GenerationDraft? draft = GenerationDraft.fromJson(item);
@@ -36,7 +36,7 @@ class GenerationDraftStore {
       }
       return drafts;
     } catch (_) {
-      return const <GenerationDraft>[];
+      return <GenerationDraft>[];
     }
   }
 

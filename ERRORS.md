@@ -815,6 +815,16 @@ final error report.
 
 ---
 
+## E-043 — CI run 52978313588 failed Phase 5 tests due to unmodifiable draft list
+
+- **Related task:** Part D / Phase 5 verification.
+- **Type:** Runtime bug in draft list initialization.
+- **Evidence:** Verify Tests run `52978313588` on commit `c241902` passed analyze and the parallel/429 streaming tests after the store queue fix; all accurate-mode verification tests failed with `Unsupported operation: Cannot add to an unmodifiable list` because `GenerationDraftStore.load` returned a const empty list that the service later mutated.
+- **Fix applied:** Return a fresh mutable list from `GenerationDraftStore.load` and copy loaded drafts into a mutable list in the service.
+- **Verification:** Pending next Verify Tests run. **Status: OPEN — fixes pushed for verification.**
+
+---
+
 ## Confirmed defects
 
 - Historical TASK 02 items E-003–E-006 are resolved and verified by CI; see their entries above.
