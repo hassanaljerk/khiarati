@@ -376,6 +376,7 @@ class BankRepository {
         materialId: (row['material_id'] as int?) ?? 0,
         materialTitle: (row['material_title'] as String?) ?? '',
         questionType: AiQuestionType.fromName(row['question_type'] as String?),
+        resourceKind: (row['resource_kind'] as String?) ?? 'questions',
         title: (row['title'] as String?) ?? '',
         language: (row['language'] as String?) ?? 'en',
         totalQuestions: (row['total'] as int?) ?? 0,

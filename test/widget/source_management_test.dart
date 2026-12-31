@@ -110,7 +110,7 @@ void main() {
       'The cell is the basic unit of life.',
     );
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     await pumpUntil(tester, find.text('Cell notes'));
     expect(find.text('Cell notes'), findsOneWidget);
 
@@ -143,7 +143,7 @@ void main() {
       'Renamed cell notes',
     );
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     await pumpUntil(tester, find.text('Renamed cell notes'));
     stored = await banks.sourcesForMaterial(materialId);
     expect(stored.single.title, 'Renamed cell notes');
@@ -156,14 +156,14 @@ void main() {
       'Cells contain genetic material.',
     );
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     await pumpUntil(tester, find.text('Renamed cell notes'));
     stored = await banks.sourcesForMaterial(materialId);
     expect(stored.single.text, 'Cells contain genetic material.');
 
     await openSourceMenu(tester, 'Delete');
     await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     await pumpUntil(tester, find.textContaining('No study source yet'));
     stored = await banks.sourcesForMaterial(materialId);
     expect(stored, isEmpty);

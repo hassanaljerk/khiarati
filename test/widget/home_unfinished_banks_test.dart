@@ -272,6 +272,10 @@ void main() {
     await pumpHome(tester);
     await pumpUntil(tester, find.text('Last Activity'));
 
+    await pumpUntil(
+      tester,
+      find.text('Unfinished banks: 1 · Unfinished generations: 1'),
+    );
     expect(
       find.text('Unfinished banks: 1 · Unfinished generations: 1'),
       findsOneWidget,

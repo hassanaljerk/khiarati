@@ -731,6 +731,19 @@ final error report.
 
 ---
 
+## E-035 — CI run 52953443888 failed four tests and exposed missing `resourceKind` mapping
+
+- **Related task:** Step 0 / TASK_12.
+- **Type:** Production defect plus widget-test timing failures.
+- **Evidence:** Verify Tests run `52953443888` on commit `dd4da91` passed format/l10n/analyze but failed:
+  - `BankRepository.overviews` selected `resource_kind` in SQL but did not pass it to `BankOverview`, so every bank appeared as `resourceKind: 'questions'`; flashcard collections disappeared from Workspace and Subjects → Flashcards (`bank_routing_test.dart` two failures).
+  - `home_unfinished_banks_test`: asserted the unfinished-generation summary before its provider resolved.
+  - `source_management_test`: opened the source menu while the save dialog/Workspace refresh was still settling after rename.
+- **Fix applied:** Map `resource_kind` into `BankOverview`; wait for the unfinished summary provider; settle after source add/rename/replace/delete saves before opening menus.
+- **Verification:** Pending next Verify Tests run. **Status: OPEN — fixes pushed for verification.**
+
+---
+
 ## Confirmed defects
 
 - Historical TASK 02 items E-003–E-006 are resolved and verified by CI; see their entries above.
