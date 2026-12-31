@@ -2,8 +2,11 @@
 
 Consolidated for the application-wide UI, navigation and UX reorganization on
 `main` at baseline commit `3c7fa2adac12991f52a8db4e6913a12219781753`.
-All changes from this task are **uncommitted**; no push, tag, release,
-deployment, branch or merge was performed (not authorized by this prompt).
+Step 0 authorized commit/push to `main`; implementation was verified by green
+Verify Tests run `52955159901` on commit
+`147974713f168568a3b7d3dc1be70ecf6c30bd07` (format, l10n sync, analyze and all
+591 tests). No tag, release, deployment, branch, merge or APK publication was
+performed.
 
 ## A. Repository baseline
 
@@ -29,7 +32,7 @@ deployment, branch or merge was performed (not authorized by this prompt).
 - Task specs: `tasks/TASK_00_*.md` … `tasks/TASK_12_*.md`; status in
   `docs/TASK_STATUS.md`.
 
-## C. Task results (local implementation; Flutter verification pending)
+## C. Task results (CI verified by Verify Tests run 52955159901)
 
 | Task | Local result | Files (summary) |
 | --- | --- | --- |
@@ -45,7 +48,7 @@ deployment, branch or merge was performed (not authorized by this prompt).
 | TASK_09 | Study Tools exact two-column preserved; Bank Study grouped into study/review/content/management with import/PDF relocated | `bank_study_screen.dart` |
 | TASK_10 | Workspace tabs preserved; Tools/Assistant route into canonical generation with subject context; sources canonical; bank manager opens subject hierarchy; progress preserved | `workspace_screen.dart` |
 | TASK_11 | New strings localized in both ARB files; states/dialogs/action labels reviewed; RTL-safe direction handling; no Material 3 changes | ARB files + generated Dart, touched screens |
-| TASK_12 | Local format/l10n/pure checks done; Flutter/CI/device verification blocked | status/error docs, tests |
+| TASK_12 | CI verified (591 tests, format/l10n/analyze); physical-device check remains E-014 | status/error docs, tests |
 
 ## D. Functional preservation
 
@@ -61,8 +64,8 @@ was made; existing data/history tables/routes were preserved.
 
 ## Independent review corrections (2026-12-31)
 
-Reviewed the uncommitted TASK_00–TASK_12 implementation independently and
-corrected confirmed defects E-026–E-032 (documented in `ERRORS.md`):
+Reviewed the TASK_00–TASK_12 implementation independently and corrected
+confirmed defects E-026–E-032 (documented in `ERRORS.md`):
 bank-type routing regression (`bank_routing.dart` + tests), content-type-aware
 same-as-source prompt rules/terminology parser/bank metadata (`OutputLanguage`),
 unfinished-work discovery (`UnfinishedWorkScreen`), Workspace source refresh
@@ -76,8 +79,15 @@ override compile blocker. Regression tests were added:
 `home_unfinished_banks_test.dart`, `ia_reorganization_test.dart`,
 `ai_generation_widget_test.dart`, `app_widgets_test.dart`.
 
-E-026–E-032 have local fixes but remain **OPEN** until Flutter tests/CI
-verification (E-023); they are not claimed as verified.
+E-026–E-032 are **CLOSED**, verified by green Verify Tests run `52955159901`
+on commit `147974713f168568a3b7d3dc1be70ecf6c30bd07` (591 tests passed,
+format/l10n/analyze green). Step 0 follow-ups E-033–E-036 were fixed during CI
+re-runs and are **RESOLVED** in the same green run; E-035 also uncovered and
+fixed missing `BankRepository.overviews` `resourceKind` mapping that had hidden
+flashcard collections. Missing PDF language metadata now remains `unknown`
+(never coerced to English) and prompts instruct the model to follow the
+attached source language; bank transfer accepts `unknown` additively. The
+Arabic PDF source test passed in CI.
 
 ## E. Active unresolved items / limitations
 
@@ -86,16 +96,17 @@ verification (E-023); they are not claimed as verified.
 - Historical TASK 18 limitation remains open; widget tests cover 320/430
   widths and RTL, but no physical phone check was possible.
 
-### E-023 — Local Flutter verification and CI push unavailable
+### E-023 — Local Flutter verification / CI push availability
 
-- Flutter/Dart-for-Flutter analyze, tests, APK build and CI could not run in
-  Termux; this prompt did not authorize pushing. Changes remain uncommitted.
-- Local checks performed: `node tool/gen_l10n.mjs` (1119 messages, sync
+- **RESOLVED for CI verification in Step 0.** Authorized push to `main` ran
+  Verify Tests `52955159901` green on commit
+  `147974713f168568a3b7d3dc1be70ecf6c30bd07` (format/l10n/analyze/591 tests).
+- Flutter/Dart-for-Flutter analyze/tests and APK build still cannot run
+  locally in Termux (no Flutter/Java/Gradle); Build & Release was not run.
+- Local pre-CI checks performed: `node tool/gen_l10n.mjs` (1119 messages, sync
   verified), `dart format` on hand-written trees (246 files, 0 changed),
   `dart analyze` on changed pure-Dart domain files (no issues), pure-Dart
-  runtime assertions for mistake lifecycle/percentage, output-language
-  normalization and same-as-source/terminology prompt/parser rules (passed),
-  and l10n key/package-import existence checks across lib/test.
+  runtime assertions, and l10n/package-import existence checks.
 
 ### E-024 — AI pre-save review step not separately introduced
 
@@ -114,25 +125,29 @@ verification (E-023); they are not claimed as verified.
 
 ## F. Final verification
 
-- Flutter Analyze: **not run locally** (E-023); requires authorized push/CI or
-  Flutter-capable machine.
-- Flutter tests: **not run locally** (E-023); updated/added tests are committed
-  only as uncommitted local changes.
-- CI: no new run possible without push; baseline remote run `52733504782`
-  remains the last verified green run for the starting commit.
-- Local format/l10n/pure-Dart checks: passed as listed above.
-- Responsive/RTL/LTR/light/dark: existing Study Tools tests and new widget
-  tests cover key behavior; physical/device visual verification pending
-  (E-014/E-023).
+- **Flutter Analyze:** pass in Verify Tests run `52955159901` on commit
+  `147974713f168568a3b7d3dc1be70ecf6c30bd07`.
+- **Flutter tests:** pass — all **591 tests** in the same run; localized
+  generation sync and formatting checks also passed.
+- **CI history during Step 0:** failed runs `52950068276` (analyze, E-033),
+  `52950798135` (widget tests, E-034), `52953443888` (resourceKind mapping and
+  widget timing, E-035), `52954492101` (fake-async sidecar I/O, E-036); all
+  fixed and resolved by final green run `52955159901`.
+- **Not run:** Build & Release/APK (not requested), physical Android device
+  visual check (E-014), real Gemini API call (tests use MockClient; no key
+  logged/committed).
+- Responsive/RTL/LTR/light/dark: existing and new widget tests cover key
+  behavior; physical-device visual verification remains pending (E-014).
 - Data integrity: schema version 9 untouched; no destructive migrations; new
   bank overview field is a computed query projection only; learning history
   remains append-only via existing engine.
 
 ## G. Git status
 
-- Branch: `main`; HEAD: `3c7fa2adac12991f52a8db4e6913a12219781753`.
-- Working tree contains uncommitted modified and new files (58 status entries
-  at last check), including docs/tasks, source code, ARB/generated l10n, and
-  tests (plus the previously generated untracked `ui_changes.diff`).
-- No commit, push, branch creation, merge, tag, release, deployment or APK
-  publication was performed.
+- Branch: `main`; verified implementation HEAD:
+  `147974713f168568a3b7d3dc1be70ecf6c30bd07`.
+- All source, test and documentation changes for TASK_00–TASK_12 and review
+  corrections are committed and pushed; the previously generated temporary
+  `ui_changes.diff` remains untracked and was not committed.
+- No branch creation, force-push, merge, tag, release, deployment, APK
+  publication or API key was committed.

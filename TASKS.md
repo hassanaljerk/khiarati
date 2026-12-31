@@ -14,29 +14,36 @@ specifications live in `tasks/TASK_00_AUDIT_AND_SCREEN_MAP.md` through
 
 Execution rules for this task system:
 - Audit first; complete docs/task system before UI edits.
-- No commit, push, branch, merge, tag, release or deployment without explicit
-  authorization; this prompt did not authorize pushing, so changes remain
-  uncommitted on the current branch (`main`).
+- No branch creation, force-push, merge, tag, release or deployment without
+  explicit owner authorization. Step 0 authorized committing/pushing these
+  local changes directly to `main`; all other pushes require explicit
+  phase-by-phase authorization.
 - Preserve visual identity, Material 2 (`useMaterial3: false`), localization,
   database schema/history and all existing features.
-- Finish and verify each task in order; do not hide failures or claim Flutter
+- Finish and verify each task in order; never hide failures or claim Flutter
   verification that could not run (E-023).
+
+Step 0 closure verification: Verify Tests run `52955159901` passed format,
+generated-l10n sync, `flutter analyze` and all 591 tests on commit
+`147974713f168568a3b7d3dc1be70ecf6c30bd07`. Details in
+`docs/agent-report.md`; E-026–E-032 are closed; E-033–E-036 arose and were
+resolved during Step 0 CI runs.
 
 | Task | Title | Current status |
 | --- | --- | --- |
 | TASK_00 | Repository Audit and Complete Screen Map | COMPLETED — docs created/cross-checked |
-| TASK_01 | Home Screen Reorganization | TESTING — implementation complete, Flutter verification blocked (E-023) |
-| TASK_02 | Subjects and Consistent Subject/Bank Hierarchy | TESTING — implementation complete, Flutter verification blocked (E-023) |
-| TASK_03 | Central Generation Entry and AI Generation Flow | TESTING — implementation complete, Flutter verification blocked (E-023) |
-| TASK_04 | Source Association and Reuse | TESTING — implementation complete, Flutter verification blocked (E-023) |
-| TASK_05 | Manual JSON Generation | TESTING — implementation complete, Flutter verification blocked (E-023) |
-| TASK_06 | Mistakes Notebook | TESTING — implementation complete, Flutter verification blocked (E-023) |
-| TASK_07 | Daily Due Review | TESTING — implementation complete, Flutter verification blocked (E-023) |
-| TASK_08 | Statistics | TESTING — implementation complete, Flutter verification blocked (E-023/E-025) |
-| TASK_09 | Study Tools and Bank Study Screen | TESTING — implementation complete, Flutter verification blocked (E-023) |
-| TASK_10 | Workspace, Assistant, Groups, and Secondary Navigation | TESTING — implementation complete, Flutter verification blocked (E-023) |
-| TASK_11 | Dialogs, States, Navigation Consistency, and Accessibility | TESTING — implementation complete, Flutter verification blocked (E-014/E-023) |
-| TASK_12 | Full Regression, Integration, and Final Verification | BLOCKED — Flutter/CI/device verification unavailable (E-023/E-014) |
+| TASK_01 | Home Screen Reorganization | COMPLETED — CI verified (run 52955159901); E-014 physical-device check remains |
+| TASK_02 | Subjects and Consistent Subject/Bank Hierarchy | COMPLETED — CI verified (run 52955159901) |
+| TASK_03 | Central Generation Entry and AI Generation Flow | COMPLETED — CI verified (run 52955159901); E-024 product limitation documented |
+| TASK_04 | Source Association and Reuse | COMPLETED — CI verified (run 52955159901) |
+| TASK_05 | Manual JSON Generation | COMPLETED — CI verified (run 52955159901); typed non-MCQ import proposal awaits owner decision |
+| TASK_06 | Mistakes Notebook | COMPLETED — CI verified (run 52955159901) |
+| TASK_07 | Daily Due Review | COMPLETED — CI verified (run 52955159901) |
+| TASK_08 | Statistics | COMPLETED — CI verified (run 52955159901); E-025 data-model limitation documented |
+| TASK_09 | Study Tools and Bank Study Screen | COMPLETED — CI verified (run 52955159901); E-014 physical-device check remains |
+| TASK_10 | Workspace, Assistant, Groups, and Secondary Navigation | COMPLETED — CI verified (run 52955159901) |
+| TASK_11 | Dialogs, States, Navigation Consistency, and Accessibility | COMPLETED — CI verified (run 52955159901); E-014 physical-device check remains |
+| TASK_12 | Full Regression, Integration, and Final Verification | COMPLETED — CI verified (run 52955159901, 591 tests); E-014 remains |
 
 ## Collection Rules — Phase 1
 

@@ -601,7 +601,8 @@ final error report.
 - **Evidence / reproduction:** `flutter` is not installed in Termux; only a standalone Dart SDK is available, which cannot resolve `package:flutter/*` imports. This prompt's safety rules forbid pushing changes without explicit authorization, so GitHub Actions cannot run for the local changes.
 - **Impact:** Flutter analyze, widget/integration/unit test execution, formatting via Flutter's Dart SDK, localization sync CI, and APK build cannot be verified for these changes. Local `node tool/gen_l10n.mjs`, `dart format` (with project language version) and pure-Dart syntax checks remain available.
 - **Attempted fix / next step:** Performed local generator/format validation; full verification requires committing/pushing to a CI-enabled ref with owner authorization, or running `flutter analyze` + `flutter test` on a Flutter-capable machine.
-- **Current status:** OPEN / UNRESOLVED ENVIRONMENT LIMITATION.
+- **Resolution (Step 0):** The owner authorized Step 0 commit/push to `main`. GitHub Actions Verify Tests run `52955159901` passed formatting, localization sync, `flutter analyze` and all 591 tests on commit `147974713f168568a3b7d3dc1be70ecf6c30bd07`. Local Flutter/Java/Gradle remains unavailable in Termux; physical-device limitation remains E-014. Build & Release/APK was not run (not requested).
+- **Current status:** RESOLVED for CI verification; local Termux Flutter/APK verification remains unavailable.
 
 ---
 
@@ -613,7 +614,7 @@ final error report.
 - **Problem:** The approved target sequence mentions reviewing generated results before saving. The existing AI generation pipeline intentionally validates, rejects and incrementally saves each accepted batch transactionally (a durable product/safety guarantee preserved by this task). A separate pre-save review/edit screen for the AI path was not introduced because doing so would require changing the incremental save pipeline/architecture; validation/rejection still prevent invalid results from being saved, and the completed progress screen links to the saved bank. The existing lecture-generation review screen remains available for PDF lecture generation.
 - **Impact:** Users cannot edit a batch before the AI pipeline saves it; this conflicts with the literal “review before saving” wording for that workflow.
 - **Attempted fix / next step:** Preserve existing incremental safety; if product requires pre-save review, define whether generated batches become drafts (schema/operation change) without data loss, and implement with dedicated migration/tests.
-- **Current status:** OPEN — pending product decision / not verified by CI.
+- **Current status:** OPEN — pending product decision (not a verification blocker; all existing tests pass in CI run `52955159901`).
 
 ---
 
@@ -635,7 +636,7 @@ final error report.
 - **Problem:** `WorkspaceScreen._openBank` was changed to route every question bank to `BankStudyScreen`, removing the previous direct `AnswerBankScreen` route for fill-blank, open-answer, terminology, definitions and understanding/analysis banks.
 - **Fix applied:** Added `bank_routing.dart` (`isAnswerBasedBank`, `bankDestinationFor`) and restored routing: MCQ/True-False → `BankStudyScreen`; answer-based → `AnswerBankScreen`; flashcards → `FlashcardsScreen`. Applied consistently in Workspace, subject type bank lists, Home last activity and unfinished-work bank navigation.
 - **Tests added:** `test/widget/bank_routing_test.dart` covers mapping and Workspace/KindBanks navigation for every question type and flashcard study/manage.
-- **Verification:** Local format/syntax only; Flutter test/CI pending (E-023). **Status: OPEN — fix applied, verification pending.**
+- **Verification:** Verified by green Verify Tests run `52955159901` on commit `147974713f168568a3b7d3dc1be70ecf6c30bd07` (591 tests passed, format/l10n/analyze green). **Status: CLOSED.**
 
 ---
 
@@ -646,7 +647,7 @@ final error report.
 - **Problem:** The new general same-as-source rules ("preserve source language; do not translate") could conflict with English terminology extraction (which must return exact English terms from Arabic material), and did not explicitly forbid explanatory sentences, mixed Arabic/English answers or invented Arabic translations. `AiGenerationService` also stored `outputLanguage: 'source'` directly as bank metadata, which bank export/import validation does not accept (`ar`/`en`/`mixed` only).
 - **Fix applied:** Made shared language rules content-type aware. Terminology prompts now explicitly distinguish same-as-source question wording from literal English `correct_answer` extraction, forbid translated/mixed/sentence/extra-phrase answers, preserve bilingual source wording, and apply to Arabic-only, English-only and bilingual sources. Non-terminology types keep preserve-source/no-invented-facts rules. Parser now rejects Arabic/mixed, sentence-like, or overly long terminology answers. Added `OutputLanguage` helper and normalized bank metadata language (`ar`/`en`/`mixed`; missing evidence such as native PDFs without extracted text stays `unknown`, never English) while keeping `source` in the generation prompt and instructing the model to follow the attached source language. Bank transfer accepts `unknown` additively. Explicit Arabic/English choices remain translation-capable.
 - **Tests added:** expanded `test/unit/output_language_prompt_test.dart`, new `test/unit/output_language_test.dart`; existing prompt/parser tests preserved.
-- **Verification:** Local pure-Dart analyze/runtime checks; Flutter/CI pending (E-023). **Status: OPEN — fix applied, verification pending.**
+- **Verification:** Verified by green Verify Tests run `52955159901` on commit `147974713f168568a3b7d3dc1be70ecf6c30bd07` (591 tests passed, format/l10n/analyze green), including Arabic PDF source metadata/prompt tests. **Status: CLOSED.**
 
 ---
 
@@ -657,7 +658,7 @@ final error report.
 - **Problem:** Simplified Home removed unfinished-bank listing and showed only the first incomplete AI generation operation, leaving no clear entry point to other unfinished banks.
 - **Fix applied:** Added `UnfinishedWorkScreen` listing all incomplete AI operations and all incomplete banks (with resume via latest operation or correct bank destination). Home keeps the approved concise layout and exposes one compact `Unfinished work` card with counts when work exists. Last activity uses the bank-type-aware destination helper.
 - **Tests updated/added:** `test/widget/home_unfinished_banks_test.dart` verifies multiple unfinished banks, unfinished generation resume, Last Activity navigation and narrow RTL layout.
-- **Verification:** Local format/parse only; Flutter/CI pending (E-023). **Status: OPEN — fix applied, verification pending.**
+- **Verification:** Verified by green Verify Tests run `52955159901` on commit `147974713f168568a3b7d3dc1be70ecf6c30bd07` (591 tests passed, format/l10n/analyze green). **Status: CLOSED.**
 
 ---
 
@@ -668,7 +669,7 @@ final error report.
 - **Problem:** Workspace pull-to-refresh did not invalidate `sourcesProvider`, subject return paths did not refresh all caches, and Workspace overview/assistant source summaries fell back to legacy `materials.source_*` columns even after migrated source rows were deleted.
 - **Fix applied:** Workspace refresh and subject return/refresh now invalidate source/material/bank/statistics caches; source add/rename/replace/delete refresh via canonical subject source providers; removed stale legacy-column fallback from Workspace display. Migration copy-forward remains unchanged.
 - **Tests added:** `test/widget/source_management_test.dart` covers add, preview, rename, replace, delete, subject association, overview refresh and generation source filtering (text/PDF).
-- **Verification:** Local format/parse only; Flutter/CI pending (E-023). **Status: OPEN — fix applied, verification pending.**
+- **Verification:** Verified by green Verify Tests run `52955159901` on commit `147974713f168568a3b7d3dc1be70ecf6c30bd07` (591 tests passed, format/l10n/analyze green). **Status: CLOSED.**
 
 ---
 
@@ -679,7 +680,7 @@ final error report.
 - **Problem:** `ImportService.commit` defaulted missing `questionType` to `multipleChoice` when `materialId` was provided and accepted non-MCQ `questionType`/`resourceKind` values while always inserting MCQ question rows. Manual JSON flow allowed selecting non-MCQ prompts whose KQ2/legacy importer cannot validate/import them, and existing-bank imports could target non-MCQ/flashcard banks.
 - **Fix applied:** ImportService now requires explicit `questionType` for material-scoped new banks, validates `resourceKind`, rejects non-MCQ/flashcard destinations and mismatched existing bank/material/type context, while preserving legacy KQ2/KHIARATI_MCQ_V1 new-bank behavior. Manual JSON workflow keeps real prompts for all types but shows a clear notice and disables validation/import for non-MCQ types; existing-bank type mismatch is explicitly checked. Bank Study only exposes KQ2 import for MCQ question banks and routes answer-bank empty state to AnswerBankScreen.
 - **Tests added:** `test/integration/import_destination_type_test.dart` (all question types/rejections, material/existing/legacy destinations), non-MCQ manual widget test in `ia_reorganization_test.dart`; fixed `_DelayedImportService` override signature in `app_widgets_test.dart`.
-- **Verification:** Local format/parse only; Flutter/CI pending (E-023). **Status: OPEN — fix applied, verification pending.**
+- **Verification:** Verified by green Verify Tests run `52955159901` on commit `147974713f168568a3b7d3dc1be70ecf6c30bd07` (591 tests passed, format/l10n/analyze green). **Status: CLOSED.**
 
 ---
 
@@ -690,7 +691,7 @@ final error report.
 - **Problem:** `StatisticsScreen` displayed `scopedExams.length` for “Completed exams”, but `recentExams` is limited to 10, so the total was wrong beyond 10 exams.
 - **Fix applied:** Added `completedExams` to `StatisticsSnapshot`, computed by `StatisticsRepository` with a scoped `COUNT(*) FROM exams` query; screen now displays the true count. `recentExams` remains limited to history display.
 - **Tests added:** `test/integration/statistics_exams_test.dart` verifies 13 exams counted exactly and scoped per bank.
-- **Verification:** Local format/parse only; Flutter/CI pending (E-023). **Status: OPEN — fix applied, verification pending.**
+- **Verification:** Verified by green Verify Tests run `52955159901` on commit `147974713f168568a3b7d3dc1be70ecf6c30bd07` (591 tests passed, format/l10n/analyze green). **Status: CLOSED.**
 
 ---
 
@@ -700,7 +701,7 @@ final error report.
 - **Type:** Test compile regression.
 - **Problem:** Adding optional named parameters to `ImportService.commit` made `_DelayedImportService.commit` in `test/widget/app_widgets_test.dart` an invalid override.
 - **Fix applied:** Updated the subclass signature to include `materialId`, `questionType`, `resourceKind` and imported `AiQuestionType`.
-- **Verification:** Local parse/format only; Flutter test compile pending (E-023). **Status: OPEN — fix applied, verification pending.**
+- **Verification:** Verified by green Verify Tests run `52955159901` on commit `147974713f168568a3b7d3dc1be70ecf6c30bd07` (591 tests passed, format/l10n/analyze green). **Status: CLOSED.**
 
 ---
 
@@ -713,7 +714,7 @@ final error report.
   - `invalid_null_aware_operator` in `lib/features/question_banks/bank_study_screen.dart:163`
   - `non_bool_operand` in `test/unit/output_language_prompt_test.dart:171`
 - **Fix applied:** Made the `TextStyle` const, removed the unnecessary `?.` (Dart promotion), and replaced the erroneous matcher `||` expression with a single `contains('English-only or bilingual')` assertion. Re-run and final green status to be recorded after push.
-- **Verification:** Pending next Verify Tests run. **Status: OPEN — fix pushed for verification.**
+- **Verification:** Final green Verify Tests run `52955159901` on commit `147974713f168568a3b7d3dc1be70ecf6c30bd07` (591 tests). **Status: RESOLVED.**
 
 ---
 
@@ -727,7 +728,7 @@ final error report.
   - `bank_routing_test.dart` (subject type test): reused one test across two route stacks; flashcard bank tap ran before second tree/route settled.
   - `home_unfinished_banks_test.dart`: timed out 10 minutes after `AiGenerationOperationRepository.insert`, whose sidecar file persistence uses real I/O inside the fake-async widget test zone.
 - **Fix applied:** Wait for Workspace tabs after source add; wait until destination route is gone before next bank; split answer/flashcard subject tests and assert capability controls; wrap operation sidecar insert in `tester.runAsync`.
-- **Verification:** Pending next Verify Tests run. **Status: OPEN — fixes pushed for verification.**
+- **Verification:** Final green Verify Tests run `52955159901` on commit `147974713f168568a3b7d3dc1be70ecf6c30bd07` (591 tests). **Status: RESOLVED.**
 
 ---
 
@@ -740,7 +741,7 @@ final error report.
   - `home_unfinished_banks_test`: asserted the unfinished-generation summary before its provider resolved.
   - `source_management_test`: opened the source menu while the save dialog/Workspace refresh was still settling after rename.
 - **Fix applied:** Map `resource_kind` into `BankOverview`; wait for the unfinished summary provider; settle after source add/rename/replace/delete saves before opening menus.
-- **Verification:** Pending next Verify Tests run. **Status: OPEN — fixes pushed for verification.**
+- **Verification:** Final green Verify Tests run `52955159901` on commit `147974713f168568a3b7d3dc1be70ecf6c30bd07` (591 tests). **Status: RESOLVED.**
 
 ---
 
@@ -750,7 +751,7 @@ final error report.
 - **Type:** Widget-test fake-async I/O limitation.
 - **Evidence:** Verify Tests run `52954492101` on commit `70263c3` passed format/l10n/analyze and all tests except `home_unfinished_banks_test.dart: unfinished generation remains resumable and last activity opens`. Home's real `incompleteAiOperationsProvider` calls `AiGenerationOperationRepository.incomplete()`, which reads `ai_operation_progress.json` via real `dart:io` futures that do not complete inside `testWidgets`' fake-async zone, so the provider stayed loading and operations count stayed 0.
 - **Fix applied:** Inject a static in-memory `AiGenerationOperationRepository` override for the Home/UnfinishedWork widget test (known operations, no file sidecar I/O), keeping the production repository untouched. The database/repository persistence path is covered by non-widget service/integration tests.
-- **Verification:** Pending next Verify Tests run. **Status: OPEN — fix pushed for verification.**
+- **Verification:** Final green Verify Tests run `52955159901` on commit `147974713f168568a3b7d3dc1be70ecf6c30bd07` (591 tests). **Status: RESOLVED.**
 
 ---
 
