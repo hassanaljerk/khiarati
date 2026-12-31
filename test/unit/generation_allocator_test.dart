@@ -27,11 +27,11 @@ KnowledgeMap map() => KnowledgeMap(
           reason: '',
           items: <KnowledgeItem>[item('p2-a', 2, 4), item('p2-b', 2, 2)],
         ),
-        KnowledgePage(
+        const KnowledgePage(
           page: 3,
           status: KnowledgePageStatus.blank,
           reason: 'Blank page.',
-          items: const <KnowledgeItem>[],
+          items: <KnowledgeItem>[],
         ),
         KnowledgePage(
           page: 4,

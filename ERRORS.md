@@ -775,6 +775,16 @@ final error report.
 
 ---
 
+## E-039 — CI run 52971858281 failed analyze for Phase 4 commit
+
+- **Related task:** Part C / Phase 4 streaming pipeline.
+- **Type:** Analyzer lint/cleanup issues.
+- **Evidence:** Verify Tests run `52971858281` on commit `aafe719` failed analyze with `prefer_is_empty` in `ai_generation_service.dart`, unused `_sseResponseFromText` in the new integration test, and `prefer_const_constructors` in `generation_allocator_test.dart`.
+- **Fix applied:** Replaced the length check with `isEmpty`, removed the unused test helper, and made the blank page fixture const.
+- **Verification:** Pending next Verify Tests run. **Status: OPEN — fix pushed for verification.**
+
+---
+
 ## Confirmed defects
 
 - Historical TASK 02 items E-003–E-006 are resolved and verified by CI; see their entries above.

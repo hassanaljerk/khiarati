@@ -150,35 +150,6 @@ String _sseBody(List<Map<String, Object?>> events) => events
     .map((Map<String, Object?> event) => 'data: ${jsonEncode(event)}\n\n')
     .join();
 
-http.StreamedResponse _sseResponseFromText(
-  String text, {
-  String finishReason = 'STOP',
-  int chunkSize = 37,
-}) {
-  final List<Map<String, Object?>> events = <Map<String, Object?>>[];
-  for (int i = 0; i < text.length; i += chunkSize) {
-    final int end = i + chunkSize > text.length ? text.length : i + chunkSize;
-    final bool last = end == text.length;
-    events.add(
-      _sseEvent(
-        text.substring(i, end),
-        finishReason: last ? finishReason : null,
-        usage: last
-            ? <String, Object?>{
-                'promptTokenCount': 10,
-                'candidatesTokenCount': 5,
-              }
-            : null,
-      ),
-    );
-  }
-  return http.StreamedResponse(
-    Stream<List<int>>.value(utf8.encode(_sseBody(events))),
-    200,
-    headers: <String, String>{'content-type': 'text/event-stream'},
-  );
-}
-
 List<Map<String, Object?>> _rowsForPrompt(String prompt) {
   final List<Map<String, Object?>> rows = <Map<String, Object?>>[];
   final RegExp pattern = RegExp(r'- itemId: (\S+) \| page: (\d+)');

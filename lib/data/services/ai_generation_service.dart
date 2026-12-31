@@ -556,7 +556,7 @@ class AiGenerationService {
         String fatalDetail = '';
         final _AdaptiveGate gate = _AdaptiveGate(
           maxParallel: plan.batches.length < AppConstants.aiPipelineMaxParallel
-              ? (plan.batches.length < 1 ? 1 : plan.batches.length)
+              ? (plan.batches.isEmpty ? 1 : plan.batches.length)
               : AppConstants.aiPipelineMaxParallel,
         );
 
