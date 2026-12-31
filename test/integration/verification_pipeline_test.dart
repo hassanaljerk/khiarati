@@ -16,7 +16,6 @@ import 'package:khiarati/domain/entities/ai_generation_operation.dart';
 import 'package:khiarati/domain/entities/ai_generation_request.dart';
 import 'package:khiarati/domain/entities/ai_question_type.dart';
 import 'package:khiarati/domain/entities/generation_draft.dart';
-import 'package:khiarati/domain/entities/knowledge_map.dart';
 import 'package:khiarati/domain/entities/question.dart';
 import 'package:khiarati/domain/entities/question_difficulty.dart';
 import 'package:path/path.dart' as p;

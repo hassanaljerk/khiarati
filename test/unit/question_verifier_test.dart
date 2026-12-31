@@ -29,8 +29,6 @@ AiGeneratedQuestion _mcq() => const AiGeneratedQuestion(
     );
 
 void main() {
-  const QuestionVerifier verifier = QuestionVerifier();
-
   test('verification prompt omits marked answer and explanation', () {
     final String prompt = QuestionVerifier.buildPrompt(<VerificationQuestion>[
       VerificationQuestion(

@@ -795,6 +795,16 @@ final error report.
 
 ---
 
+## E-041 — CI run 52977294380 failed analyze and exposed accepted-decision bug
+
+- **Related task:** Part D / Phase 5 verification.
+- **Type:** Analyzer cleanup plus logic bug in verification decision mapping.
+- **Evidence:** Verify Tests run `52977294380` on commit `242d60a` failed analyze: nullable variable lint at `finalizeDrafts`, unused import in `verification_pipeline_test.dart`, and unused/invalid `const QuestionVerifier()` in `question_verifier_test.dart`. While fixing the lint, noticed `decisions[id] ?? 'verifierFailure'` converted an accepted `null` decision into `verifierFailure`; corrected to preserve `null` accepted decisions while defaulting missing keys to `verifierFailure`.
+- **Fix applied:** Use `containsKey` to distinguish accepted `null` from missing entries; remove unused imports/variable.
+- **Verification:** Pending next Verify Tests run. **Status: OPEN — fixes pushed for verification.**
+
+---
+
 ## Confirmed defects
 
 - Historical TASK 02 items E-003–E-006 are resolved and verified by CI; see their entries above.

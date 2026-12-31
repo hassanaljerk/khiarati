@@ -979,8 +979,9 @@ class AiGenerationService {
           final List<GenerationDraft> failed = <GenerationDraft>[];
           for (final GenerationDraft draft in drafts) {
             if (stopRequested || fatalCode != null) return;
-            final String? reason =
-                decisions[draft.item.id] ?? 'verifierFailure';
+            final String? reason = decisions.containsKey(draft.item.id)
+                ? decisions[draft.item.id]
+                : 'verifierFailure';
             if (reason == null) {
               await saveCandidate(draft.candidate, draft.item);
               await removeDraft(draft.item.id);
@@ -1050,8 +1051,9 @@ class AiGenerationService {
               await verifyDrafts(regenDrafts);
           for (final GenerationDraft draft in regenDrafts) {
             if (stopRequested || fatalCode != null) return;
-            final String? reason =
-                secondDecisions[draft.item.id] ?? 'verifierFailure';
+            final String? reason = secondDecisions.containsKey(draft.item.id)
+                ? secondDecisions[draft.item.id]
+                : 'verifierFailure';
             if (reason == null) {
               await saveCandidate(draft.candidate, draft.item);
               await removeDraft(draft.item.id);
