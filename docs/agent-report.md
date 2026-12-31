@@ -1,245 +1,264 @@
-# Generation Pipeline Phases 3–6 — Step 0 Closure Report
+# Khiarati — Study Fixes and Generation Pipeline Phases 3–6 Report
 
 Date: 2026-12-31
 
-This report covers **Step 0 only** (closing the local UI/UX work and required
-pre-Phase-3 corrections). Generation pipeline Phases 3–6 have **not** started;
-waiting for the owner's `continue`.
+Base: latest `main` after Step 0 (`9db9485` / `1479747`). Work was done
+directly on `main`; no branches, force-push, tags or releases were used.
+Existing UI reorganization and Mistakes Notebook on `main` were preserved;
+Mistakes Notebook already had the subject→bank hierarchy and mistake ratio bar,
+so it was **not modified or redesigned**.
 
-## 1. Phase done and what changed
+## Part A — Study fixes
 
-### Step 0.1–0.2 — Local work committed, pushed, and verified
+### A1. All study modes work for every question type
 
-- Base before Step 0: `main` at `3c7fa2adac12991f52a8db4e6913a12219781753`.
-- Committed and pushed only source, test and documentation changes; no keys,
-  APKs, build folders or temporary files were committed. The existing local
-  artifact `ui_changes.diff` was intentionally left untracked.
-- Commit sequence:
-  - `73ad12e9f3568d7c22ba409b9bb44f79bf778630` — UI/UX reorganization and
-    independent-review fixes (TASK_00–TASK_12 plus E-026–E-032 work).
-  - `5bd21a7a1dbe739e57fcf045c15b741ba78a4103` — analyzer fixes from CI
-    E-033 (`unfinished_work_screen.dart`, `bank_study_screen.dart`,
-    `output_language_prompt_test.dart`).
-  - `dd4da915b2f6e6e5f3ae23ab95118c01cd9741ea` — widget-test synchronization
-    fixes from CI E-034 (`source_management_test.dart`,
-    `bank_routing_test.dart`, `home_unfinished_banks_test.dart`).
-  - `70263c3cdc687eaba15a5d7fcce1c4ccda17b0e6` — mapped
-    `resource_kind` into `BankOverview` in `bank_repository.dart` (production
-    bug found by routing tests), plus Home summary/source-dialog test waits
-    (E-035).
-  - `147974713f168568a3b7d3dc1be70ecf6c30bd07` — injected a static
-    in-memory `AiGenerationOperationRepository` in the Home widget test to
-    avoid real sidecar file I/O inside fake-async `testWidgets` (E-036).
+- Changed `lib/domain/services/question_selector.dart` so active questions of
+  every type participate in every mode (previously only `QuestionType.mcq`).
+- `lib/features/question_banks/bank_study_screen.dart` now routes study modes
+  for answer-based banks to `AnswerPracticeScreen` and for MCQ/True-False banks
+  to the option player (`QuizScreen`). `AnswerPracticeScreen` accepts a
+  `StudyMode`/`randomOrder`, uses `QuestionSelector`, records attempts through
+  `LearningRepository` and invalidates library caches. `TrueFalseScreen` also
+  invalidates caches after recording answers.
+- Tests: expanded `test/unit/question_selector_test.dart` for all types and
+  modes, updated `test/integration/true_false_test.dart`, added
+  `test/widget/study_all_types_test.dart` (all six modes open the matching
+  player for text and True/False banks; True/False and text attempts persist and
+  update progress).
 
-### Step 0.3 — Missing PDF language metadata now stays `unknown`
+### A2. Overall progress bars
 
-Changed files:
+- `lib/features/materials/materials_screen.dart`: aggregate
+  `LearningProgressSummary` at the top of Materials.
+- `lib/features/subjects/kind_banks_screen.dart`: aggregate
+  `LearningProgressSummary` at the top of the material's banks list.
+- `SubjectViewScreen` already had a material overall progress card on `main`
+  and was kept unchanged (verified in tests).
+- Tests: new `test/widget/overall_progress_test.dart`.
 
-- `lib/domain/services/output_language.dart`
-  - Added `OutputLanguage.unknown = 'unknown'` and
-    `supportedBankLanguages` (`ar`, `en`, `mixed`, `unknown`).
-  - `bankLanguageFor` now returns `unknown` when there is no reliable local
-    script evidence (including native PDFs passed with empty `sourceText`), and
-    never coerces missing evidence to English. Explicit `ar`/`en` choices are
-    preserved; local Arabic/Latin text still resolves to `ar`/`en`/`mixed`.
-- `lib/domain/services/prompt_templates.dart`
-  - Same-as-source prompts (internal/external, terminology and ordinary types,
-    including flashcards) now explicitly tell the model that source-language
-    metadata may be unknown for native PDFs and to detect and follow the
-    attached source language instead of defaulting to English. Terminology
-    still requires the exact copied English term as `correct_answer`.
-- `lib/data/services/bank_transfer_service.dart`
-  - Bank export/import validation accepts `unknown` additively; existing
-    `ar`/`en`/`mixed` documents remain valid. (The existing
-    `AiGenerationService.prepare` call already passes empty `sourceText` for
-    PDFs, so new PDF-source banks now persist `unknown` while the operation and
-    prompt retain `source`.)
-- `docs/UX_DECISIONS.md`, `docs/DECISIONS.md`, `ERRORS.md` updated to describe
-  the `unknown` rule instead of the previous English fallback.
+### A3. Terminology terms with periods
 
-Tests added/updated:
+- `lib/domain/services/ai_generated_questions_parser.dart`: accepts internal
+  periods such as `E. coli`; still rejects trailing periods, sentence
+  boundaries, Arabic/mixed text, explanatory sentences and >8-word phrases.
+- Tests: expanded `test/unit/output_language_prompt_test.dart`.
 
-- `test/unit/output_language_test.dart` — empty/evidence-free source resolves
-  to `unknown`, not `en`.
-- `test/unit/output_language_prompt_test.dart` — PDF/unknown metadata prompts
-  across multiple choice, English terminology and flashcards tell the model to
-  follow the source language and never default to English.
-- `test/integration/ai_generation_service_test.dart` — Arabic PDF source (real
-  inline PDF upload path with mocked Gemini response) keeps
-  `outputLanguage: 'source'`, persists `bank.language == 'unknown'` (asserted
-  not `'en'`), sends the follow-source instruction, and saves the generated
-  question.
-- `test/integration/json_management_test.dart` — an `unknown`-language bank
-  exports and previews validly.
+### Part A verification and APK
 
-### Step 0.4 — Manual non-MCQ import report (not implemented)
+- Code commit: `84574c3ed6e0f3c69c1c71f5134b613e4261ecb5` (fix commit
+  `75097994f74694b00013d4fcf2192043dc636062`).
+- Verify Tests run `52963676523` on `7509799`: **success**.
+- Signed test APK Build & Release run `52964091380` on `7509799`:
+  **success**, artifact **`khiarati-v1.0.3`** (`khiarati-v1.0.3.apk`), no tag
+  or GitHub Release published.
 
-Current behavior is unchanged: the manual JSON screen shows real prompts for
-all eight types, but validation/import is disabled for non-MCQ types with a
-localized notice because the existing importer only supports KQ2 and legacy
-`KHIARATI_MCQ_V1` multiple-choice payloads. No schema or importer change was
-made. The owner decision proposal is in section 4 below.
+## Part B — Phase 3 knowledge map
 
-### Step 0.5 — Bank routing capability tests and bug fix
+- Added:
+  - `lib/domain/entities/knowledge_map.dart` (items/pages/map entities with
+    status, reason, kind, statement, quote, importance, page).
+  - `lib/domain/services/knowledge_map_parser.dart` (strict JSON validation:
+    every page listed, no missing/duplicate pages, unique item ids, allowed
+    kinds, non-empty reasons for blank/unreadable/failed pages, no invented
+    items on failed pages).
+  - `lib/domain/services/knowledge_map_prompt.dart` (versioned
+    `knowledge-map-v1` prompt/schema; page-range requests; PDF/file rules;
+    tables/equations/images; verbatim quote rules).
+  - `lib/data/services/knowledge_map_store.dart` (file cache keyed by owner +
+    source fingerprint + prompt version + model; partial maps for resume).
+  - `lib/data/services/knowledge_map_service.dart` (PDF sent as inlineData or
+    fileUri, never `SourcePageExtractor` text; range requests; truncated
+    `finishReason`/invalid range retried with smaller ranges; missing pages fail
+    with real error; partial cache resume; cache reuse across question types).
+- `lib/domain/services/ai_generated_questions_parser.dart`: removed the
+  temporary `nativePdfWithoutVerificationSource` exemption; Definitions and
+  English terminology now require source quotes/text. `AiGenerationService`
+  feeds knowledge-map quotes into `AiGenerationRequest.sourceQuotes` for PDF
+  Definitions/terminology on the legacy path and for every streaming-pipeline
+  request; legacy PDF definitions/terminology service tests were updated to
+  provide knowledge-map extraction responses and still pass.
+- Progress page metrics show total/completed/skipped/failed pages from the map;
+  extraction failures set real coded errors (`knowledgeMapFailed`,
+  `knowledgeMapIncomplete`) and never silently fall back. Docs note that model
+  quotes are not independent proof; Phase 5 verification is the real check.
+- Tests added: `test/unit/knowledge_map_test.dart`,
+  `test/integration/knowledge_map_service_test.dart` (PDF inline extraction,
+  cache reuse/no second request, source/model/prompt-version invalidation,
+  truncated range retry, missing page failure, stop/resume partial cache), and
+  updated PDF definitions/terminology service tests.
+- Commits: `07dff0177bf76586a8761ee779bc01c4f55b1826`,
+  `f4f9e36841ebf4b8d3f3674666ce8d6a2a74882a`.
+- Verify Tests run `52969545459` on `f4f9e36`: **success**.
 
-Changed files:
+## Part C — Phase 4 allocation and streaming generation
 
-- `test/widget/bank_routing_test.dart`
-  - Seeds a question for every one of the eight `AiQuestionType` values and
-    opens each bank from Workspace, asserting the destination screen exposes
-    its applicable capabilities:
-    - MCQ → `BankStudyScreen`: Start studying, Browse all questions, Import
-      questions.
-    - True/False → `BankStudyScreen`: Browse all questions, True / False tool,
-      no MCQ-only Import questions; separate test opens the True / False tool
-      and verifies its manager (`True / False questions`) and Add question
-      control.
-    - Six answer-based types → `AnswerBankScreen`: Practice answers, Add
-      question, Edit question action, and the stored question text.
-    - Flashcards → `FlashcardsScreen` with Manage cards → opens
-      `FlashcardManagerScreen` (card management); tested from both Workspace
-      and Subjects → Flashcards.
-  - Existing mapping test still checks every type’s destination class.
-- `lib/data/repositories/bank_repository.dart`
-  - Fixed `overviews()` to pass the selected `resource_kind` column into
-    `BankOverview`; previously flashcards were misreported as ordinary
-    question banks, hiding them from Workspace and Subjects → Flashcards.
-  - Covered by the routing tests and verified green in CI.
+- Added:
+  - `lib/domain/entities/generation_plan.dart`,
+    `lib/domain/services/generation_allocator.dart` (cover every page before
+    taking a second item from a page, then importance descending; no reuse;
+    deterministic batches).
+  - `lib/data/services/generation_plan_store.dart` (per-operation persisted
+    allocation plan and done-item ids; serialized writes).
+  - `lib/domain/services/incremental_json_parser.dart` (safe streaming parser
+    for complete `questions`/`cards` objects; partial objects never emitted).
+  - `lib/data/services/ai_service.dart`: `streamGenerateContent?alt=sse`
+    streaming client, SSE event parsing, usage/finishReason handling, 429
+    `Retry-After` surfaced to orchestrator, no hidden retries.
+  - `lib/domain/services/prompt_templates.dart` / `ai_prompt_engine.dart`:
+    item-scoped `knowledge-generation-v1` prompt and response schema with
+    `itemId`/`page`; only assigned items are sent per request.
+  - `lib/data/services/ai_generation_service.dart`: streaming pipeline with
+    knowledge map, persisted allocation plan, max 3 parallel requests,
+    adaptive gate dropping to 1 on HTTP 429 with `Retry-After`, fatal errors
+    stopping further work, immediate per-question transactional saving in fast
+    mode, `itemId`/`page` traceability in `externalId`, dedupe, MCQ option
+    shuffle via `option_shuffler.dart` (order-dependent options never
+    reordered), real request/token/time metrics and rejection reasons.
+  - `lib/domain/services/option_shuffler.dart`: order-dependent option guard.
+  - `lib/domain/entities/ai_generation_request.dart`: `pipelineMode`
+    (`batch`/`accurate`/`fast`), default `batch` for legacy callers; UI default
+    `accurate` in Part E.
+  - `lib/domain/entities/ai_generation_operation.dart` and operation
+    repository sidecar: persisted `pipelineMode`/`draftCount` without DB schema
+    change.
+- Tests added: `test/unit/generation_allocator_test.dart`,
+  `test/unit/incremental_json_parser_test.dart`,
+  `test/unit/ai_streaming_test.dart`,
+  `test/integration/streaming_generation_test.dart` (items-only PDF requests,
+  immediate save before stream close, max 3 parallel, 429 drop/Retry-After,
+  fatal auth one request, broken stream and truncated stream preserve complete
+  questions and resume remaining items, stop/resume persisted allocation with
+  no duplicates), plus order-dependent shuffler test.
+- Commits: `aafe719dc5845e46895f137879856db6589fdaf8`,
+  `285b4d8dadbc5deeb14aa444cf41805ddd52d232`,
+  `ead40774a184151baf44b1370ffa6941e1100ed0`.
+- Verify Tests run `52973061221` on `ead4077`: **success**.
 
-### Documentation and CI tracking
+## Part D — Phase 5 verification
 
-- `ERRORS.md`: E-026–E-032 closed with green run evidence; E-033–E-036 added
-  and resolved; E-023 updated; E-014/E-024/E-025 remain documented.
-- `docs/TASK_STATUS.md`, `docs/FINAL_ERROR_REPORT.md`, `TASKS.md`,
-  `docs/UX_DECISIONS.md`, `docs/DECISIONS.md` updated for verified status and
-  the `unknown` language rule.
-- `docs/agent-report.md`: this report.
+- Added:
+  - `lib/domain/services/question_verifier.dart`: independent verifier prompt
+    and schema (question, options, source item only — marked answer and
+    explanation excluded), strict parser, decision rules for accepted /
+    mismatch / ambiguous / unsupported.
+  - `lib/domain/entities/generation_draft.dart`,
+    `lib/data/services/generation_draft_store.dart`: file-backed pending
+    drafts (`checking`) keyed by operation; never inserted into bank/exams/
+    review until accepted; survive restart.
+  - `lib/data/services/ai_generation_service.dart`: accurate mode creates
+    checking drafts, verifies per batch of up to 20 questions, accepts only
+    supported/unambiguous/matching answers, regenerates failed items once via
+    streaming, verifies again, then drops and records reason
+    (`mismatch`/`ambiguous`/`unsupported`/`verifierFailure`); pending drafts
+    are verified/saved on resume. Fast mode skips model verification.
+    `_verifyCandidates` records real verifier request/token metrics. Local
+    checks (schema/options/answer/itemId/page/dedupe/shuffle) run before drafts.
+  - Progress screen shows `N drafts checking` (`generation-drafts-checking`) and
+    localized rejection reason labels.
+- **Code execution:** not enabled. Official Gemini docs confirm code execution
+  as a tool, but do not confirm that `codeExecution` can be combined with
+  `responseJsonSchema`/structured output in this app's `generateContent`
+  profile; per the requirement it was only to be used after confirming it works
+  with structured output. Calculations verification therefore remains an
+  explicit documented limitation, not silently claimed.
+- Tests added: `test/unit/question_verifier_test.dart`,
+  `test/integration/verification_pipeline_test.dart` (mismatch, ambiguous,
+  unsupported, verifier failure, regenerate-once then accept/drop, restart with
+  pending checking drafts and resume), and widget test for checking-drafts
+  display.
+- Commits: `242d60aa2f4fc5185fec21c7b9ec93d0b3047bf6`,
+  `98137857aeaee8ac344c289292d74f78754a1f9f`,
+  `c241902b93b1ade0de72973873c6be03049f1dd4`,
+  `8e948053a0cc7937fa93aabc833e52226217edd0`,
+  `62409753aec10184d3b9c0a7e4629e2ce1c535fd`,
+  `ae38ffc1f377ae386f7c21bd1bf69d50c30b3b28`,
+  `994b97acfb678c101406864618852790df0e4df3`.
+- Verify Tests run `52982412280` on `994b97a`: **success**.
 
-## 2. Commit hash, Verify Tests run ID and result
+## Part E — Phase 6 measurement and cleanup
 
-- Verified implementation commit:
-  `147974713f168568a3b7d3dc1be70ecf6c30bd07`
-- Verify Tests run: **`52955159901`** — **success**
-  (`https://github.com/hassanaljerk/khiarati/actions/runs/52955159901`)
-- Steps passed: checkout, Flutter 3.50.4 setup, `flutter pub get`, generated
-  localization sync check, `dart format` check, `flutter analyze`, and the full
-  test suite (**591 tests passed**).
-- Earlier failed runs during Step 0 are retained in `ERRORS.md` as E-033
-  (`52950068276`), E-034 (`52950798135`), E-035 (`52953443888`) and E-036
-  (`52954492101`).
-- The documentation/report update commit follows this verified implementation
-  commit; its own Verify Tests run is reported in the final handoff.
+- `lib/features/ai_generation/ai_generation_screen.dart`: generation mode
+  selector — **Accurate (default)**, Fast, and **Legacy batch (comparison)**;
+  selected mode is sent as `pipelineMode`; old batch path remains selectable.
+- `lib/features/ai_generation/generation_progress_screen.dart`: shows pipeline
+  mode, time to first question, total time, request/token counts, total
+  rejected count and localized rejection reasons; completed operations expose
+  **Export 30-question sample** (`generation-export-sample`) via clipboard and
+  file save location.
+- `lib/domain/services/review_sample_exporter.dart`: pure exporter capped at
+  30 questions with `externalId` traceability, options, answer, explanation,
+  objective.
+- Localized all new strings in `app_en.arb` / `app_ar.arb`; regenerated
+  `app_localizations.dart` with `node tool/gen_l10n.mjs`.
+- Docs updated: `docs/ai-generation.md`, `docs/ai-integration.md`,
+  `docs/DECISIONS.md`, `TASKS.md`, `ERRORS.md`, `docs/agent-report.md`.
+- **Mocked timings:** automated tests use mocked HTTP/stream responses and do
+  not represent real Gemini performance. The owner must run a real comparison
+  on the phone with their own key; the app records real wall-clock timings and
+  token usage only from actual requests.
+- Tests added: `test/unit/review_sample_exporter_test.dart`; updated
+  `test/widget/ai_generation_widget_test.dart` for mode selector, rejected
+  count, mode label and export action.
+- Commit: `030107ae1ed929708e563dbd553c8accdf0cd3ee`.
+- Verify Tests run `52983778076` on `030107a`: **success**.
 
-## 3. What was not tested, and why
+## Part F — Final signed test APK
 
-- **No local Flutter/Java/Gradle or device testing in Termux** — the
-  environment has only standalone Dart 3.14.3 without Flutter; all formatting,
-  l10n sync, `flutter analyze` and 591 tests ran in GitHub Actions
-  (Verify Tests run `52955159901`). This is the repository's documented
-  environment constraint.
-- **Build & Release / APK build** — intentionally not run; the owner asked not
-  to run it unless requested, and it was not needed for Step 0 verification.
-- **Physical Android device visual verification** — unavailable (E-014);
-  widget tests cover narrow/Arabic RTL layouts but do not replace a phone
-  check.
-- **Real Gemini API calls** — not made; service tests use `MockClient`. The
-  Arabic PDF source test exercises the real request assembly (inline PDF,
-  prompt, schema, parsing, persistence) against a mocked HTTP response, so no
-  real API key was used or logged.
-- **Manual typed import for non-MCQ/flashcards** — not implemented or tested
-  by design; awaiting owner decision.
-- **Generation pipeline Phases 3–6** — not started; awaiting `continue`.
+Pending final build after this documentation commit; the final APK run ID,
+artifact name and install-over-current result are reported in the final handoff
+and will be appended here immediately afterward.
 
-## 4. Risks and decisions that need the owner
+## What was not tested, and why
 
-### Decision needed: validated manual import format for all eight types (not implemented)
+- **No local Flutter/Java/Gradle or device verification** — Termux has only
+  standalone Dart 3.14.3; all Flutter format/l10n/analyze/test checks ran in
+  GitHub Actions (`Verify Tests`).
+- **Live Gemini API calls** — not made; all generation/verification/streaming
+  tests use mocked HTTP/SSE clients, so real model latency, token counts,
+  quality, rate-limit behavior and PDF visual reading are unverified. The
+  owner's on-phone key comparison is the real validation.
+- **Code-execution calculation verification** — not enabled; official docs did
+  not confirm compatibility with structured output in this generateContent
+  profile.
+- **Physical Android install/visual check** — not performed; E-014 remains.
+- **Non-MCQ manual JSON import** — still intentionally disabled with a
+  localized notice pending the Step 0 owner decision on a typed format.
+- **Build & Release final APK** — pending Part F; no tag/release was created.
 
-To support validated manual import for all eight types (including flashcards)
-while keeping KQ2 and legacy `KHIARATI_MCQ_V1` working, the following would be
-needed:
+## Risks and owner decisions
 
-1. **Versioned typed envelope, additive to existing formats.** Keep
-   `ImportParser` detection of KQ2/legacy untouched and add a new explicit
-   format (for example `format: "KHIARATI_TYPED_V1"`) with `type`, `title`,
-   `language` (`ar`/`en`/`mixed`/`unknown`), and `items`; optionally allow
-   `KHIARATI_MCQ_V1` payloads through the existing MCQ path unchanged. Never
-   infer a non-MCQ type from a KQ2 payload.
-2. **Per-type strict item schemas matching the existing domain models:**
-   - Multiple choice: 4 similar options, exact `correct_answer` text in
-     options, explanation, learning objective (existing KQ2 can map here).
-   - True/False: statement, exact `True`/`False` (localized equivalents as
-     persisted by existing True/False data), explanation, learning objective.
-   - Fill blank: question with one blank, exact answer, accepted answers,
-     learning objective.
-   - Question/answer: question, model answer, learning objective.
-   - Understanding/analysis: question, model answer, explanation, learning
-     objective.
-   - Definitions: term, definition, learning objective.
-   - English terminology: question, exact literal English `correct_answer`,
-     accepted source variants, learning objective. Manual payload has no model
-     verification; to preserve source traceability the format should include
-     the source quote and/or require selecting the subject source so the
-     importer can verify the English term literally appears in the source
-     (otherwise fail closed or require an explicit owner-approved
-     “user-asserted” warning; never silently accept Arabic answers/sentences).
-   - Flashcards: front/back (and optional explanation/learning objective) in a
-     `cards` collection; no options/correct-answer index.
-3. **Type-aware parser/model extensions.** Existing `ParsedQuestion` is
-   MCQ-shaped (options + `correctAnswerIndex`). Add a typed import model or
-   extend it with `questionType`, `answerText`, `acceptedAnswers`,
-   `explanation`, `learningObjective`, and a separate flashcard payload;
-   validate uniqueness, lengths, answer-in-options for MCQ, exact True/False,
-   non-empty answers/explanations per the existing AI parser rules, and
-   report malformed item indexes/ids without inventing data.
-4. **Destination integrity and transactional commit.** Require explicit
-   subject and type; reuse/create the single type-specific bank for that
-   subject (`banks.question_type`, `resource_kind = 'questions'`) or the
-   flashcard collection (`resource_kind = 'flashcards'`) inside the same
-   transaction. Reject importing a typed payload into an existing bank of a
-   different type/resource kind (extend the Step 0 `ImportService`
-   prerequisites). Preserve legacy behavior for new-bank MCQ imports.
-5. **Type-aware persistence and re-import/history preservation.**
-   - Answer-based questions must write `questions.question_type`,
-     `answer_text`, `accepted_answers` with no options; existing
-     `QuestionRepository.updateContent`/option history remap paths assume MCQ
-     and must gain type-aware branches so re-import keeps question ids and
-     `question_stats`/`attempts`, revoking mastery on significant content
-     changes without deleting history.
-   - Flashcards must be inserted/updated via `FlashcardRepository` in
-     `flashcards` (never `questions`), preserving existing card review history
-     and avoiding duplicate cards; cancellation/rollback must keep all rows
-     consistent.
-6. **UI destination and preview.** Enable validation/import for all types only
-   after the parser + destination guards exist; preview must show typed items
-   (options/correct answer only for MCQ/True-False, model answers for
-   answer-based types, front/back for cards) and return to the correct bank
-   screen. Manual JSON remains disabled for non-MCQ until then.
-7. **Tests and format compatibility.** Unit/parser tests for each of the eight
-   schemas, invalid shapes, answer/source validation, destination mismatch,
-   transactional rollback, re-import preserving history, flashcard review
-   preservation; regression tests proving KQ2, legacy `KHIARATI_MCQ_V1`, and
-   existing backup/restore still pass. Bank transfer validation should accept
-   the additive `unknown` metadata as already done in Step 0.
+1. **Temporary progress metrics:** keep or hide the "Generation metrics
+   (testing)" card on the progress screen? It is currently kept (plus new
+   rejected count/export) so the owner can compare Accurate, Fast and Legacy
+   batch on the phone; hiding it is a one-line UI change if preferred.
+2. **Code-execution calculations:** currently not enabled because structured
+   output compatibility was not confirmed; owner decision if a separate
+   non-structured verification path is acceptable.
+3. **Live comparison:** owner should run Accurate, Fast and Legacy batch with
+   their own key on the phone, compare time-to-first-question, total time,
+   tokens, rejected counts and exported 30-question samples. Mocked timings are
+   not performance evidence.
+4. **PDF knowledge-map quotes:** model-produced quotes are not independent
+   proof; Phase 5 verification is the substantive check. Legacy batch PDF
+   Definitions/terminology use map quotes too.
+5. **Draft/verification scope:** accurate verification sends question/options/
+   source item without marked answer/explanation; regenerates once and drops
+   with a recorded reason. Answer-based/flashcard verification uses the same
+   verifier prompt (answer text compared; options may be empty).
+6. **APK install over current app:** final APK uses package
+   `com.aljerk.khiarati`, version `1.0.3+3004` (same version code as the
+   owner's current APK from run `52734180590`) and the same release signing
+   key; it should install over the current app without uninstalling (preserving
+   data), subject to Android's same-version/same-signature replacement rules.
+   No uninstall or data wipe is needed. Confirm on the phone.
 
-This is a proposal only; no typed import code or schema change has been
-implemented.
+## Official Gemini API references checked
 
-### Other risks / notes
-
-- **Prompt-only PDF language evidence.** For PDFs, missing local metadata now
-  stores `unknown` and instructs the model to follow the attached source; the
-  model still produces the quotes/language, so this is not independent proof.
-  Phase 5 verification is the real check, and Phase 3 will cache a page map.
-- **`unknown` in bank transfer.** Existing `ar`/`en`/`mixed` exports remain
-  valid; `unknown` is additive. No schema migration was made (schema remains
-  version 9).
-- **Existing product/data-model limitations remain open:** E-024 (no separate
-  editable pre-save stage for the main AI path; incremental transactional save
-  preserved) and E-025 (schema does not store general study-session duration or
-  ordinary quiz session counts; Statistics does not fabricate them). Physical
-  device checks remain E-014.
-- **Test-only injection:** the Home unfinished-generation widget test uses a
-  static in-memory operation repository because production sidecar file I/O
-  does not complete in fake-async `testWidgets`; production behavior is
-  unchanged and repository/service persistence is exercised by non-widget
-  tests.
+- Generate content / streaming method and response fields:
+  <https://ai.google.dev/api/generate-content>
+- Structured output (`responseMimeType` / `responseJsonSchema`):
+  <https://ai.google.dev/gemini-api/docs/structured-output>
+- Streaming responses and SSE (`alt=sse` REST example):
+  <https://ai.google.dev/gemini-api/docs/text-generation#streaming-responses>
+- Code execution tool (not enabled for calculations):
+  <https://ai.google.dev/gemini-api/docs/code-execution>

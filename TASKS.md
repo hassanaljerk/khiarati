@@ -1,5 +1,21 @@
 # TASKS.md — Khiarati Task Collection & Management
 
+## Generation Pipeline Phases 3–6 and Study Fixes (2026-12-31)
+
+Ordered work for this cycle: Step 0 (UI/UX closure) → Part A study fixes →
+Part B Phase 3 knowledge map → Part C Phase 4 allocation/streaming → Part D
+Phase 5 verification/drafts → Part E Phase 6 measurement/cleanup → Part F final
+signed test APK. All code changes are on `main`; no branches, tags, releases
+or force-push. Details, commit hashes, Verify Tests run IDs and APK run IDs are
+in `docs/agent-report.md`, `docs/ai-generation.md` and `ERRORS.md`.
+
+Status: Step 0, Parts A–E completed and verified (latest Part E Verify Tests run
+`52983778076` on `030107a`); Part F final signed test APK is built from the
+latest `main` and recorded in the final handoff/report. Existing UI
+reorganization and Mistakes Notebook were preserved (Mistakes Notebook already
+matched the requested subject→bank + ratio-bar design and was not redesigned).
+
+
 ## UI/UX Reorganization Task System — TASK_00–TASK_12 (2026-12-30)
 
 This is a new active task system for the application-wide UI, navigation and UX

@@ -72,3 +72,20 @@ Step 0 CI follow-ups:
   `dart format` (hand-written trees only), pure-Dart syntax/domain checks.
   Flutter analyze/test/APK cannot run locally in Termux (environment fact);
   physical-device visual verification remains unavailable (E-014).
+
+
+## Generation Pipeline Phases 3–6 (2026-12-31)
+
+| Part | Scope | Status | Verified commit / run |
+| --- | --- | --- | --- |
+| Step 0 | Local UI/UX work closure and required language/manual/routing corrections | COMPLETED | `1479747` / Verify `52955159901`; docs `9db9485` / `52956069556` |
+| Part A | Study modes all types, overall progress bars, terminology period terms | COMPLETED | `7509799` / Verify `52963676523`; signed test APK `52964091380` |
+| Part B | Phase 3 knowledge map, PDF file extraction, cache, quotes | COMPLETED | `f4f9e36` / Verify `52969545459` |
+| Part C | Phase 4 persisted allocation, streaming generation, parallel/429/resume | COMPLETED | `ead4077` / Verify `52973061221` |
+| Part D | Phase 5 verification, drafts, Accurate/Fast modes | COMPLETED | `994b97a` / Verify `52982412280` |
+| Part E | Phase 6 mode selector, metrics/rejected count, 30-question export, docs | COMPLETED | `030107a` / Verify `52983778076` |
+| Part F | Final signed test APK from latest main | IN PROGRESS / report update | see `docs/agent-report.md` and final handoff |
+
+Physical-device verification remains E-014. Code-execution calculation
+verification is not enabled (structured-output compatibility not confirmed in
+official docs). Live Gemini API performance was not measured with mocks.

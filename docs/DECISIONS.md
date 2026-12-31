@@ -60,3 +60,29 @@ rationale is in `docs/UX_DECISIONS.md`.
 - **Review 2026-12-31 — statistics** — Added exact `completedExams` count to
   `StatisticsSnapshot` via scoped SQL instead of using the capped recent-exam
   list (E-031).
+
+
+- **2026-12-31 — Study fixes (Part A):** all question types participate in
+  `QuestionSelector`; answer-based banks use `AnswerPracticeScreen` for all
+  study modes, MCQ/True-False use the option player; overall progress summary
+  added to Materials and material banks list (SubjectView already had one);
+  terminology terms may contain internal periods such as `E. coli` while
+  trailing periods/sentences remain rejected.
+- **2026-12-31 — Knowledge map (Phase 3):** knowledge maps are file-cached by
+  owner + source fingerprint + `knowledge-map-v1` + model; PDFs always sent as
+  the file itself; partial maps resume; quotes feed `sourceQuotes` and the
+  native-PDF validation exemption was removed.
+- **2026-12-31 — Streaming pipeline (Phase 4):** allocation is persisted per
+  operation; 10 items/request, max 3 parallel; HTTP 429 drops to 1 and honors
+  Retry-After; `streamGenerateContent?alt=sse` with a safe incremental JSON
+  parser; generation requests carry only assigned items; itemId/page traceability
+  is stored in the stable external id.
+- **2026-12-31 — Verification (Phase 5):** Accurate is the UI default with
+  independent model checks and file-backed `checking` drafts; Fast skips model
+  verification; legacy batch path remains selectable for phone comparison;
+  code-execution calculation verification is not enabled because structured
+  output compatibility was not confirmed in official docs.
+- **2026-12-31 — Measurement (Phase 6):** progress shows real metrics and total
+  rejected count, offers a 30-question sample export; temporary metrics remain
+  visible pending the owner's keep/hide decision; mocked test timings are never
+  reported as real performance.

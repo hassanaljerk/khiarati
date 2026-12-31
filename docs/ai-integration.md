@@ -158,3 +158,41 @@ Fixes implemented:
   Arabic generation, quotas and connectivity remain unverified in this
   environment. The student-facing checks in Settings let a user verify their
   own key and selected model directly.
+
+
+## 6. Phases 3–6 Gemini API additions (checked 2026-12-31)
+
+Official documentation checked:
+
+- Generate content methods/response fields (`streamGenerateContent`,
+  `GenerateContentResponse`, `finishReason`, `usageMetadata`):
+  <https://ai.google.dev/api/generate-content>
+- Streaming responses and SSE (`?alt=sse` REST example):
+  <https://ai.google.dev/gemini-api/docs/text-generation#streaming-responses>
+- Structured outputs (`responseMimeType: application/json` +
+  `responseJsonSchema`): <https://ai.google.dev/gemini-api/docs/structured-output>
+- Code execution tool: <https://ai.google.dev/gemini-api/docs/code-execution>
+
+Fields used by the new pipeline:
+
+- `POST /v1beta/models/{model}:streamGenerateContent?alt=sse` with the same
+  `contents`/`generationConfig` body and `x-goog-api-key` header. SSE `data:`
+  events are parsed incrementally; thought parts are ignored, blocked/incomplete
+  finishes are surfaced, and final `usageMetadata` updates real token metrics.
+- `generationConfig.responseMimeType = application/json` and
+  `responseJsonSchema` for knowledge-map extraction, item-scoped generation and
+  independent verification. The response schemas are passed in standard
+  camelCase and match the existing `generateContent` integration.
+- `generationConfig.thinkingConfig.thinkingLevel` (existing verified field) is
+  passed as `LOW` for map/extraction/verifier and task-appropriate levels for
+  generation.
+- `inlineData` / `fileData` (existing verified fields) carry PDFs to the
+  knowledge-map step; generation requests carry only assigned knowledge items.
+- **Code execution is not enabled.** The official code-execution docs confirm
+  the tool, but do not confirm that it can be combined with
+  `responseJsonSchema`/structured output in this app's `generateContent`
+  profile; the requirement says to use it only after confirming compatibility,
+  so calculations verification remains an explicit limitation.
+- HTTP 429 `Retry-After` is handled by the streaming orchestrator (drop to one
+  parallel request, honor the header); no new Gemini API field is introduced
+  for it. No API key is logged or included in error details.

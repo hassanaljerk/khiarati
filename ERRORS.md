@@ -589,7 +589,8 @@ final error report.
 - **Evidence / reproduction:** Native PDF requests send `sourceKind: 'pdf'`, `sourceText: ''` and no `sourceQuotes`; D6 fail-closed validation rejected every Definitions and English terminology item. Failing service-level reproduction tests for both types ran in red CI `52572605194` (commit `6573b6890871eb1b746c6ff60ee8c2e222822fe3`), both failed with status `failed` instead of `completed`.
 - **Fix applied:** Parser now skips the literal-source/term-source check only for native PDF requests with no extracted text or quotes (`sourceKind == 'pdf'` and empty verification sources), restoring previous behavior for that path; text sources remain strict/fail-closed, and quote validation still applies when `sourceQuotes` are present. Updated D6 unit test to use a text source for fail-closed coverage and added native-PDF acceptance unit test.
 - **Verification:** Green CI `52573696686` on commit `6b74453ea202d4313334ce419895e3eb36d25eb8` passed formatting, analyze, and all tests including the new service-level PDF Definitions/terminology tests.
-- **Current status:** RESOLVED — CI run `52573696686` green.
+- **Phase 3 update:** The temporary native-PDF exemption was removed in Part B; PDF Definitions/terminology now validate against knowledge-map quotes and the updated service tests pass in Verify Tests run `52969545459`.
+- **Current status:** RESOLVED — original fix CI run `52573696686` green; exemption superseded by Phase 3 knowledge-map quotes (green run `52969545459`).
 
 ---
 
@@ -761,7 +762,7 @@ final error report.
 - **Type:** Widget-test route-stack reset issue.
 - **Evidence:** Verify Tests run `52963128127` on commit `84574c3` passed format/l10n/analyze; only `study_all_types_test.dart` loops failed: after the first mode opened `AnswerPracticeScreen`/`QuizScreen`, the next `pumpWidget` retained the pushed route stack, so the next mode tap left the previous screen's mode (`smartRetry`) in place.
 - **Fix applied:** Reset the widget tree with `pumpWidget(const SizedBox.shrink())` before each loop iteration in `pumpBank`, clearing the navigator stack.
-- **Verification:** Pending next Verify Tests run. **Status: OPEN — fix pushed for verification.**
+- **Verification:** Green Verify Tests run `52963676523` on commit `75097994f74694b00013d4fcf2192043dc636062`; signed test APK Build & Release run `52964091380` passed. **Status: RESOLVED.**
 
 ---
 
@@ -771,7 +772,7 @@ final error report.
 - **Type:** Analyzer lint/import issues.
 - **Evidence:** Verify Tests run `52969078639` on commit `07dff01` passed format/l10n but failed analyze: `prefer_const_constructors` at `knowledge_map_service.dart:249` and unused `knowledge_map.dart` import in `knowledge_map_service_test.dart`.
 - **Fix applied:** Added `const` to the exception and removed the unused test import.
-- **Verification:** Pending next Verify Tests run. **Status: OPEN — fix pushed for verification.**
+- **Verification:** Green Verify Tests run `52969545459` on commit `f4f9e36841ebf4b8d3f3674666ce8d6a2a74882a`. **Status: RESOLVED.**
 
 ---
 
@@ -781,7 +782,7 @@ final error report.
 - **Type:** Analyzer lint/cleanup issues.
 - **Evidence:** Verify Tests run `52971858281` on commit `aafe719` failed analyze with `prefer_is_empty` in `ai_generation_service.dart`, unused `_sseResponseFromText` in the new integration test, and `prefer_const_constructors` in `generation_allocator_test.dart`.
 - **Fix applied:** Replaced the length check with `isEmpty`, removed the unused test helper, and made the blank page fixture const.
-- **Verification:** Pending next Verify Tests run. **Status: OPEN — fix pushed for verification.**
+- **Verification:** Green Verify Tests run `52973061221` on commit `ead40774a184151baf44b1370ffa6941e1100ed0`. **Status: RESOLVED.**
 
 ---
 
@@ -791,7 +792,7 @@ final error report.
 - **Type:** Test synchronization/assertion issues plus 429 retry failure under investigation.
 - **Evidence:** Verify Tests run `52972315005` on commit `285b4d8` passed analyze and most tests; `streaming_generation_test.dart` failed: incremental test checked `onUpdate` before callback ran; broken-stream resume test incorrectly expected the second prompt's item subset to be disjoint from the first prompt (it should be disjoint from already-saved item ids); 429 test returned failed status.
 - **Fix applied:** Wait for the onUpdate callback, compare remaining prompt item ids against persisted done ids, and include error code/detail in the 429 assertion for diagnosis. Pending CI re-run.
-- **Verification:** Pending next Verify Tests run. **Status: OPEN — fixes pushed for verification.**
+- **Verification:** Green Verify Tests run `52973061221` on commit `ead40774a184151baf44b1370ffa6941e1100ed0` (the 429 failure was caused by the concurrent plan-store write race fixed in Part D). **Status: RESOLVED.**
 
 ---
 
@@ -801,7 +802,7 @@ final error report.
 - **Type:** Analyzer cleanup plus logic bug in verification decision mapping.
 - **Evidence:** Verify Tests run `52977294380` on commit `242d60a` failed analyze: nullable variable lint at `finalizeDrafts`, unused import in `verification_pipeline_test.dart`, and unused/invalid `const QuestionVerifier()` in `question_verifier_test.dart`. While fixing the lint, noticed `decisions[id] ?? 'verifierFailure'` converted an accepted `null` decision into `verifierFailure`; corrected to preserve `null` accepted decisions while defaulting missing keys to `verifierFailure`.
 - **Fix applied:** Use `containsKey` to distinguish accepted `null` from missing entries; remove unused imports/variable.
-- **Verification:** Pending next Verify Tests run. **Status: OPEN — fixes pushed for verification.**
+- **Verification:** Final Phase 5 green Verify Tests run `52982412280` on commit `994b97acfb678c101406864618852790df0e4df3`. **Status: RESOLVED.**
 
 ---
 
@@ -811,7 +812,7 @@ final error report.
 - **Type:** Concurrency bug in file-backed plan/draft stores plus test assertion issues.
 - **Evidence:** Verify Tests run `52977620578` on commit `9813785` passed analyze; parallel/429 streaming tests failed because concurrent workers saved `GenerationPlanStore` through the same `.tmp` path (`PathNotFoundException` on rename), and verification tests/unit prompt test had assertion/diagnostic issues (`QuestionVerifier` prompt legitimately mentions that explanation is omitted; paused progress screen shows the stopped message).
 - **Fix applied:** Serialized `GenerationPlanStore.save` and `GenerationDraftStore.save` through an internal write queue; removed the incorrect progress-screen assertion; fixed verifier prompt test to check that the candidate explanation text is absent; added operation error details to verification test assertions for diagnosis.
-- **Verification:** Pending next Verify Tests run. **Status: OPEN — fixes pushed for verification.**
+- **Verification:** Final Phase 5 green Verify Tests run `52982412280` on commit `994b97acfb678c101406864618852790df0e4df3`. **Status: RESOLVED.**
 
 ---
 
@@ -821,7 +822,7 @@ final error report.
 - **Type:** Runtime bug in draft list initialization.
 - **Evidence:** Verify Tests run `52978313588` on commit `c241902` passed analyze and the parallel/429 streaming tests after the store queue fix; all accurate-mode verification tests failed with `Unsupported operation: Cannot add to an unmodifiable list` because `GenerationDraftStore.load` returned a const empty list that the service later mutated.
 - **Fix applied:** Return a fresh mutable list from `GenerationDraftStore.load` and copy loaded drafts into a mutable list in the service.
-- **Verification:** Pending next Verify Tests run. **Status: OPEN — fixes pushed for verification.**
+- **Verification:** Final Phase 5 green Verify Tests run `52982412280` on commit `994b97acfb678c101406864618852790df0e4df3`. **Status: RESOLVED.**
 
 ---
 
@@ -831,7 +832,7 @@ final error report.
 - **Type:** Regeneration dedupe bug plus diagnostic assertions.
 - **Evidence:** Verify Tests run `52978911772` on commit `8e94805` passed analyze and streaming tests; accurate verification operations completed but accepted/rejected outcomes were wrong because the original failed draft candidate remained in the dedupe list and blocked its own regenerated replacement. Tests also needed detailed failure diagnostics for rejected reasons.
 - **Fix applied:** Remove each failed draft's original dedupe record before regenerating once; added rejection-reason diagnostics to verification assertions.
-- **Verification:** Pending next Verify Tests run. **Status: OPEN — fixes pushed for verification.**
+- **Verification:** Final Phase 5 green Verify Tests run `52982412280` on commit `994b97acfb678c101406864618852790df0e4df3`. **Status: RESOLVED.**
 
 ---
 
@@ -841,7 +842,7 @@ final error report.
 - **Type:** Test fixture bug.
 - **Evidence:** Verify Tests run `52980516696` on commit `6240975` passed analyze and streaming tests; verification tests all recorded `verifierFailure` because the test mock's `QUESTION (\S+)` regex also matched the prompt title "QUESTION VERIFICATION", producing an unknown questionId. The verifier-failure test used HTTP 500, which the client legitimately retried (8 HTTP calls).
 - **Fix applied:** Restrict the mock regex to item ids (`QUESTION (p\d+-i\d+)`) and use a non-retryable HTTP 400 for the simulated verifier failure.
-- **Verification:** Pending next Verify Tests run. **Status: OPEN — fixes pushed for verification.**
+- **Verification:** Final Phase 5 green Verify Tests run `52982412280` on commit `994b97acfb678c101406864618852790df0e4df3`. **Status: RESOLVED.**
 
 ---
 
@@ -851,7 +852,7 @@ final error report.
 - **Type:** Test fixture message classification issue.
 - **Evidence:** Verify Tests run `52981211725` on commit `ae38ffc` passed all verification assertions except verifier-failure request count (expected 2, actual 8): the mock's 400 body text "verifier unavailable" matched the client's transient server error keyword and was retried.
 - **Fix applied:** Change the mock failure message to "verifier rejected" so it is a non-retryable request error.
-- **Verification:** Pending next Verify Tests run. **Status: OPEN — fixes pushed for verification.**
+- **Verification:** Final Phase 5 green Verify Tests run `52982412280` on commit `994b97acfb678c101406864618852790df0e4df3`. **Status: RESOLVED.**
 
 ---
 

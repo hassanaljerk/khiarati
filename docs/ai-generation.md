@@ -190,10 +190,8 @@ screen real persisted counts, model, stages and elapsed time.
 
 - The answer-based question types (fill in the blanks, Q&A, English terminology
   extraction, definitions, understanding/analysis) are generated, validated and
-  stored under their single-type banks and shown in Browse questions, but the
-  existing multiple-choice quiz/true-false practice screens do not yet have a
-  dedicated graded practice UI for them. They are excluded from the MCQ selector
-  by `question_type`, so they cannot corrupt MCQ practice.
+  stored under their single-type banks and now use `AnswerPracticeScreen` for
+  all study modes; MCQ/True-False use the option player. (Part A, 2026-12-31.)
 - Existing legacy banks that contained mixed question types before v7 are kept
   intact for history preservation; the one-type rule is enforced for new banks
   and AI generation.
@@ -204,3 +202,88 @@ screen real persisted counts, model, stages and elapsed time.
 - Live Gemini calls were not verified here (no valid key in the authoring
   environment); verification uses mocked direct-HTTP tests plus the existing
   user-facing key/model checks in Settings.
+
+## 9. Phases 3–6 (2026-12-31): knowledge map, streaming, verification, comparison
+
+### Phase 3 — knowledge map
+
+- `KnowledgeMapService` extracts one structured JSON map
+  (`totalPages`, `pages[page,status,reason,items[id,kind,statement,quote,importance]]`)
+  for PDFs and text sources. PDFs are always sent as the PDF itself
+  (`inlineData` or `fileUri`), never as `SourcePageExtractor` text.
+- Every page is listed; blank/unreadable/failed pages require a reason and
+  empty items. Long documents are read in page ranges against the same file;
+  truncated/invalid range responses are retried with smaller ranges; missing or
+  duplicate pages fail with the real error.
+- Maps are cached in files keyed by owner + source fingerprint + extraction
+  prompt version (`knowledge-map-v1`) + model. The cache is reused across
+  question types; changed source/prompt/model invalidates it. Partial maps
+  allow stop/resume during extraction.
+- Quotes feed `AiGenerationRequest.sourceQuotes`; the temporary native-PDF
+  validation exemption was removed. PDF Definitions and English terminology
+  now validate against map quotes. Model-produced quotes are not independent
+  proof — Phase 5 verification is the substantive check.
+- Progress shows total/completed/skipped/failed pages; extraction failure stops
+  with a real coded error and never silently falls back.
+
+### Phase 4 — allocation and streaming generation
+
+- `GenerationAllocator` allocates items before generation: one item from every
+  page first, then remaining items by importance, without reuse. The plan is
+  persisted per operation (`GenerationPlanStore`) so resume keeps the exact
+  allocation instead of recalculating quotas.
+- Requests contain only assigned knowledge items (never the whole source/PDF)
+  with 10 items per request (`AppConstants.aiPipelineBatchSize`) and at most 3
+  parallel requests. HTTP 429 drops concurrency to 1 and honors Retry-After;
+  fatal auth/quota/request errors stop further work.
+- Generation uses `streamGenerateContent?alt=sse`; a safe incremental JSON
+  parser emits each complete object immediately so locally valid questions are
+  saved/shown as they complete (Fast mode) or become checking drafts (Accurate
+  mode). Broken/truncated streams keep already-complete items and can resume.
+- Each item produces at most one question/card with `itemId` and page
+  traceability, one clear idea, understandable without the source, one correct
+  answer, similar realistic distractors, and an explanation covering why the
+  answer is right and why the strongest distractor is wrong. Insufficient
+  items are omitted and reported, never filled.
+- MCQ options are shuffled with `OptionShuffler`; order-dependent options are
+  never reordered. Metrics (time to first question, total time, requests,
+  tokens, rejected reasons) are updated from real events, including parallel
+  requests.
+
+### Phase 5 — verification and drafts
+
+- Local checks validate schema, four distinct options, answer among options,
+  known `itemId`, page match, duplicates and shuffle safety before acceptance.
+- Accurate mode (default in UI) sends a separate verifier request per 10–20
+  questions with only question, options and source item — no marked answer or
+  explanation. It accepts only a matching, source-supported, unambiguous answer;
+  otherwise regenerates once, then drops and records the reason
+  (`mismatch`, `ambiguous`, `unsupported`, `verifierFailure`).
+- Locally valid candidates awaiting verification live only in the file draft
+  store as `checking`; they never enter the bank, exams or review until
+  accepted. Drafts survive restart and resume verifies/saves them. Progress
+  shows `N drafts checking`.
+- Fast mode uses local checks only. Accurate/Fast/Legacy batch are selectable
+  in the generation screen; the legacy batch path remains available for phone
+  comparison.
+- **Calculations:** Gemini code execution is not enabled. Official docs confirm
+  the code-execution tool but do not confirm combining it with structured
+  output (`responseJsonSchema`) in this generateContent profile; calculations
+  verification remains a documented limitation.
+
+### Phase 6 — measurement and export
+
+- Progress screen shows mode, time to first question, total time, requests,
+  tokens, total rejected count and localized rejection reasons.
+- Completed operations offer **Export 30-question sample** (clipboard + file
+  save) with source external ids, options, answers, explanations and objectives.
+- Automated timings are mocked and are not real performance evidence. Use the
+  owner's own key on the phone for a real comparison. Whether to keep or hide
+  the temporary metrics card is an open owner decision (currently kept).
+
+### Official API references
+
+- <https://ai.google.dev/api/generate-content>
+- <https://ai.google.dev/gemini-api/docs/structured-output>
+- <https://ai.google.dev/gemini-api/docs/text-generation#streaming-responses>
+- <https://ai.google.dev/gemini-api/docs/code-execution>
