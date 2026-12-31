@@ -308,8 +308,8 @@ class _UnfinishedBankTile extends StatelessWidget {
                     ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: const Color(0xFFB45309),
+                    style: const TextStyle(
+                      color: Color(0xFFB45309),
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                     ),

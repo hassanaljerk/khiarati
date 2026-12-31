@@ -160,7 +160,7 @@ class BankStudyScreen extends ConsumerWidget {
                             builder: (_) => AnswerBankScreen(
                               bankId: bankId,
                               bankTitle: title,
-                              initialType: bankRow?.questionType,
+                              initialType: bankRow.questionType,
                             ),
                           ),
                         ),

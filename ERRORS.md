@@ -704,6 +704,19 @@ final error report.
 
 ---
 
+## E-033 — CI run 52950068276 failed analyze on first Step 0 push
+
+- **Related task:** Step 0 / TASK_12.
+- **Type:** CI/analyzer failure.
+- **Evidence:** Verify Tests run `52950068276` on commit `73ad12e` failed at `flutter analyze` with:
+  - `prefer_const_constructors` in `lib/features/home/unfinished_work_screen.dart:311`
+  - `invalid_null_aware_operator` in `lib/features/question_banks/bank_study_screen.dart:163`
+  - `non_bool_operand` in `test/unit/output_language_prompt_test.dart:171`
+- **Fix applied:** Made the `TextStyle` const, removed the unnecessary `?.` (Dart promotion), and replaced the erroneous matcher `||` expression with a single `contains('English-only or bilingual')` assertion. Re-run and final green status to be recorded after push.
+- **Verification:** Pending next Verify Tests run. **Status: OPEN — fix pushed for verification.**
+
+---
+
 ## Confirmed defects
 
 - Historical TASK 02 items E-003–E-006 are resolved and verified by CI; see their entries above.

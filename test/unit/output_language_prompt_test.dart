@@ -167,9 +167,9 @@ void main() {
                 'Extract only English terminology literally present in the original Arabic source.'));
         expect(prompt, contains('Never translate Arabic words into English.'));
         expect(
-            prompt,
-            contains('If the source is English-only or bilingual') ||
-                prompt.contains('English-only or bilingual'));
+          prompt,
+          contains('English-only or bilingual'),
+        );
         expect(prompt, contains('add Arabic translations'));
       }
     }
