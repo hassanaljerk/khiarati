@@ -104,6 +104,12 @@ void main() {
     expect(find.text('Hard'), findsOneWidget);
     expect(find.text('Output language'), findsWidgets);
     expect(find.text('Same as Source'), findsWidgets);
+    expect(find.text('Generation mode'), findsWidgets);
+    expect(find.text('Accurate (recommended)'), findsWidgets);
+    expect(find.text('Fast'), findsOneWidget);
+    expect(find.text('Legacy batch (comparison)'), findsWidgets);
+    expect(find.byKey(const ValueKey<String>('ai-pipeline-batch')),
+        findsOneWidget);
     expect(find.text('Generation settings summary'), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('ai-question-count')),
         findsOneWidget);
@@ -223,7 +229,13 @@ void main() {
     expect(find.text('Thinking tokens'), findsOneWidget);
     expect(find.text('Cached tokens'), findsOneWidget);
     expect(find.text('Rejected reasons: Duplicate: 2'), findsOneWidget);
+    expect(find.text('Rejected'), findsOneWidget);
+    expect(find.text('Mode: Legacy batch (comparison)'), findsOneWidget);
     expect(find.text('Open the bank'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('generation-export-sample')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('progress screen shows pending drafts as checking', (

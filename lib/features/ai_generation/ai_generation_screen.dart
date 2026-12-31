@@ -62,6 +62,7 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
   AiQuestionType _type = AiQuestionType.multipleChoice;
   QuestionDifficulty _difficulty = QuestionDifficulty.medium;
   String _outputLanguage = 'source';
+  String _pipelineMode = 'accurate';
   String _sourceLanguage = 'ar';
   String _targetLanguage = 'en';
   bool _pdfMode = false;
@@ -402,6 +403,39 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
           ),
         ),
         _Section(
+          title: l10n.aiPipelineMode,
+          child: Column(
+            children: <Widget>[
+              _ChoiceRow(
+                key: const ValueKey<String>('ai-pipeline-accurate'),
+                label: l10n.aiPipelineAccurate,
+                subtitle: l10n.aiPipelineAccurateDesc,
+                selected: _pipelineMode == 'accurate',
+                onTap: _busy
+                    ? null
+                    : () => setState(() => _pipelineMode = 'accurate'),
+              ),
+              _ChoiceRow(
+                key: const ValueKey<String>('ai-pipeline-fast'),
+                label: l10n.aiPipelineFast,
+                subtitle: l10n.aiPipelineFastDesc,
+                selected: _pipelineMode == 'fast',
+                onTap:
+                    _busy ? null : () => setState(() => _pipelineMode = 'fast'),
+              ),
+              _ChoiceRow(
+                key: const ValueKey<String>('ai-pipeline-batch'),
+                label: l10n.aiPipelineBatch,
+                subtitle: l10n.aiPipelineBatchDesc,
+                selected: _pipelineMode == 'batch',
+                onTap: _busy
+                    ? null
+                    : () => setState(() => _pipelineMode = 'batch'),
+              ),
+            ],
+          ),
+        ),
+        _Section(
           title: l10n.aiStudySource,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -524,6 +558,11 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
                 : _outputLanguage == 'en'
                     ? l10n.settingsLanguageEnglish
                     : l10n.setupOutputSameSource,
+            pipelineMode: _pipelineMode == 'accurate'
+                ? l10n.aiPipelineAccurate
+                : _pipelineMode == 'fast'
+                    ? l10n.aiPipelineFast
+                    : l10n.aiPipelineBatch,
           ),
         ),
         if (_error != null) ...<Widget>[
@@ -699,6 +738,7 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
               pdfFilename: _pdfName ?? '',
               sourceLanguage: _sourceLanguage,
               targetLanguage: _targetLanguage,
+              pipelineMode: _pipelineMode,
             ),
             config: config,
           );
@@ -842,12 +882,15 @@ class _EmptyMaterialField extends StatelessWidget {
 
 class _ChoiceRow extends StatelessWidget {
   const _ChoiceRow({
+    super.key,
     required this.label,
+    this.subtitle,
     required this.selected,
     required this.onTap,
   });
 
   final String label;
+  final String? subtitle;
   final bool selected;
   final VoidCallback? onTap;
 
@@ -863,13 +906,29 @@ class _ChoiceRow extends StatelessWidget {
         child: Row(
           children: <Widget>[
             Expanded(
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: palette.text,
-                  height: 1.5,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      color: palette.text,
+                      height: 1.5,
+                    ),
+                  ),
+                  if (subtitle != null) ...<Widget>[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle!,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: palette.sub,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
             Icon(
@@ -1010,6 +1069,7 @@ class _SummaryCard extends StatelessWidget {
     required this.count,
     required this.difficulty,
     required this.outputLanguage,
+    required this.pipelineMode,
   });
 
   final String? materialTitle;
@@ -1017,6 +1077,7 @@ class _SummaryCard extends StatelessWidget {
   final int count;
   final String difficulty;
   final String outputLanguage;
+  final String pipelineMode;
 
   @override
   Widget build(BuildContext context) {
@@ -1044,6 +1105,10 @@ class _SummaryCard extends StatelessWidget {
           _SummaryLine(
             label: l10n.aiOutputLanguage,
             value: outputLanguage,
+          ),
+          _SummaryLine(
+            label: l10n.aiPipelineMode,
+            value: pipelineMode,
           ),
         ],
       ),

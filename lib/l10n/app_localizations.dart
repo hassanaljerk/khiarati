@@ -838,6 +838,19 @@ class AppLocalizations {
   String get aiGenerationReasonUnsupported => _strings['aiGenerationReasonUnsupported']!;
   String get aiGenerationReasonVerifierFailure => _strings['aiGenerationReasonVerifierFailure']!;
   String aiGenerationDraftsChecking(Object count) => _strings['aiGenerationDraftsChecking']!.replaceAll('{count}', count.toString());
+  String get aiPipelineMode => _strings['aiPipelineMode']!;
+  String get aiPipelineAccurate => _strings['aiPipelineAccurate']!;
+  String get aiPipelineAccurateDesc => _strings['aiPipelineAccurateDesc']!;
+  String get aiPipelineFast => _strings['aiPipelineFast']!;
+  String get aiPipelineFastDesc => _strings['aiPipelineFastDesc']!;
+  String get aiPipelineBatch => _strings['aiPipelineBatch']!;
+  String get aiPipelineBatchDesc => _strings['aiPipelineBatchDesc']!;
+  String aiGenerationPipelineMode(Object mode) => _strings['aiGenerationPipelineMode']!.replaceAll('{mode}', mode.toString());
+  String get aiGenerationRejectedCount => _strings['aiGenerationRejectedCount']!;
+  String get aiExportReviewSample => _strings['aiExportReviewSample']!;
+  String get aiExportReviewSampleCopied => _strings['aiExportReviewSampleCopied']!;
+  String get aiExportReviewSampleSaved => _strings['aiExportReviewSampleSaved']!;
+  String get aiExportReviewSampleFailed => _strings['aiExportReviewSampleFailed']!;
   String aiGenerationModel(Object model) => _strings['aiGenerationModel']!.replaceAll('{model}', model.toString());
   String get aiGenerationDoNotClose => _strings['aiGenerationDoNotClose']!;
   String get aiGenerationFailed => _strings['aiGenerationFailed']!;
@@ -1984,6 +1997,19 @@ const Map<String, String> _en = <String, String>{
   'aiGenerationReasonUnsupported': 'Unsupported by source',
   'aiGenerationReasonVerifierFailure': 'Verifier failure',
   'aiGenerationDraftsChecking': '{count} drafts checking',
+  'aiPipelineMode': 'Generation mode',
+  'aiPipelineAccurate': 'Accurate (recommended)',
+  'aiPipelineAccurateDesc': 'Local checks plus an independent model answer verification.',
+  'aiPipelineFast': 'Fast',
+  'aiPipelineFastDesc': 'Local checks only, no model verification.',
+  'aiPipelineBatch': 'Legacy batch (comparison)',
+  'aiPipelineBatchDesc': 'Previous batch generation path kept for side-by-side comparison.',
+  'aiGenerationPipelineMode': 'Mode: {mode}',
+  'aiGenerationRejectedCount': 'Rejected',
+  'aiExportReviewSample': 'Export 30-question sample',
+  'aiExportReviewSampleCopied': 'Review sample copied to clipboard.',
+  'aiExportReviewSampleSaved': 'Review sample saved.',
+  'aiExportReviewSampleFailed': 'Could not export the review sample.',
   'aiGenerationModel': 'Model: {model}',
   'aiGenerationDoNotClose': 'Generation is running. Keep this screen open; saved batches are kept if it fails.',
   'aiGenerationFailed': 'Generation stopped',
@@ -3113,6 +3139,19 @@ const Map<String, String> _ar = <String, String>{
   'aiGenerationReasonUnsupported': 'غير مدعومة من المصدر',
   'aiGenerationReasonVerifierFailure': 'فشل التحقق',
   'aiGenerationDraftsChecking': '{count} مسودات قيد التحقق',
+  'aiPipelineMode': 'نمط التوليد',
+  'aiPipelineAccurate': 'دقيق (موصى به)',
+  'aiPipelineAccurateDesc': 'فحوص محلية مع تحقق مستقل من الإجابة بواسطة النموذج.',
+  'aiPipelineFast': 'سريع',
+  'aiPipelineFastDesc': 'فحوص محلية فقط دون تحقق من النموذج.',
+  'aiPipelineBatch': 'الدفعات القديم (للمقارنة)',
+  'aiPipelineBatchDesc': 'مسار التوليد بالدفعات السابق للسماح بالمقارنة جنبًا إلى جنب.',
+  'aiGenerationPipelineMode': 'النمط: {mode}',
+  'aiGenerationRejectedCount': 'المرفوضة',
+  'aiExportReviewSample': 'تصدير عينة من 30 سؤالًا',
+  'aiExportReviewSampleCopied': 'نُسخت عينة المراجعة إلى الحافظة.',
+  'aiExportReviewSampleSaved': 'حُفظت عينة المراجعة.',
+  'aiExportReviewSampleFailed': 'تعذّر تصدير عينة المراجعة.',
   'aiGenerationModel': 'النموذج: {model}',
   'aiGenerationDoNotClose': 'التوليد قيد التنفيذ. أبقِ هذه الشاشة مفتوحة؛ تُحفظ الدفعات الناجحة إذا فشلت العملية.',
   'aiGenerationFailed': 'توقف التوليد',

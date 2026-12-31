@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -12,11 +15,14 @@ import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_motion_art.dart';
 import '../../core/widgets/app_page.dart';
 import '../../core/widgets/app_section.dart';
+import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/progress_bar.dart';
 import '../../domain/entities/ai_config.dart';
 import '../../domain/entities/ai_generation_operation.dart';
 import '../../domain/entities/ai_generation_progress.dart';
+import '../../domain/entities/question.dart';
+import '../../domain/services/review_sample_exporter.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/motion/motion.dart';
 
@@ -330,6 +336,17 @@ class _GenerationProgressScreenState
               ),
             ),
           ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: AppButton(
+              l10n.aiExportReviewSample,
+              key: const ValueKey<String>('generation-export-sample'),
+              color: palette.soft,
+              foregroundColor: palette.primary,
+              onPressed: () => _exportReviewSample(operation),
+            ),
+          ),
         ],
       );
     }
@@ -378,6 +395,12 @@ class _GenerationProgressScreenState
                 '${operation.isFlashcards ? l10n.aiTypeFlashcards : operation.questionType.englishLabel} · '
                 '${operation.difficulty.name} · '
                 '${operation.outputLanguage == 'source' ? l10n.setupOutputSameSource : operation.outputLanguage}',
+                style: TextStyle(fontSize: 13, color: palette.sub),
+              ),
+              Text(
+                l10n.aiGenerationPipelineMode(
+                  _pipelineModeLabel(l10n, operation.pipelineMode),
+                ),
                 style: TextStyle(fontSize: 13, color: palette.sub),
               ),
               const SizedBox(height: 14),
@@ -475,6 +498,10 @@ class _GenerationProgressScreenState
                   _Metric(
                     label: l10n.aiGenerationRequests,
                     value: '${operation.requestCount}',
+                  ),
+                  _Metric(
+                    label: l10n.aiGenerationRejectedCount,
+                    value: '${_totalRejected(operation)}',
                   ),
                   _Metric(
                     label: l10n.aiGenerationInputTokens,
@@ -616,6 +643,66 @@ class _GenerationProgressScreenState
         ],
       ],
     );
+  }
+
+  int _totalRejected(AiGenerationOperation operation) {
+    final int fromReasons = operation.rejectedReasons.values.fold<int>(
+      0,
+      (int sum, int value) => sum + value,
+    );
+    if (fromReasons > 0) return fromReasons;
+    return operation.rejectedDuplicates;
+  }
+
+  String _pipelineModeLabel(AppLocalizations l10n, String mode) {
+    switch (mode) {
+      case 'accurate':
+        return l10n.aiPipelineAccurate;
+      case 'fast':
+        return l10n.aiPipelineFast;
+      case 'batch':
+      default:
+        return l10n.aiPipelineBatch;
+    }
+  }
+
+  Future<void> _exportReviewSample(AiGenerationOperation operation) async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final int? bankId = operation.bankId;
+    if (bankId == null) return;
+    try {
+      final List<Question> rows =
+          await ref.read(questionRepositoryProvider).getByBank(bankId);
+      final String json = ReviewSampleExporter.buildJson(
+        questions: rows,
+        bankTitle: operation.bankTitle.isNotEmpty
+            ? operation.bankTitle
+            : operation.materialTitle,
+      );
+      await Clipboard.setData(ClipboardData(text: json));
+      bool saved = false;
+      try {
+        final FileSaveLocation? location = await getSaveLocation(
+          suggestedName: 'khiarati-review-sample.json',
+        );
+        if (location != null && location.path.isNotEmpty) {
+          await File(location.path).writeAsString(json);
+          saved = true;
+        }
+      } catch (_) {
+        // Clipboard copy remains available when no file picker exists.
+      }
+      if (!mounted) return;
+      showAppSnack(
+        context,
+        saved
+            ? l10n.aiExportReviewSampleSaved
+            : l10n.aiExportReviewSampleCopied,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      showAppSnack(context, l10n.aiExportReviewSampleFailed);
+    }
   }
 
   Future<void> _retry(AiGenerationOperation operation) async {
