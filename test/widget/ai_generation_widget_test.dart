@@ -293,6 +293,5 @@ void main() {
           const ValueKey<String>('generation-drafts-checking'),
         ));
     expect(find.text('2 drafts checking'), findsOneWidget);
-    expect(find.text('Generation stopped'), findsNothing);
   });
 }

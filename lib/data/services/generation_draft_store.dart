@@ -12,6 +12,7 @@ class GenerationDraftStore {
   GenerationDraftStore({required this.directory});
 
   final String directory;
+  Future<void> _writeQueue = Future<void>.value();
 
   String _path(String operationId) => p.join(
         directory,
@@ -40,6 +41,17 @@ class GenerationDraftStore {
   }
 
   Future<void> save(
+    String operationId,
+    List<GenerationDraft> drafts,
+  ) {
+    final Future<void> next = _writeQueue.then(
+      (_) => _write(operationId, drafts),
+    );
+    _writeQueue = next.catchError((Object _) {});
+    return next;
+  }
+
+  Future<void> _write(
     String operationId,
     List<GenerationDraft> drafts,
   ) async {

@@ -273,7 +273,11 @@ void main() {
       config: config,
       apiKey: 'test-key',
     );
-    expect(done.status, AiGenerationStatus.completed);
+    expect(
+      done.status,
+      AiGenerationStatus.completed,
+      reason: '${done.errorCode}: ${done.errorDetail}',
+    );
     expect(done.generatedCount, 0);
     expect(done.rejectedReasons['mismatch'], 1);
     expect(streamCalls, 2);
@@ -303,7 +307,11 @@ void main() {
       config: config,
       apiKey: 'test-key',
     );
-    expect(done.status, AiGenerationStatus.completed);
+    expect(
+      done.status,
+      AiGenerationStatus.completed,
+      reason: '${done.errorCode}: ${done.errorDetail}',
+    );
     expect(done.generatedCount, 0);
     expect(done.rejectedReasons['ambiguous'], 1);
     expect(streamCalls, 2);
@@ -332,7 +340,11 @@ void main() {
       config: config,
       apiKey: 'test-key',
     );
-    expect(done.status, AiGenerationStatus.completed);
+    expect(
+      done.status,
+      AiGenerationStatus.completed,
+      reason: '${done.errorCode}: ${done.errorDetail}',
+    );
     expect(done.generatedCount, 0);
     expect(done.rejectedReasons['unsupported'], 1);
     expect(streamCalls, 2);
@@ -357,7 +369,11 @@ void main() {
       config: config,
       apiKey: 'test-key',
     );
-    expect(done.status, AiGenerationStatus.completed);
+    expect(
+      done.status,
+      AiGenerationStatus.completed,
+      reason: '${done.errorCode}: ${done.errorDetail}',
+    );
     expect(done.generatedCount, 0);
     expect(done.rejectedReasons['verifierFailure'], 1);
     expect(streamCalls, 2);
@@ -390,7 +406,11 @@ void main() {
       config: config,
       apiKey: 'test-key',
     );
-    expect(done.status, AiGenerationStatus.completed);
+    expect(
+      done.status,
+      AiGenerationStatus.completed,
+      reason: '${done.errorCode}: ${done.errorDetail}',
+    );
     expect(done.generatedCount, 1);
     expect(streamCalls, 2);
     expect(verifierCalls, 2);
@@ -424,7 +444,11 @@ void main() {
         }
       },
     );
-    expect(paused.status, AiGenerationStatus.paused);
+    expect(
+      paused.status,
+      AiGenerationStatus.paused,
+      reason: '${paused.errorCode}: ${paused.errorDetail}',
+    );
     expect(paused.generatedCount, 0);
     expect(paused.draftCount, 1);
     expect((await questions.getByBank(prepared.bankId!)).isEmpty, isTrue);

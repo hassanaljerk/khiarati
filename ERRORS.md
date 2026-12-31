@@ -805,6 +805,16 @@ final error report.
 
 ---
 
+## E-042 — CI run 52977620578 failed Phase 5 tests and exposed concurrent file-store race
+
+- **Related task:** Part D / Phase 5 verification.
+- **Type:** Concurrency bug in file-backed plan/draft stores plus test assertion issues.
+- **Evidence:** Verify Tests run `52977620578` on commit `9813785` passed analyze; parallel/429 streaming tests failed because concurrent workers saved `GenerationPlanStore` through the same `.tmp` path (`PathNotFoundException` on rename), and verification tests/unit prompt test had assertion/diagnostic issues (`QuestionVerifier` prompt legitimately mentions that explanation is omitted; paused progress screen shows the stopped message).
+- **Fix applied:** Serialized `GenerationPlanStore.save` and `GenerationDraftStore.save` through an internal write queue; removed the incorrect progress-screen assertion; fixed verifier prompt test to check that the candidate explanation text is absent; added operation error details to verification test assertions for diagnosis.
+- **Verification:** Pending next Verify Tests run. **Status: OPEN — fixes pushed for verification.**
+
+---
+
 ## Confirmed defects
 
 - Historical TASK 02 items E-003–E-006 are resolved and verified by CI; see their entries above.

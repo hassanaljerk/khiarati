@@ -11,6 +11,7 @@ class GenerationPlanStore {
   GenerationPlanStore({required this.directory});
 
   final String directory;
+  Future<void> _writeQueue = Future<void>.value();
 
   String _path(String operationId) => p.join(
         directory,
@@ -49,6 +50,22 @@ class GenerationPlanStore {
   }
 
   Future<void> save({
+    required String operationId,
+    required GenerationPlan plan,
+    required Set<String> doneItemIds,
+  }) {
+    final Future<void> next = _writeQueue.then(
+      (_) => _write(
+        operationId: operationId,
+        plan: plan,
+        doneItemIds: doneItemIds,
+      ),
+    );
+    _writeQueue = next.catchError((Object _) {});
+    return next;
+  }
+
+  Future<void> _write({
     required String operationId,
     required GenerationPlan plan,
     required Set<String> doneItemIds,

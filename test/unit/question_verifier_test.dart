@@ -45,7 +45,8 @@ void main() {
     expect(prompt, contains('Source item:'));
     expect(prompt, contains('الخلية وحدة بناء الكائن الحي.'));
     expect(prompt, isNot(contains('correct answer is')));
-    expect(prompt, isNot(contains('explanation')));
+    expect(prompt,
+        isNot(contains('The source states the cell is the basic unit.')));
     expect(prompt, contains('multipleCorrect'));
     expect(prompt, contains('sourceSupports'));
   });
