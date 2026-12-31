@@ -264,6 +264,21 @@ void main() {
     );
   });
 
+  test('unknown bank language metadata remains exportable and importable',
+      () async {
+    final int bankId = await banks.create(
+      const QuestionBank(title: 'Unknown language', language: 'unknown'),
+    );
+    await addQuestion(bankId, 'q1');
+    final String exported = await transfer.exportBank(bankId);
+    final Map<String, Object?> root =
+        (jsonDecode(exported) as Map).cast<String, Object?>();
+    expect((root['bank'] as Map)['language'], 'unknown');
+    final BankImportPreview preview = await transfer.previewImport(exported);
+    expect(preview.isValid, isTrue);
+    expect(preview.document?.language, 'unknown');
+  });
+
   test('subject import validates version, language, arrays and types',
       () async {
     final int bankId = await banks.create(

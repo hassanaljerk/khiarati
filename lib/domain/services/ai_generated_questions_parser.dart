@@ -261,47 +261,59 @@ class AiGeneratedQuestionsParser {
     }
     if (type == AiQuestionType.translationWriting) {
       if (answer.isNotEmpty) {
-        if (nativePdfWithoutVerificationSource) {
+        final String? answerShape = _terminologyAnswerIssue(answer);
+        if (answerShape != null) {
+          issues.add(
+            'English terminology $number correct_answer $answerShape.',
+          );
+        } else if (!RegExp(r'[A-Za-z]').hasMatch(answer)) {
+          issues.add(
+            'English terminology $number correct_answer must be an English '
+            'term, not a translation.',
+          );
+        } else if (nativePdfWithoutVerificationSource) {
           // Native PDFs carry no extracted text yet; Phase 3 knowledge-map
-          // quotes will re-enable literal checks. Keep previous native-PDF
-          // behavior without the literal-source check.
+          // quotes will re-enable literal checks. Shape/content checks above
+          // still apply so a sentence, Arabic translation or invented gloss is
+          // never accepted as terminology.
         } else if (verificationSources.isEmpty) {
           issues.add(
             'English terminology $number cannot be verified without source '
             'text or source quotes.',
           );
-        } else {
-          if (!RegExp(r'[A-Za-z]').hasMatch(answer)) {
+        } else if (!verificationSources.any(
+          (String source) => source.contains(answer),
+        )) {
+          issues.add(
+            'English terminology $number correct_answer must appear literally '
+            'in the supplied source.',
+          );
+        }
+        for (final String alternative in accepted) {
+          if (alternative.isEmpty) continue;
+          final String? alternativeShape = _terminologyAnswerIssue(alternative);
+          if (alternativeShape != null) {
             issues.add(
-              'English terminology $number correct_answer must be an English '
-              'term, not a translation.',
+              'English terminology $number accepted_answers $alternativeShape.',
             );
-          } else if (!verificationSources.any(
-            (String source) => source.contains(answer),
+            break;
+          }
+          if (!RegExp(r'[A-Za-z]').hasMatch(alternative)) {
+            issues.add(
+              'English terminology $number accepted_answers must contain only '
+              'English terms from the source.',
+            );
+            break;
+          }
+          if (nativePdfWithoutVerificationSource) continue;
+          if (!verificationSources.any(
+            (String source) => source.contains(alternative),
           )) {
             issues.add(
-              'English terminology $number correct_answer must appear literally '
-              'in the supplied source.',
+              'English terminology $number accepted_answers must appear '
+              'literally in the supplied source.',
             );
-          }
-          for (final String alternative in accepted) {
-            if (alternative.isEmpty) continue;
-            if (!RegExp(r'[A-Za-z]').hasMatch(alternative)) {
-              issues.add(
-                'English terminology $number accepted_answers must contain only '
-                'English terms from the source.',
-              );
-              break;
-            }
-            if (!verificationSources.any(
-              (String source) => source.contains(alternative),
-            )) {
-              issues.add(
-                'English terminology $number accepted_answers must appear '
-                'literally in the supplied source.',
-              );
-              break;
-            }
+            break;
           }
         }
       }
@@ -332,6 +344,26 @@ class AiGeneratedQuestionsParser {
       ),
       issues: issues,
     );
+  }
+
+  /// English terminology extraction must return one literal English term, not
+  /// a translated/Arabic mixed gloss or an explanatory sentence.
+  String? _terminologyAnswerIssue(String value) {
+    final String trimmed = value.trim();
+    if (trimmed.isEmpty) return null;
+    if (RegExp(r'[\u0600-\u06FF]').hasMatch(trimmed)) {
+      return 'must contain only the exact English term, not Arabic text or a '
+          'bilingual translation';
+    }
+    if (RegExp(r'[.!?؟؛;\n\r]').hasMatch(trimmed)) {
+      return 'must be an individual English term, not an explanatory sentence '
+          'or definition';
+    }
+    if (trimmed.split(RegExp(r'\s+')).length > 8) {
+      return 'must be an individual English term or complete multi-word term, '
+          'not an explanatory phrase or sentence';
+    }
+    return null;
   }
 
   /// Multiple-choice options must be comparable in length. This is a hard

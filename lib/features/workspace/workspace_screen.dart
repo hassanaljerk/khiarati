@@ -1,15 +1,11 @@
 import 'dart:convert';
-import 'dart:io';
 
-import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:path/path.dart' as p;
 
 import '../../app/providers.dart';
-import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_card.dart';
@@ -20,6 +16,7 @@ import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/progress_ring.dart';
 import '../../core/widgets/segmented_progress_bar.dart';
+import '../../core/widgets/source_card.dart';
 import '../../domain/entities/ai_question_type.dart';
 import '../../domain/entities/bank_overview.dart';
 import '../../domain/entities/flashcard.dart';
@@ -28,13 +25,16 @@ import '../../domain/entities/question.dart';
 import '../../domain/entities/question_bank.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/motion/motion.dart';
-import '../ai_generation/ai_generation_screen.dart';
-import '../materials/material_banks_screen.dart';
+import '../question_banks/bank_routing.dart';
 import '../question_banks/bank_study_screen.dart';
-import '../study_tools/answer_bank_screen.dart';
 import '../study_tools/flashcard_manager_screen.dart';
 import '../study_tools/flashcards_screen.dart';
+import '../subjects/source_pick_screen.dart';
+import '../subjects/subject_source_actions.dart';
+import '../subjects/subject_style.dart';
+import '../subjects/subject_view_screen.dart';
 import '../subjects/subject_widgets.dart';
+import '../subjects/type_grid_screen.dart';
 
 /// The material workspace from the approved design: a coloured header with a
 /// progress ring, six section tabs, and every existing workspace feature
@@ -45,10 +45,12 @@ class WorkspaceScreen extends ConsumerStatefulWidget {
     super.key,
     required this.materialId,
     this.initialTitle = '',
+    this.initialTab = 0,
   });
 
   final int materialId;
   final String initialTitle;
+  final int initialTab;
 
   @override
   ConsumerState<WorkspaceScreen> createState() => _WorkspaceScreenState();
@@ -58,6 +60,12 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
   int _tab = 0;
 
   @override
+  void initState() {
+    super.initState();
+    _tab = widget.initialTab.clamp(0, 5).toInt();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final AppPalette palette = AppPalette.of(context);
@@ -65,6 +73,9 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
         ref.watch(materialsProvider);
     final AsyncValue<List<BankOverview>> banks =
         ref.watch(materialBanksProvider(widget.materialId));
+    final List<SubjectSource> subjectSources =
+        ref.watch(sourcesProvider(widget.materialId)).value ??
+            const <SubjectSource>[];
 
     if (materials.isLoading) {
       return Scaffold(
@@ -128,10 +139,13 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
       onRefresh: () async {
         ref.invalidate(materialsProvider);
         ref.invalidate(materialBanksProvider(widget.materialId));
+        ref.invalidate(sourcesProvider(widget.materialId));
+        ref.invalidate(statisticsProvider);
         try {
           await ref.read(materialBanksProvider(widget.materialId).future);
+          await ref.read(sourcesProvider(widget.materialId).future);
         } catch (_) {
-          // Rendered by the error branch.
+          // Rendered by the error branches of the sections.
         }
       },
       children: <Widget>[
@@ -208,6 +222,7 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
           allBanks,
           questionBanks,
           flashcardBanks,
+          subjectSources,
         ),
       ],
     );
@@ -262,19 +277,99 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
     List<BankOverview> allBanks,
     List<BankOverview> questionBanks,
     List<BankOverview> flashcardBanks,
+    List<SubjectSource> subjectSources,
   ) {
     switch (_tab) {
       case 1:
-        final List<SubjectSource> subjectSources =
-            ref.watch(sourcesProvider(material.id ?? 0)).value ??
-                const <SubjectSource>[];
+        final int sourceMaterialId = material.id ?? 0;
+        final AsyncValue<List<SubjectSource>> subjectSourcesAsync =
+            ref.watch(sourcesProvider(sourceMaterialId));
         return <Widget>[
-          _SourceCard(
-            material: material,
-            palette: palette,
-            sources: subjectSources,
-            onPickText: () => _setTextSource(context, ref, material),
-            onPickPdf: () => _pickPdfSource(context, ref, material),
+          AppSectionTitle(
+            l10n.v2SourcesTitle,
+            action: TextButton(
+              onPressed: () async {
+                await pickAndAddSource(context, ref, material);
+                if (!context.mounted) return;
+                ref.invalidate(sourcesProvider(sourceMaterialId));
+                ref.invalidate(materialsProvider);
+                ref.invalidate(materialBanksProvider(widget.materialId));
+              },
+              child: Text(l10n.v2AddSource),
+            ),
+          ),
+          Text(
+            l10n.workspaceContextLine(
+              material.title,
+              l10n.v2SourcesTitle,
+            ),
+            style: TextStyle(color: palette.sub, fontSize: 13, height: 1.5),
+          ),
+          const SizedBox(height: 12),
+          ...subjectSourcesAsync.when(
+            loading: () => <Widget>[const AppSkeleton(height: 72)],
+            error: (Object error, StackTrace stack) => <Widget>[
+              AppCard(
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        l10n.errorUnexpected,
+                        style: TextStyle(color: palette.danger),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () =>
+                          ref.invalidate(sourcesProvider(sourceMaterialId)),
+                      child: Text(l10n.commonRetry),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            data: (List<SubjectSource> list) {
+              if (list.isEmpty) {
+                return <Widget>[
+                  AppCard(
+                    child: Row(
+                      children: <Widget>[
+                        Icon(
+                          LucideIcons.fileText,
+                          color: palette.primary,
+                          size: 22,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            l10n.workspaceNoSource,
+                            style: TextStyle(
+                              color: palette.sub,
+                              fontSize: 13,
+                              height: 1.5,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ];
+              }
+              return <Widget>[
+                for (int i = 0; i < list.length; i++)
+                  SourceCard(
+                    source: list[i],
+                    onTap: () => previewSource(context, list[i]),
+                    onPreview: () => previewSource(context, list[i]),
+                    onRename: () => renameSource(context, ref, list[i]),
+                    onReplace: () => replaceSource(context, ref, list[i]),
+                    onDelete: () => deleteSourceWithConfirmation(
+                      context,
+                      ref,
+                      list[i],
+                    ),
+                  ),
+              ];
+            },
           ),
         ];
       case 2:
@@ -346,7 +441,7 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
           Text(
             l10n.workspaceContextLine(
               material.title,
-              _sourceLabel(l10n, material),
+              _sourceSummary(l10n, subjectSources),
             ),
             style: TextStyle(
               color: palette.sub,
@@ -431,7 +526,7 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
           AppActionRow(
             icon: LucideIcons.fileText,
             title: l10n.workspaceSourceTitle,
-            subtitle: _sourceSummary(l10n, material),
+            subtitle: _sourceSummary(l10n, subjectSources),
             onTap: () => setState(() => _tab = 1),
           ),
           AppActionRow(
@@ -444,30 +539,14 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
     }
   }
 
-  String _sourceLabel(AppLocalizations l10n, StudyMaterial material) {
-    if (material.sourceKind == 'text' &&
-        material.sourceText.trim().isNotEmpty) {
-      return l10n.workspaceSourceTextType;
-    }
-    if (material.sourceKind == 'pdf' && material.sourceFilePath.isNotEmpty) {
-      return material.sourceFileName.isEmpty
-          ? l10n.workspaceSourcePdfType
-          : material.sourceFileName;
-    }
-    return l10n.workspaceSourceTextType;
-  }
-
-  String _sourceSummary(AppLocalizations l10n, StudyMaterial material) {
-    if (material.sourceKind == 'text' &&
-        material.sourceText.trim().isNotEmpty) {
-      return l10n.workspaceSourceTextType;
-    }
-    if (material.sourceKind == 'pdf' && material.sourceFilePath.isNotEmpty) {
-      return material.sourceFileName.isEmpty
-          ? l10n.workspaceSourcePdfType
-          : material.sourceFileName;
-    }
-    return l10n.workspaceNoSource;
+  String _sourceSummary(
+    AppLocalizations l10n,
+    List<SubjectSource> sources,
+  ) {
+    if (sources.isEmpty) return l10n.workspaceNoSource;
+    return sources.length == 1
+        ? sources.first.title
+        : l10n.workspaceSourceCount(sources.length);
   }
 
   Future<void> _openGeneration(
@@ -476,132 +555,39 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
     AiQuestionType? type,
     bool flashcards = false,
   }) async {
-    await Navigator.of(context).push<void>(
-      AppPageRoute<void>(
-        builder: (_) => AiGenerationScreen(
-          initialMaterialId: material.id,
-          initialType: type,
-          initialFlashcards: flashcards,
-          initialSourceText:
-              material.sourceKind == 'text' ? material.sourceText : '',
-          initialLectureTitle: material.title,
-          initialPdfPath:
-              material.sourceKind == 'pdf' ? material.sourceFilePath : '',
-        ),
-      ),
-    );
-    ref.invalidate(materialsProvider);
-    ref.invalidate(materialBanksProvider(widget.materialId));
-  }
-
-  Future<void> _setTextSource(
-    BuildContext context,
-    WidgetRef ref,
-    StudyMaterial material,
-  ) async {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final TextEditingController controller =
-        TextEditingController(text: material.sourceText);
-    final String? text = await showDialog<String>(
-      context: context,
-      builder: (BuildContext dialogContext) => AlertDialog(
-        title: Text(l10n.workspaceSourceText),
-        content: SizedBox(
-          width: 480,
-          child: TextField(
-            controller: controller,
-            minLines: 8,
-            maxLines: 14,
-            decoration: InputDecoration(hintText: l10n.aiPasteContent),
-          ),
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(l10n.commonCancel),
-          ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.of(dialogContext).pop(controller.text.trim()),
-            child: Text(l10n.commonSave),
-          ),
-        ],
-      ),
-    );
-    if (text == null || !context.mounted) return;
-    if (text.isEmpty) return;
-    if (material.id == null) return;
-    await ref.read(bankRepositoryProvider).updateMaterialSource(
-          material.id!,
-          kind: 'text',
-          text: text,
-        );
-    ref.invalidate(materialsProvider);
-    if (context.mounted) showAppSnack(context, l10n.workspaceSourceSaved);
-  }
-
-  Future<void> _pickPdfSource(
-    BuildContext context,
-    WidgetRef ref,
-    StudyMaterial material,
-  ) async {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    try {
-      const XTypeGroup group = XTypeGroup(
-        label: 'PDF',
-        extensions: <String>['pdf'],
-        mimeTypes: <String>['application/pdf'],
+    final Widget next;
+    if (flashcards) {
+      next = SourcePickScreen(
+        material: material,
+        kind: SubjectKind.flashcards,
       );
-      final XFile? file = await openFile(
-        acceptedTypeGroups: const <XTypeGroup>[group],
+    } else if (type != null) {
+      next = SourcePickScreen(
+        material: material,
+        kind: SubjectKind.fromAiType(type),
       );
-      if (file == null || !context.mounted) return;
-      final Uint8List bytes = await file.readAsBytes();
-      if (!context.mounted) return;
-      if (bytes.isEmpty) {
-        showAppSnack(context, l10n.aiSourceMissing);
-        return;
-      }
-      if (bytes.length > AppConstants.aiMaxPdfBytes) {
-        showAppSnack(context, l10n.aiSourceTooLarge);
-        return;
-      }
-      final String dbPath = ref.read(appDatabaseProvider).db.path;
-      final Directory dir = Directory(
-        p.join(p.dirname(dbPath), 'material_sources'),
-      );
-      await dir.create(recursive: true);
-      final File target = File(
-        p.join(dir.path, 'material_${material.id}.pdf'),
-      );
-      await target.writeAsBytes(bytes, flush: true);
-      await ref.read(bankRepositoryProvider).updateMaterialSource(
-            material.id!,
-            kind: 'pdf',
-            fileName: file.name,
-            filePath: target.path,
-          );
-      ref.invalidate(materialsProvider);
-      if (context.mounted) showAppSnack(context, l10n.workspaceSourceSaved);
-    } catch (_) {
-      if (context.mounted) showAppSnack(context, l10n.aiSourceMissing);
+    } else {
+      next = TypeGridScreen(material: material);
     }
+    await Navigator.of(context).push<void>(
+      AppPageRoute<void>(builder: (_) => next),
+    );
+    ref.invalidateLibraryCaches();
   }
 
   Future<void> _openBankManager(BuildContext context, WidgetRef ref) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final String title =
+        widget.initialTitle.isEmpty ? l10n.materialsTitle : widget.initialTitle;
     await Navigator.of(context).push<void>(
       AppPageRoute<void>(
-        builder: (_) => MaterialBanksScreen(
+        builder: (_) => SubjectViewScreen(
           materialId: widget.materialId,
-          materialTitle: widget.initialTitle.isEmpty
-              ? l10n.materialsTitle
-              : widget.initialTitle,
+          initialTitle: title,
         ),
       ),
     );
-    ref.invalidate(materialsProvider);
-    ref.invalidate(materialBanksProvider(widget.materialId));
+    ref.invalidateLibraryCaches();
   }
 
   Future<void> _createFlashcardCollection(
@@ -658,22 +644,12 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
   }
 
   Future<void> _openBank(BuildContext context, BankOverview bank) async {
-    final bool answerBased =
-        bank.questionType != AiQuestionType.multipleChoice &&
-            bank.questionType != AiQuestionType.trueFalse;
     await Navigator.of(context).push<void>(
       AppPageRoute<void>(
-        builder: (_) => answerBased
-            ? AnswerBankScreen(
-                bankId: bank.bankId,
-                bankTitle: bank.title,
-                initialType: bank.questionType,
-              )
-            : BankStudyScreen(bankId: bank.bankId, bankTitle: bank.title),
+        builder: (_) => bankDestinationFor(bank),
       ),
     );
-    ref.invalidate(materialsProvider);
-    ref.invalidate(materialBanksProvider(widget.materialId));
+    ref.invalidateLibraryCaches();
   }
 
   Future<void> _openFlashcards(BuildContext context, BankOverview bank) async {
@@ -775,145 +751,6 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
     await Clipboard.setData(ClipboardData(text: json));
     if (!context.mounted) return;
     showAppSnack(context, l10n.workspaceExportCopied);
-  }
-}
-
-class _SourceCard extends StatelessWidget {
-  const _SourceCard({
-    required this.material,
-    required this.palette,
-    required this.sources,
-    required this.onPickText,
-    required this.onPickPdf,
-  });
-
-  final StudyMaterial material;
-  final AppPalette palette;
-  final List<SubjectSource> sources;
-  final VoidCallback onPickText;
-  final VoidCallback onPickPdf;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final bool hasText =
-        material.sourceKind == 'text' && material.sourceText.trim().isNotEmpty;
-    final bool hasPdf =
-        material.sourceKind == 'pdf' && material.sourceFilePath.isNotEmpty;
-    final String preview = hasText
-        ? (material.sourceText.length > 500
-            ? '${material.sourceText.substring(0, 500)}…'
-            : material.sourceText)
-        : hasPdf
-            ? material.sourceFileName
-            : l10n.workspaceNoSource;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        AppCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Row(
-                children: <Widget>[
-                  Icon(LucideIcons.fileText, color: palette.primary, size: 20),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      l10n.workspaceSourceTitle,
-                      style: TextStyle(
-                        color: palette.text,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        height: 1.5,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              if (sources.isNotEmpty) ...<Widget>[
-                const SizedBox(height: 10),
-                for (final SubjectSource source in sources)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Icon(
-                          source.isPdf
-                              ? LucideIcons.fileUp
-                              : LucideIcons.fileText,
-                          size: 18,
-                          color: palette.primary,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Text(
-                                source.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: palette.text,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              if (!source.isPdf &&
-                                  source.text.trim().isNotEmpty)
-                                Text(
-                                  source.text.trim().length > 500
-                                      ? '${source.text.trim().substring(0, 500)}…'
-                                      : source.text.trim(),
-                                  maxLines: 8,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    height: 1.5,
-                                    color: palette.text,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ] else ...<Widget>[
-                const SizedBox(height: 10),
-                Text(
-                  preview,
-                  maxLines: hasText ? 8 : 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13,
-                    height: 1.5,
-                    color: hasText ? palette.text : palette.sub,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        AppActionRow(
-          icon: LucideIcons.fileUp,
-          title: l10n.workspaceAddPdf,
-          subtitle: hasPdf && material.sourceFileName.isNotEmpty
-              ? material.sourceFileName
-              : l10n.workspaceSourcePdfType,
-          onTap: onPickPdf,
-        ),
-        AppActionRow(
-          icon: LucideIcons.clipboardPaste,
-          title: l10n.workspaceAddText,
-          subtitle: l10n.workspaceSourceTextType,
-          onTap: onPickText,
-        ),
-      ],
-    );
   }
 }
 

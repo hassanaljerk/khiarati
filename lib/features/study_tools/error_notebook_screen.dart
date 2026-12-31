@@ -14,11 +14,12 @@ import '../../domain/entities/question.dart';
 import '../../domain/entities/question_stats.dart';
 import '../../domain/entities/study_mode.dart';
 import '../../domain/entities/study_plan.dart';
+import '../../domain/services/mistake_status.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/motion/motion.dart';
 import '../quiz/quiz_screen.dart';
 
-/// Every question the student has missed at least once in the approved design.
+/// Active unreviewed mistakes for one bank (or across all banks).
 class ErrorNotebookScreen extends ConsumerWidget {
   const ErrorNotebookScreen({
     super.key,
@@ -67,8 +68,8 @@ class ErrorNotebookScreen extends ConsumerWidget {
     for (final Question question in data.questions) {
       final QuestionStats? stats =
           question.id == null ? null : data.statsByQuestionId[question.id];
-      if (stats != null && stats.incorrectAttempts > 0) {
-        wrong.add(MapEntry<Question, QuestionStats>(question, stats));
+      if (MistakeStatus.isUnreviewed(stats)) {
+        wrong.add(MapEntry<Question, QuestionStats>(question, stats!));
       }
     }
     wrong.sort((MapEntry<Question, QuestionStats> a,

@@ -5,7 +5,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../app/providers.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/widgets/app_card.dart';
-import '../../core/widgets/app_fab.dart';
 import '../../core/widgets/app_page.dart';
 import '../../core/widgets/app_section.dart';
 import '../../core/widgets/empty_state.dart';
@@ -15,10 +14,17 @@ import '../../l10n/app_localizations.dart';
 import '../../ui/motion/motion.dart';
 import 'new_subject_screen.dart';
 import 'subject_view_screen.dart';
+import 'type_grid_screen.dart';
 
-/// Material chooser used by generation and selection flows.
+/// Subject chooser used by the canonical AI generation flow and compatible
+/// non-generation selection paths.
 class ChooseSubjectScreen extends ConsumerWidget {
-  const ChooseSubjectScreen({super.key});
+  const ChooseSubjectScreen({super.key, this.generationFlow = false});
+
+  /// When true, selecting a subject continues to question-type selection and
+  /// then sources/settings within the AI generation flow. When false, it keeps
+  /// the historical subject-detail destination.
+  final bool generationFlow;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -27,16 +33,25 @@ class ChooseSubjectScreen extends ConsumerWidget {
     final AsyncValue<List<MaterialOverview>> materials =
         ref.watch(materialsProvider);
     return AppPage(
-      floatingActionButton: AppFab(
-        key: const ValueKey<String>('choose-subject-new-fab'),
-        label: l10n.v2NewSubject,
-        onPressed: () => Navigator.of(context).push<void>(
-          AppPageRoute<void>(builder: (_) => const NewSubjectScreen()),
-        ),
-      ),
       children: <Widget>[
         AppHeader(title: l10n.v2ChooseSubject),
         const SizedBox(height: 12),
+        AppActionRow(
+          key: const ValueKey<String>('choose-subject-new'),
+          icon: LucideIcons.plus,
+          title: l10n.v2NewSubject,
+          subtitle: l10n.v2NewSubjectTitle,
+          onTap: () => Navigator.of(context).push<void>(
+            AppPageRoute<void>(
+              builder: (_) => NewSubjectScreen(
+                destination: generationFlow
+                    ? NewSubjectDestination.typeSelection
+                    : NewSubjectDestination.subject,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
         ...materials.when(
           loading: () => <Widget>[const AppSkeleton(height: 140)],
           error: (Object error, StackTrace stack) => <Widget>[
@@ -73,10 +88,12 @@ class ChooseSubjectScreen extends ConsumerWidget {
                         if (id == null) return;
                         await Navigator.of(context).push<void>(
                           AppPageRoute<void>(
-                            builder: (_) => SubjectViewScreen(
-                              materialId: id,
-                              initialTitle: all[i].material.title,
-                            ),
+                            builder: (_) => generationFlow
+                                ? TypeGridScreen(material: all[i].material)
+                                : SubjectViewScreen(
+                                    materialId: id,
+                                    initialTitle: all[i].material.title,
+                                  ),
                           ),
                         );
                         ref.invalidate(materialsProvider);

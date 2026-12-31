@@ -61,7 +61,7 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
   int? _materialId;
   AiQuestionType _type = AiQuestionType.multipleChoice;
   QuestionDifficulty _difficulty = QuestionDifficulty.medium;
-  String _outputLanguage = 'ar';
+  String _outputLanguage = 'source';
   String _sourceLanguage = 'ar';
   String _targetLanguage = 'en';
   bool _pdfMode = false;
@@ -100,7 +100,7 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
       _materialId = widget.initialMaterialId;
     }
     if (_outputLanguage.isEmpty) {
-      _outputLanguage = 'ar';
+      _outputLanguage = 'source';
     }
   }
 
@@ -351,27 +351,53 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
         ),
         _Section(
           title: l10n.aiOutputLanguage,
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Expanded(
-                child: _ChoiceButton(
-                  label: l10n.settingsLanguageArabic,
-                  selected: _outputLanguage == 'ar',
-                  onTap: _busy
-                      ? null
-                      : () => setState(() => _outputLanguage = 'ar'),
-                ),
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: _ChoiceButton(
+                      label: l10n.setupOutputSameSource,
+                      selected: _outputLanguage == 'source',
+                      onTap: _busy
+                          ? null
+                          : () => setState(() => _outputLanguage = 'source'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _ChoiceButton(
+                      label: l10n.settingsLanguageArabic,
+                      selected: _outputLanguage == 'ar',
+                      onTap: _busy
+                          ? null
+                          : () => setState(() => _outputLanguage = 'ar'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _ChoiceButton(
+                      label: l10n.settingsLanguageEnglish,
+                      selected: _outputLanguage == 'en',
+                      onTap: _busy
+                          ? null
+                          : () => setState(() => _outputLanguage = 'en'),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _ChoiceButton(
-                  label: l10n.settingsLanguageEnglish,
-                  selected: _outputLanguage == 'en',
-                  onTap: _busy
-                      ? null
-                      : () => setState(() => _outputLanguage = 'en'),
+              if (_outputLanguage == 'source') ...<Widget>[
+                const SizedBox(height: 6),
+                Text(
+                  l10n.setupOutputSameSourceHint,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: palette.sub,
+                    height: 1.4,
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),
@@ -495,7 +521,9 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
             difficulty: difficultyLabel(l10n, _difficulty),
             outputLanguage: _outputLanguage == 'ar'
                 ? l10n.settingsLanguageArabic
-                : l10n.settingsLanguageEnglish,
+                : _outputLanguage == 'en'
+                    ? l10n.settingsLanguageEnglish
+                    : l10n.setupOutputSameSource,
           ),
         ),
         if (_error != null) ...<Widget>[

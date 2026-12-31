@@ -103,6 +103,7 @@ void main() {
     expect(find.text('Medium'), findsWidgets);
     expect(find.text('Hard'), findsOneWidget);
     expect(find.text('Output language'), findsWidgets);
+    expect(find.text('Same as Source'), findsWidgets);
     expect(find.text('Generation settings summary'), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('ai-question-count')),
         findsOneWidget);

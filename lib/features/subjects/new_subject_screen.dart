@@ -10,13 +10,27 @@ import '../../core/widgets/app_text_field.dart';
 import '../../domain/entities/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/motion/motion.dart';
-import 'source_pick_screen.dart';
 import 'subject_style.dart';
+import 'subject_view_screen.dart';
+import 'type_grid_screen.dart';
 
-/// Generation flow step 1: create Material -> Enter Material Name -> Create
-/// -> Sources step (then question type grid and setup).
+/// Where the newly created subject should continue.
+enum NewSubjectDestination {
+  /// Normal subject management: open the subject detail screen.
+  subject,
+
+  /// AI generation flow: continue to question-type selection.
+  typeSelection,
+}
+
+/// Create a subject, then continue according to [NewSubjectDestination].
 class NewSubjectScreen extends ConsumerStatefulWidget {
-  const NewSubjectScreen({super.key});
+  const NewSubjectScreen({
+    super.key,
+    this.destination = NewSubjectDestination.subject,
+  });
+
+  final NewSubjectDestination destination;
 
   @override
   ConsumerState<NewSubjectScreen> createState() => _NewSubjectScreenState();
@@ -55,7 +69,13 @@ class _NewSubjectScreenState extends ConsumerState<NewSubjectScreen> {
       );
       await Navigator.of(context).pushReplacement<void, void>(
         AppPageRoute<void>(
-          builder: (_) => SourcePickScreen(material: created),
+          builder: (_) =>
+              widget.destination == NewSubjectDestination.typeSelection
+                  ? TypeGridScreen(material: created)
+                  : SubjectViewScreen(
+                      materialId: id,
+                      initialTitle: title,
+                    ),
         ),
       );
     } catch (_) {

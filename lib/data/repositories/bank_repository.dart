@@ -356,6 +356,10 @@ class BankRepository {
         (SELECT COUNT(*) FROM questions q
            JOIN question_stats s ON s.question_id = q.id
            WHERE q.bank_id = b.id AND q.is_deleted = 0 AND s.total_attempts > 0) AS attempted,
+        (SELECT COUNT(*) FROM questions q
+           JOIN question_stats s ON s.question_id = q.id
+           WHERE q.bank_id = b.id AND q.is_deleted = 0
+             AND s.consecutive_incorrect > 0) AS unreviewed_mistakes,
         (SELECT COUNT(*) FROM chapters c WHERE c.bank_id = b.id) AS chapters,
         (SELECT COUNT(*) FROM lectures l
            JOIN chapters c ON c.id = l.chapter_id
@@ -381,6 +385,7 @@ class BankRepository {
         chapterCount: (row['chapters'] as int?) ?? 0,
         lectureCount: (row['lectures'] as int?) ?? 0,
         targetCount: (row['target_count'] as int?) ?? 0,
+        unreviewedMistakes: (row['unreviewed_mistakes'] as int?) ?? 0,
         updatedAt: DateTime.fromMillisecondsSinceEpoch(
           (row['updated_at'] as int?) ?? 0,
         ),

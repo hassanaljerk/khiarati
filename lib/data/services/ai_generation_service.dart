@@ -18,6 +18,7 @@ import '../../domain/entities/question.dart';
 import '../../domain/entities/question_bank.dart';
 import '../../domain/services/ai_generated_questions_parser.dart';
 import '../../domain/services/ai_prompt_engine.dart';
+import '../../domain/services/output_language.dart';
 import '../../domain/services/page_processing.dart';
 import '../../domain/services/question_deduplicator.dart';
 import '../../domain/services/text_chunker.dart';
@@ -175,6 +176,10 @@ class AiGenerationService {
       );
       bankTitle = '${material.title} — ${request.questionType.englishLabel}';
     }
+    final String bankLanguage = OutputLanguage.bankLanguageFor(
+      outputLanguage: request.outputLanguage,
+      sourceText: request.isPdf ? '' : request.sourceText,
+    );
     final QuestionBank bank = existingBank ??
         QuestionBank(
           id: await _banks.create(
@@ -183,7 +188,7 @@ class AiGenerationService {
               materialId: materialId,
               questionType: request.questionType,
               resourceKind: request.resourceKind,
-              language: request.outputLanguage,
+              language: bankLanguage,
             ),
             now: now,
           ),
@@ -191,7 +196,7 @@ class AiGenerationService {
           materialId: materialId,
           questionType: request.questionType,
           resourceKind: request.resourceKind,
-          language: request.outputLanguage,
+          language: bankLanguage,
         );
 
     String sourceFilePath = '';
@@ -1195,7 +1200,7 @@ class AiGenerationService {
     } else if (request.sourceText.trim().isEmpty) {
       throw const AiGenerationException('missingSource');
     }
-    if (request.outputLanguage != 'ar' && request.outputLanguage != 'en') {
+    if (!OutputLanguage.isSupported(request.outputLanguage)) {
       throw const AiGenerationException('invalidLanguage');
     }
   }

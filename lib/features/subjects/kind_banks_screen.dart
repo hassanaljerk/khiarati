@@ -17,14 +17,14 @@ import '../../domain/entities/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/motion/motion.dart';
 import '../ai_generation/generation_progress_screen.dart';
-import '../question_banks/bank_study_screen.dart';
+import '../question_banks/bank_routing.dart';
 import 'source_pick_screen.dart';
 import 'subject_style.dart';
 import 'subject_widgets.dart';
 
-/// Dedicated list of question banks belonging to one question type inside the
-/// current material only, with contextual rename/delete and a compact FAB to
-/// create a new bank.
+/// Dedicated list of question banks belonging to one subject and question type
+/// only, with contextual rename/delete and a compact "+" action that carries
+/// the subject+type context into the generation flow.
 class KindBanksScreen extends ConsumerWidget {
   const KindBanksScreen({
     super.key,
@@ -46,7 +46,7 @@ class KindBanksScreen extends ConsumerWidget {
     return AppPage(
       floatingActionButton: AppFab(
         key: const ValueKey<String>('kind-create-bank-fab'),
-        label: l10n.v2CreateNew,
+        label: l10n.v2CreateQuestions,
         onPressed: () => _openSourcePick(context, ref),
       ),
       children: <Widget>[
@@ -123,7 +123,7 @@ class KindBanksScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 14),
                       AppButton(
-                        l10n.v2CreateNew,
+                        l10n.v2CreateQuestions,
                         key: const ValueKey<String>('kind-empty-create'),
                         onPressed: () => _openSourcePick(context, ref),
                       ),
@@ -179,24 +179,17 @@ class KindBanksScreen extends ConsumerWidget {
             ),
           ),
         );
-        ref.invalidate(materialBanksProvider(material.id ?? 0));
-        ref.invalidate(materialsProvider);
+        ref.invalidateLibraryCaches();
         return;
       }
     }
     if (!context.mounted) return;
     await Navigator.of(context).push<void>(
       AppPageRoute<void>(
-        builder: (_) => BankStudyScreen(
-          bankId: bank.bankId,
-          bankTitle: bank.title,
-        ),
+        builder: (_) => bankDestinationFor(bank),
       ),
     );
-    ref.invalidate(materialBanksProvider(material.id ?? 0));
-    ref.invalidate(materialsProvider);
-    ref.invalidate(statisticsProvider);
-    ref.invalidate(statisticsForBankProvider);
+    ref.invalidateLibraryCaches();
   }
 
   Future<void> _renameBank(

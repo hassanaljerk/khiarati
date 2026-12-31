@@ -193,6 +193,7 @@ class StatisticsSnapshot {
     this.weakTopics = const <WeakTopic>[],
     this.subjectBreakdown = const <PerformanceBreakdown>[],
     this.questionTypeBreakdown = const <PerformanceBreakdown>[],
+    this.completedExams = 0,
   });
 
   const StatisticsSnapshot.empty()
@@ -202,7 +203,8 @@ class StatisticsSnapshot {
         weakQuestions = const <WeakQuestion>[],
         weakTopics = const <WeakTopic>[],
         subjectBreakdown = const <PerformanceBreakdown>[],
-        questionTypeBreakdown = const <PerformanceBreakdown>[];
+        questionTypeBreakdown = const <PerformanceBreakdown>[],
+        completedExams = 0;
 
   final GlobalStatistics global;
   final List<BankOverview> banks;
@@ -211,4 +213,8 @@ class StatisticsSnapshot {
   final List<WeakTopic> weakTopics;
   final List<PerformanceBreakdown> subjectBreakdown;
   final List<PerformanceBreakdown> questionTypeBreakdown;
+
+  /// Total number of completed timed exams in the selected scope (all exams,
+  /// not capped by the recent-history display limit).
+  final int completedExams;
 }

@@ -1,5 +1,6 @@
 import 'package:sqflite/sqflite.dart';
 
+import '../../domain/entities/ai_question_type.dart';
 import '../../domain/entities/curriculum.dart';
 import '../../domain/entities/question.dart';
 import '../../domain/entities/question_bank.dart';
@@ -73,6 +74,14 @@ class ImportService {
     if (bankId != null && targetBank == null) {
       throw ArgumentError('Unknown question bank $bankId');
     }
+    if (targetBank != null &&
+        (targetBank.resourceKind != 'questions' ||
+            targetBank.questionType != AiQuestionType.multipleChoice)) {
+      throw ArgumentError(
+        'The KQ2/legacy import format only supports multiple-choice '
+        'question banks',
+      );
+    }
     final Map<String, Question> existing = await _existingByExternalId(bankId);
     final String bankTitle =
         targetBank?.title ?? _approvedTitle(preview, newBankTitle);
@@ -115,6 +124,9 @@ class ImportService {
     int? existingBankId,
     int? groupId,
     String? newBankTitle,
+    int? materialId,
+    AiQuestionType? questionType,
+    String resourceKind = 'questions',
     DateTime? now,
   }) async {
     if (!preview.canImport) {
@@ -153,6 +165,50 @@ class ImportService {
     if (targetBankId != null && targetBank == null) {
       throw ArgumentError('Unknown question bank $targetBankId');
     }
+    if (resourceKind != 'questions' && resourceKind != 'flashcards') {
+      throw ArgumentError('Unsupported bank resource kind "$resourceKind"');
+    }
+    final AiQuestionType resolvedQuestionType =
+        questionType ?? AiQuestionType.multipleChoice;
+    if (targetBankId == null) {
+      if (materialId != null && questionType == null) {
+        throw ArgumentError(
+          'questionType is required when importing into an existing material',
+        );
+      }
+      if (resolvedQuestionType != AiQuestionType.multipleChoice ||
+          resourceKind != 'questions') {
+        throw ArgumentError(
+          'The KQ2/legacy import format only supports multiple-choice '
+          'question banks',
+        );
+      }
+    } else {
+      if (targetBank!.resourceKind != 'questions' ||
+          targetBank.questionType != AiQuestionType.multipleChoice) {
+        throw ArgumentError(
+          'The KQ2/legacy import format only supports multiple-choice '
+          'question banks',
+        );
+      }
+      if (questionType != null && questionType != targetBank.questionType) {
+        throw ArgumentError(
+          'Destination bank question type does not match the import',
+        );
+      }
+      if (resourceKind != 'questions') {
+        throw ArgumentError(
+          'Destination bank resource kind does not match the import',
+        );
+      }
+      if (materialId != null &&
+          targetBank.materialId != null &&
+          materialId != targetBank.materialId) {
+        throw ArgumentError(
+          'Destination material does not match the destination bank',
+        );
+      }
+    }
     final String approvedTitle = targetBankId == null
         ? _approvedTitle(preview, newBankTitle)
         : targetBank!.title;
@@ -164,6 +220,9 @@ class ImportService {
               title: approvedTitle,
               description: preview.description,
               language: preview.language,
+              materialId: materialId,
+              questionType: resolvedQuestionType,
+              resourceKind: resourceKind,
             ),
             now: stamp,
             executor: txn,

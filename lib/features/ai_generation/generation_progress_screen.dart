@@ -377,7 +377,7 @@ class _GenerationProgressScreenState
               Text(
                 '${operation.isFlashcards ? l10n.aiTypeFlashcards : operation.questionType.englishLabel} · '
                 '${operation.difficulty.name} · '
-                '${operation.outputLanguage}',
+                '${operation.outputLanguage == 'source' ? l10n.setupOutputSameSource : operation.outputLanguage}',
                 style: TextStyle(fontSize: 13, color: palette.sub),
               ),
               const SizedBox(height: 14),

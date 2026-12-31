@@ -11,7 +11,6 @@ import '../../core/widgets/app_section.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/segmented_progress_bar.dart';
-import '../../core/widgets/source_card.dart';
 import '../../core/widgets/weak_topic_card.dart';
 import '../../domain/entities/bank_overview.dart';
 import '../../domain/entities/material.dart';
@@ -24,14 +23,12 @@ import '../quiz/quiz_screen.dart';
 import '../workspace/workspace_screen.dart';
 import 'kind_banks_screen.dart';
 import 'question_type_card.dart';
-import 'source_pick_screen.dart';
-import 'subject_source_actions.dart';
 import 'subject_stats_screen.dart';
 import 'subject_style.dart';
 
-/// Material workspace: its sources, seven question-type containers grouped
-/// into banks, weak-topic mastery indicators, activity and other learning
-/// tools. All data belongs exclusively to this material.
+/// Subject detail focused on the subject→question-type→banks hierarchy.
+/// Generation, sources and management tools live in their canonical
+/// destinations and are linked from the secondary tools section below.
 class SubjectViewScreen extends ConsumerWidget {
   const SubjectViewScreen({
     super.key,
@@ -48,8 +45,6 @@ class SubjectViewScreen extends ConsumerWidget {
     final AppPalette palette = AppPalette.of(context);
     final AsyncValue<List<MaterialOverview>> materials =
         ref.watch(materialsProvider);
-    final AsyncValue<List<SubjectSource>> sources =
-        ref.watch(sourcesProvider(materialId));
     final AsyncValue<List<BankOverview>> banks =
         ref.watch(materialBanksProvider(materialId));
     final AsyncValue<StatisticsSnapshot> statistics =
@@ -99,8 +94,6 @@ class SubjectViewScreen extends ConsumerWidget {
     }
     final StudyMaterial material = overview.material;
     final List<BankOverview> allBanks = banks.value ?? const <BankOverview>[];
-    final List<SubjectSource> allSources =
-        sources.value ?? const <SubjectSource>[];
     final Set<int> materialBankIds = <int>{
       for (final BankOverview bank in allBanks) bank.bankId,
     };
@@ -116,14 +109,12 @@ class SubjectViewScreen extends ConsumerWidget {
 
     return AppPage(
       onRefresh: () async {
-        ref.invalidate(materialsProvider);
-        ref.invalidate(sourcesProvider(materialId));
-        ref.invalidate(materialBanksProvider(materialId));
-        ref.invalidate(statisticsProvider);
+        ref.invalidateLibraryCaches();
         try {
           await ref.read(materialBanksProvider(materialId).future);
+          await ref.read(sourcesProvider(materialId).future);
         } catch (_) {
-          // Rendered by the error branch of the sections.
+          // Rendered by the error branches of the sections.
         }
       },
       children: <Widget>[
@@ -209,94 +200,11 @@ class SubjectViewScreen extends ConsumerWidget {
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        SizedBox(
-          width: double.infinity,
-          child: AppButton(
-            l10n.v2GenerateQuestions,
-            key: const ValueKey<String>('subject-generate-questions'),
-            onPressed: () async {
-              await Navigator.of(context).push<void>(
-                AppPageRoute<void>(
-                  builder: (_) => SourcePickScreen(material: material),
-                ),
-              );
-              ref.invalidate(materialBanksProvider(materialId));
-              ref.invalidate(materialsProvider);
-              ref.invalidate(sourcesProvider(materialId));
-            },
-          ),
-        ),
-        AppSectionTitle(
-          l10n.v2SourcesTitle,
-          action: TextButton(
-            onPressed: () => pickAndAddSource(context, ref, material),
-            child: Text(l10n.v2AddSource),
-          ),
-        ),
-        if (sources.isLoading)
-          const AppSkeleton(height: 72)
-        else if (sources.hasError)
-          AppCard(
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: Text(
-                    l10n.errorUnexpected,
-                    style: TextStyle(color: palette.danger),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => ref.invalidate(sourcesProvider(materialId)),
-                  child: Text(l10n.commonRetry),
-                ),
-              ],
-            ),
-          )
-        else if (allSources.isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: AppCard(
-              child: Row(
-                children: <Widget>[
-                  Icon(LucideIcons.fileText, color: palette.primary, size: 22),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      l10n.workspaceNoSource,
-                      style: TextStyle(
-                        color: palette.sub,
-                        fontSize: 13,
-                        height: 1.5,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          )
-        else
-          for (int i = 0; i < allSources.length; i++)
-            Reveal(
-              order: i,
-              child: SourceCard(
-                source: allSources[i],
-                onTap: () => previewSource(context, allSources[i]),
-                onPreview: () => previewSource(context, allSources[i]),
-                onRename: () => renameSource(context, ref, allSources[i]),
-                onReplace: () => replaceSource(context, ref, allSources[i]),
-                onDelete: () => deleteSourceWithConfirmation(
-                  context,
-                  ref,
-                  allSources[i],
-                ),
-              ),
-            ),
-        AppSectionTitle(l10n.v2SubjectQuestions),
+        AppSectionTitle(l10n.subjectQuestionTypesTitle),
         LayoutBuilder(
           builder: (BuildContext context, BoxConstraints box) {
             final List<Widget> tiles = <Widget>[
-              for (final SubjectKindInfo info in kGenerationKinds)
+              for (final SubjectKindInfo info in kSubjectKinds)
                 QuestionTypeCard(
                   key: ValueKey<String>('subject-kind-${info.kind.name}'),
                   materialId: materialId,
@@ -330,20 +238,24 @@ class SubjectViewScreen extends ConsumerWidget {
         ],
         AppSectionTitle(l10n.v2OtherLearningTools),
         AppActionRow(
-          icon: LucideIcons.layers,
-          title: l10n.toolFlashcards,
-          subtitle: l10n.v2FlashcardsDesc,
+          icon: LucideIcons.fileText,
+          title: l10n.v2SourcesTitle,
+          subtitle: l10n.materialActivityLine(
+            overview.sourceCount,
+            overview.bankCount,
+            overview.totalQuestions,
+          ),
           onTap: () async {
             await Navigator.of(context).push<void>(
               AppPageRoute<void>(
-                builder: (_) => KindBanksScreen(
-                  material: material,
-                  kind: SubjectKind.flashcards,
+                builder: (_) => WorkspaceScreen(
+                  materialId: materialId,
+                  initialTitle: material.title,
+                  initialTab: 1,
                 ),
               ),
             );
-            ref.invalidate(materialBanksProvider(materialId));
-            ref.invalidate(materialsProvider);
+            ref.invalidateLibraryCaches();
           },
         ),
         AppActionRow(
@@ -379,9 +291,7 @@ class SubjectViewScreen extends ConsumerWidget {
                 ),
               ),
             );
-            ref.invalidate(materialsProvider);
-            ref.invalidate(materialBanksProvider(materialId));
-            ref.invalidate(sourcesProvider(materialId));
+            ref.invalidateLibraryCaches();
           },
         ),
       ],

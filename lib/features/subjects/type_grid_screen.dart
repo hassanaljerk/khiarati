@@ -9,10 +9,12 @@ import '../../domain/entities/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/motion/motion.dart';
 import 'setup_screen.dart';
+import 'source_pick_screen.dart';
 import 'subject_style.dart';
 
-/// Step 3 of the v2 flow after making a new subject: choose the question type
-/// to generate from a staggered grid of icon tiles.
+/// AI generation flow step 2: choose the question type from a staggered grid
+/// of icon tiles. The selected type is carried into the subject's source
+/// picker and then generation settings.
 class TypeGridScreen extends StatelessWidget {
   const TypeGridScreen({
     super.key,
@@ -60,11 +62,16 @@ class TypeGridScreen extends StatelessWidget {
                       color: kGenerationKinds[i].color,
                       onTap: () => Navigator.of(context).push<void>(
                         AppPageRoute<void>(
-                          builder: (_) => SetupScreen(
-                            material: material,
-                            kind: kGenerationKinds[i].kind,
-                            selectedSources: selectedSources,
-                          ),
+                          builder: (_) => selectedSources.isEmpty
+                              ? SourcePickScreen(
+                                  material: material,
+                                  kind: kGenerationKinds[i].kind,
+                                )
+                              : SetupScreen(
+                                  material: material,
+                                  kind: kGenerationKinds[i].kind,
+                                  selectedSources: selectedSources,
+                                ),
                         ),
                       ),
                     ),

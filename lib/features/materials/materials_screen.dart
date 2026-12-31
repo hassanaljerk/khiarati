@@ -20,9 +20,9 @@ import '../subjects/subject_view_screen.dart';
 
 enum _MaterialSort { recent, name, progress }
 
-/// Materials are the primary navigation experience: rich cards with source,
+/// Subjects are the primary study hierarchy root: rich cards with source,
 /// bank and question counts, progress and last activity, plus search, sorting
-/// and a compact FAB for creating a new material.
+/// and a compact "+" action for creating a new subject.
 class MaterialsScreen extends ConsumerStatefulWidget {
   const MaterialsScreen({super.key});
 

@@ -61,6 +61,9 @@ class BankStudyScreen extends ConsumerWidget {
         bankRow.resourceKind != 'flashcards' &&
         bankRow.questionType != AiQuestionType.multipleChoice &&
         bankRow.questionType != AiQuestionType.trueFalse;
+    final bool supportsKq2Import = bankRow != null &&
+        bankRow.resourceKind != 'flashcards' &&
+        bankRow.questionType == AiQuestionType.multipleChoice;
     final String title =
         bankTitle.isNotEmpty ? bankTitle : (bankRow?.title ?? '');
 
@@ -96,16 +99,7 @@ class BankStudyScreen extends ConsumerWidget {
             }
           },
           children: <Widget>[
-            AppHeader(
-              title: title,
-              actions: <Widget>[
-                IconButton(
-                  tooltip: l10n.homeImportQuestions,
-                  onPressed: () => _importIntoBank(context, ref),
-                  icon: Icon(LucideIcons.download, color: palette.text),
-                ),
-              ],
-            ),
+            AppHeader(title: title),
             if (curriculum.value != null)
               Text(
                 l10n.subjectChaptersLectures(
@@ -116,7 +110,7 @@ class BankStudyScreen extends ConsumerWidget {
               ),
             const SizedBox(height: 12),
             _BankHeader(plan: data),
-            const SizedBox(height: 12),
+            AppSectionTitle(l10n.bankSectionStudy),
             SizedBox(
               width: double.infinity,
               child: AppButton(
@@ -154,34 +148,29 @@ class BankStudyScreen extends ConsumerWidget {
                 onPressed: () => _browse(context, ref),
               ),
             ),
-            const SizedBox(height: 14),
-            _SubjectTools(bankId: bankId, bankTitle: title),
-            _CurriculumSection(
-              bankId: bankId,
-              bankTitle: title,
-              curriculum: curriculum.value,
-              loading: curriculum.isLoading,
-              error: curriculum.hasError,
-              onRetry: () => ref.invalidate(curriculumProvider(bankId)),
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              child: AppButton(
-                l10n.lectureAddFromPdf,
-                color: palette.soft,
-                foregroundColor: palette.primary,
-                onPressed: () => _addLectureFromPdf(context, ref, title),
-              ),
-            ),
             AppSectionTitle(l10n.modeTitle),
             if (data.total == 0)
               _HintCard(
                 text: l10n.modeEmptyHint,
-                action: AppButton(
-                  l10n.homeImportQuestions,
-                  onPressed: () => _importIntoBank(context, ref),
-                ),
+                action: answerBased
+                    ? AppButton(
+                        l10n.answerPracticeTitle,
+                        onPressed: () => Navigator.of(context).push<void>(
+                          AppPageRoute<void>(
+                            builder: (_) => AnswerBankScreen(
+                              bankId: bankId,
+                              bankTitle: title,
+                              initialType: bankRow?.questionType,
+                            ),
+                          ),
+                        ),
+                      )
+                    : supportsKq2Import
+                        ? AppButton(
+                            l10n.homeImportQuestions,
+                            onPressed: () => _importIntoBank(context, ref),
+                          )
+                        : null,
               )
             else
               for (final StudyMode mode in StudyMode.values)
@@ -192,8 +181,33 @@ class BankStudyScreen extends ConsumerWidget {
                       ? null
                       : () => _startQuiz(context, ref, mode, randomOrder),
                 ),
+            AppSectionTitle(l10n.bankSectionReview),
+            _SubjectTools(bankId: bankId, bankTitle: title),
+            AppSectionTitle(l10n.bankSectionContent),
+            _CurriculumSection(
+              bankId: bankId,
+              bankTitle: title,
+              curriculum: curriculum.value,
+              loading: curriculum.isLoading,
+              error: curriculum.hasError,
+              onRetry: () => ref.invalidate(curriculumProvider(bankId)),
+            ),
             const SizedBox(height: 8),
             StudyGroupsSection(bankId: bankId, bankTitle: title),
+            AppSectionTitle(l10n.bankSectionManage),
+            if (supportsKq2Import)
+              AppActionRow(
+                icon: LucideIcons.download,
+                title: l10n.homeImportQuestions,
+                subtitle: l10n.homeImportSubtitle,
+                onTap: () => _importIntoBank(context, ref),
+              ),
+            AppActionRow(
+              icon: LucideIcons.fileUp,
+              title: l10n.lectureAddFromPdf,
+              subtitle: l10n.workspaceSourcePdfType,
+              onTap: () => _addLectureFromPdf(context, ref, title),
+            ),
           ],
         );
       },

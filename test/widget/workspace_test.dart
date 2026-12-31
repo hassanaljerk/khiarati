@@ -106,8 +106,7 @@ void main() {
 
     await tester.tap(find.text('Sources'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('The cell is the basic unit of life.'),
-        findsOneWidget);
+    expect(find.text('Text source'), findsOneWidget);
 
     await tester.tap(find.text('Groups'));
     await tester.pumpAndSettle();

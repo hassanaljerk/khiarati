@@ -76,7 +76,7 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('new subject name advances to the sources step', (
+  testWidgets('new subject from Subjects opens subject detail', (
     WidgetTester tester,
   ) async {
     await pumpScreen(tester, const NewSubjectScreen());
@@ -87,13 +87,35 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey<String>('new-subject-create')));
     await tester.pump();
-    await pumpUntil(tester, find.byType(SourcePickScreen));
-    expect(find.byType(SourcePickScreen), findsOneWidget);
-    expect(find.text('Sources'), findsWidgets);
+    await pumpUntil(tester, find.byType(SubjectViewScreen));
+    expect(find.byType(SubjectViewScreen), findsOneWidget);
 
     final List<StudyMaterial> materials =
         (await banks.materials()).map((m) => m.material).toList();
     expect(materials.single.title, 'Physics');
+  });
+
+  testWidgets('new subject inside AI flow advances to type selection', (
+    WidgetTester tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      const NewSubjectScreen(
+        destination: NewSubjectDestination.typeSelection,
+      ),
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('new-subject-name')),
+      'Chemistry',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey<String>('new-subject-create')));
+    await tester.pump();
+    await pumpUntil(tester, find.byType(TypeGridScreen));
+    expect(find.byType(TypeGridScreen), findsOneWidget);
+    final List<StudyMaterial> materials =
+        (await banks.materials()).map((m) => m.material).toList();
+    expect(materials.single.title, 'Chemistry');
   });
 
   testWidgets('sources -> icon type grid -> setup count/difficulty/bank name', (

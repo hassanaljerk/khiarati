@@ -1,5 +1,43 @@
 # TASKS.md — Khiarati Task Collection & Management
 
+## UI/UX Reorganization Task System — TASK_00–TASK_12 (2026-12-30)
+
+This is a new active task system for the application-wide UI, navigation and UX
+reorganization prompt. It runs alongside (not over) the historical 18-task
+collection below; existing task numbers are preserved unchanged. Detailed
+specifications live in `tasks/TASK_00_AUDIT_AND_SCREEN_MAP.md` through
+`tasks/TASK_12_REGRESSION_INTEGRATION_FINAL_VERIFICATION.md`, with status in
+`docs/TASK_STATUS.md`, decisions in `docs/DECISIONS.md` and
+`docs/UX_DECISIONS.md`, audit in `docs/SCREEN_MAP.md` and
+`docs/NAVIGATION_AUDIT.md`, and errors in `ERRORS.md` /
+`docs/FINAL_ERROR_REPORT.md`.
+
+Execution rules for this task system:
+- Audit first; complete docs/task system before UI edits.
+- No commit, push, branch, merge, tag, release or deployment without explicit
+  authorization; this prompt did not authorize pushing, so changes remain
+  uncommitted on the current branch (`main`).
+- Preserve visual identity, Material 2 (`useMaterial3: false`), localization,
+  database schema/history and all existing features.
+- Finish and verify each task in order; do not hide failures or claim Flutter
+  verification that could not run (E-023).
+
+| Task | Title | Current status |
+| --- | --- | --- |
+| TASK_00 | Repository Audit and Complete Screen Map | COMPLETED — docs created/cross-checked |
+| TASK_01 | Home Screen Reorganization | TESTING — implementation complete, Flutter verification blocked (E-023) |
+| TASK_02 | Subjects and Consistent Subject/Bank Hierarchy | TESTING — implementation complete, Flutter verification blocked (E-023) |
+| TASK_03 | Central Generation Entry and AI Generation Flow | TESTING — implementation complete, Flutter verification blocked (E-023) |
+| TASK_04 | Source Association and Reuse | TESTING — implementation complete, Flutter verification blocked (E-023) |
+| TASK_05 | Manual JSON Generation | TESTING — implementation complete, Flutter verification blocked (E-023) |
+| TASK_06 | Mistakes Notebook | TESTING — implementation complete, Flutter verification blocked (E-023) |
+| TASK_07 | Daily Due Review | TESTING — implementation complete, Flutter verification blocked (E-023) |
+| TASK_08 | Statistics | TESTING — implementation complete, Flutter verification blocked (E-023/E-025) |
+| TASK_09 | Study Tools and Bank Study Screen | TESTING — implementation complete, Flutter verification blocked (E-023) |
+| TASK_10 | Workspace, Assistant, Groups, and Secondary Navigation | TESTING — implementation complete, Flutter verification blocked (E-023) |
+| TASK_11 | Dialogs, States, Navigation Consistency, and Accessibility | TESTING — implementation complete, Flutter verification blocked (E-014/E-023) |
+| TASK_12 | Full Regression, Integration, and Final Verification | BLOCKED — Flutter/CI/device verification unavailable (E-023/E-014) |
+
 ## Collection Rules — Phase 1
 
 - This section is the active task-management record for the incoming original task prompts.

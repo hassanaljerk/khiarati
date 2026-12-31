@@ -20,6 +20,7 @@ class BankOverview {
     this.chapterCount = 0,
     this.lectureCount = 0,
     this.targetCount = 0,
+    this.unreviewedMistakes = 0,
   });
 
   final int bankId;
@@ -42,6 +43,12 @@ class BankOverview {
   final DateTime updatedAt;
   final int chapterCount;
   final int lectureCount;
+
+  /// Active questions whose most recent answer was wrong (the current wrong
+  /// streak is non-zero). Resolved mistakes are removed automatically when a
+  /// later correct answer resets the streak; historical attempt counts are
+  /// never changed by this active count.
+  final int unreviewedMistakes;
 
   /// Requested generation target stored with the bank (0 for legacy/manual
   /// banks, which are treated as complete).

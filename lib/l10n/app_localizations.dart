@@ -1090,6 +1090,65 @@ class AppLocalizations {
   String get toolSmartReviewDesc => _strings['toolSmartReviewDesc']!;
   String get aiShowKey => _strings['aiShowKey']!;
   String get aiHideKey => _strings['aiHideKey']!;
+  String get homeStudyToolsEntry => _strings['homeStudyToolsEntry']!;
+  String get homeMistakesEntry => _strings['homeMistakesEntry']!;
+  String get homeDailyReviewEntry => _strings['homeDailyReviewEntry']!;
+  String get homeDailyReviewSubtitle => _strings['homeDailyReviewSubtitle']!;
+  String get homeMistakesSubtitle => _strings['homeMistakesSubtitle']!;
+  String get homeProgressSubtitle => _strings['homeProgressSubtitle']!;
+  String get generateQuestionsTitle => _strings['generateQuestionsTitle']!;
+  String get generateQuestionsIntro => _strings['generateQuestionsIntro']!;
+  String get generateAiTitle => _strings['generateAiTitle']!;
+  String get generateAiSubtitle => _strings['generateAiSubtitle']!;
+  String get generateManualTitle => _strings['generateManualTitle']!;
+  String get generateManualSubtitle => _strings['generateManualSubtitle']!;
+  String get manualJsonTitle => _strings['manualJsonTitle']!;
+  String get manualJsonTypeTitle => _strings['manualJsonTypeTitle']!;
+  String get manualJsonTypeIntro => _strings['manualJsonTypeIntro']!;
+  String get manualJsonPromptTitle => _strings['manualJsonPromptTitle']!;
+  String get manualJsonJsonTitle => _strings['manualJsonJsonTitle']!;
+  String get manualJsonSelectSubject => _strings['manualJsonSelectSubject']!;
+  String get manualJsonSubjectRequired => _strings['manualJsonSubjectRequired']!;
+  String get manualJsonNoSubjects => _strings['manualJsonNoSubjects']!;
+  String get manualJsonOpenBank => _strings['manualJsonOpenBank']!;
+  String get v2CreateQuestions => _strings['v2CreateQuestions']!;
+  String get kindBanksAddTooltip => _strings['kindBanksAddTooltip']!;
+  String get subjectQuestionTypesTitle => _strings['subjectQuestionTypesTitle']!;
+  String get setupOutputSameSource => _strings['setupOutputSameSource']!;
+  String get setupOutputSameSourceHint => _strings['setupOutputSameSourceHint']!;
+  String get mistakesNotebookTitle => _strings['mistakesNotebookTitle']!;
+  String get mistakesNotebookIntro => _strings['mistakesNotebookIntro']!;
+  String get mistakesEmptyTitle => _strings['mistakesEmptyTitle']!;
+  String get mistakesEmptyBody => _strings['mistakesEmptyBody']!;
+  String mistakesSubjectSummary(Object banks, Object mistakes) => _strings['mistakesSubjectSummary']!.replaceAll('{banks}', banks.toString()).replaceAll('{mistakes}', mistakes.toString());
+  String get mistakesSubjectBanksTitle => _strings['mistakesSubjectBanksTitle']!;
+  String mistakesMistakePercent(Object percent) => _strings['mistakesMistakePercent']!.replaceAll('{percent}', percent.toString());
+  String mistakesUnreviewedCount(Object count) => _strings['mistakesUnreviewedCount']!.replaceAll('{count}', count.toString());
+  String get mistakesReviewAction => _strings['mistakesReviewAction']!;
+  String get mistakesBankEmpty => _strings['mistakesBankEmpty']!;
+  String get dailyReviewTitle => _strings['dailyReviewTitle']!;
+  String get dailyReviewIntro => _strings['dailyReviewIntro']!;
+  String dailyReviewSummary(Object count) => _strings['dailyReviewSummary']!.replaceAll('{count}', count.toString());
+  String dailyReviewWrongCount(Object count) => _strings['dailyReviewWrongCount']!.replaceAll('{count}', count.toString());
+  String get bankSectionStudy => _strings['bankSectionStudy']!;
+  String get bankSectionReview => _strings['bankSectionReview']!;
+  String get bankSectionContent => _strings['bankSectionContent']!;
+  String get bankSectionManage => _strings['bankSectionManage']!;
+  String get statsQuestionsAnsweredToday => _strings['statsQuestionsAnsweredToday']!;
+  String get statsTodayCorrect => _strings['statsTodayCorrect']!;
+  String get statsTodayIncorrect => _strings['statsTodayIncorrect']!;
+  String get statsStudyTimeNotTracked => _strings['statsStudyTimeNotTracked']!;
+  String get statsCompletedExams => _strings['statsCompletedExams']!;
+  String workspaceSourceCount(Object count) => _strings['workspaceSourceCount']!.replaceAll('{count}', count.toString());
+  String get homeUnfinishedWorkTitle => _strings['homeUnfinishedWorkTitle']!;
+  String homeUnfinishedWorkSummary(Object banks, Object operations) => _strings['homeUnfinishedWorkSummary']!.replaceAll('{banks}', banks.toString()).replaceAll('{operations}', operations.toString());
+  String get unfinishedWorkTitle => _strings['unfinishedWorkTitle']!;
+  String get unfinishedWorkGenerations => _strings['unfinishedWorkGenerations']!;
+  String get unfinishedWorkBanks => _strings['unfinishedWorkBanks']!;
+  String get unfinishedWorkEmptyTitle => _strings['unfinishedWorkEmptyTitle']!;
+  String get unfinishedWorkEmptyBody => _strings['unfinishedWorkEmptyBody']!;
+  String get manualJsonOnlyMultipleChoice => _strings['manualJsonOnlyMultipleChoice']!;
+  String get manualJsonDestinationTypeMismatch => _strings['manualJsonDestinationTypeMismatch']!;
 }
 
 class _AppLocalizationsDelegate
@@ -1137,7 +1196,7 @@ const Map<String, String> _en = <String, String>{
   'commonPercent': '{value}%',
   'commonAvailable': 'Available: {count}',
   'navHome': 'Home',
-  'navBanks': 'Materials',
+  'navBanks': 'Subjects',
   'navStatistics': 'Statistics',
   'navSettings': 'Settings',
   'homeWelcomeBack': 'Welcome back',
@@ -2170,6 +2229,65 @@ const Map<String, String> _en = <String, String>{
   'toolSmartReviewDesc': 'Smart review that brings mistakes first',
   'aiShowKey': 'Show key',
   'aiHideKey': 'Hide key',
+  'homeStudyToolsEntry': 'Study Tools',
+  'homeMistakesEntry': 'Mistakes Notebook',
+  'homeDailyReviewEntry': 'Daily Due Review',
+  'homeDailyReviewSubtitle': 'Review what is due today',
+  'homeMistakesSubtitle': 'Review mistakes that still need attention',
+  'homeProgressSubtitle': 'Your progress across all subjects',
+  'generateQuestionsTitle': 'Generate Questions',
+  'generateQuestionsIntro': 'Choose how you want to create your questions.',
+  'generateAiTitle': 'AI Question Generation',
+  'generateAiSubtitle': 'Choose a subject, type and sources, then generate.',
+  'generateManualTitle': 'Manual JSON Generation',
+  'generateManualSubtitle': 'Copy a prompt, generate JSON externally and import it.',
+  'manualJsonTitle': 'Manual JSON Generation',
+  'manualJsonTypeTitle': 'Select a question type',
+  'manualJsonTypeIntro': 'Choose the type of prompt you want to use.',
+  'manualJsonPromptTitle': 'Prompt',
+  'manualJsonJsonTitle': 'Generated JSON',
+  'manualJsonSelectSubject': 'Select a subject',
+  'manualJsonSubjectRequired': 'Select a subject before importing.',
+  'manualJsonNoSubjects': 'Create a subject first.',
+  'manualJsonOpenBank': 'Open the bank',
+  'v2CreateQuestions': 'Create Questions',
+  'kindBanksAddTooltip': 'Add questions for this type',
+  'subjectQuestionTypesTitle': 'Question types',
+  'setupOutputSameSource': 'Same as Source',
+  'setupOutputSameSourceHint': 'Preserve the source language without automatic translation.',
+  'mistakesNotebookTitle': 'Mistakes Notebook',
+  'mistakesNotebookIntro': 'Review the mistakes that still need attention.',
+  'mistakesEmptyTitle': 'No unreviewed mistakes',
+  'mistakesEmptyBody': 'When you answer a question incorrectly, it appears here until you review it correctly.',
+  'mistakesSubjectSummary': '{banks} banks · {mistakes} unreviewed mistakes',
+  'mistakesSubjectBanksTitle': 'Banks with unreviewed mistakes',
+  'mistakesMistakePercent': '{percent}% mistakes',
+  'mistakesUnreviewedCount': '{count} unreviewed mistakes',
+  'mistakesReviewAction': 'Review mistakes',
+  'mistakesBankEmpty': 'No banks with unreviewed mistakes in this subject.',
+  'dailyReviewTitle': 'Daily Due Review',
+  'dailyReviewIntro': 'Questions that are due for review according to your study schedule.',
+  'dailyReviewSummary': '{count} questions are due today',
+  'dailyReviewWrongCount': '{count} of these were answered incorrectly before',
+  'bankSectionStudy': 'Study',
+  'bankSectionReview': 'Review & learning support',
+  'bankSectionContent': 'Content & organization',
+  'bankSectionManage': 'Import & content management',
+  'statsQuestionsAnsweredToday': 'Questions answered today',
+  'statsTodayCorrect': 'Correct today',
+  'statsTodayIncorrect': 'Incorrect today',
+  'statsStudyTimeNotTracked': 'Study time is recorded for timed exams only.',
+  'statsCompletedExams': 'Completed exams',
+  'workspaceSourceCount': '{count} sources',
+  'homeUnfinishedWorkTitle': 'Unfinished work',
+  'homeUnfinishedWorkSummary': 'Unfinished banks: {banks} · Unfinished generations: {operations}',
+  'unfinishedWorkTitle': 'Unfinished work',
+  'unfinishedWorkGenerations': 'Unfinished generations',
+  'unfinishedWorkBanks': 'Unfinished banks',
+  'unfinishedWorkEmptyTitle': 'No unfinished work',
+  'unfinishedWorkEmptyBody': 'Everything you started is complete.',
+  'manualJsonOnlyMultipleChoice': 'Manual JSON import currently supports the KQ2 and legacy multiple-choice format only. Use AI generation for other question types.',
+  'manualJsonDestinationTypeMismatch': 'The selected destination bank has a different question type. Choose a multiple-choice bank.',
 };
 
 const Map<String, String> _ar = <String, String>{
@@ -2200,7 +2318,7 @@ const Map<String, String> _ar = <String, String>{
   'commonPercent': '{value}%',
   'commonAvailable': 'المتاح: {count}',
   'navHome': 'الرئيسية',
-  'navBanks': 'المواد',
+  'navBanks': 'المواد الدراسية',
   'navStatistics': 'الإحصاءات',
   'navSettings': 'الإعدادات',
   'homeWelcomeBack': 'أهلًا بعودتك',
@@ -3233,4 +3351,63 @@ const Map<String, String> _ar = <String, String>{
   'toolSmartReviewDesc': 'مراجعة ذكية تبدأ بالأخطاء',
   'aiShowKey': 'إظهار المفتاح',
   'aiHideKey': 'إخفاء المفتاح',
+  'homeStudyToolsEntry': 'أدوات الدراسة',
+  'homeMistakesEntry': 'دفتر الأخطاء',
+  'homeDailyReviewEntry': 'المراجعة اليومية المستحقة',
+  'homeDailyReviewSubtitle': 'راجع ما يستحق اليوم',
+  'homeMistakesSubtitle': 'راجع الأخطاء التي ما زالت تحتاج إلى تصحيح',
+  'homeProgressSubtitle': 'تقدمك في جميع المواد',
+  'generateQuestionsTitle': 'توليد الأسئلة',
+  'generateQuestionsIntro': 'اختر طريقة إنشاء الأسئلة.',
+  'generateAiTitle': 'توليد الأسئلة بالذكاء الاصطناعي',
+  'generateAiSubtitle': 'اختر المادة والنوع والمصادر ثم ابدأ التوليد.',
+  'generateManualTitle': 'توليد JSON يدوياً',
+  'generateManualSubtitle': 'انسخ المطالبة، ولّد JSON خارجياً ثم استورده.',
+  'manualJsonTitle': 'توليد JSON يدوياً',
+  'manualJsonTypeTitle': 'اختر نوع الأسئلة',
+  'manualJsonTypeIntro': 'اختر نوع المطالبة التي تريد استخدامها.',
+  'manualJsonPromptTitle': 'المطالبة',
+  'manualJsonJsonTitle': 'JSON المولّد',
+  'manualJsonSelectSubject': 'اختر المادة',
+  'manualJsonSubjectRequired': 'اختر مادة قبل الاستيراد.',
+  'manualJsonNoSubjects': 'أنشئ مادة أولاً.',
+  'manualJsonOpenBank': 'افتح البنك',
+  'v2CreateQuestions': 'إنشاء أسئلة',
+  'kindBanksAddTooltip': 'أضف أسئلة لهذا النوع',
+  'subjectQuestionTypesTitle': 'أنواع الأسئلة',
+  'setupOutputSameSource': 'نفس لغة المصدر',
+  'setupOutputSameSourceHint': 'احتفظ بلغة المصدر دون ترجمة تلقائية.',
+  'mistakesNotebookTitle': 'دفتر الأخطاء',
+  'mistakesNotebookIntro': 'راجع الأخطاء التي ما زالت تحتاج إلى تصحيح.',
+  'mistakesEmptyTitle': 'لا توجد أخطاء غير مراجعة',
+  'mistakesEmptyBody': 'عند الإجابة عن سؤال بشكل خاطئ سيظهر هنا حتى تراجعه بشكل صحيح.',
+  'mistakesSubjectSummary': '{banks} بنك · {mistakes} خطأ غير مراجع',
+  'mistakesSubjectBanksTitle': 'البنوك التي تحتوي أخطاء غير مراجعة',
+  'mistakesMistakePercent': '{percent}% أخطاء',
+  'mistakesUnreviewedCount': '{count} خطأ غير مراجع',
+  'mistakesReviewAction': 'راجع الأخطاء',
+  'mistakesBankEmpty': 'لا توجد بنوك بها أخطاء غير مراجعة في هذه المادة.',
+  'dailyReviewTitle': 'المراجعة اليومية المستحقة',
+  'dailyReviewIntro': 'الأسئلة المستحقة للمراجعة وفق جدول الدراسة الحالي.',
+  'dailyReviewSummary': '{count} سؤالًا مستحقًا اليوم',
+  'dailyReviewWrongCount': '{count} منها سبق أن أجبت عنها بشكل خاطئ',
+  'bankSectionStudy': 'الدراسة',
+  'bankSectionReview': 'المراجعة والدعم التعليمي',
+  'bankSectionContent': 'المحتوى والتنظيم',
+  'bankSectionManage': 'الاستيراد وإدارة المحتوى',
+  'statsQuestionsAnsweredToday': 'الأسئلة المجابة اليوم',
+  'statsTodayCorrect': 'صحيحة اليوم',
+  'statsTodayIncorrect': 'خاطئة اليوم',
+  'statsStudyTimeNotTracked': 'يُسجّل وقت الدراسة للامتحانات المؤقتة فقط.',
+  'statsCompletedExams': 'الامتحانات المكتملة',
+  'workspaceSourceCount': '{count} مصادر',
+  'homeUnfinishedWorkTitle': 'عمل غير مكتمل',
+  'homeUnfinishedWorkSummary': 'البنوك غير المكتملة: {banks} · عمليات التوليد غير المكتملة: {operations}',
+  'unfinishedWorkTitle': 'العمل غير المكتمل',
+  'unfinishedWorkGenerations': 'عمليات التوليد غير المكتملة',
+  'unfinishedWorkBanks': 'البنوك غير المكتملة',
+  'unfinishedWorkEmptyTitle': 'لا يوجد عمل غير مكتمل',
+  'unfinishedWorkEmptyBody': 'كل ما بدأته مكتمل.',
+  'manualJsonOnlyMultipleChoice': 'استيراد JSON اليدوي يدعم حاليًا صيغة KQ2 والصيغة القديمة لأسئلة الاختيار من متعدد فقط. استخدم التوليد بالذكاء الاصطناعي لأنواع الأسئلة الأخرى.',
+  'manualJsonDestinationTypeMismatch': 'البنك المحدد كوجهة له نوع أسئلة مختلف. اختر بنك اختيار من متعدد.',
 };

@@ -352,7 +352,8 @@ class BankTransferService {
     if (!preview.isValid || doc == null) {
       throw ArgumentError('Cannot import an invalid bank document');
     }
-    if (!const <String>{'ar', 'en', 'mixed'}.contains(doc.language)) {
+    if (!const <String>{'ar', 'en', 'mixed', 'unknown'}
+        .contains(doc.language)) {
       throw ArgumentError('Unsupported bank language "${doc.language}"');
     }
     for (int i = 0; i < doc.questions.length; i++) {
@@ -611,7 +612,7 @@ class BankTransferService {
     }
     if (bank['language'] is! String) return const _ParseResult.error('bank');
     final String language = (bank['language'] as String).trim().toLowerCase();
-    if (!const <String>{'ar', 'en', 'mixed'}.contains(language)) {
+    if (!const <String>{'ar', 'en', 'mixed', 'unknown'}.contains(language)) {
       return const _ParseResult.error('bank');
     }
 

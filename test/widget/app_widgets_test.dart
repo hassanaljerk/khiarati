@@ -20,6 +20,7 @@ import 'package:khiarati/data/repositories/learning_repository.dart';
 import 'package:khiarati/data/repositories/question_repository.dart';
 import 'package:khiarati/data/repositories/study_group_repository.dart';
 import 'package:khiarati/data/services/import_service.dart';
+import 'package:khiarati/domain/entities/ai_question_type.dart';
 import 'package:khiarati/domain/entities/app_preferences.dart';
 import 'package:khiarati/domain/entities/app_settings.dart';
 import 'package:khiarati/domain/entities/progress_breakdown.dart';
@@ -110,10 +111,15 @@ void main() {
     WidgetTester tester,
   ) async {
     await pumpApp(tester, const AppSettings(language: AppLanguage.english));
-    await pumpUntil(tester, find.text('Today'));
+    await pumpUntil(
+      tester,
+      find.byKey(const ValueKey<String>('home-progress-card')),
+    );
 
-    expect(find.text('Today'), findsOneWidget);
-    expect(find.text('Daily review'), findsOneWidget);
+    expect(find.text('Study Tools'), findsOneWidget);
+    expect(find.text('Generate Questions'), findsOneWidget);
+    expect(find.text('Mistakes Notebook'), findsOneWidget);
+    expect(find.text('Daily Due Review'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
     final TextDirection direction = Directionality.of(
       tester.element(find.byType(FloatingNavBar)),
@@ -141,7 +147,10 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
     await pumpApp(tester, const AppSettings(language: AppLanguage.english));
-    await pumpUntil(tester, find.text('Today'));
+    await pumpUntil(
+      tester,
+      find.byKey(const ValueKey<String>('home-progress-card')),
+    );
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
@@ -202,7 +211,10 @@ void main() {
 
     await tester.tap(find.text('Skip'));
     await tester.pump();
-    await pumpUntil(tester, find.text('Today'));
+    await pumpUntil(
+      tester,
+      find.byKey(const ValueKey<String>('home-progress-card')),
+    );
 
     expect(find.text('Home'), findsOneWidget);
     final SharedPreferences prefs = await SharedPreferences.getInstance();
@@ -234,7 +246,10 @@ void main() {
 
     await tester.tap(find.text('Get started'));
     await tester.pump();
-    await pumpUntil(tester, find.text('Today'));
+    await pumpUntil(
+      tester,
+      find.byKey(const ValueKey<String>('home-progress-card')),
+    );
 
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool(AppConstants.prefOnboardingDone), isTrue);
@@ -1058,6 +1073,9 @@ class _DelayedImportService extends ImportService {
     int? existingBankId,
     int? groupId,
     String? newBankTitle,
+    int? materialId,
+    AiQuestionType? questionType,
+    String resourceKind = 'questions',
     DateTime? now,
   }) async {
     await gate.future;

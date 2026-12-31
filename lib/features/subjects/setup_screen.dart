@@ -49,7 +49,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
   final TextEditingController _count = TextEditingController(text: '10');
   late List<SubjectSource> _sources;
   QuestionDifficulty _difficulty = QuestionDifficulty.medium;
-  String _outputLanguage = 'ar';
+  String _outputLanguage = 'source';
   String _sourceLanguage = 'ar';
   String _targetLanguage = 'en';
   bool _initialized = false;
@@ -68,8 +68,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
     if (!_initialized) {
       _initialized = true;
       final AppLocalizations l10n = AppLocalizations.of(context);
-      _outputLanguage =
-          Localizations.localeOf(context).languageCode == 'ar' ? 'ar' : 'en';
+      _outputLanguage = 'source';
       _name.text =
           '${widget.material.title} — ${subjectKindLabelFor(context, l10n, widget.kind)}';
     }
@@ -251,27 +250,41 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
         const SizedBox(height: 18),
         _Label(l10n.aiOutputLanguage),
         const SizedBox(height: 8),
-        Row(
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
           children: <Widget>[
-            Expanded(
-              child: _Pill(
-                label: l10n.settingsLanguageArabic,
-                selected: _outputLanguage == 'ar',
-                onTap:
-                    _busy ? null : () => setState(() => _outputLanguage = 'ar'),
-              ),
+            _Pill(
+              label: l10n.setupOutputSameSource,
+              key: const ValueKey<String>('setup-language-source'),
+              selected: _outputLanguage == 'source',
+              onTap: _busy
+                  ? null
+                  : () => setState(() => _outputLanguage = 'source'),
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _Pill(
-                label: l10n.settingsLanguageEnglish,
-                selected: _outputLanguage == 'en',
-                onTap:
-                    _busy ? null : () => setState(() => _outputLanguage = 'en'),
-              ),
+            _Pill(
+              label: l10n.settingsLanguageArabic,
+              key: const ValueKey<String>('setup-language-ar'),
+              selected: _outputLanguage == 'ar',
+              onTap:
+                  _busy ? null : () => setState(() => _outputLanguage = 'ar'),
+            ),
+            _Pill(
+              label: l10n.settingsLanguageEnglish,
+              key: const ValueKey<String>('setup-language-en'),
+              selected: _outputLanguage == 'en',
+              onTap:
+                  _busy ? null : () => setState(() => _outputLanguage = 'en'),
             ),
           ],
         ),
+        if (_outputLanguage == 'source') ...<Widget>[
+          const SizedBox(height: 6),
+          Text(
+            l10n.setupOutputSameSourceHint,
+            style: TextStyle(fontSize: 12, color: palette.sub, height: 1.4),
+          ),
+        ],
         if (widget.kind == SubjectKind.translationWriting) ...<Widget>[
           const SizedBox(height: 18),
           _Label(l10n.aiTranslationDirection),
@@ -547,6 +560,7 @@ class _Label extends StatelessWidget {
 
 class _Pill extends StatelessWidget {
   const _Pill({
+    super.key,
     required this.label,
     required this.selected,
     required this.onTap,

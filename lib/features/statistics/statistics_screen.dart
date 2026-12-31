@@ -160,6 +160,14 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
             if (data.global.totalQuestions == 0)
               const SizedBox.shrink()
             else ...<Widget>[
+              AppSectionTitle(l10n.statsToday),
+              StaggeredEntrance(
+                index: 0,
+                child: _TodayMetrics(
+                  days: data.recentActivity,
+                  completedExams: data.completedExams,
+                ),
+              ),
               AppSectionTitle(l10n.statsOverallSummary),
               StaggeredEntrance(
                 index: 0,
@@ -209,6 +217,60 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
           ],
         );
       },
+    );
+  }
+}
+
+class _TodayMetrics extends StatelessWidget {
+  const _TodayMetrics({required this.days, required this.completedExams});
+
+  final List<DailyActivity> days;
+  final int completedExams;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final AppPalette palette = AppPalette.of(context);
+    final DailyActivity? today = days.isEmpty ? null : days.last;
+    final int attempts = today?.attempts ?? 0;
+    final int correct = today?.correct ?? 0;
+    final int incorrect = attempts - correct;
+    return Column(
+      children: <Widget>[
+        StatTileRow(
+          children: <Widget>[
+            StatTile(
+              icon: LucideIcons.calendarCheck,
+              label: l10n.statsQuestionsAnsweredToday,
+              value: '$attempts',
+            ),
+            StatTile(
+              icon: LucideIcons.check,
+              label: l10n.statsTodayCorrect,
+              value: '$correct',
+              accent: palette.success,
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        StatTileRow(
+          children: <Widget>[
+            StatTile(
+              icon: LucideIcons.x,
+              label: l10n.statsTodayIncorrect,
+              value: '$incorrect',
+              accent: palette.danger,
+            ),
+            StatTile(
+              icon: LucideIcons.timer,
+              label: l10n.statsCompletedExams,
+              value: '$completedExams',
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        _HintCard(text: l10n.statsStudyTimeNotTracked),
+      ],
     );
   }
 }

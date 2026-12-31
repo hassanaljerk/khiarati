@@ -87,6 +87,12 @@ class StatisticsRepository {
         await _groupedBreakdown(byMaterial: true, bankId: bankId);
     final List<PerformanceBreakdown> questionTypeBreakdown =
         await _groupedBreakdown(byMaterial: false, bankId: bankId);
+    final List<Map<String, Object?>> examRows = await _appDatabase.db.rawQuery(
+      'SELECT COUNT(*) AS count FROM exams WHERE (? IS NULL OR bank_id = ?)',
+      <Object?>[bankId, bankId],
+    );
+    final int completedExams =
+        examRows.isEmpty ? 0 : (examRows.first['count'] as int?) ?? 0;
 
     return StatisticsSnapshot(
       global: global,
@@ -96,6 +102,7 @@ class StatisticsRepository {
       weakTopics: weakTopics,
       subjectBreakdown: subjectBreakdown,
       questionTypeBreakdown: questionTypeBreakdown,
+      completedExams: completedExams,
     );
   }
 

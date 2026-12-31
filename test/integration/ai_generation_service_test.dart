@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -764,6 +765,55 @@ void main() {
     final List<Question> stored = await questions.getByBank(done.bankId!);
     expect(stored.length, 1);
     expect(stored.single.text, contains('concept1'));
+  });
+
+  test('Arabic PDF source keeps source language and unknown bank metadata',
+      () async {
+    final List<String> prompts = <String>[];
+    final AiGenerationService service = serviceWith(
+      MockClient((http.Request req) async {
+        prompts.add(_promptOf(req));
+        return _gemini(
+          _batchJson(<Map<String, Object?>>[_mcq(1)]),
+        );
+      }),
+    );
+    final Uint8List arabicPdf = Uint8List.fromList(
+      utf8.encode('%PDF-1.4\nArabic source: الخلية وحدة بناء الكائن الحي.'),
+    );
+    final AiGenerationOperation prepared = await service.prepare(
+      AiGenerationRequest(
+        materialId: null,
+        materialTitle: 'Arabic PDF material',
+        questionType: AiQuestionType.multipleChoice,
+        questionCount: 1,
+        difficulty: QuestionDifficulty.medium,
+        outputLanguage: 'source',
+        lectureTitle: 'الخلية',
+        sourceKind: 'pdf',
+        sourceText: '',
+        pdfBytes: arabicPdf,
+        pdfFilename: 'الخلية.pdf',
+      ),
+      config: config,
+    );
+    expect(prepared.outputLanguage, 'source');
+    final QuestionBank bank = (await banks.getById(prepared.bankId!))!;
+    expect(bank.language, 'unknown');
+    expect(bank.language, isNot('en'));
+
+    final AiGenerationOperation done = await service.run(
+      operation: prepared,
+      config: config,
+      apiKey: 'test-key',
+    );
+    expect(done.status, AiGenerationStatus.completed);
+    expect(done.generatedCount, 1);
+    expect(prompts, hasLength(1));
+    expect(prompts.single, contains('Source language metadata may be unknown'));
+    expect(prompts.single, contains('follow that source language'));
+    expect(prompts.single, contains('Never default to English'));
+    expect((await questions.getByBank(done.bankId!)).length, 1);
   });
 
   test('malformed MCQ responses fail safely without saving questions',

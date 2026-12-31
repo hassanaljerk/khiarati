@@ -31,7 +31,7 @@ class PromptTemplateLibrary {
   const PromptTemplateLibrary();
 
   /// Version of the prompt templates; include in deterministic cache keys.
-  static const String templateVersion = 'prompt-library-v2';
+  static const String templateVersion = 'prompt-library-v3';
 
   /// Deterministic key for safe prompt/result caching. It covers source
   /// fingerprint, page, template version, content type, count, language,
@@ -150,6 +150,7 @@ MANDATORY RULES:
 24. For English terminology extraction, copy only English terms literally present in the original Arabic source and never translate Arabic words into English.
 25. Preserve source and page traceability in generated items and metadata where the schema and source processing provide it.
 26. Apply deterministic validation wherever possible; semantic quality and source grounding require model review and must not be falsely claimed as proven by simple string checks.
+27. For English terminology extraction, the requested output language applies to the question/explanation wording; correct_answer must always be the exact English term literally present in the source, never a translation, definition or explanatory sentence.
 
 Prioritize accuracy, educational quality, balanced coverage, and consistency.''';
 
@@ -284,7 +285,7 @@ MANDATORY RULES:
 7. This is NOT a general Arabic-to-English and English-to-Arabic translation exercise; translation of Arabic-only words is forbidden.
 8. Use source_language "ar" and target_language "en" in every item.
 9. Put the exact English term copied from the source in correct_answer.
-10. Ask a clear question in the requested output language that does not reveal the English term in the question.
+10. Ask a clear question in the requested output language that does not reveal the English term in the question. When the requested output language is "same as source material", write the question/explanation wording in the source language without translating it.
 11. Use accepted_answers only for exact spelling/case variants that also appear verbatim in the source; otherwise use an empty array.
 12. One item = one verified English term or complete multi-word term; do not group unrelated terms in one answer.
 13. Do not extract common English function words, isolated Latin letters, file extensions, product names or boilerplate unless they function as study terminology in the source.
@@ -292,7 +293,12 @@ MANDATORY RULES:
 15. During page-by-page processing, extract only from the current page's original text and never use later pages.
 16. Preserve page number and source reference where available in the supplied metadata.
 17. If there are insufficient terms, return fewer valid items and report that fact honestly; never translate or invent to reach the requested count.
-18. Use the actual existing English terminology JSON schema (question, source_language, target_language, correct_answer, accepted_answers, learning_objective); do not use the MCQ/KQ2 schema.''';
+18. Use the actual existing English terminology JSON schema (question, source_language, target_language, correct_answer, accepted_answers, learning_objective); do not use the MCQ/KQ2 schema.
+19. correct_answer must contain ONLY the exact English term/word(s) copied verbatim from the source; never return an explanatory sentence, definition, translation, or unrelated phrase.
+20. Do not add Arabic translations to English terms that do not have Arabic translations in the source. When the source contains a bilingual English/Arabic term pair, preserve both languages exactly as they appear in the source, but keep correct_answer limited to the exact English term.
+21. When the requested output language is "same as source material", write only the question/explanation/learning_objective wording in the source language without translating it; correct_answer must still be the exact English term from the source. Extraction is not translation.
+22. If the source is English-only or bilingual rather than Arabic-only, still apply the same literal extraction rule: return only exact English terms or words that appear verbatim in the supplied source; never translate between languages.
+23. Never convert an Arabic-only term into English and never return an English translation of an Arabic term that is absent from the source.''';
 
   static const String definitionsInstructions = r'''F. DEFINITIONS
 
@@ -822,6 +828,16 @@ Rules:
     int? batchNumber,
     int? batchCount,
   }) {
+    final bool preserveSourceLanguage = outputLanguage == 'source';
+    final bool terminology = type == PromptContentType.englishTerminology;
+    final String outputLanguageLine = preserveSourceLanguage
+        ? terminology
+            ? 'same as source material for question/explanation wording '
+                '(preserve the source language for the question; correct_answer '
+                'must remain the exact English term literally present in the '
+                'source — terminology extraction is not translation)'
+            : 'same as source material (preserve the source language; do not translate)'
+        : outputLanguage;
     if (internal) {
       buffer.writeln('GENERATION PARAMETERS');
       buffer.writeln('- Content type: ${displayName(type)}');
@@ -834,8 +850,62 @@ Rules:
       }
       buffer.writeln('- Batch: $batchNumber of $batchCount');
       buffer.writeln('- Difficulty: ${difficulty.name}');
-      buffer.writeln('- Output language: $outputLanguage');
-      if (type == PromptContentType.englishTerminology) {
+      buffer.writeln('- Output language: $outputLanguageLine');
+      if (preserveSourceLanguage) {
+        if (terminology) {
+          buffer.writeln(
+            '- Source language metadata may be unknown (for example, for a '
+            'native PDF with no locally extracted text). In that case, detect '
+            'the source language from the attached source itself and follow it '
+            'for the question/explanation/learning-objective wording; never '
+            'default to English when the source is not English. correct_answer '
+            'remains the exact English term copied verbatim from the source.',
+          );
+          buffer.writeln(
+            '- Same-as-source output applies to the question/explanation/'
+            'learning-objective wording: write them in the source language '
+            'without translating the source. correct_answer must still be the '
+            'exact English term or complete multi-word English term copied '
+            'verbatim from the source; extraction is not translation.',
+          );
+          buffer.writeln(
+            '- Never translate Arabic words into English, never invent English '
+            'terms, and never return explanatory sentences, definitions, or '
+            'unrelated phrases as correct_answer. Return one exact English '
+            'term or complete multi-word term per item.',
+          );
+          buffer.writeln(
+            '- Do not add Arabic translations to English terms that have no '
+            'Arabic translation in the source. When the source pairs an English '
+            'term with its Arabic translation, preserve both languages exactly '
+            'as they appear in the source, but keep correct_answer limited to '
+            'the exact English term.',
+          );
+        } else {
+          buffer.writeln(
+            '- Source language metadata may be unknown (for example, for a '
+            'native PDF with no locally extracted text). In that case, detect '
+            'the source language from the attached source itself and follow '
+            'that source language for every generated question, option, '
+            'answer, explanation, card, definition and learning objective. '
+            'Never default to English when the source is not English.',
+          );
+          buffer.writeln(
+            '- Preserve the source language; do not automatically translate. '
+            'You may reformulate source statements into clear questions without '
+            'changing the original meaning and without adding facts that do not '
+            'exist in the source.',
+          );
+          buffer.writeln(
+            '- If a source contains an English term together with its Arabic '
+            'translation, preserve both as they appear when relevant. If an '
+            'English term has no Arabic translation in the source, do not '
+            'invent one; likewise do not invent an English translation for an '
+            'Arabic-only term.',
+          );
+        }
+      }
+      if (terminology) {
         buffer.writeln('- Source language: ar');
         buffer.writeln('- Target language: en');
       }
@@ -852,9 +922,41 @@ Rules:
             ? '- Requested flashcard count: exactly $count cards'
             : '- Requested question count: exactly $count questions',
       );
-      buffer.writeln('- Output language: $outputLanguage');
+      buffer.writeln('- Output language: $outputLanguageLine');
       buffer.writeln('- Difficulty: "${difficulty.name}"');
-      if (type == PromptContentType.englishTerminology) {
+      if (preserveSourceLanguage) {
+        buffer.writeln(
+          '- Source language metadata may be unknown (for example, for a '
+          'native PDF with no locally extracted text). In that case, detect '
+          'the source language from the attached source itself and follow the '
+          'source language for generated wording; never default to English when '
+          'the source is not English.',
+        );
+        if (terminology) {
+          buffer.writeln(
+            '- Same-as-source output applies to the question wording only: '
+            'write the question in the source language without translating it. '
+            'correct_answer must still be the exact English term copied '
+            'verbatim from the source; extraction is not translation. Never '
+            'translate Arabic words into English, never return explanatory '
+            'sentences or unrelated phrases, keep correct_answer to one exact '
+            'English term, and do not add Arabic translations that are not in '
+            'the source. Preserve any bilingual English/Arabic source term '
+            'exactly as written while keeping correct_answer limited to the '
+            'exact English term.',
+          );
+        } else {
+          buffer.writeln(
+            '- Preserve the source language; do not automatically translate. '
+            'Reformulate source statements into clear questions without changing '
+            'their meaning or adding facts absent from the source. Preserve '
+            'bilingual English/Arabic terms as they appear; do not invent an '
+            'Arabic translation for an English term that has none in the source, '
+            'and do not invent an English translation for an Arabic-only term.',
+          );
+        }
+      }
+      if (terminology) {
         buffer.writeln('- Source language: ar');
         buffer.writeln('- Target language: en');
       }
@@ -915,11 +1017,21 @@ Rules:
       }
       if (type == PromptContentType.englishTerminology) {
         buffer.writeln(
-          'The original study material must be Arabic. Extract only English terms '
-          'that appear literally in that Arabic source; verify every term against '
-          'the original source text before returning it.',
+          'The original study material is normally Arabic. Extract only English '
+          'terms that appear literally in that source; verify every term against '
+          'the original source text before returning it. If the supplied source '
+          'is English-only or bilingual, still extract only exact English terms '
+          'that appear verbatim in the supplied source and never translate.',
         );
       }
+    }
+    if (internal && type == PromptContentType.englishTerminology) {
+      buffer.writeln(
+        'For English terminology extraction, extract only exact English terms '
+        'that appear verbatim in the supplied source (Arabic, bilingual or '
+        'English-only); never translate between languages, never return '
+        'sentences or definitions, and never invent Arabic translations.',
+      );
     }
     buffer.writeln();
   }

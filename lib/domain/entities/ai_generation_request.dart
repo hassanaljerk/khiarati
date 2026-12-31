@@ -32,7 +32,8 @@ class AiGenerationRequest {
   final int questionCount;
   final QuestionDifficulty difficulty;
 
-  /// Output language for questions and answers: `ar` or `en`.
+  /// Output language for questions and answers: `ar`, `en`, or `source`
+  /// (preserve the source language without automatic translation).
   final String outputLanguage;
 
   /// Lecture/exercise title shown in the bank and in the generated questions.
