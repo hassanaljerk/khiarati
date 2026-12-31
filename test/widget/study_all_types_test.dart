@@ -66,6 +66,10 @@ void main() {
     int bankId,
     String title,
   ) async {
+    // Clear the previous route stack between loop iterations so a pushed
+    // practice screen cannot remain above the freshly pumped bank screen.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
     await tester.pumpWidget(
       ProviderScope(
         overrides: [

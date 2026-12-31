@@ -755,6 +755,16 @@ final error report.
 
 ---
 
+## E-037 — CI run 52963128127 failed new study-mode loop tests
+
+- **Related task:** Part A / study modes.
+- **Type:** Widget-test route-stack reset issue.
+- **Evidence:** Verify Tests run `52963128127` on commit `84574c3` passed format/l10n/analyze; only `study_all_types_test.dart` loops failed: after the first mode opened `AnswerPracticeScreen`/`QuizScreen`, the next `pumpWidget` retained the pushed route stack, so the next mode tap left the previous screen's mode (`smartRetry`) in place.
+- **Fix applied:** Reset the widget tree with `pumpWidget(const SizedBox.shrink())` before each loop iteration in `pumpBank`, clearing the navigator stack.
+- **Verification:** Pending next Verify Tests run. **Status: OPEN — fix pushed for verification.**
+
+---
+
 ## Confirmed defects
 
 - Historical TASK 02 items E-003–E-006 are resolved and verified by CI; see their entries above.
