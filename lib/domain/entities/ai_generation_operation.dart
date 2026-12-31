@@ -128,6 +128,8 @@ class AiGenerationOperation {
   bool get isFlashcards => resourceKind == 'flashcards';
   bool get isLegacyBatchPipeline => pipelineMode == 'batch';
   bool get isStreamingPipeline => pipelineMode != 'batch';
+  bool get isAccuratePipeline => pipelineMode == 'accurate';
+  bool get isFastPipeline => pipelineMode == 'fast';
   final DateTime? startedAt;
   final DateTime? finishedAt;
 

@@ -494,6 +494,18 @@ class _GenerationProgressScreenState
                   ),
                 ],
               ),
+              if (operation.draftCount > 0) ...<Widget>[
+                const SizedBox(height: 10),
+                Text(
+                  l10n.aiGenerationDraftsChecking(operation.draftCount),
+                  key: const ValueKey<String>('generation-drafts-checking'),
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: palette.primary,
+                  ),
+                ),
+              ],
               const SizedBox(height: 10),
               Text(
                 '${l10n.aiGenerationRejectedReasons}: '
@@ -729,6 +741,16 @@ class _GenerationProgressScreenState
         return l10n.aiGenerationReasonDuplicate;
       case 'invalid':
         return l10n.aiGenerationReasonInvalid;
+      case 'insufficient':
+        return l10n.aiGenerationReasonInsufficient;
+      case 'mismatch':
+        return l10n.aiGenerationReasonMismatch;
+      case 'ambiguous':
+        return l10n.aiGenerationReasonAmbiguous;
+      case 'unsupported':
+        return l10n.aiGenerationReasonUnsupported;
+      case 'verifierFailure':
+        return l10n.aiGenerationReasonVerifierFailure;
       default:
         return reason;
     }

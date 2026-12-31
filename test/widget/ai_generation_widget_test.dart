@@ -225,4 +225,74 @@ void main() {
     expect(find.text('Rejected reasons: Duplicate: 2'), findsOneWidget);
     expect(find.text('Open the bank'), findsOneWidget);
   });
+
+  testWidgets('progress screen shows pending drafts as checking', (
+    WidgetTester tester,
+  ) async {
+    final BankRepository banks = BankRepository(database);
+    final int materialId =
+        await banks.createMaterial(const StudyMaterial(title: 'Biology'));
+    final int bankId = await banks.create(
+      QuestionBank(
+        title: 'Biology — Multiple Choice',
+        materialId: materialId,
+        questionType: AiQuestionType.multipleChoice,
+      ),
+    );
+    final DateTime now = DateTime(2026, 12, 22, 10);
+    final AiGenerationOperation operation = AiGenerationOperation(
+      id: 'op-widget-drafts',
+      materialId: materialId,
+      materialTitle: 'Biology',
+      bankId: bankId,
+      bankTitle: 'Biology — Multiple Choice',
+      questionType: AiQuestionType.multipleChoice,
+      difficulty: QuestionDifficulty.medium,
+      outputLanguage: 'en',
+      requestedCount: 10,
+      generatedCount: 0,
+      completedBatches: 0,
+      rejectedDuplicates: 0,
+      status: AiGenerationStatus.paused,
+      stage: AiGenerationStage.validatingQuestions,
+      model: 'gemini-3.8-flash',
+      sourceKind: 'text',
+      sourceTitle: 'Lecture 1',
+      sourceText: 'The cell is the basic unit of life.',
+      sourceFilePath: '',
+      sourceLanguage: 'ar',
+      targetLanguage: 'en',
+      errorCode: '',
+      errorDetail: '',
+      draftCount: 2,
+      pipelineMode: 'accurate',
+      createdAt: now,
+      updatedAt: now,
+    );
+    await tester.binding.setSurfaceSize(const Size(800, 3000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(database),
+          aiGenerationOperationRepositoryProvider.overrideWithValue(
+            _StaticOperationRepository(operation, database),
+          ),
+        ],
+        child: localized(
+          const GenerationProgressScreen(
+            operationId: 'op-widget-drafts',
+            autoStart: false,
+          ),
+        ),
+      ),
+    );
+    await pumpUntil(
+        tester,
+        find.byKey(
+          const ValueKey<String>('generation-drafts-checking'),
+        ));
+    expect(find.text('2 drafts checking'), findsOneWidget);
+    expect(find.text('Generation stopped'), findsNothing);
+  });
 }

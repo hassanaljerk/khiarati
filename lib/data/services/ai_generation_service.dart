@@ -15,6 +15,7 @@ import '../../domain/entities/ai_generation_progress.dart';
 import '../../domain/entities/ai_generation_request.dart';
 import '../../domain/entities/ai_question_type.dart';
 import '../../domain/entities/flashcard.dart';
+import '../../domain/entities/generation_draft.dart';
 import '../../domain/entities/generation_plan.dart';
 import '../../domain/entities/knowledge_map.dart';
 import '../../domain/entities/material.dart';
@@ -28,6 +29,7 @@ import '../../domain/services/option_shuffler.dart';
 import '../../domain/services/output_language.dart';
 import '../../domain/services/page_processing.dart';
 import '../../domain/services/question_deduplicator.dart';
+import '../../domain/services/question_verifier.dart';
 import '../../domain/services/text_chunker.dart';
 import '../database/app_database.dart';
 import '../repositories/ai_generation_operation_repository.dart';
@@ -35,6 +37,7 @@ import '../repositories/bank_repository.dart';
 import '../repositories/flashcard_repository.dart';
 import '../repositories/question_repository.dart';
 import 'ai_service.dart';
+import 'generation_draft_store.dart';
 import 'generation_plan_store.dart';
 import 'knowledge_map_service.dart';
 import 'knowledge_map_store.dart';
@@ -74,6 +77,7 @@ class AiGenerationService {
     PersistedPageStore? pageStore,
     KnowledgeMapService? knowledgeMapService,
     GenerationPlanStore? planStore,
+    GenerationDraftStore? draftStore,
     Future<void> Function(Duration duration)? delayOverride,
     int pageConcurrency = 1,
     DateTime Function()? clock,
@@ -106,6 +110,10 @@ class AiGenerationService {
             GenerationPlanStore(
               directory: p.join(p.dirname(database.db.path), 'ai_pipeline'),
             ),
+        _draftStore = draftStore ??
+            GenerationDraftStore(
+              directory: p.join(p.dirname(database.db.path), 'ai_drafts'),
+            ),
         _delayOverride = delayOverride,
         _pageConcurrency = pageConcurrency < 1
             ? 1
@@ -126,6 +134,7 @@ class AiGenerationService {
   final PersistedPageStore _pageStore;
   final KnowledgeMapService _knowledgeMap;
   final GenerationPlanStore _planStore;
+  final GenerationDraftStore _draftStore;
   final Future<void> Function(Duration duration)? _delayOverride;
   final int _pageConcurrency;
 
@@ -548,6 +557,20 @@ class AiGenerationService {
           for (final KnowledgeItem item in plan.allItems)
             if (item.quote.trim().isNotEmpty) item.quote.trim(),
         }.toList(growable: false);
+        List<GenerationDraft> activeDrafts = current.isAccuratePipeline
+            ? await _draftStore.load(current.id)
+            : <GenerationDraft>[];
+        if (activeDrafts.isNotEmpty) {
+          activeDrafts.removeWhere(
+            (GenerationDraft draft) => done.contains(draft.item.id),
+          );
+          await _draftStore.save(current.id, activeDrafts);
+          if (current.draftCount != activeDrafts.length) {
+            current = current.copyWith(draftCount: activeDrafts.length);
+            await _operations.update(current);
+            onUpdate?.call(current);
+          }
+        }
         int streamGenerated = current.generatedCount;
         int streamBatches = current.completedBatches;
         int streamRejected = current.rejectedDuplicates;
@@ -587,9 +610,34 @@ class AiGenerationService {
             generatedCount: streamGenerated,
             completedBatches: streamBatches,
             rejectedDuplicates: streamRejected,
+            draftCount: activeDrafts.length,
           );
           await _operations.update(current);
           onUpdate?.call(current);
+        }
+
+        Future<void> removeDraft(String itemId) async {
+          activeDrafts.removeWhere(
+            (GenerationDraft draft) => draft.item.id == itemId,
+          );
+          await _draftStore.save(current.id, activeDrafts);
+          applyMetrics();
+          current = current.copyWith(
+            generatedCount: streamGenerated,
+            completedBatches: streamBatches,
+            rejectedDuplicates: streamRejected,
+            draftCount: activeDrafts.length,
+          );
+          await _operations.update(current);
+          onUpdate?.call(current);
+        }
+
+        Future<void> dropDraft(GenerationDraft draft, String reason) async {
+          activeDrafts.removeWhere(
+            (GenerationDraft item) => item.item.id == draft.item.id,
+          );
+          await _draftStore.save(current.id, activeDrafts);
+          await markDoneAndPersist(draft.item.id, rejection: reason);
         }
 
         Future<void> saveCandidate(
@@ -625,12 +673,18 @@ class AiGenerationService {
             generatedCount: streamGenerated,
             completedBatches: streamBatches,
             rejectedDuplicates: streamRejected,
+            draftCount: activeDrafts.length,
           );
           await _operations.update(current);
           onUpdate?.call(current);
         }
 
-        Future<void> handleRow(
+        Future<
+            ({
+              KnowledgeItem? item,
+              AiGeneratedQuestion? candidate,
+              String? reason,
+            })> validateRowCore(
           Map<String, Object?> row,
           AiGenerationRequest request,
           Map<String, KnowledgeItem> itemsById,
@@ -640,28 +694,19 @@ class AiGenerationService {
           final int? page = row['page'] is int ? row['page'] as int : null;
           final KnowledgeItem? item = itemsById[itemId];
           if (item == null) {
-            addRejection('invalid', 1);
-            return;
+            return (item: null, candidate: null, reason: 'invalid');
           }
           if (page == null || page != item.page) {
-            await markDoneAndPersist(itemId, rejection: 'invalid');
-            return;
-          }
-          if (done.contains(itemId)) {
-            streamRejected++;
-            await markDoneAndPersist(itemId, rejection: 'duplicate');
-            return;
+            return (item: item, candidate: null, reason: 'invalid');
           }
           await stage(AiGenerationStage.validatingQuestions);
           AiGeneratedQuestion? candidate;
-          List<String> issues = const <String>[];
           if (current.isFlashcards) {
             final AiFlashcardParseResult parsed = _parser.parseFlashcards(
               jsonEncode(<String, Object?>{
                 'cards': <Object?>[row],
               }),
             );
-            issues = parsed.issues;
             if (parsed.cards.isNotEmpty && parsed.issues.isEmpty) {
               final AiGeneratedFlashcard card = parsed.cards.single;
               candidate = AiGeneratedQuestion(
@@ -683,7 +728,6 @@ class AiGenerationService {
               }),
               request: request,
             );
-            issues = parsed.issues;
             if (parsed.questions.isNotEmpty && parsed.issues.isEmpty) {
               candidate = parsed.questions.single.copyWith(
                 sourcePage: item.page,
@@ -693,31 +737,8 @@ class AiGenerationService {
             }
           }
           if (candidate == null) {
-            await markDoneAndPersist(
-              itemId,
-              rejection: 'invalid',
-              count: issues.isEmpty ? 1 : issues.length,
-            );
-            return;
+            return (item: item, candidate: null, reason: 'invalid');
           }
-          final List<AiGeneratedQuestion> deduped = _deduplicator.filter(
-            <AiGeneratedQuestion>[candidate],
-            existing: existing,
-          );
-          if (deduped.isEmpty) {
-            streamRejected++;
-            await markDoneAndPersist(itemId, rejection: 'duplicate');
-            return;
-          }
-          candidate = deduped.single;
-          existing.add(DedupeRecord.fromGenerated(candidate));
-          tested.add(
-            _testedLabel(
-              question: candidate.question,
-              objective: candidate.learningObjective,
-              answer: candidate.answerText,
-            ),
-          );
           if (candidate.questionType == AiQuestionType.multipleChoice &&
               candidate.options.length == 4) {
             final Question temp = Question(
@@ -740,23 +761,106 @@ class AiGenerationService {
               correctAnswerIndex: shuffled.question.correctAnswerIndex,
             );
           }
-          await saveCandidate(candidate, item);
+          return (item: item, candidate: candidate, reason: null);
         }
 
-        Future<void> processBatch(AllocationBatch batch) async {
-          if (stopRequested || fatalCode != null) return;
-          final List<KnowledgeItem> remaining = batch.items
-              .where((KnowledgeItem item) => !done.contains(item.id))
-              .toList(growable: false);
-          if (remaining.isEmpty) return;
+        Future<void> handleRow(
+          Map<String, Object?> row,
+          AiGenerationRequest request,
+          Map<String, KnowledgeItem> itemsById, {
+          required int batchIndex,
+          required List<GenerationDraft> batchDrafts,
+        }) async {
+          final result = await validateRowCore(row, request, itemsById);
+          final KnowledgeItem? item = result.item;
+          if (item == null) {
+            addRejection('invalid', 1);
+            return;
+          }
+          if (result.candidate == null) {
+            await markDoneAndPersist(item.id, rejection: 'invalid');
+            return;
+          }
+          if (done.contains(item.id)) {
+            streamRejected++;
+            await markDoneAndPersist(item.id, rejection: 'duplicate');
+            return;
+          }
+          if (activeDrafts.any(
+            (GenerationDraft draft) => draft.item.id == item.id,
+          )) {
+            streamRejected++;
+            addRejection('duplicate', 1);
+            applyMetrics();
+            current = current.copyWith(
+              generatedCount: streamGenerated,
+              completedBatches: streamBatches,
+              rejectedDuplicates: streamRejected,
+              draftCount: activeDrafts.length,
+            );
+            await _operations.update(current);
+            onUpdate?.call(current);
+            return;
+          }
+          final List<AiGeneratedQuestion> deduped = _deduplicator.filter(
+            <AiGeneratedQuestion>[result.candidate!],
+            existing: existing,
+          );
+          if (deduped.isEmpty) {
+            streamRejected++;
+            await markDoneAndPersist(item.id, rejection: 'duplicate');
+            return;
+          }
+          final AiGeneratedQuestion candidate = deduped.single;
+          existing.add(DedupeRecord.fromGenerated(candidate));
+          tested.add(
+            _testedLabel(
+              question: candidate.question,
+              objective: candidate.learningObjective,
+              answer: candidate.answerText,
+            ),
+          );
+          if (current.isAccuratePipeline) {
+            final GenerationDraft draft = GenerationDraft(
+              item: item,
+              candidate: candidate,
+              batchIndex: batchIndex,
+            );
+            batchDrafts.add(draft);
+            activeDrafts.add(draft);
+            await _draftStore.save(current.id, activeDrafts);
+            applyMetrics();
+            current = current.copyWith(
+              generatedCount: streamGenerated,
+              completedBatches: streamBatches,
+              rejectedDuplicates: streamRejected,
+              draftCount: activeDrafts.length,
+            );
+            await _operations.update(current);
+            onUpdate?.call(current);
+          } else {
+            await saveCandidate(candidate, item);
+          }
+        }
+
+        Future<bool> streamItems({
+          required List<KnowledgeItem> items,
+          required int batchIndex,
+          required Future<void> Function(
+            Map<String, Object?> row,
+            Map<String, KnowledgeItem> itemsById,
+            AiGenerationRequest request,
+          ) onRow,
+        }) async {
+          if (stopRequested || fatalCode != null) return false;
           final Map<String, KnowledgeItem> itemsById = <String, KnowledgeItem>{
-            for (final KnowledgeItem item in remaining) item.id: item,
+            for (final KnowledgeItem item in items) item.id: item,
           };
           final AiGenerationRequest request = AiGenerationRequest(
             materialId: current.materialId,
             materialTitle: current.materialTitle,
             questionType: current.questionType,
-            questionCount: remaining.length,
+            questionCount: items.length,
             difficulty: current.difficulty,
             outputLanguage: current.outputLanguage,
             lectureTitle: current.sourceTitle,
@@ -770,8 +874,8 @@ class AiGenerationService {
           );
           final String prompt = _promptEngine.buildKnowledgeGenerationPrompt(
             request: request,
-            items: remaining,
-            batchNumber: batch.index,
+            items: items,
+            batchNumber: batchIndex,
             batchCount: plan!.batches.length,
           );
           final IncrementalJsonArrayParser streamParser =
@@ -781,7 +885,7 @@ class AiGenerationService {
           int attempts = 0;
           const int maxRateLimitAttempts = 4;
           while (true) {
-            if (stopRequested || fatalCode != null) return;
+            if (stopRequested || fatalCode != null) return false;
             attempts++;
             try {
               await stage(AiGenerationStage.generatingQuestions);
@@ -808,7 +912,7 @@ class AiGenerationService {
                       stopRequested = true;
                       break;
                     }
-                    await handleRow(row, request, itemsById);
+                    await onRow(row, itemsById, request);
                   }
                 },
               );
@@ -817,37 +921,14 @@ class AiGenerationService {
                   stopRequested ||
                   _stopRequests.contains(current.id)) {
                 stopRequested = true;
-                return;
+                return false;
               }
               if (streamParser.error != null) {
                 fatalCode = 'invalidResponse';
                 fatalDetail = streamParser.error!;
-                return;
+                return false;
               }
-              final List<KnowledgeItem> missing = remaining
-                  .where((KnowledgeItem item) => !done.contains(item.id))
-                  .toList(growable: false);
-              if (missing.isNotEmpty) {
-                for (final KnowledgeItem item in missing) {
-                  done.add(item.id);
-                }
-                addRejection('insufficient', missing.length);
-              }
-              await _planStore.save(
-                operationId: current.id,
-                plan: plan!,
-                doneItemIds: done,
-              );
-              streamBatches++;
-              applyMetrics();
-              current = current.copyWith(
-                generatedCount: streamGenerated,
-                completedBatches: streamBatches,
-                rejectedDuplicates: streamRejected,
-              );
-              await _operations.update(current);
-              onUpdate?.call(current);
-              return;
+              return true;
             } on AiException catch (error) {
               requestCount++;
               if (error.code == 'quota' &&
@@ -857,14 +938,207 @@ class AiGenerationService {
                 await _delay(error.retryAfter!);
                 if (stopRequested || _stopRequests.contains(current.id)) {
                   stopRequested = true;
-                  return;
+                  return false;
                 }
                 continue;
               }
               fatalCode = error.code;
               fatalDetail = error.detail ?? '';
+              return false;
+            }
+          }
+        }
+
+        Future<Map<String, String?>> verifyDrafts(
+          List<GenerationDraft> drafts,
+        ) async {
+          final Map<String, KnowledgeItem> itemsById = <String, KnowledgeItem>{
+            for (final GenerationDraft draft in drafts)
+              draft.item.id: draft.item,
+          };
+          final _VerificationRunResult result = await _verifyCandidates(
+            candidates: <AiGeneratedQuestion>[
+              for (final GenerationDraft draft in drafts) draft.candidate,
+            ],
+            itemsById: itemsById,
+            config: config,
+            apiKey: apiKey,
+          );
+          requestCount += result.requestCount;
+          inputTokens += result.inputTokens;
+          outputTokens += result.outputTokens;
+          thinkingTokens += result.thinkingTokens;
+          cachedTokens += result.cachedTokens;
+          applyMetrics();
+          return result.decisions;
+        }
+
+        Future<void> finalizeDrafts(List<GenerationDraft> drafts) async {
+          if (drafts.isEmpty || stopRequested || fatalCode != null) return;
+          final Map<String, String?> decisions = await verifyDrafts(drafts);
+          final List<GenerationDraft> failed = <GenerationDraft>[];
+          for (final GenerationDraft draft in drafts) {
+            if (stopRequested || fatalCode != null) return;
+            final String? reason =
+                decisions[draft.item.id] ?? 'verifierFailure';
+            if (reason == null) {
+              await saveCandidate(draft.candidate, draft.item);
+              await removeDraft(draft.item.id);
+            } else {
+              failed.add(draft);
+            }
+          }
+          if (failed.isEmpty || stopRequested || fatalCode != null) return;
+          final Map<String, AiGeneratedQuestion> regenerated =
+              <String, AiGeneratedQuestion>{};
+          final List<KnowledgeItem> failedItems = <KnowledgeItem>[
+            for (final GenerationDraft draft in failed) draft.item,
+          ];
+          final bool streamed = await streamItems(
+            items: failedItems,
+            batchIndex: failed.first.batchIndex,
+            onRow: (
+              Map<String, Object?> row,
+              Map<String, KnowledgeItem> itemsById,
+              AiGenerationRequest request,
+            ) async {
+              final result = await validateRowCore(row, request, itemsById);
+              final KnowledgeItem? item = result.item;
+              final AiGeneratedQuestion? candidate = result.candidate;
+              if (item == null || candidate == null) return;
+              if (regenerated.containsKey(item.id)) return;
+              final List<AiGeneratedQuestion> deduped = _deduplicator.filter(
+                <AiGeneratedQuestion>[candidate],
+                existing: existing,
+              );
+              if (deduped.isEmpty) return;
+              regenerated[item.id] = deduped.single;
+              existing.add(DedupeRecord.fromGenerated(deduped.single));
+              tested.add(
+                _testedLabel(
+                  question: deduped.single.question,
+                  objective: deduped.single.learningObjective,
+                  answer: deduped.single.answerText,
+                ),
+              );
+            },
+          );
+          if (!streamed || stopRequested || fatalCode != null) return;
+          final List<GenerationDraft> regenDrafts = <GenerationDraft>[];
+          for (final GenerationDraft draft in failed) {
+            final AiGeneratedQuestion? candidate = regenerated[draft.item.id];
+            if (candidate == null) {
+              await dropDraft(
+                draft,
+                decisions[draft.item.id] ?? 'verifierFailure',
+              );
+            } else {
+              final GenerationDraft updated = draft.copyWith(
+                candidate: candidate,
+                regenerateAttempted: true,
+              );
+              final int index = activeDrafts.indexWhere(
+                (GenerationDraft item) => item.item.id == draft.item.id,
+              );
+              if (index >= 0) activeDrafts[index] = updated;
+              await _draftStore.save(current.id, activeDrafts);
+              regenDrafts.add(updated);
+            }
+          }
+          if (regenDrafts.isEmpty || stopRequested || fatalCode != null) return;
+          final Map<String, String?> secondDecisions =
+              await verifyDrafts(regenDrafts);
+          for (final GenerationDraft draft in regenDrafts) {
+            if (stopRequested || fatalCode != null) return;
+            final String? reason =
+                secondDecisions[draft.item.id] ?? 'verifierFailure';
+            if (reason == null) {
+              await saveCandidate(draft.candidate, draft.item);
+              await removeDraft(draft.item.id);
+            } else {
+              await dropDraft(draft, reason);
+            }
+          }
+        }
+
+        Future<void> processBatch(AllocationBatch batch) async {
+          if (stopRequested || fatalCode != null) return;
+          final List<KnowledgeItem> remaining = batch.items
+              .where((KnowledgeItem item) => !done.contains(item.id))
+              .toList(growable: false);
+          if (remaining.isEmpty) return;
+          final List<GenerationDraft> batchDrafts = <GenerationDraft>[];
+          final bool streamed = await streamItems(
+            items: remaining,
+            batchIndex: batch.index,
+            onRow: (
+              Map<String, Object?> row,
+              Map<String, KnowledgeItem> itemsById,
+              AiGenerationRequest request,
+            ) async {
+              await handleRow(
+                row,
+                request,
+                itemsById,
+                batchIndex: batch.index,
+                batchDrafts: batchDrafts,
+              );
+            },
+          );
+          if (!streamed || stopRequested || fatalCode != null) return;
+          if (current.isAccuratePipeline && batchDrafts.isNotEmpty) {
+            if (stopRequested || _stopRequests.contains(current.id)) {
+              stopRequested = true;
               return;
             }
+            await finalizeDrafts(batchDrafts);
+            if (fatalCode != null || stopRequested) return;
+            if (_stopRequests.contains(current.id)) {
+              stopRequested = true;
+              return;
+            }
+          }
+          final List<KnowledgeItem> missing = remaining
+              .where((KnowledgeItem item) => !done.contains(item.id))
+              .toList(growable: false);
+          if (missing.isNotEmpty) {
+            for (final KnowledgeItem item in missing) {
+              done.add(item.id);
+              activeDrafts.removeWhere(
+                (GenerationDraft draft) => draft.item.id == item.id,
+              );
+            }
+            await _draftStore.save(current.id, activeDrafts);
+            addRejection('insufficient', missing.length);
+          }
+          await _planStore.save(
+            operationId: current.id,
+            plan: plan!,
+            doneItemIds: done,
+          );
+          streamBatches++;
+          applyMetrics();
+          current = current.copyWith(
+            generatedCount: streamGenerated,
+            completedBatches: streamBatches,
+            rejectedDuplicates: streamRejected,
+            draftCount: activeDrafts.length,
+          );
+          await _operations.update(current);
+          onUpdate?.call(current);
+        }
+
+        if (current.isAccuratePipeline && activeDrafts.isNotEmpty) {
+          final List<GenerationDraft> pending =
+              List<GenerationDraft>.of(activeDrafts);
+          await finalizeDrafts(pending);
+          if (fatalCode != null) {
+            await fail(fatalCode!, fatalDetail);
+            return current;
+          }
+          if (stopRequested || _stopRequests.contains(current.id)) {
+            _consumeStop(current.id);
+            return await pause();
           }
         }
 
@@ -1631,6 +1905,103 @@ class AiGenerationService {
     return questions;
   }
 
+  /// Runs the independent Phase 5 verifier in batches of at most 20 questions.
+  /// A verifier transport/parse failure is reported as `verifierFailure` for
+  /// its questions (so the caller can regenerate once then drop), never as a
+  /// silent acceptance.
+  Future<_VerificationRunResult> _verifyCandidates({
+    required List<AiGeneratedQuestion> candidates,
+    required Map<String, KnowledgeItem> itemsById,
+    required AiConfig config,
+    required String apiKey,
+  }) async {
+    final Map<String, String?> decisions = <String, String?>{};
+    int requestCount = 0;
+    int inputTokens = 0;
+    int outputTokens = 0;
+    int thinkingTokens = 0;
+    int cachedTokens = 0;
+    for (int offset = 0; offset < candidates.length; offset += 20) {
+      final int end =
+          offset + 20 > candidates.length ? candidates.length : offset + 20;
+      final List<AiGeneratedQuestion> chunk = candidates.sublist(offset, end);
+      final List<VerificationQuestion> questions = <VerificationQuestion>[];
+      final Map<String, AiGeneratedQuestion> byId =
+          <String, AiGeneratedQuestion>{};
+      for (final AiGeneratedQuestion candidate in chunk) {
+        final String id = candidate.sourceItemId;
+        final KnowledgeItem? item = itemsById[id];
+        if (id.isEmpty || item == null) {
+          decisions[id.isEmpty ? candidate.question : id] = 'verifierFailure';
+          continue;
+        }
+        byId[id] = candidate;
+        questions.add(
+          VerificationQuestion(
+            questionId: id,
+            question: candidate.question,
+            options: candidate.options,
+            sourceItem: item,
+          ),
+        );
+      }
+      if (questions.isEmpty) continue;
+      final Set<String> ids = questions.map((q) => q.questionId).toSet();
+      try {
+        final AiGenerationOutput output = await _ai.generateQuestionsDetailed(
+          config: config,
+          apiKey: apiKey,
+          prompt: QuestionVerifier.buildPrompt(questions),
+          responseJsonSchema: QuestionVerifier.responseSchema,
+          thinkingLevel: 'low',
+        );
+        requestCount += output.requestCount;
+        inputTokens += output.inputTokens;
+        outputTokens += output.outputTokens;
+        thinkingTokens += output.thinkingTokens;
+        cachedTokens += output.cachedTokens;
+        final VerificationParseResult parsed =
+            QuestionVerifier.parse(output.text, expectedIds: ids);
+        if (!parsed.isValid) {
+          for (final String id in ids) {
+            decisions[id] = 'verifierFailure';
+          }
+          continue;
+        }
+        for (final String id in ids) {
+          final VerificationCheck? check = parsed.checks[id];
+          final AiGeneratedQuestion? candidate = byId[id];
+          if (check == null || candidate == null) {
+            decisions[id] = 'verifierFailure';
+          } else {
+            decisions[id] = QuestionVerifier.evaluate(
+              candidate: candidate,
+              check: check,
+            );
+          }
+        }
+      } on AiException catch (_) {
+        requestCount++;
+        for (final String id in ids) {
+          decisions[id] = 'verifierFailure';
+        }
+      } catch (_) {
+        requestCount++;
+        for (final String id in ids) {
+          decisions[id] = 'verifierFailure';
+        }
+      }
+    }
+    return _VerificationRunResult(
+      decisions: decisions,
+      requestCount: requestCount,
+      inputTokens: inputTokens,
+      outputTokens: outputTokens,
+      thinkingTokens: thinkingTokens,
+      cachedTokens: cachedTokens,
+    );
+  }
+
   Future<void> _delay(Duration duration) {
     final Future<void> Function(Duration)? override = _delayOverride;
     return override == null
@@ -1786,6 +2157,24 @@ class AiGenerationService {
       throw const AiGenerationException('invalidPipelineMode');
     }
   }
+}
+
+class _VerificationRunResult {
+  const _VerificationRunResult({
+    required this.decisions,
+    this.requestCount = 0,
+    this.inputTokens = 0,
+    this.outputTokens = 0,
+    this.thinkingTokens = 0,
+    this.cachedTokens = 0,
+  });
+
+  final Map<String, String?> decisions;
+  final int requestCount;
+  final int inputTokens;
+  final int outputTokens;
+  final int thinkingTokens;
+  final int cachedTokens;
 }
 
 /// Small adaptive concurrency gate: starts at up to 3 parallel requests and can

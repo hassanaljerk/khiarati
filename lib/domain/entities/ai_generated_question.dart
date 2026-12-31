@@ -56,6 +56,70 @@ class AiGeneratedQuestion {
   /// types, the correct option for option-based types.
   String get answerText => correctAnswer.trim();
 
+  Map<String, Object?> toJson() => <String, Object?>{
+        'question': question,
+        'correctAnswer': correctAnswer,
+        'questionType': questionType.name,
+        'difficulty': difficulty.name,
+        'options': options,
+        'explanation': explanation,
+        'acceptedAnswers': acceptedAnswers,
+        'term': term,
+        'learningObjective': learningObjective,
+        'sourceLanguage': sourceLanguage,
+        'targetLanguage': targetLanguage,
+        'correctAnswerIndex': correctAnswerIndex,
+        'sourcePage': sourcePage,
+        'sourceReference': sourceReference,
+        'sourceItemId': sourceItemId,
+      };
+
+  static AiGeneratedQuestion? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final Map<String, Object?> json = raw.cast<String, Object?>();
+    final Object? question = json['question'];
+    final Object? answer = json['correctAnswer'];
+    if (question is! String || question.trim().isEmpty) return null;
+    if (answer is! String || answer.trim().isEmpty) return null;
+    final List<String> options = <String>[
+      for (final Object? item
+          in (json['options'] as List<Object?>? ?? const <Object?>[]))
+        if (item is String) item,
+    ];
+    final List<String> accepted = <String>[
+      for (final Object? item
+          in (json['acceptedAnswers'] as List<Object?>? ?? const <Object?>[]))
+        if (item is String) item,
+    ];
+    final String typeName = (json['questionType'] as String?) ?? '';
+    AiQuestionType type = AiQuestionType.multipleChoice;
+    for (final AiQuestionType candidate in AiQuestionType.values) {
+      if (candidate.name == typeName) type = candidate;
+    }
+    final String difficultyName = (json['difficulty'] as String?) ?? '';
+    QuestionDifficulty difficulty = QuestionDifficulty.unspecified;
+    for (final QuestionDifficulty candidate in QuestionDifficulty.values) {
+      if (candidate.name == difficultyName) difficulty = candidate;
+    }
+    return AiGeneratedQuestion(
+      question: question,
+      correctAnswer: answer,
+      questionType: type,
+      difficulty: difficulty,
+      options: options,
+      explanation: (json['explanation'] as String?) ?? '',
+      acceptedAnswers: accepted,
+      term: (json['term'] as String?) ?? '',
+      learningObjective: (json['learningObjective'] as String?) ?? '',
+      sourceLanguage: (json['sourceLanguage'] as String?) ?? '',
+      targetLanguage: (json['targetLanguage'] as String?) ?? '',
+      correctAnswerIndex: (json['correctAnswerIndex'] as int?) ?? 0,
+      sourcePage: (json['sourcePage'] as int?) ?? 0,
+      sourceReference: (json['sourceReference'] as String?) ?? '',
+      sourceItemId: (json['sourceItemId'] as String?) ?? '',
+    );
+  }
+
   AiGeneratedQuestion copyWith({
     String? question,
     String? correctAnswer,

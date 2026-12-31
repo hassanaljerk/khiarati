@@ -832,6 +832,12 @@ class AppLocalizations {
   String get aiGenerationNone => _strings['aiGenerationNone']!;
   String get aiGenerationReasonDuplicate => _strings['aiGenerationReasonDuplicate']!;
   String get aiGenerationReasonInvalid => _strings['aiGenerationReasonInvalid']!;
+  String get aiGenerationReasonInsufficient => _strings['aiGenerationReasonInsufficient']!;
+  String get aiGenerationReasonMismatch => _strings['aiGenerationReasonMismatch']!;
+  String get aiGenerationReasonAmbiguous => _strings['aiGenerationReasonAmbiguous']!;
+  String get aiGenerationReasonUnsupported => _strings['aiGenerationReasonUnsupported']!;
+  String get aiGenerationReasonVerifierFailure => _strings['aiGenerationReasonVerifierFailure']!;
+  String aiGenerationDraftsChecking(Object count) => _strings['aiGenerationDraftsChecking']!.replaceAll('{count}', count.toString());
   String aiGenerationModel(Object model) => _strings['aiGenerationModel']!.replaceAll('{model}', model.toString());
   String get aiGenerationDoNotClose => _strings['aiGenerationDoNotClose']!;
   String get aiGenerationFailed => _strings['aiGenerationFailed']!;
@@ -1972,6 +1978,12 @@ const Map<String, String> _en = <String, String>{
   'aiGenerationNone': 'None',
   'aiGenerationReasonDuplicate': 'Duplicate',
   'aiGenerationReasonInvalid': 'Invalid',
+  'aiGenerationReasonInsufficient': 'Insufficient content',
+  'aiGenerationReasonMismatch': 'Verification mismatch',
+  'aiGenerationReasonAmbiguous': 'Ambiguous answer',
+  'aiGenerationReasonUnsupported': 'Unsupported by source',
+  'aiGenerationReasonVerifierFailure': 'Verifier failure',
+  'aiGenerationDraftsChecking': '{count} drafts checking',
   'aiGenerationModel': 'Model: {model}',
   'aiGenerationDoNotClose': 'Generation is running. Keep this screen open; saved batches are kept if it fails.',
   'aiGenerationFailed': 'Generation stopped',
@@ -3095,6 +3107,12 @@ const Map<String, String> _ar = <String, String>{
   'aiGenerationNone': 'لا شيء',
   'aiGenerationReasonDuplicate': 'مكرر',
   'aiGenerationReasonInvalid': 'غير صالح',
+  'aiGenerationReasonInsufficient': 'محتوى غير كافٍ',
+  'aiGenerationReasonMismatch': 'عدم تطابق في التحقق',
+  'aiGenerationReasonAmbiguous': 'إجابة غامضة',
+  'aiGenerationReasonUnsupported': 'غير مدعومة من المصدر',
+  'aiGenerationReasonVerifierFailure': 'فشل التحقق',
+  'aiGenerationDraftsChecking': '{count} مسودات قيد التحقق',
   'aiGenerationModel': 'النموذج: {model}',
   'aiGenerationDoNotClose': 'التوليد قيد التنفيذ. أبقِ هذه الشاشة مفتوحة؛ تُحفظ الدفعات الناجحة إذا فشلت العملية.',
   'aiGenerationFailed': 'توقف التوليد',
