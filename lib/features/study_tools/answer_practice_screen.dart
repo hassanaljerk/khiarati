@@ -13,7 +13,9 @@ import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/explanation_card.dart';
 import '../../core/widgets/progress_ring.dart';
 import '../../domain/entities/question.dart';
+import '../../domain/entities/question_stats.dart';
 import '../../domain/entities/question_type.dart';
+import '../../domain/entities/study_mode.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/motion/motion.dart';
 
@@ -39,10 +41,14 @@ class AnswerPracticeScreen extends ConsumerStatefulWidget {
     super.key,
     required this.bankId,
     required this.bankTitle,
+    this.mode = StudyMode.allQuestions,
+    this.randomOrder = false,
   });
 
   final int bankId;
   final String bankTitle;
+  final StudyMode mode;
+  final bool randomOrder;
 
   @override
   ConsumerState<AnswerPracticeScreen> createState() =>
@@ -76,12 +82,21 @@ class _AnswerPracticeScreenState extends ConsumerState<AnswerPracticeScreen> {
   Future<void> _load() async {
     final List<Question> all =
         await ref.read(questionRepositoryProvider).getByBank(widget.bankId);
+    final Map<int, QuestionStats> stats =
+        await ref.read(learningRepositoryProvider).statsForBank(widget.bankId);
     if (!mounted) return;
+    final List<Question> textQuestions = all
+        .where((Question q) =>
+            q.type != QuestionType.mcq && q.type != QuestionType.trueFalse)
+        .toList(growable: false);
+    final List<Question> selected = ref.read(questionSelectorProvider).select(
+          questions: textQuestions,
+          statsByQuestionId: stats,
+          mode: widget.mode,
+          randomOrder: widget.randomOrder,
+        );
     setState(() {
-      _items = all
-          .where((Question q) =>
-              q.type != QuestionType.mcq && q.type != QuestionType.trueFalse)
-          .toList(growable: false);
+      _items = selected;
       _loading = false;
     });
   }
@@ -345,6 +360,7 @@ class _AnswerPracticeScreenState extends ConsumerState<AnswerPracticeScreen> {
               masteryThreshold:
                   ref.read(settingsControllerProvider).masteryThreshold,
             );
+        ref.invalidateLibraryCaches();
       }
       if (!mounted) return;
       setState(() {

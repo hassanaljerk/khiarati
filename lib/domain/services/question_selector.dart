@@ -2,7 +2,6 @@ import 'dart:math';
 
 import '../entities/question.dart';
 import '../entities/question_stats.dart';
-import '../entities/question_type.dart';
 import '../entities/study_mode.dart';
 import 'smart_review.dart';
 
@@ -30,10 +29,7 @@ class QuestionSelector {
   }) {
     final List<Question> filtered = questions
         .where(
-          (Question q) =>
-              !q.isDeleted &&
-              q.type == QuestionType.mcq &&
-              _include(q, statsByQuestionId, mode),
+          (Question q) => !q.isDeleted && _include(q, statsByQuestionId, mode),
         )
         .toList();
 

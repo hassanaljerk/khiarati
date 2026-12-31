@@ -176,7 +176,8 @@ void main() {
   });
 
   test('terminology parser rejects translated/mixed/sentence answers', () {
-    const String source = 'تستخدم الخلية Cell Membrane في تنظيم الدخول.';
+    const String source =
+        'تستخدم الخلية Cell Membrane في تنظيم الدخول. E. coli بكتيريا شائعة.';
     final AiGenerationRequest terminologyRequest = requestForType(
       PromptContentType.englishTerminology,
       sourceText: source,
@@ -200,10 +201,18 @@ void main() {
     expect(valid.issues, isEmpty);
     expect(valid.questions.single.answerText, 'Cell Membrane');
 
+    // Scientific terms may contain internal periods (for example E. coli),
+    // while trailing periods and sentence boundaries remain invalid.
+    final AiBatchParseResult periodTerm = parse('E. coli');
+    expect(periodTerm.issues, isEmpty);
+    expect(periodTerm.questions.single.answerText, 'E. coli');
+
     for (final String invalid in <String>[
       'Cell Membrane.',
+      'E. coli.',
       'Cell Membrane الخلية',
       'This is a long explanatory sentence about the Cell Membrane in biology',
+      'This is a sentence. Another sentence',
       'الخلية',
     ]) {
       final AiBatchParseResult result = parse(invalid);

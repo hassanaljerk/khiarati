@@ -2,10 +2,10 @@ import 'question_type.dart';
 
 /// The seven question types supported by the dedicated AI generation flow.
 ///
-/// One bank holds exactly one type. The first two map to the existing practice
-/// types; the answer-based types are stored in the same questions table with
-/// their model answer in `answer_text` and are excluded from the multiple-choice
-/// practice selector until a dedicated practice surface exists.
+/// One bank holds exactly one type. The first two map to the existing
+/// option-based practice types; the answer-based types are stored in the same
+/// questions table with their model answer in `answer_text` and use the
+/// answer-practice player for study modes.
 enum AiQuestionType {
   multipleChoice,
   trueFalse,

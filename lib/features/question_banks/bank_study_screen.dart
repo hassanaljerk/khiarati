@@ -24,6 +24,7 @@ import '../lecture_generation/upload_screen.dart';
 import '../quiz/quiz_screen.dart';
 import '../quiz/study_mode_text.dart';
 import '../study_tools/answer_bank_screen.dart';
+import '../study_tools/answer_practice_screen.dart';
 import '../study_tools/bookmarks_screen.dart';
 import '../study_tools/error_notebook_screen.dart';
 import '../study_tools/flashcards_screen.dart';
@@ -117,7 +118,13 @@ class BankStudyScreen extends ConsumerWidget {
                 l10n.homeQuickStudy,
                 onPressed: data.countFor(defaultMode) == 0
                     ? null
-                    : () => _startQuiz(context, ref, defaultMode, randomOrder),
+                    : () => _startQuiz(
+                          context,
+                          ref,
+                          defaultMode,
+                          randomOrder,
+                          answerBased: answerBased,
+                        ),
               ),
             ),
             if (answerBased) ...<Widget>[
@@ -179,7 +186,13 @@ class BankStudyScreen extends ConsumerWidget {
                   count: data.countFor(mode),
                   onTap: data.countFor(mode) == 0
                       ? null
-                      : () => _startQuiz(context, ref, mode, randomOrder),
+                      : () => _startQuiz(
+                            context,
+                            ref,
+                            mode,
+                            randomOrder,
+                            answerBased: answerBased,
+                          ),
                 ),
             AppSectionTitle(l10n.bankSectionReview),
             _SubjectTools(bankId: bankId, bankTitle: title),
@@ -219,18 +232,26 @@ class BankStudyScreen extends ConsumerWidget {
     WidgetRef ref,
     StudyMode mode,
     bool randomOrder, {
+    required bool answerBased,
     List<int>? restrictToQuestionIds,
     String? sessionTitle,
   }) async {
     await Navigator.of(context).push<void>(
       AppPageRoute<void>(
-        builder: (_) => QuizScreen(
-          bankId: bankId,
-          bankTitle: sessionTitle ?? bankTitle,
-          mode: mode,
-          randomOrder: randomOrder,
-          restrictToQuestionIds: restrictToQuestionIds,
-        ),
+        builder: (_) => answerBased
+            ? AnswerPracticeScreen(
+                bankId: bankId,
+                bankTitle: sessionTitle ?? bankTitle,
+                mode: mode,
+                randomOrder: randomOrder,
+              )
+            : QuizScreen(
+                bankId: bankId,
+                bankTitle: sessionTitle ?? bankTitle,
+                mode: mode,
+                randomOrder: randomOrder,
+                restrictToQuestionIds: restrictToQuestionIds,
+              ),
       ),
     );
     _refreshAll(ref);

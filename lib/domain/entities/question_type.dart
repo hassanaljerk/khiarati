@@ -6,7 +6,7 @@
 /// True/False so they still share identity, history, favorites and statistics.
 /// The remaining values are used by the dedicated AI generation flow for
 /// answer-based exercises; they keep their model answer in `answer_text` and
-/// are intentionally excluded from the multiple-choice quiz selector.
+/// use the answer-practice player for all study modes.
 enum QuestionType {
   mcq,
   trueFalse,

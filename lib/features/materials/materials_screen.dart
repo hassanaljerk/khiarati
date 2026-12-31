@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../app/providers.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_fab.dart';
 import '../../core/widgets/app_page.dart';
 import '../../core/widgets/app_section.dart';
@@ -12,7 +13,9 @@ import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/material_card.dart';
+import '../../core/widgets/segmented_progress_bar.dart';
 import '../../domain/entities/material.dart';
+import '../../domain/entities/progress_breakdown.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/motion/motion.dart';
 import '../subjects/new_subject_screen.dart';
@@ -40,6 +43,23 @@ class _MaterialsScreenState extends ConsumerState<MaterialsScreen> {
     final AppPalette palette = AppPalette.of(context);
     final AsyncValue<List<MaterialOverview>> materials =
         ref.watch(materialsProvider);
+    final List<MaterialOverview> materialValues =
+        materials.value ?? const <MaterialOverview>[];
+    final ProgressBreakdown overallBreakdown = ProgressBreakdown.fromCounts(
+      total: materialValues.fold<int>(
+        0,
+        (int sum, MaterialOverview item) => sum + item.totalQuestions,
+      ),
+      mastered: materialValues.fold<int>(
+        0,
+        (int sum, MaterialOverview item) => sum + item.masteredQuestions,
+      ),
+      initialMastery: materialValues.fold<int>(
+        0,
+        (int sum, MaterialOverview item) =>
+            sum + item.principleMasteryQuestions,
+      ),
+    );
     return AppPage(
       bottomSafe: false,
       floatingActionButton: AppFab(
@@ -63,6 +83,18 @@ class _MaterialsScreenState extends ConsumerState<MaterialsScreen> {
           style: TextStyle(color: palette.sub, fontSize: 13, height: 1.5),
         ),
         const SizedBox(height: 12),
+        if (materials.hasValue)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: AppCard(
+              key: const ValueKey<String>('materials-overall-progress'),
+              child: LearningProgressSummary(
+                breakdown: overallBreakdown,
+                title: l10n.homeOverallProgress,
+                height: 8,
+              ),
+            ),
+          ),
         AppTextField(
           l10n.materialsSearchHint,
           onChanged: (String value) => setState(() => _query = value),

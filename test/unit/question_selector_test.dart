@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:khiarati/domain/entities/question.dart';
 import 'package:khiarati/domain/entities/question_stats.dart';
+import 'package:khiarati/domain/entities/question_type.dart';
 import 'package:khiarati/domain/entities/study_mode.dart';
 import 'package:khiarati/domain/services/question_selector.dart';
 
@@ -207,6 +208,56 @@ void main() {
       );
       expect(ids(result).toSet(), <int>{1, 2});
     });
+  });
+
+  test('all question types participate in every study mode', () {
+    final List<Question> typed = <Question>[
+      question(20),
+      question(21).copyWith(type: QuestionType.trueFalse),
+      question(22).copyWith(type: QuestionType.fillBlank, answerText: 'A'),
+      question(23).copyWith(
+        type: QuestionType.questionAnswer,
+        answerText: 'A',
+      ),
+      question(24).copyWith(
+        type: QuestionType.translationWriting,
+        answerText: 'A',
+      ),
+      question(25).copyWith(type: QuestionType.definitions, answerText: 'A'),
+      question(26).copyWith(
+        type: QuestionType.understandingAnalysis,
+        answerText: 'A',
+      ),
+    ];
+    final Map<int, QuestionStats> typedHistory = <int, QuestionStats>{
+      20: stats(20, total: 2, correct: 2, streak: 2, mastered: true),
+      21: stats(21, total: 1, incorrect: 1),
+      22: stats(22, total: 1, correct: 1, streak: 1),
+    };
+
+    for (final StudyMode mode in StudyMode.values) {
+      final List<Question> result = selector.select(
+        questions: typed,
+        statsByQuestionId: typedHistory,
+        mode: mode,
+      );
+      switch (mode) {
+        case StudyMode.smartRetry:
+          expect(ids(result), isNot(contains(20)));
+          expect(ids(result), containsAll(<int>[21, 22, 23, 24, 25, 26]));
+        case StudyMode.fullReview:
+        case StudyMode.allQuestions:
+          expect(ids(result), hasLength(typed.length));
+        case StudyMode.wrongOnly:
+          expect(ids(result), <int>[21]);
+        case StudyMode.masteredOnly:
+          expect(ids(result), <int>[20]);
+        case StudyMode.needsPractice:
+          expect(ids(result), containsAll(<int>[21, 23, 24, 25, 26]));
+          expect(ids(result), isNot(contains(20)));
+          expect(ids(result), isNot(contains(22)));
+      }
+    }
   });
 
   test('an empty bank yields an empty selection in every mode', () {

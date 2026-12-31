@@ -11,9 +11,11 @@ import '../../core/widgets/app_page.dart';
 import '../../core/widgets/app_section.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/segmented_progress_bar.dart';
 import '../../domain/entities/ai_generation_operation.dart';
 import '../../domain/entities/bank_overview.dart';
 import '../../domain/entities/material.dart';
+import '../../domain/entities/progress_breakdown.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/motion/motion.dart';
 import '../ai_generation/generation_progress_screen.dart';
@@ -132,7 +134,34 @@ class KindBanksScreen extends ConsumerWidget {
                 ),
               ];
             }
+            final ProgressBreakdown overallBreakdown =
+                ProgressBreakdown.fromCounts(
+              total: list.fold<int>(
+                0,
+                (int sum, BankOverview bank) => sum + bank.totalQuestions,
+              ),
+              mastered: list.fold<int>(
+                0,
+                (int sum, BankOverview bank) => sum + bank.masteredQuestions,
+              ),
+              initialMastery: list.fold<int>(
+                0,
+                (int sum, BankOverview bank) =>
+                    sum + bank.initialMasteryQuestions,
+              ),
+            );
             return <Widget>[
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: AppCard(
+                  key: const ValueKey<String>('kind-banks-overall-progress'),
+                  child: LearningProgressSummary(
+                    breakdown: overallBreakdown,
+                    title: l10n.homeOverallProgress,
+                    height: 8,
+                  ),
+                ),
+              ),
               for (int i = 0; i < list.length; i++)
                 Reveal(
                   order: i,

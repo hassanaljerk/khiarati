@@ -355,7 +355,16 @@ class AiGeneratedQuestionsParser {
       return 'must contain only the exact English term, not Arabic text or a '
           'bilingual translation';
     }
-    if (RegExp(r'[.!?؟؛;\n\r]').hasMatch(trimmed)) {
+    if (RegExp(r'[!?؟؛;\n\r]').hasMatch(trimmed)) {
+      return 'must be an individual English term, not an explanatory sentence '
+          'or definition';
+    }
+    // Internal periods are valid in terms such as "E. coli" (period followed
+    // by lowercase continuation), but trailing periods and sentence boundaries
+    // still indicate an explanatory sentence/definition.
+    if (trimmed.endsWith('.') ||
+        RegExp(r'\.{2,}').hasMatch(trimmed) ||
+        RegExp(r'\.\s+[A-Z\u0600-\u06FF]').hasMatch(trimmed)) {
       return 'must be an individual English term, not an explanatory sentence '
           'or definition';
     }

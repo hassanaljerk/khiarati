@@ -324,6 +324,7 @@ class _TrueFalseScreenState extends ConsumerState<TrueFalseScreen> {
             masteryThreshold:
                 ref.read(settingsControllerProvider).masteryThreshold,
           );
+      ref.invalidateLibraryCaches();
       if (!mounted) return;
       setState(() {
         _saving = false;

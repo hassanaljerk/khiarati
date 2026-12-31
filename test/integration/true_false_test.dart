@@ -38,7 +38,7 @@ void main() {
     if (dir.existsSync()) await dir.delete(recursive: true);
   });
 
-  test('True/False is a stored distinct type excluded from MCQ selection',
+  test('True/False is a stored distinct type selected with all question types',
       () async {
     final int bankId = await banks.create(const QuestionBank(title: 'Chem'));
     final int tfId = await questions.insert(
@@ -83,7 +83,7 @@ void main() {
       statsByQuestionId: const {},
       mode: StudyMode.allQuestions,
     );
-    expect(selected.map((Question q) => q.id), <int>[mcqId]);
+    expect(selected.map((Question q) => q.id), <int>[tfId, mcqId]);
 
     // Answer history uses the shared stats table.
     await learning.recordAnswer(
