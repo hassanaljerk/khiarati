@@ -333,6 +333,7 @@ void main() {
     );
     await _waitFor(
         () async => (await questions.getByBank(prepared.bankId!)).length == 1);
+    await _waitFor(() async => updateCounts.contains(1));
     expect(runCompleted, isFalse);
     expect(updateCounts, contains(1));
     streamController!.add(
@@ -483,7 +484,11 @@ void main() {
       config: config,
       apiKey: 'test-key',
     );
-    expect(done.status, AiGenerationStatus.completed);
+    expect(
+      done.status,
+      AiGenerationStatus.completed,
+      reason: '${done.errorCode}: ${done.errorDetail}',
+    );
     expect(done.generatedCount, 25);
     expect(delays, contains(const Duration(seconds: 1)));
     expect(maxActive, lessThanOrEqualTo(3));
@@ -565,7 +570,13 @@ void main() {
     expect(failed.status, AiGenerationStatus.failed);
     expect(failed.errorCode, 'network');
     expect(failed.generatedCount, 1);
-    expect((await questions.getByBank(prepared.bankId!)).length, 1);
+    final List<Question> firstStored =
+        await questions.getByBank(prepared.bankId!);
+    expect(firstStored, hasLength(1));
+    final String doneItemId = RegExp(r'-(p\d+-i\d+)$')
+            .firstMatch(firstStored.single.externalId)
+            ?.group(1) ??
+        '';
 
     final AiGenerationOperation resumed = await service.resume(
       operationId: failed.id,
@@ -588,7 +599,8 @@ void main() {
         .toSet();
     expect(firstIds.length, 2);
     expect(secondIds.length, 1);
-    expect(firstIds.intersection(secondIds), isEmpty);
+    expect(doneItemId, isNotEmpty);
+    expect(secondIds, isNot(contains(doneItemId)));
   });
 
   test('truncated stream keeps completed question and resume continues',

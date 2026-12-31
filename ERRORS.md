@@ -785,6 +785,16 @@ final error report.
 
 ---
 
+## E-040 — CI run 52972315005 failed three Phase 4 integration tests
+
+- **Related task:** Part C / Phase 4 streaming pipeline.
+- **Type:** Test synchronization/assertion issues plus 429 retry failure under investigation.
+- **Evidence:** Verify Tests run `52972315005` on commit `285b4d8` passed analyze and most tests; `streaming_generation_test.dart` failed: incremental test checked `onUpdate` before callback ran; broken-stream resume test incorrectly expected the second prompt's item subset to be disjoint from the first prompt (it should be disjoint from already-saved item ids); 429 test returned failed status.
+- **Fix applied:** Wait for the onUpdate callback, compare remaining prompt item ids against persisted done ids, and include error code/detail in the 429 assertion for diagnosis. Pending CI re-run.
+- **Verification:** Pending next Verify Tests run. **Status: OPEN — fixes pushed for verification.**
+
+---
+
 ## Confirmed defects
 
 - Historical TASK 02 items E-003–E-006 are resolved and verified by CI; see their entries above.
