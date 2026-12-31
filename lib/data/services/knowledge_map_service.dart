@@ -246,7 +246,7 @@ class KnowledgeMapService {
       }
       final KnowledgeMap map = parsed.map!;
       if (totalPages != null && map.totalPages != totalPages) {
-        throw KnowledgeMapException(
+        throw const KnowledgeMapException(
           'knowledgeMapFailed',
           detail: 'Knowledge map totalPages changed between page ranges.',
         );

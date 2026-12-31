@@ -765,6 +765,16 @@ final error report.
 
 ---
 
+## E-038 — CI run 52969078639 failed analyze for Phase 3 commit
+
+- **Related task:** Part B / Phase 3 knowledge map.
+- **Type:** Analyzer lint/import issues.
+- **Evidence:** Verify Tests run `52969078639` on commit `07dff01` passed format/l10n but failed analyze: `prefer_const_constructors` at `knowledge_map_service.dart:249` and unused `knowledge_map.dart` import in `knowledge_map_service_test.dart`.
+- **Fix applied:** Added `const` to the exception and removed the unused test import.
+- **Verification:** Pending next Verify Tests run. **Status: OPEN — fix pushed for verification.**
+
+---
+
 ## Confirmed defects
 
 - Historical TASK 02 items E-003–E-006 are resolved and verified by CI; see their entries above.

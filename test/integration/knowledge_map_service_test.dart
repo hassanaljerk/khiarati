@@ -9,7 +9,6 @@ import 'package:khiarati/data/services/ai_service.dart';
 import 'package:khiarati/data/services/knowledge_map_service.dart';
 import 'package:khiarati/data/services/knowledge_map_store.dart';
 import 'package:khiarati/domain/entities/ai_config.dart';
-import 'package:khiarati/domain/entities/knowledge_map.dart';
 import 'package:khiarati/domain/services/knowledge_map_prompt.dart';
 import 'package:path/path.dart' as p;
 
