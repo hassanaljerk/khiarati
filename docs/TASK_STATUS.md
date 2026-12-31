@@ -84,7 +84,7 @@ Step 0 CI follow-ups:
 | Part C | Phase 4 persisted allocation, streaming generation, parallel/429/resume | COMPLETED | `ead4077` / Verify `52973061221` |
 | Part D | Phase 5 verification, drafts, Accurate/Fast modes | COMPLETED | `994b97a` / Verify `52982412280` |
 | Part E | Phase 6 mode selector, metrics/rejected count, 30-question export, docs | COMPLETED | `030107a` / Verify `52983778076` |
-| Part F | Final signed test APK from latest main | IN PROGRESS / report update | see `docs/agent-report.md` and final handoff |
+| Part F | Final signed test APK from latest main | COMPLETED | Build & Release `52985595266` on `9bb8690`; artifact `khiarati-v1.0.3`; report updated |
 
 Physical-device verification remains E-014. Code-execution calculation
 verification is not enabled (structured-output compatibility not confirmed in

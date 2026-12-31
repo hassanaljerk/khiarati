@@ -10,8 +10,10 @@ or force-push. Details, commit hashes, Verify Tests run IDs and APK run IDs are
 in `docs/agent-report.md`, `docs/ai-generation.md` and `ERRORS.md`.
 
 Status: Step 0, Parts A–E completed and verified (latest Part E Verify Tests run
-`52983778076` on `030107a`); Part F final signed test APK is built from the
-latest `main` and recorded in the final handoff/report. Existing UI
+`52983778076` on `030107a`); Part F final signed test APK built successfully
+in Build & Release run `52985595266` on `9bb8690` (artifact
+`khiarati-v1.0.3`, signed with the same release key, package
+`com.aljerk.khiarati`, version `1.0.3+3004`). Existing UI
 reorganization and Mistakes Notebook were preserved (Mistakes Notebook already
 matched the requested subject→bank + ratio-bar design and was not redesigned).
 

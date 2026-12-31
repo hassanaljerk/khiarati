@@ -204,9 +204,30 @@ so it was **not modified or redesigned**.
 
 ## Part F — Final signed test APK
 
-Pending final build after this documentation commit; the final APK run ID,
-artifact name and install-over-current result are reported in the final handoff
-and will be appended here immediately afterward.
+- Build & Release workflow_dispatch run `52985595266` on latest `main` commit
+  `9bb86901d6348cef77b384f0ac39131560924648`: **success** (no tag, no GitHub
+  Release).
+- Artifact: **`khiarati-v1.0.3`** (artifact id `18338733550`), containing
+  `khiarati-v1.0.3.apk` (80,529,609 bytes). SHA-256 of the APK:
+  `080728ce62f964be114071bf4580ae1c74e1280e994d636c221647c96f5ea32b`.
+  The workflow verified the downloaded artifact matches the verified APK.
+- APK details: universal APK, ABIs `arm64-v8a`, `armeabi-v7a`, `x86_64`;
+  package `com.aljerk.khiarati`, `versionName='1.0.3'`, `versionCode='3004'`;
+  ZIP/manifest/DEX/alignment/checksum/signature checks all passed.
+- Signing: V2 signer certificate SHA-256
+  `087c8285f082f8f06541f25d7577ac6dc367580428f34442014de1e1a06a1f86`,
+  identical to the owner's current APK from run `52734180590`.
+- **Install over current app:** yes — expected to install over the existing
+  app without uninstalling or losing data, because package name
+  (`com.aljerk.khiarati`), release signing certificate, and version code
+  (`3004`) are identical to the current APK (Android permits update/reinstall
+  when the package and signing key match and version code is not a downgrade;
+  it is not a version-code increase, so the installer may show an update/
+  reinstall prompt). Physical installation was not run here (Termux has no
+  Android build/adb environment); this is a signature/manifest comparison, not
+  a device test.
+- This report-only commit follows the APK build commit; it changes no app code,
+  so the artifact above is the build of the latest code and docs at build time.
 
 ## What was not tested, and why
 
