@@ -119,6 +119,8 @@ void main() {
     expect(stored.single.materialId, materialId);
     expect(stored.single.text, 'The cell is the basic unit of life.');
 
+    // Wait for the invalidated Workspace material provider to rebuild the tabs.
+    await pumpUntil(tester, find.text('Overview'));
     // Overview reflects the updated subject source count/title.
     await tester.tap(find.text('Overview'));
     await tester.pumpAndSettle();

@@ -717,6 +717,20 @@ final error report.
 
 ---
 
+## E-034 — CI run 52950798135 failed four widget tests after analyzer fix
+
+- **Related task:** Step 0 / TASK_12.
+- **Type:** Test failures (widget-test synchronization / fake-async file I/O).
+- **Evidence:** Verify Tests run `52950798135` on commit `5bd21a7` passed format/l10n/analyze but failed:
+  - `source_management_test.dart`: tapped `Overview` while Workspace was still rebuilding after source invalidation (no widget found).
+  - `bank_routing_test.dart` (Workspace loop): tapped next bank before the popped destination route had finished disappearing.
+  - `bank_routing_test.dart` (subject type test): reused one test across two route stacks; flashcard bank tap ran before second tree/route settled.
+  - `home_unfinished_banks_test.dart`: timed out 10 minutes after `AiGenerationOperationRepository.insert`, whose sidecar file persistence uses real I/O inside the fake-async widget test zone.
+- **Fix applied:** Wait for Workspace tabs after source add; wait until destination route is gone before next bank; split answer/flashcard subject tests and assert capability controls; wrap operation sidecar insert in `tester.runAsync`.
+- **Verification:** Pending next Verify Tests run. **Status: OPEN — fixes pushed for verification.**
+
+---
+
 ## Confirmed defects
 
 - Historical TASK 02 items E-003–E-006 are resolved and verified by CI; see their entries above.

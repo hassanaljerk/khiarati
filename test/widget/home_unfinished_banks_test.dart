@@ -235,36 +235,39 @@ void main() {
     await banks.touch(unfinishedBank, now: DateTime(2026, 5, 2));
 
     final DateTime now = DateTime(2026, 5, 2, 12);
-    await AiGenerationOperationRepository(database).insert(
-      AiGenerationOperation(
-        id: 'op-home-resume',
-        materialId: materialId,
-        materialTitle: 'Chemistry',
-        bankId: unfinishedBank,
-        bankTitle: 'Chemistry unfinished',
-        questionType: AiQuestionType.multipleChoice,
-        difficulty: QuestionDifficulty.medium,
-        outputLanguage: 'en',
-        requestedCount: 10,
-        generatedCount: 3,
-        completedBatches: 1,
-        rejectedDuplicates: 0,
-        status: AiGenerationStatus.paused,
-        stage: AiGenerationStage.generatingQuestions,
-        model: 'gemini-3.8-flash',
-        sourceKind: 'text',
-        sourceTitle: 'Chemistry notes',
-        sourceText: 'Atoms combine to form molecules.',
-        sourceFilePath: '',
-        sourceLanguage: 'ar',
-        targetLanguage: 'en',
-        errorCode: '',
-        errorDetail: '',
-        createdAt: now,
-        updatedAt: now,
-        startedAt: now,
-      ),
+    final AiGenerationOperation operation = AiGenerationOperation(
+      id: 'op-home-resume',
+      materialId: materialId,
+      materialTitle: 'Chemistry',
+      bankId: unfinishedBank,
+      bankTitle: 'Chemistry unfinished',
+      questionType: AiQuestionType.multipleChoice,
+      difficulty: QuestionDifficulty.medium,
+      outputLanguage: 'en',
+      requestedCount: 10,
+      generatedCount: 3,
+      completedBatches: 1,
+      rejectedDuplicates: 0,
+      status: AiGenerationStatus.paused,
+      stage: AiGenerationStage.generatingQuestions,
+      model: 'gemini-3.8-flash',
+      sourceKind: 'text',
+      sourceTitle: 'Chemistry notes',
+      sourceText: 'Atoms combine to form molecules.',
+      sourceFilePath: '',
+      sourceLanguage: 'ar',
+      targetLanguage: 'en',
+      errorCode: '',
+      errorDetail: '',
+      createdAt: now,
+      updatedAt: now,
+      startedAt: now,
     );
+    // File-sidecar persistence uses real I/O; run it outside the fake-async
+    // widget test zone so it cannot deadlock the test.
+    await tester.runAsync(() async {
+      await AiGenerationOperationRepository(database).insert(operation);
+    });
 
     await pumpHome(tester);
     await pumpUntil(tester, find.text('Last Activity'));

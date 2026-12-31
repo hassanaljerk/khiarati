@@ -257,7 +257,14 @@ void main() {
       }
       await tester.binding.handlePopRoute();
       await tester.pump();
-      await pumpUntil(tester, find.text(title));
+      for (int i = 0; i < 300; i++) {
+        if (find.byType(destination).evaluate().isEmpty &&
+            find.text(title).evaluate().isNotEmpty) {
+          break;
+        }
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(find.byType(destination), findsNothing, reason: type.name);
     }
 
     await tester.tap(find.text('Flashcards'));
@@ -274,32 +281,20 @@ void main() {
     expect(find.byType(FlashcardManagerScreen), findsOneWidget);
   });
 
-  testWidgets('subject type bank list routes answer and flashcard types', (
+  testWidgets('subject type bank list routes answer type', (
     WidgetTester tester,
   ) async {
     final int materialId =
         await banks.createMaterial(const StudyMaterial(title: 'Science'));
-    await banks.create(
+    final int bankId = await banks.create(
       QuestionBank(
         title: 'Science fill blank',
         materialId: materialId,
         questionType: AiQuestionType.fillBlank,
       ),
     );
-    await banks.create(
-      QuestionBank(
-        title: 'Science cards',
-        materialId: materialId,
-        resourceKind: 'flashcards',
-      ),
-    );
-    await banks.addSource(
-      SubjectSource(
-        materialId: materialId,
-        title: 'Science notes',
-        text: 'Energy cannot be created or destroyed.',
-      ),
-    );
+    await seedQuestionFor(bankId, AiQuestionType.fillBlank,
+        prefix: 'Science fill blank');
     final StudyMaterial material = (await banks.materialById(materialId))!;
 
     await pumpScreen(
@@ -311,8 +306,23 @@ void main() {
     await tester.pump();
     await pumpUntil(tester, find.byType(AnswerBankScreen));
     expect(find.byType(AnswerBankScreen), findsOneWidget);
-    await tester.binding.handlePopRoute();
-    await tester.pump();
+    await pumpUntil(tester, find.text('Practice answers'));
+    expect(find.text('Add question'), findsOneWidget);
+    expect(find.byTooltip('Edit question'), findsOneWidget);
+  });
+
+  testWidgets('subject type bank list routes flashcard collection and manager',
+      (WidgetTester tester) async {
+    final int materialId =
+        await banks.createMaterial(const StudyMaterial(title: 'Science'));
+    await banks.create(
+      QuestionBank(
+        title: 'Science cards',
+        materialId: materialId,
+        resourceKind: 'flashcards',
+      ),
+    );
+    final StudyMaterial material = (await banks.materialById(materialId))!;
 
     await pumpScreen(
       tester,
