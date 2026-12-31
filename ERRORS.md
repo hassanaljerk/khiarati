@@ -744,6 +744,16 @@ final error report.
 
 ---
 
+## E-036 — CI run 52954492101 failed Home unfinished-generation test
+
+- **Related task:** Step 0 / TASK_12.
+- **Type:** Widget-test fake-async I/O limitation.
+- **Evidence:** Verify Tests run `52954492101` on commit `70263c3` passed format/l10n/analyze and all tests except `home_unfinished_banks_test.dart: unfinished generation remains resumable and last activity opens`. Home's real `incompleteAiOperationsProvider` calls `AiGenerationOperationRepository.incomplete()`, which reads `ai_operation_progress.json` via real `dart:io` futures that do not complete inside `testWidgets`' fake-async zone, so the provider stayed loading and operations count stayed 0.
+- **Fix applied:** Inject a static in-memory `AiGenerationOperationRepository` override for the Home/UnfinishedWork widget test (known operations, no file sidecar I/O), keeping the production repository untouched. The database/repository persistence path is covered by non-widget service/integration tests.
+- **Verification:** Pending next Verify Tests run. **Status: OPEN — fix pushed for verification.**
+
+---
+
 ## Confirmed defects
 
 - Historical TASK 02 items E-003–E-006 are resolved and verified by CI; see their entries above.

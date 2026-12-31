@@ -37,6 +37,34 @@ Future<void> pumpUntil(
   }
 }
 
+/// In-memory operation repository for widget tests. The production repository
+/// reads a file sidecar; real file I/O does not complete inside the fake-async
+/// widget-test zone, so Home/UnfinishedWork UI tests inject known operations.
+class _StaticOperationRepository extends AiGenerationOperationRepository {
+  _StaticOperationRepository(this.operations, AppDatabase database)
+      : super(database);
+
+  final List<AiGenerationOperation> operations;
+
+  @override
+  Future<void> markStaleRunningAsFailed({
+    required DateTime now,
+    Duration staleAfter = const Duration(minutes: 30),
+  }) async {}
+
+  @override
+  Future<List<AiGenerationOperation>> incomplete({int limit = 10}) async =>
+      operations.take(limit).toList(growable: false);
+
+  @override
+  Future<AiGenerationOperation?> byId(String id) async {
+    for (final AiGenerationOperation operation in operations) {
+      if (operation.id == id) return operation;
+    }
+    return null;
+  }
+}
+
 void main() {
   sqfliteFfiInit();
 
@@ -60,6 +88,7 @@ void main() {
     WidgetTester tester, {
     Locale locale = const Locale('en'),
     Size size = const Size(800, 2600),
+    List<AiGenerationOperation>? operations,
   }) async {
     await tester.binding.setSurfaceSize(size);
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -74,6 +103,10 @@ void main() {
                   : AppLanguage.english,
             ),
           ),
+          if (operations != null)
+            aiGenerationOperationRepositoryProvider.overrideWithValue(
+              _StaticOperationRepository(operations, database),
+            ),
         ],
         child: MaterialApp(
           locale: locale,
@@ -263,13 +296,7 @@ void main() {
       updatedAt: now,
       startedAt: now,
     );
-    // File-sidecar persistence uses real I/O; run it outside the fake-async
-    // widget test zone so it cannot deadlock the test.
-    await tester.runAsync(() async {
-      await AiGenerationOperationRepository(database).insert(operation);
-    });
-
-    await pumpHome(tester);
+    await pumpHome(tester, operations: <AiGenerationOperation>[operation]);
     await pumpUntil(tester, find.text('Last Activity'));
 
     await pumpUntil(
