@@ -28,6 +28,8 @@ import '../repositories/bank_repository.dart';
 import '../repositories/flashcard_repository.dart';
 import '../repositories/question_repository.dart';
 import 'ai_service.dart';
+import 'knowledge_map_service.dart';
+import 'knowledge_map_store.dart';
 import 'persisted_page_store.dart';
 
 /// A coded generation failure that can be shown without leaking the key or
@@ -62,6 +64,7 @@ class AiGenerationService {
     QuestionDeduplicator deduplicator = const QuestionDeduplicator(),
     String? sourceDirectory,
     PersistedPageStore? pageStore,
+    KnowledgeMapService? knowledgeMapService,
     int pageConcurrency = 1,
     DateTime Function()? clock,
     Random? random,
@@ -78,6 +81,16 @@ class AiGenerationService {
         _pageStore = pageStore ??
             PersistedPageStore(
               directory: p.join(p.dirname(database.db.path), 'ai_pages'),
+            ),
+        _knowledgeMap = knowledgeMapService ??
+            KnowledgeMapService(
+              ai: ai,
+              store: KnowledgeMapStore(
+                directory: p.join(
+                  p.dirname(database.db.path),
+                  'ai_knowledge_maps',
+                ),
+              ),
             ),
         _pageConcurrency = pageConcurrency < 1
             ? 1
@@ -96,6 +109,7 @@ class AiGenerationService {
   final QuestionDeduplicator _deduplicator;
   final String? _sourceDirectory;
   final PersistedPageStore _pageStore;
+  final KnowledgeMapService _knowledgeMap;
   final int _pageConcurrency;
 
   static const Set<String> _fatalGenerationCodes = <String>{
@@ -451,6 +465,51 @@ class AiGenerationService {
       }
 
       await stage(AiGenerationStage.identifyingInformation);
+      List<String> sourceQuotes = const <String>[];
+      if (current.sourceKind == 'pdf' &&
+          !current.isFlashcards &&
+          (current.questionType == AiQuestionType.definitions ||
+              current.questionType == AiQuestionType.translationWriting)) {
+        try {
+          final KnowledgeMapExtractionResult mapResult =
+              await _knowledgeMap.extract(
+            ownerId: current.materialId,
+            sourceKind: 'pdf',
+            pdfBytes: sourceBytes,
+            fileUri: current.sourceRemoteUri.isEmpty
+                ? null
+                : current.sourceRemoteUri,
+            sourceTitle: current.sourceTitle,
+            config: config,
+            apiKey: apiKey,
+            isCancelled: () => _stopRequests.contains(current.id),
+          );
+          requestCount += mapResult.requestCount;
+          inputTokens += mapResult.inputTokens;
+          outputTokens += mapResult.outputTokens;
+          thinkingTokens += mapResult.thinkingTokens;
+          cachedTokens += mapResult.cachedTokens;
+          sourceQuotes = mapResult.map.quotes;
+          current = current.copyWith(
+            model: mapResult.model.isEmpty ? current.model : mapResult.model,
+            totalPages: mapResult.map.totalPages,
+            currentPage: mapResult.map.totalPages,
+            completedPages: mapResult.map.okPages.length,
+            skippedPages: mapResult.map.skippedPages,
+            failedPages: mapResult.map.failedPages,
+          );
+          applyMetrics();
+          await _operations.update(current);
+          onUpdate?.call(current);
+        } on KnowledgeMapException catch (error) {
+          if (error.code == 'paused') return await pause();
+          await fail(error.code, error.detail);
+          return current;
+        } on AiException catch (error) {
+          await fail(error.code, error.detail ?? '');
+          return current;
+        }
+      }
 
       // Native PDF requests must carry the PDF itself (inlineData/fileUri),
       // never hand-written extractor text. Page-by-page processing is used for
@@ -586,6 +645,7 @@ class AiGenerationService {
                   sourceLanguage: current.sourceLanguage,
                   targetLanguage: current.targetLanguage,
                   resourceKind: current.resourceKind,
+                  sourceQuotes: sourceQuotes,
                 );
                 await stage(AiGenerationStage.generatingQuestions);
                 String raw;
@@ -837,6 +897,7 @@ class AiGenerationService {
           sourceLanguage: current.sourceLanguage,
           targetLanguage: current.targetLanguage,
           resourceKind: current.resourceKind,
+          sourceQuotes: sourceQuotes,
         );
         await stage(AiGenerationStage.generatingQuestions);
         String raw;

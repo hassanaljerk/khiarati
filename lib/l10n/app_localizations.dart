@@ -844,6 +844,7 @@ class AppLocalizations {
   String get aiGenerationInvalidResponse => _strings['aiGenerationInvalidResponse']!;
   String get aiGenerationDuplicatesOnly => _strings['aiGenerationDuplicatesOnly']!;
   String get aiGenerationMissingSource => _strings['aiGenerationMissingSource']!;
+  String get aiErrorKnowledgeMap => _strings['aiErrorKnowledgeMap']!;
   String get aiGenerationSourceTooLarge => _strings['aiGenerationSourceTooLarge']!;
   String get aiGenerationInterrupted => _strings['aiGenerationInterrupted']!;
   String get aiGenerationMissingTitle => _strings['aiGenerationMissingTitle']!;
@@ -1983,6 +1984,7 @@ const Map<String, String> _en = <String, String>{
   'aiGenerationInvalidResponse': 'The model response failed validation.',
   'aiGenerationDuplicatesOnly': 'No new non-duplicate questions could be generated from this source.',
   'aiGenerationMissingSource': 'The study source is missing.',
+  'aiErrorKnowledgeMap': 'Could not read the source pages into a knowledge map.',
   'aiGenerationSourceTooLarge': 'The study source is too large.',
   'aiGenerationInterrupted': 'The operation was interrupted before completion.',
   'aiGenerationMissingTitle': 'Operation not found',
@@ -3105,6 +3107,7 @@ const Map<String, String> _ar = <String, String>{
   'aiGenerationInvalidResponse': 'فشل التحقق من استجابة النموذج.',
   'aiGenerationDuplicatesOnly': 'لم يمكن توليد أسئلة جديدة غير مكررة من هذا المصدر.',
   'aiGenerationMissingSource': 'مصدر الدراسة مفقود.',
+  'aiErrorKnowledgeMap': 'تعذّر قراءة صفحات المصدر وبناء خريطة المعرفة.',
   'aiGenerationSourceTooLarge': 'مصدر الدراسة كبير جدًا.',
   'aiGenerationInterrupted': 'قوطعت العملية قبل اكتمالها.',
   'aiGenerationMissingTitle': 'العملية غير موجودة',

@@ -271,6 +271,30 @@ endstream endobj
     final List<Map<String, Object?>> bodies = <Map<String, Object?>>[];
     final AiGenerationService service = serviceWith(
       MockClient((http.Request req) async {
+        final String prompt = _promptOf(req);
+        if (prompt.contains('KNOWLEDGE MAP EXTRACTION')) {
+          return _gemini(
+            jsonEncode(<String, Object?>{
+              'totalPages': 1,
+              'pages': <Object?>[
+                <String, Object?>{
+                  'page': 1,
+                  'status': 'ok',
+                  'reason': '',
+                  'items': <Object?>[
+                    <String, Object?>{
+                      'id': 'p1-i1',
+                      'kind': 'definition',
+                      'statement': 'Alpha source content defines Cell.',
+                      'quote': 'Alpha source content defines Cell.',
+                      'importance': 4,
+                    },
+                  ],
+                },
+              ],
+            }),
+          );
+        }
         bodies.add(_bodyOf(req));
         return _gemini(
           _batchJson(<Map<String, Object?>>[
@@ -320,6 +344,30 @@ endstream endobj
     final List<Map<String, Object?>> bodies = <Map<String, Object?>>[];
     final AiGenerationService service = serviceWith(
       MockClient((http.Request req) async {
+        final String prompt = _promptOf(req);
+        if (prompt.contains('KNOWLEDGE MAP EXTRACTION')) {
+          return _gemini(
+            jsonEncode(<String, Object?>{
+              'totalPages': 1,
+              'pages': <Object?>[
+                <String, Object?>{
+                  'page': 1,
+                  'status': 'ok',
+                  'reason': '',
+                  'items': <Object?>[
+                    <String, Object?>{
+                      'id': 'p1-i1',
+                      'kind': 'term',
+                      'statement': 'Alpha source content Cell Membrane',
+                      'quote': 'Alpha source content Cell Membrane',
+                      'importance': 4,
+                    },
+                  ],
+                },
+              ],
+            }),
+          );
+        }
         bodies.add(_bodyOf(req));
         return _gemini(
           _batchJson(<Map<String, Object?>>[

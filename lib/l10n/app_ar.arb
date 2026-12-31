@@ -814,6 +814,7 @@
   "aiGenerationInvalidResponse": "فشل التحقق من استجابة النموذج.",
   "aiGenerationDuplicatesOnly": "لم يمكن توليد أسئلة جديدة غير مكررة من هذا المصدر.",
   "aiGenerationMissingSource": "مصدر الدراسة مفقود.",
+  "aiErrorKnowledgeMap": "تعذّر قراءة صفحات المصدر وبناء خريطة المعرفة.",
   "aiGenerationSourceTooLarge": "مصدر الدراسة كبير جدًا.",
   "aiGenerationInterrupted": "قوطعت العملية قبل اكتمالها.",
   "aiGenerationMissingTitle": "العملية غير موجودة",

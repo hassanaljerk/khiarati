@@ -814,6 +814,7 @@
   "aiGenerationInvalidResponse": "The model response failed validation.",
   "aiGenerationDuplicatesOnly": "No new non-duplicate questions could be generated from this source.",
   "aiGenerationMissingSource": "The study source is missing.",
+  "aiErrorKnowledgeMap": "Could not read the source pages into a knowledge map.",
   "aiGenerationSourceTooLarge": "The study source is too large.",
   "aiGenerationInterrupted": "The operation was interrupted before completion.",
   "aiGenerationMissingTitle": "Operation not found",

@@ -702,6 +702,10 @@ class _GenerationProgressScreenState
       case 'duplicatesOnly':
         base = l10n.aiGenerationDuplicatesOnly;
         break;
+      case 'knowledgeMapIncomplete':
+      case 'knowledgeMapFailed':
+        base = l10n.aiErrorKnowledgeMap;
+        break;
       case 'missingSource':
       case 'sourceFileMissing':
         base = l10n.aiGenerationMissingSource;

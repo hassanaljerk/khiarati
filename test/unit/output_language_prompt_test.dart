@@ -220,8 +220,8 @@ void main() {
       expect(result.issues, isNotEmpty, reason: invalid);
     }
 
-    // Native PDFs without extracted text skip only the literal substring
-    // check; sentence/Arabic/mixed answers are still rejected.
+    // Native PDFs validate terminology against knowledge-map quotes (no
+    // exemption); sentence/Arabic/mixed answers are still rejected.
     const AiGenerationRequest pdfRequest = AiGenerationRequest(
       materialId: 1,
       materialTitle: 'Biology',
@@ -232,6 +232,7 @@ void main() {
       lectureTitle: 'Cell biology',
       sourceKind: 'pdf',
       sourceText: '',
+      sourceQuotes: <String>['Cell Membrane is in the source.'],
     );
     AiBatchParseResult parsePdf(String answer) => parser.parse(
           raw: jsonEncode(<String, Object?>{

@@ -573,8 +573,7 @@ void main() {
       expect(parsed.issues.join(' '), contains('source'));
     });
 
-    test('D6 regression: native PDF terminology accepts without literal check',
-        () {
+    test('D6 regression: native PDF terminology fails without map quotes', () {
       const AiGeneratedQuestionsParser parser = AiGeneratedQuestionsParser();
       const AiGenerationRequest request = AiGenerationRequest(
         materialId: 1,
@@ -604,8 +603,8 @@ void main() {
         }),
         request: request,
       );
-      expect(parsed.issues, isEmpty);
-      expect(parsed.questions.single.answerText, 'Cell Membrane');
+      expect(parsed.questions, isEmpty);
+      expect(parsed.issues.join(' '), contains('source'));
     });
 
     test('D6: terminology validates against source quotes without text', () {
