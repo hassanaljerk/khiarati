@@ -825,6 +825,16 @@ final error report.
 
 ---
 
+## E-044 — CI run 52978911772 verification assertions failed after draft fix
+
+- **Related task:** Part D / Phase 5 verification.
+- **Type:** Regeneration dedupe bug plus diagnostic assertions.
+- **Evidence:** Verify Tests run `52978911772` on commit `8e94805` passed analyze and streaming tests; accurate verification operations completed but accepted/rejected outcomes were wrong because the original failed draft candidate remained in the dedupe list and blocked its own regenerated replacement. Tests also needed detailed failure diagnostics for rejected reasons.
+- **Fix applied:** Remove each failed draft's original dedupe record before regenerating once; added rejection-reason diagnostics to verification assertions.
+- **Verification:** Pending next Verify Tests run. **Status: OPEN — fixes pushed for verification.**
+
+---
+
 ## Confirmed defects
 
 - Historical TASK 02 items E-003–E-006 are resolved and verified by CI; see their entries above.

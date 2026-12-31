@@ -278,8 +278,12 @@ void main() {
       AiGenerationStatus.completed,
       reason: '${done.errorCode}: ${done.errorDetail}',
     );
-    expect(done.generatedCount, 0);
-    expect(done.rejectedReasons['mismatch'], 1);
+    expect(done.generatedCount, 0,
+        reason:
+            'rejected=${done.rejectedReasons} stream=$streamCalls verifier=$verifierCalls');
+    expect(done.rejectedReasons['mismatch'], 1,
+        reason:
+            'rejected=${done.rejectedReasons} stream=$streamCalls verifier=$verifierCalls');
     expect(streamCalls, 2);
     expect(verifierCalls, 2);
     expect((await questions.getByBank(prepared.bankId!)).isEmpty, isTrue);
@@ -312,8 +316,10 @@ void main() {
       AiGenerationStatus.completed,
       reason: '${done.errorCode}: ${done.errorDetail}',
     );
-    expect(done.generatedCount, 0);
-    expect(done.rejectedReasons['ambiguous'], 1);
+    expect(done.generatedCount, 0,
+        reason: 'rejected=${done.rejectedReasons} stream=$streamCalls');
+    expect(done.rejectedReasons['ambiguous'], 1,
+        reason: 'rejected=${done.rejectedReasons} stream=$streamCalls');
     expect(streamCalls, 2);
   });
 
@@ -345,8 +351,10 @@ void main() {
       AiGenerationStatus.completed,
       reason: '${done.errorCode}: ${done.errorDetail}',
     );
-    expect(done.generatedCount, 0);
-    expect(done.rejectedReasons['unsupported'], 1);
+    expect(done.generatedCount, 0,
+        reason: 'rejected=${done.rejectedReasons} stream=$streamCalls');
+    expect(done.rejectedReasons['unsupported'], 1,
+        reason: 'rejected=${done.rejectedReasons} stream=$streamCalls');
     expect(streamCalls, 2);
   });
 
@@ -374,8 +382,12 @@ void main() {
       AiGenerationStatus.completed,
       reason: '${done.errorCode}: ${done.errorDetail}',
     );
-    expect(done.generatedCount, 0);
-    expect(done.rejectedReasons['verifierFailure'], 1);
+    expect(done.generatedCount, 0,
+        reason:
+            'rejected=${done.rejectedReasons} stream=$streamCalls verifier=$verifierCalls');
+    expect(done.rejectedReasons['verifierFailure'], 1,
+        reason:
+            'rejected=${done.rejectedReasons} stream=$streamCalls verifier=$verifierCalls');
     expect(streamCalls, 2);
     expect(verifierCalls, 2);
   });
@@ -411,7 +423,9 @@ void main() {
       AiGenerationStatus.completed,
       reason: '${done.errorCode}: ${done.errorDetail}',
     );
-    expect(done.generatedCount, 1);
+    expect(done.generatedCount, 1,
+        reason:
+            'rejected=${done.rejectedReasons} stream=$streamCalls verifier=$verifierCalls');
     expect(streamCalls, 2);
     expect(verifierCalls, 2);
     final List<Question> stored = await questions.getByBank(prepared.bankId!);
@@ -468,7 +482,9 @@ void main() {
       apiKey: 'test-key',
     );
     expect(resumed.status, AiGenerationStatus.completed);
-    expect(resumed.generatedCount, 1);
+    expect(resumed.generatedCount, 1,
+        reason:
+            'rejected=${resumed.rejectedReasons} draft=${resumed.draftCount}');
     expect(resumed.draftCount, 0);
     final List<Question> stored = await questions.getByBank(prepared.bankId!);
     expect(stored, hasLength(1));

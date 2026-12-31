@@ -990,6 +990,14 @@ class AiGenerationService {
             }
           }
           if (failed.isEmpty || stopRequested || fatalCode != null) return;
+          // A failed draft must not block its own replacement as a duplicate.
+          for (final GenerationDraft draft in failed) {
+            existing.removeWhere(
+              (DedupeRecord record) =>
+                  record.question == draft.candidate.question &&
+                  record.answer == draft.candidate.answerText,
+            );
+          }
           final Map<String, AiGeneratedQuestion> regenerated =
               <String, AiGeneratedQuestion>{};
           final List<KnowledgeItem> failedItems = <KnowledgeItem>[
