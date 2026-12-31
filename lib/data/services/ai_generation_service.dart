@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
@@ -13,11 +15,16 @@ import '../../domain/entities/ai_generation_progress.dart';
 import '../../domain/entities/ai_generation_request.dart';
 import '../../domain/entities/ai_question_type.dart';
 import '../../domain/entities/flashcard.dart';
+import '../../domain/entities/generation_plan.dart';
+import '../../domain/entities/knowledge_map.dart';
 import '../../domain/entities/material.dart';
 import '../../domain/entities/question.dart';
 import '../../domain/entities/question_bank.dart';
 import '../../domain/services/ai_generated_questions_parser.dart';
 import '../../domain/services/ai_prompt_engine.dart';
+import '../../domain/services/generation_allocator.dart';
+import '../../domain/services/incremental_json_parser.dart';
+import '../../domain/services/option_shuffler.dart';
 import '../../domain/services/output_language.dart';
 import '../../domain/services/page_processing.dart';
 import '../../domain/services/question_deduplicator.dart';
@@ -28,6 +35,7 @@ import '../repositories/bank_repository.dart';
 import '../repositories/flashcard_repository.dart';
 import '../repositories/question_repository.dart';
 import 'ai_service.dart';
+import 'generation_plan_store.dart';
 import 'knowledge_map_service.dart';
 import 'knowledge_map_store.dart';
 import 'persisted_page_store.dart';
@@ -65,6 +73,8 @@ class AiGenerationService {
     String? sourceDirectory,
     PersistedPageStore? pageStore,
     KnowledgeMapService? knowledgeMapService,
+    GenerationPlanStore? planStore,
+    Future<void> Function(Duration duration)? delayOverride,
     int pageConcurrency = 1,
     DateTime Function()? clock,
     Random? random,
@@ -92,6 +102,11 @@ class AiGenerationService {
                 ),
               ),
             ),
+        _planStore = planStore ??
+            GenerationPlanStore(
+              directory: p.join(p.dirname(database.db.path), 'ai_pipeline'),
+            ),
+        _delayOverride = delayOverride,
         _pageConcurrency = pageConcurrency < 1
             ? 1
             : (pageConcurrency > 3 ? 3 : pageConcurrency),
@@ -110,6 +125,8 @@ class AiGenerationService {
   final String? _sourceDirectory;
   final PersistedPageStore _pageStore;
   final KnowledgeMapService _knowledgeMap;
+  final GenerationPlanStore _planStore;
+  final Future<void> Function(Duration duration)? _delayOverride;
   final int _pageConcurrency;
 
   static const Set<String> _fatalGenerationCodes = <String>{
@@ -257,6 +274,7 @@ class AiGenerationService {
       targetLanguage: request.targetLanguage,
       errorCode: '',
       errorDetail: '',
+      pipelineMode: request.pipelineMode,
       createdAt: now,
       updatedAt: now,
       startedAt: now,
@@ -465,6 +483,448 @@ class AiGenerationService {
       }
 
       await stage(AiGenerationStage.identifyingInformation);
+
+      if (current.isStreamingPipeline) {
+        KnowledgeMap map;
+        try {
+          final KnowledgeMapExtractionResult mapResult =
+              await _knowledgeMap.extract(
+            ownerId: current.materialId,
+            sourceKind: current.sourceKind,
+            sourceText: current.sourceKind == 'pdf' ? '' : current.sourceText,
+            pdfBytes: sourceBytes,
+            fileUri: current.sourceRemoteUri.isEmpty
+                ? null
+                : current.sourceRemoteUri,
+            sourceTitle: current.sourceTitle,
+            config: config,
+            apiKey: apiKey,
+            isCancelled: () => _stopRequests.contains(current.id),
+          );
+          requestCount += mapResult.requestCount;
+          inputTokens += mapResult.inputTokens;
+          outputTokens += mapResult.outputTokens;
+          thinkingTokens += mapResult.thinkingTokens;
+          cachedTokens += mapResult.cachedTokens;
+          map = mapResult.map;
+          current = current.copyWith(
+            model: mapResult.model.isEmpty ? current.model : mapResult.model,
+            totalPages: map.totalPages,
+            currentPage: map.totalPages,
+            completedPages: map.okPages.length,
+            skippedPages: map.skippedPages,
+            failedPages: map.failedPages,
+          );
+          applyMetrics();
+          await _operations.update(current);
+          onUpdate?.call(current);
+        } on KnowledgeMapException catch (error) {
+          if (error.code == 'paused') return await pause();
+          await fail(error.code, error.detail);
+          return current;
+        } on AiException catch (error) {
+          await fail(error.code, error.detail ?? '');
+          return current;
+        }
+        if (_stopRequests.contains(current.id)) return await pause();
+
+        GenerationPlan? plan = await _planStore.load(current.id);
+        Set<String> done = await _planStore.loadDoneItemIds(current.id);
+        if (plan == null) {
+          plan = const GenerationAllocator().allocate(
+            map: map,
+            requestedCount: current.requestedCount,
+            itemsPerRequest: AppConstants.aiPipelineBatchSize,
+          );
+          done = <String>{};
+          await _planStore.save(
+            operationId: current.id,
+            plan: plan,
+            doneItemIds: done,
+          );
+        }
+        final List<String> quotes = <String>{
+          ...map.quotes,
+          for (final KnowledgeItem item in plan.allItems)
+            if (item.quote.trim().isNotEmpty) item.quote.trim(),
+        }.toList(growable: false);
+        int streamGenerated = current.generatedCount;
+        int streamBatches = current.completedBatches;
+        int streamRejected = current.rejectedDuplicates;
+        bool stopRequested = false;
+        String? fatalCode;
+        String fatalDetail = '';
+        final _AdaptiveGate gate = _AdaptiveGate(
+          maxParallel: plan.batches.length < AppConstants.aiPipelineMaxParallel
+              ? (plan.batches.length < 1 ? 1 : plan.batches.length)
+              : AppConstants.aiPipelineMaxParallel,
+        );
+
+        void addStream(AiStreamOutput output) {
+          requestCount += output.requestCount;
+          inputTokens += output.inputTokens;
+          outputTokens += output.outputTokens;
+          thinkingTokens += output.thinkingTokens;
+          cachedTokens += output.cachedTokens;
+        }
+
+        Future<void> markDoneAndPersist(
+          String itemId, {
+          String? rejection,
+          int count = 1,
+        }) async {
+          if (itemId.isNotEmpty) done.add(itemId);
+          if (rejection != null && count > 0) {
+            addRejection(rejection, count);
+          }
+          await _planStore.save(
+            operationId: current.id,
+            plan: plan!,
+            doneItemIds: done,
+          );
+          applyMetrics();
+          current = current.copyWith(
+            generatedCount: streamGenerated,
+            completedBatches: streamBatches,
+            rejectedDuplicates: streamRejected,
+          );
+          await _operations.update(current);
+          onUpdate?.call(current);
+        }
+
+        Future<void> saveCandidate(
+          AiGeneratedQuestion candidate,
+          KnowledgeItem item,
+        ) async {
+          await stage(AiGenerationStage.savingBank);
+          if (current.isFlashcards) {
+            await _saveFlashcardBatch(
+              bankId: bankId,
+              materialId: current.materialId,
+              questions: <AiGeneratedQuestion>[candidate],
+            );
+          } else {
+            await _saveSingleGeneratedQuestion(
+              operationId: current.id,
+              bankId: bankId,
+              materialId: current.materialId,
+              question: candidate,
+              externalId: '${current.id}-p${item.page}-${item.id}',
+            );
+          }
+          streamGenerated++;
+          done.add(item.id);
+          markFirstQuestionIfNeeded(streamGenerated);
+          await _planStore.save(
+            operationId: current.id,
+            plan: plan!,
+            doneItemIds: done,
+          );
+          applyMetrics();
+          current = current.copyWith(
+            generatedCount: streamGenerated,
+            completedBatches: streamBatches,
+            rejectedDuplicates: streamRejected,
+          );
+          await _operations.update(current);
+          onUpdate?.call(current);
+        }
+
+        Future<void> handleRow(
+          Map<String, Object?> row,
+          AiGenerationRequest request,
+          Map<String, KnowledgeItem> itemsById,
+        ) async {
+          final String itemId =
+              row['itemId'] is String ? (row['itemId'] as String).trim() : '';
+          final int? page = row['page'] is int ? row['page'] as int : null;
+          final KnowledgeItem? item = itemsById[itemId];
+          if (item == null) {
+            addRejection('invalid', 1);
+            return;
+          }
+          if (page == null || page != item.page) {
+            await markDoneAndPersist(itemId, rejection: 'invalid');
+            return;
+          }
+          if (done.contains(itemId)) {
+            streamRejected++;
+            await markDoneAndPersist(itemId, rejection: 'duplicate');
+            return;
+          }
+          await stage(AiGenerationStage.validatingQuestions);
+          AiGeneratedQuestion? candidate;
+          List<String> issues = const <String>[];
+          if (current.isFlashcards) {
+            final AiFlashcardParseResult parsed = _parser.parseFlashcards(
+              jsonEncode(<String, Object?>{
+                'cards': <Object?>[row],
+              }),
+            );
+            issues = parsed.issues;
+            if (parsed.cards.isNotEmpty && parsed.issues.isEmpty) {
+              final AiGeneratedFlashcard card = parsed.cards.single;
+              candidate = AiGeneratedQuestion(
+                question: card.front,
+                correctAnswer: card.back,
+                explanation: card.explanation,
+                learningObjective: card.learningObjective,
+                questionType: AiQuestionType.multipleChoice,
+                difficulty: current.difficulty,
+                sourcePage: item.page,
+                sourceReference: item.id,
+                sourceItemId: item.id,
+              );
+            }
+          } else {
+            final AiBatchParseResult parsed = _parser.parse(
+              raw: jsonEncode(<String, Object?>{
+                'questions': <Object?>[row],
+              }),
+              request: request,
+            );
+            issues = parsed.issues;
+            if (parsed.questions.isNotEmpty && parsed.issues.isEmpty) {
+              candidate = parsed.questions.single.copyWith(
+                sourcePage: item.page,
+                sourceReference: item.id,
+                sourceItemId: item.id,
+              );
+            }
+          }
+          if (candidate == null) {
+            await markDoneAndPersist(
+              itemId,
+              rejection: 'invalid',
+              count: issues.isEmpty ? 1 : issues.length,
+            );
+            return;
+          }
+          final List<AiGeneratedQuestion> deduped = _deduplicator.filter(
+            <AiGeneratedQuestion>[candidate],
+            existing: existing,
+          );
+          if (deduped.isEmpty) {
+            streamRejected++;
+            await markDoneAndPersist(itemId, rejection: 'duplicate');
+            return;
+          }
+          candidate = deduped.single;
+          existing.add(DedupeRecord.fromGenerated(candidate));
+          tested.add(
+            _testedLabel(
+              question: candidate.question,
+              objective: candidate.learningObjective,
+              answer: candidate.answerText,
+            ),
+          );
+          if (candidate.questionType == AiQuestionType.multipleChoice &&
+              candidate.options.length == 4) {
+            final Question temp = Question(
+              bankId: bankId,
+              externalId: item.id,
+              text: candidate.question,
+              options: <QuestionOption>[
+                for (int i = 0; i < candidate.options.length; i++)
+                  QuestionOption(position: i, text: candidate.options[i]),
+              ],
+              correctAnswerIndex: candidate.correctAnswerIndex,
+            );
+            final ShuffledQuestion shuffled =
+                const OptionShuffler().shuffle(temp);
+            candidate = candidate.copyWith(
+              options: <String>[
+                for (final QuestionOption option in shuffled.question.options)
+                  option.text,
+              ],
+              correctAnswerIndex: shuffled.question.correctAnswerIndex,
+            );
+          }
+          await saveCandidate(candidate, item);
+        }
+
+        Future<void> processBatch(AllocationBatch batch) async {
+          if (stopRequested || fatalCode != null) return;
+          final List<KnowledgeItem> remaining = batch.items
+              .where((KnowledgeItem item) => !done.contains(item.id))
+              .toList(growable: false);
+          if (remaining.isEmpty) return;
+          final Map<String, KnowledgeItem> itemsById = <String, KnowledgeItem>{
+            for (final KnowledgeItem item in remaining) item.id: item,
+          };
+          final AiGenerationRequest request = AiGenerationRequest(
+            materialId: current.materialId,
+            materialTitle: current.materialTitle,
+            questionType: current.questionType,
+            questionCount: remaining.length,
+            difficulty: current.difficulty,
+            outputLanguage: current.outputLanguage,
+            lectureTitle: current.sourceTitle,
+            sourceKind: current.sourceKind,
+            sourceText: '',
+            sourceLanguage: current.sourceLanguage,
+            targetLanguage: current.targetLanguage,
+            resourceKind: current.resourceKind,
+            sourceQuotes: quotes,
+            pipelineMode: current.pipelineMode,
+          );
+          final String prompt = _promptEngine.buildKnowledgeGenerationPrompt(
+            request: request,
+            items: remaining,
+            batchNumber: batch.index,
+            batchCount: plan!.batches.length,
+          );
+          final IncrementalJsonArrayParser streamParser =
+              IncrementalJsonArrayParser(
+            arrayKey: current.isFlashcards ? 'cards' : 'questions',
+          );
+          int attempts = 0;
+          const int maxRateLimitAttempts = 4;
+          while (true) {
+            if (stopRequested || fatalCode != null) return;
+            attempts++;
+            try {
+              await stage(AiGenerationStage.generatingQuestions);
+              final AiStreamOutput output =
+                  await _ai.generateQuestionsStreaming(
+                config: config,
+                apiKey: apiKey,
+                prompt: prompt,
+                responseJsonSchema: _promptEngine.knowledgeResponseSchema(
+                  current.questionType,
+                  flashcards: current.isFlashcards,
+                ),
+                thinkingLevel: AiService.thinkingLevelForTask(
+                  current.questionType,
+                  flashcards: current.isFlashcards,
+                ),
+                isCancelled: () =>
+                    stopRequested || _stopRequests.contains(current.id),
+                onText: (String delta) async {
+                  final List<Map<String, Object?>> rows =
+                      streamParser.feed(delta);
+                  for (final Map<String, Object?> row in rows) {
+                    if (stopRequested || _stopRequests.contains(current.id)) {
+                      stopRequested = true;
+                      break;
+                    }
+                    await handleRow(row, request, itemsById);
+                  }
+                },
+              );
+              addStream(output);
+              if (output.cancelled ||
+                  stopRequested ||
+                  _stopRequests.contains(current.id)) {
+                stopRequested = true;
+                return;
+              }
+              if (streamParser.error != null) {
+                fatalCode = 'invalidResponse';
+                fatalDetail = streamParser.error!;
+                return;
+              }
+              final List<KnowledgeItem> missing = remaining
+                  .where((KnowledgeItem item) => !done.contains(item.id))
+                  .toList(growable: false);
+              if (missing.isNotEmpty) {
+                for (final KnowledgeItem item in missing) {
+                  done.add(item.id);
+                }
+                addRejection('insufficient', missing.length);
+              }
+              await _planStore.save(
+                operationId: current.id,
+                plan: plan!,
+                doneItemIds: done,
+              );
+              streamBatches++;
+              applyMetrics();
+              current = current.copyWith(
+                generatedCount: streamGenerated,
+                completedBatches: streamBatches,
+                rejectedDuplicates: streamRejected,
+              );
+              await _operations.update(current);
+              onUpdate?.call(current);
+              return;
+            } on AiException catch (error) {
+              requestCount++;
+              if (error.code == 'quota' &&
+                  error.retryAfter != null &&
+                  attempts < maxRateLimitAttempts) {
+                gate.setMaxParallel(1);
+                await _delay(error.retryAfter!);
+                if (stopRequested || _stopRequests.contains(current.id)) {
+                  stopRequested = true;
+                  return;
+                }
+                continue;
+              }
+              fatalCode = error.code;
+              fatalDetail = error.detail ?? '';
+              return;
+            }
+          }
+        }
+
+        int nextBatch = 0;
+        Future<void> worker() async {
+          while (true) {
+            if (stopRequested || fatalCode != null) break;
+            await gate.acquire();
+            if (stopRequested || fatalCode != null) {
+              gate.release();
+              break;
+            }
+            if (nextBatch >= plan!.batches.length) {
+              gate.release();
+              break;
+            }
+            final AllocationBatch batch = plan.batches[nextBatch++];
+            try {
+              await processBatch(batch);
+            } finally {
+              gate.release();
+            }
+          }
+        }
+
+        final int workerCount = plan.batches.isEmpty
+            ? 0
+            : (plan.batches.length < AppConstants.aiPipelineMaxParallel
+                ? plan.batches.length
+                : AppConstants.aiPipelineMaxParallel);
+        await Future.wait(<Future<void>>[
+          for (int i = 0; i < workerCount; i++) worker(),
+        ]);
+        if (fatalCode != null) {
+          await fail(fatalCode!, fatalDetail);
+          return current;
+        }
+        if (stopRequested || _stopRequests.contains(current.id)) {
+          _consumeStop(current.id);
+          return await pause();
+        }
+        applyMetrics();
+        current = current.copyWith(
+          status: AiGenerationStatus.completed,
+          stage: AiGenerationStage.completed,
+          generatedCount: streamGenerated,
+          completedBatches: streamBatches,
+          rejectedDuplicates: streamRejected,
+          updatedAt: _clock(),
+          finishedAt: _clock(),
+          errorDetail: streamGenerated < current.requestedCount
+              ? 'The source supported $streamGenerated of '
+                  '${current.requestedCount} requested items.'
+              : '',
+        );
+        await _operations.update(current);
+        onUpdate?.call(current);
+        return current;
+      }
+
       List<String> sourceQuotes = const <String>[];
       if (current.sourceKind == 'pdf' &&
           !current.isFlashcards &&
@@ -1171,6 +1631,62 @@ class AiGenerationService {
     return questions;
   }
 
+  Future<void> _delay(Duration duration) {
+    final Future<void> Function(Duration)? override = _delayOverride;
+    return override == null
+        ? Future<void>.delayed(duration)
+        : override(duration);
+  }
+
+  /// Saves one locally-validated streamed question immediately in its own
+  /// transaction so a later stream failure/stop never loses it.
+  Future<void> _saveSingleGeneratedQuestion({
+    required String operationId,
+    required int bankId,
+    required int materialId,
+    required AiGeneratedQuestion question,
+    required String externalId,
+  }) async {
+    final DateTime stamp = _clock();
+    final String answer = question.correctAnswer.trim();
+    final String dedupe = _deduplicator.fingerprint(
+      question: question.question,
+      answer: answer,
+    );
+    final Question row = Question(
+      bankId: bankId,
+      externalId: externalId,
+      text: question.question,
+      options: <QuestionOption>[
+        for (int i = 0; i < question.options.length; i++)
+          QuestionOption(position: i, text: question.options[i]),
+      ],
+      correctAnswerIndex: question.correctAnswerIndex,
+      explanation: question.explanation,
+      answerText: answer,
+      acceptedAnswers: question.acceptedAnswers,
+      learningObjective: question.learningObjective,
+      sourceLanguage: question.sourceLanguage,
+      targetLanguage: question.targetLanguage,
+      difficulty: question.difficulty,
+      type: question.questionType.storedType,
+      dedupeKey: dedupe,
+    );
+    await _db.transaction((Transaction txn) async {
+      try {
+        await _questions.insert(row, executor: txn, now: stamp);
+      } on DatabaseException catch (error) {
+        final String text = error.toString();
+        if (!text.contains('dedupe_key') &&
+            !text.contains('idx_questions_dedupe')) {
+          rethrow;
+        }
+      }
+      await _banks.touch(bankId, now: stamp, executor: txn);
+      await _banks.touchMaterial(materialId, now: stamp, executor: txn);
+    });
+  }
+
   Future<void> _saveBatch({
     required String operationId,
     required int batchNumber,
@@ -1263,6 +1779,53 @@ class AiGenerationService {
     }
     if (!OutputLanguage.isSupported(request.outputLanguage)) {
       throw const AiGenerationException('invalidLanguage');
+    }
+    if (request.pipelineMode != 'batch' &&
+        request.pipelineMode != 'accurate' &&
+        request.pipelineMode != 'fast') {
+      throw const AiGenerationException('invalidPipelineMode');
+    }
+  }
+}
+
+/// Small adaptive concurrency gate: starts at up to 3 parallel requests and can
+/// drop to 1 when the provider returns HTTP 429 + Retry-After.
+class _AdaptiveGate {
+  _AdaptiveGate({required int maxParallel})
+      : _maxParallel = maxParallel < 1 ? 1 : maxParallel;
+
+  int _maxParallel;
+  int _active = 0;
+  final List<Completer<void>> _waiters = <Completer<void>>[];
+
+  int get maxParallel => _maxParallel;
+  int get active => _active;
+
+  Future<void> acquire() async {
+    while (_active >= _maxParallel) {
+      final Completer<void> waiter = Completer<void>();
+      _waiters.add(waiter);
+      await waiter.future;
+    }
+    _active++;
+  }
+
+  void release() {
+    if (_active > 0) _active--;
+    _wake();
+  }
+
+  void setMaxParallel(int value) {
+    _maxParallel = value < 1 ? 1 : value;
+    _wake();
+  }
+
+  void _wake() {
+    if (_waiters.isEmpty) return;
+    final List<Completer<void>> wake = List<Completer<void>>.of(_waiters);
+    _waiters.clear();
+    for (final Completer<void> waiter in wake) {
+      if (!waiter.isCompleted) waiter.complete();
     }
   }
 }

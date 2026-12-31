@@ -81,7 +81,9 @@ class AiGenerationOperationRepository {
           operation.outputTokens > 0 ||
           operation.thinkingTokens > 0 ||
           operation.cachedTokens > 0 ||
-          operation.rejectedReasons.isNotEmpty;
+          operation.rejectedReasons.isNotEmpty ||
+          operation.pipelineMode != 'batch' ||
+          operation.draftCount > 0;
       final Map<String, Object?> map = await _readPageProgress();
       final int now = DateTime.now().millisecondsSinceEpoch;
       if (hasProgress) {
@@ -99,6 +101,8 @@ class AiGenerationOperationRepository {
           'thinkingTokens': operation.thinkingTokens,
           'cachedTokens': operation.cachedTokens,
           'rejectedReasons': operation.rejectedReasons,
+          'pipelineMode': operation.pipelineMode,
+          'draftCount': operation.draftCount,
           'updatedAt': now,
         };
       } else if (!map.containsKey(operation.id)) {
@@ -163,6 +167,8 @@ class AiGenerationOperationRepository {
       thinkingTokens: (data['thinkingTokens'] as int?) ?? 0,
       cachedTokens: (data['cachedTokens'] as int?) ?? 0,
       rejectedReasons: rejectedReasons,
+      pipelineMode: (data['pipelineMode'] as String?) ?? 'batch',
+      draftCount: (data['draftCount'] as int?) ?? 0,
     );
   }
 
@@ -310,6 +316,7 @@ class AiGenerationOperationRepository {
       finishedAt: _date(row['finished_at']),
       resourceKind: (row['resource_kind'] as String?) ?? 'questions',
       sourceRemoteUri: (row['source_remote_uri'] as String?) ?? '',
+      pipelineMode: 'batch',
     );
   }
 

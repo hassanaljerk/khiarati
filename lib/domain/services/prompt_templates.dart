@@ -1,5 +1,6 @@
 import '../entities/ai_generation_request.dart';
 import '../entities/ai_question_type.dart';
+import '../entities/knowledge_map.dart';
 import '../entities/question_difficulty.dart';
 
 /// The eight user-facing content types supported by Khiarati's prompt library.
@@ -32,6 +33,9 @@ class PromptTemplateLibrary {
 
   /// Version of the prompt templates; include in deterministic cache keys.
   static const String templateVersion = 'prompt-library-v3';
+
+  /// Version of the Phase 4 item-scoped generation prompt.
+  static const String knowledgeGenerationVersion = 'knowledge-generation-v1';
 
   /// Deterministic key for safe prompt/result caching. It covers source
   /// fingerprint, page, template version, content type, count, language,
@@ -1110,6 +1114,135 @@ Rules:
           : 'Return ONLY the JSON object described above. No Markdown, no code fences, no commentary.',
     );
     return buffer.toString();
+  }
+
+  /// Builds one item-scoped Phase 4 streaming generation prompt. Only the
+  /// allocated knowledge items are included (never the whole source file).
+  String buildKnowledgeGenerationPrompt({
+    required AiGenerationRequest request,
+    required List<KnowledgeItem> items,
+    required int batchNumber,
+    required int batchCount,
+  }) {
+    final PromptContentType type = contentTypeForRequest(request);
+    final bool cards = type == PromptContentType.flashcards;
+    final StringBuffer buffer = StringBuffer();
+    buffer.writeln(commonSystemPrompt);
+    buffer.writeln();
+    buffer.writeln(specializedInstructions[type]!);
+    buffer.writeln();
+    _writeSharedSettings(
+      buffer,
+      type: type,
+      internal: true,
+      cards: cards,
+      count: items.length,
+      outputLanguage: request.outputLanguage,
+      difficulty: request.difficulty,
+      lectureTitle: request.lectureTitle,
+      questionTypeName: request.questionType.name,
+      batchNumber: batchNumber,
+      batchCount: batchCount,
+    );
+    buffer.writeln('ASSIGNED KNOWLEDGE ITEMS (use ONLY these items)');
+    buffer.writeln(
+      'Generate only from the assigned items below. Do not use the rest of '
+      'the source or outside facts. Do not invent facts or filler.',
+    );
+    for (final KnowledgeItem item in items) {
+      buffer.writeln(
+        '- itemId: ${item.id} | page: ${item.page} | kind: ${item.kind} | '
+        'importance: ${item.importance}',
+      );
+      buffer.writeln('  statement: ${item.statement}');
+      buffer.writeln('  quote: ${item.quote}');
+    }
+    buffer.writeln();
+    buffer.writeln('PHASE 4 ITEM-SCOPED RULES');
+    buffer.writeln(
+      '1. Produce at most one question/card for each assigned item. Include '
+      'the exact itemId and page of that item in the output object. Never '
+      'invent or reuse an itemId/page.',
+    );
+    buffer.writeln(
+      '2. If an assigned item cannot support a valid item, omit it. Produce '
+      'what is possible and never add filler to reach a count.',
+    );
+    buffer.writeln(
+      '3. Every question must test one clear idea and be understandable '
+      'without seeing the original source.',
+    );
+    buffer.writeln(
+      '4. Multiple-choice items must have exactly one correct answer and four '
+      'similar-length, realistic distractors. The explanation must state why '
+      'the correct answer is right and why the strongest distractor is wrong.',
+    );
+    buffer.writeln(
+      '5. Follow the selected output language/difficulty and the content-type '
+      'rules above. Reduce duplicates across assigned items.',
+    );
+    buffer.writeln();
+    buffer.writeln('OUTPUT CONTRACT');
+    buffer.writeln(
+      cards
+          ? 'Return {"cards":[{"itemId":"p1-i1","page":1,"front":"...","back":"...","explanation":"...","learning_objective":"..."}]}'
+          : 'Return {"questions":[{"itemId":"p1-i1","page":1,"question":"...","correct_answer":"...","options":["..."],"explanation":"...","learning_objective":"..."}]}',
+    );
+    buffer.writeln(
+      'For non-MCQ question types use the fields required by the output '
+      'contract above; for MCQs include options and explanation; for '
+      'flashcards include front, back, explanation and learning_objective.',
+    );
+    buffer.writeln();
+    buffer.writeln(
+      'Return ONLY the JSON object. No Markdown, no code fences, no '
+      'commentary.',
+    );
+    return buffer.toString();
+  }
+
+  /// Structured-output schema for one Phase 4 streaming generation batch.
+  static Map<String, Object?> knowledgeQuestionResponseSchema(
+    AiQuestionType type, {
+    bool flashcards = false,
+  }) {
+    final Map<String, Object?> base =
+        flashcards ? flashcardResponseSchema() : responseSchema(type);
+    final Map<String, Object?> baseProps =
+        (base['properties'] as Map).cast<String, Object?>();
+    final String key = flashcards ? 'cards' : 'questions';
+    final Map<String, Object?> arraySchema =
+        (baseProps[key] as Map).cast<String, Object?>();
+    final Map<String, Object?> itemSchema =
+        (arraySchema['items'] as Map).cast<String, Object?>();
+    final Map<String, Object?> properties =
+        (itemSchema['properties'] as Map).cast<String, Object?>();
+    final List<String> required = <String>[
+      for (final Object? field in itemSchema['required'] as List)
+        if (field is String) field,
+      'itemId',
+      'page',
+    ];
+    final Map<String, Object?> enriched = <String, Object?>{
+      ...itemSchema,
+      'properties': <String, Object?>{
+        'itemId': <String, Object?>{'type': 'string'},
+        'page': <String, Object?>{'type': 'integer'},
+        ...properties,
+      },
+      'required': required,
+    };
+    return <String, Object?>{
+      'type': 'object',
+      'properties': <String, Object?>{
+        key: <String, Object?>{
+          ...arraySchema,
+          'items': enriched,
+        },
+      },
+      'required': <String>[key],
+      'additionalProperties': false,
+    };
   }
 
   /// Builds the user-facing copy-prompt text from the same templates used by

@@ -73,6 +73,30 @@ class AiGenerationOutput {
 }
 
 /// Parsed information from a Gemini generateContent response.
+/// Result of one streamed Gemini call after its text deltas were delivered to
+/// the caller's incremental parser.
+class AiStreamOutput {
+  const AiStreamOutput({
+    required this.model,
+    this.inputTokens = 0,
+    this.outputTokens = 0,
+    this.thinkingTokens = 0,
+    this.cachedTokens = 0,
+    this.requestCount = 1,
+    this.cancelled = false,
+    this.finishReason,
+  });
+
+  final String model;
+  final int inputTokens;
+  final int outputTokens;
+  final int thinkingTokens;
+  final int cachedTokens;
+  final int requestCount;
+  final bool cancelled;
+  final String? finishReason;
+}
+
 class AiResponseInfo {
   const AiResponseInfo({
     required this.text,
@@ -230,6 +254,7 @@ class AiService {
     String? fileUri,
     String? fileMimeType,
     String? thinkingLevel,
+    bool stream = false,
   }) {
     final String model = config.model.trim();
     final GeminiModelSpec? modelSpec = geminiModelSpec(model);
@@ -285,10 +310,16 @@ class AiService {
       };
     }
 
+    final String endpoint =
+        stream ? 'streamGenerateContent' : 'generateContent';
+    Uri uri = Uri.parse(
+      '$base/models/${Uri.encodeComponent(model)}:$endpoint',
+    );
+    if (stream) {
+      uri = uri.replace(queryParameters: <String, String>{'alt': 'sse'});
+    }
     return AiRequestSpec(
-      uri: Uri.parse(
-        '$base/models/${Uri.encodeComponent(model)}:generateContent',
-      ),
+      uri: uri,
       headers: <String, String>{
         'Content-Type': _contentType,
         'x-goog-api-key': apiKey.trim(),
@@ -515,6 +546,207 @@ class AiService {
         cachedTokens: output.cachedTokens,
         requestCount: output.requestCount + 1,
       );
+    }
+  }
+
+  /// Streams a JSON generation response using `:streamGenerateContent?alt=sse`.
+  ///
+  /// Text deltas are delivered to [onText] as soon as each SSE event arrives,
+  /// allowing the caller to parse and save complete objects incrementally.
+  /// HTTP 429 is surfaced as `AiException('quota', retryAfter: ...)` without
+  /// hidden retries so the orchestrator can reduce concurrency and honor
+  /// Retry-After itself. Truncated streams (`MAX_TOKENS`/`CONTINUATION`) throw
+  /// `incomplete` after already-delivered text was emitted; callers keep the
+  /// complete items parsed from that text.
+  Future<AiStreamOutput> generateQuestionsStreaming({
+    required AiConfig config,
+    required String apiKey,
+    required String prompt,
+    required FutureOr<void> Function(String textDelta) onText,
+    Uint8List? pdfBytes,
+    String? pdfFilename,
+    Map<String, Object?>? responseJsonSchema,
+    String? fileUri,
+    String? fileMimeType,
+    String? thinkingLevel,
+    bool Function()? isCancelled,
+  }) async {
+    final String key = apiKey.trim();
+    if (key.isEmpty) throw const AiException('missingKey');
+    final String model = config.model.trim();
+    if (geminiModelSpec(model) == null) {
+      throw AiException(
+        'unsupportedModel',
+        detail: 'Unsupported model identifier: $model',
+      );
+    }
+    final AiRequestSpec spec = buildRequest(
+      config: config,
+      apiKey: key,
+      prompt: prompt,
+      pdfBytes: pdfBytes,
+      pdfFilename: pdfFilename,
+      jsonResponse: true,
+      responseJsonSchema: responseJsonSchema,
+      fileUri: fileUri,
+      fileMimeType: fileMimeType,
+      thinkingLevel: thinkingLevel,
+      stream: true,
+    );
+    final http.Client client = _client ?? http.Client();
+    try {
+      final http.Request request = http.Request(spec.method, spec.uri);
+      request.headers.addAll(spec.headers);
+      request.bodyBytes = utf8.encode(jsonEncode(spec.body));
+      final http.StreamedResponse response =
+          await client.send(request).timeout(_timeout);
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        final String body =
+            await response.stream.bytesToString().timeout(_timeout);
+        final _ProviderError error = _parseProviderError(body);
+        throw AiException(
+          _classifyHttpError(response.statusCode, error),
+          detail: _sanitize(
+            error.detail.isEmpty ? body.trim() : error.detail,
+            key,
+          ),
+          retryAfter: _parseRetryAfter(response.headers['retry-after']),
+        );
+      }
+      final String contentType =
+          (response.headers['content-type'] ?? '').toLowerCase();
+      int inputTokens = 0;
+      int outputTokens = 0;
+      int thinkingTokens = 0;
+      int cachedTokens = 0;
+      String? finishReason;
+      bool cancelled = false;
+
+      Future<void> applyInfo(AiResponseInfo info) async {
+        if (info.blockReason != null) {
+          throw AiException('blocked', detail: info.blockReason);
+        }
+        if (info.text.isNotEmpty) await onText(info.text);
+        if (info.inputTokens > 0) inputTokens = info.inputTokens;
+        if (info.outputTokens > 0) outputTokens = info.outputTokens;
+        if (info.thinkingTokens > 0) thinkingTokens = info.thinkingTokens;
+        if (info.cachedTokens > 0) cachedTokens = info.cachedTokens;
+        if (info.finishReason != null && info.finishReason!.isNotEmpty) {
+          finishReason = info.finishReason;
+        }
+      }
+
+      if (!contentType.contains('text/event-stream')) {
+        // Fallback for clients/proxies returning one JSON response even when
+        // streaming was requested.
+        final String body =
+            await response.stream.bytesToString().timeout(_timeout);
+        final Object? decoded;
+        try {
+          decoded = jsonDecode(body);
+        } on FormatException {
+          throw const AiException(
+            'malformed',
+            detail: 'Response was not valid JSON',
+          );
+        }
+        await applyInfo(parseResponse(decoded));
+      } else {
+        final StringBuffer lineBuffer = StringBuffer();
+        final StringBuffer eventData = StringBuffer();
+        Future<void> handleEvent() async {
+          final String raw = eventData.toString().trim();
+          eventData.clear();
+          if (raw.isEmpty || raw == '[DONE]') return;
+          final Object? decoded;
+          try {
+            decoded = jsonDecode(raw);
+          } on FormatException {
+            throw const AiException(
+              'malformed',
+              detail: 'Stream event was not valid JSON',
+            );
+          }
+          await applyInfo(parseResponse(decoded));
+        }
+
+        await for (final String chunk
+            in response.stream.timeout(_timeout).transform(utf8.decoder)) {
+          if (isCancelled?.call() == true) {
+            cancelled = true;
+            break;
+          }
+          lineBuffer.write(chunk);
+          while (true) {
+            final String buffered = lineBuffer.toString();
+            final int newline = buffered.indexOf('\n');
+            if (newline < 0) break;
+            final String line =
+                buffered.substring(0, newline).replaceAll('\r', '');
+            lineBuffer
+              ..clear()
+              ..write(buffered.substring(newline + 1));
+            if (line.startsWith('data:')) {
+              final String payload = line.substring(5).trimLeft();
+              if (eventData.isNotEmpty) eventData.write('\n');
+              eventData.write(payload);
+            } else if (line.trim().isEmpty) {
+              await handleEvent();
+            }
+          }
+        }
+        if (!cancelled && lineBuffer.isNotEmpty) {
+          final String remaining = lineBuffer.toString().trim();
+          if (remaining.startsWith('data:')) {
+            if (eventData.isNotEmpty) eventData.write('\n');
+            eventData.write(remaining.substring(5).trimLeft());
+          }
+        }
+        if (!cancelled) await handleEvent();
+      }
+
+      if (cancelled) {
+        return AiStreamOutput(
+          model: model,
+          inputTokens: inputTokens,
+          outputTokens: outputTokens,
+          thinkingTokens: thinkingTokens,
+          cachedTokens: cachedTokens,
+          cancelled: true,
+          finishReason: finishReason,
+        );
+      }
+      final String? finish = finishReason;
+      if (finish == 'MAX_TOKENS' || finish == 'CONTINUATION') {
+        throw AiException('incomplete', detail: finish);
+      }
+      if (finish != null && _blockedFinishReasons.contains(finish)) {
+        throw AiException('blocked', detail: finish);
+      }
+      return AiStreamOutput(
+        model: model,
+        inputTokens: inputTokens,
+        outputTokens: outputTokens,
+        thinkingTokens: thinkingTokens,
+        cachedTokens: cachedTokens,
+        finishReason: finishReason,
+      );
+    } on AiException {
+      rethrow;
+    } on TimeoutException {
+      throw const AiException('network', detail: 'Request timed out');
+    } on SocketException catch (error) {
+      throw AiException('network', detail: _sanitize(error.message, key));
+    } on HandshakeException catch (error) {
+      throw AiException('network', detail: _sanitize(error.message, key));
+    } on http.ClientException catch (error) {
+      throw AiException('network', detail: _sanitize(error.message, key));
+    } catch (error) {
+      // A broken SSE stream can surface as a generic stream error; keep it
+      // coded/network-safe so already-saved complete questions are preserved.
+      throw AiException('network', detail: _sanitize('$error', key));
+    } finally {
+      if (_client == null) client.close();
     }
   }
 

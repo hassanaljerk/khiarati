@@ -71,6 +71,14 @@ class AppConstants {
   static const int aiMaxQuestionCount = 500;
   static const int aiBatchSize = 3;
 
+  /// Phase 4 streaming pipeline: items per request and parallel request limit.
+  static const int aiPipelineBatchSize = 10;
+  static const int aiPipelineMaxParallel = 3;
+
+  /// Phase 5 model verification batch size bounds.
+  static const int aiVerificationMinBatch = 10;
+  static const int aiVerificationMaxBatch = 20;
+
   /// Maximum raw PDF bytes sent inline to Gemini.
   static const int aiMaxPdfBytes = 100 * 1024 * 1024;
 

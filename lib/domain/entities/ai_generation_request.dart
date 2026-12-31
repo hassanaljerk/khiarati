@@ -23,6 +23,7 @@ class AiGenerationRequest {
     this.targetLanguage = 'en',
     this.resourceKind = 'questions',
     this.sourceQuotes = const <String>[],
+    this.pipelineMode = 'batch',
   });
 
   /// Null when the material must be created with [materialTitle].
@@ -58,6 +59,15 @@ class AiGenerationRequest {
   /// validate literal terminology/definitions even when native PDF requests
   /// have no extracted source text.
   final List<String> sourceQuotes;
+
+  /// `batch` (legacy comparison path), `accurate` (Phase 5 model verification,
+  /// default in the UI) or `fast` (local checks only).
+  final String pipelineMode;
+
+  bool get isLegacyBatchPipeline => pipelineMode == 'batch';
+  bool get isStreamingPipeline => pipelineMode != 'batch';
+  bool get isAccuratePipeline => pipelineMode == 'accurate';
+  bool get isFastPipeline => pipelineMode == 'fast';
 
   bool get isFlashcards => resourceKind == 'flashcards';
 

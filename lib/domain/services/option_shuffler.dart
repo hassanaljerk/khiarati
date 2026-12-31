@@ -28,10 +28,25 @@ class ShuffledQuestion {
 class OptionShuffler {
   const OptionShuffler();
 
+  /// Detects options whose meaning depends on their position/wording relative
+  /// to other options (for example "All of the above" or "Both A and B").
+  /// Such options must never be reordered.
+  static bool hasOrderDependentOptions(Iterable<String> options) {
+    final RegExp pattern = RegExp(
+      r'\b(all of the above|none of the above|both a and b|both of the above|'
+      r'option [a-z]|above|below)\b|كل ما سبق|لا شيء مما سبق|أعلاه|أدناه',
+      caseSensitive: false,
+    );
+    return options.any((String option) => pattern.hasMatch(option.trim()));
+  }
+
   ShuffledQuestion shuffle(Question question, {Random? random}) {
     final int count = question.options.length;
     final List<int> order = List<int>.generate(count, (int index) => index);
-    if (count > 1) {
+    if (count > 1 &&
+        !hasOrderDependentOptions(
+          question.options.map((QuestionOption option) => option.text),
+        )) {
       order.shuffle(random ?? Random());
     }
 

@@ -87,6 +87,35 @@ void main() {
     expect(orders.length, greaterThan(1));
   });
 
+  test('order-dependent options are never reordered', () {
+    const Question dependent = Question(
+      bankId: 1,
+      externalId: 'dependent',
+      text: 'Pick one',
+      options: <QuestionOption>[
+        QuestionOption(position: 0, text: 'First'),
+        QuestionOption(position: 1, text: 'Second'),
+        QuestionOption(position: 2, text: 'All of the above'),
+        QuestionOption(position: 3, text: 'None of the above'),
+      ],
+      correctAnswerIndex: 2,
+    );
+    expect(
+      OptionShuffler.hasOrderDependentOptions(
+        dependent.options.map((QuestionOption o) => o.text),
+      ),
+      isTrue,
+    );
+    final ShuffledQuestion shuffled =
+        shuffler.shuffle(dependent, random: Random(1));
+    expect(
+      shuffled.question.options.map((QuestionOption o) => o.text).toList(),
+      <String>['First', 'Second', 'All of the above', 'None of the above'],
+    );
+    expect(shuffled.question.correctAnswerIndex, 2);
+    expect(shuffled.canonicalIndexes, <int>[0, 1, 2, 3]);
+  });
+
   test('single-option and empty questions are safe', () {
     const Question one = Question(
       bankId: 1,

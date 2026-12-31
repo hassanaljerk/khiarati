@@ -20,6 +20,7 @@ class AiGeneratedQuestion {
     this.correctAnswerIndex = 0,
     this.sourcePage = 0,
     this.sourceReference = '',
+    this.sourceItemId = '',
   });
 
   final String question;
@@ -44,6 +45,9 @@ class AiGeneratedQuestion {
   /// Stable source identity/reference for page-level traceability.
   final String sourceReference;
 
+  /// Phase 3 knowledge-map item id used to generate this candidate.
+  final String sourceItemId;
+
   bool get isMultipleChoice => questionType == AiQuestionType.multipleChoice;
 
   bool get isTrueFalse => questionType == AiQuestionType.trueFalse;
@@ -66,6 +70,7 @@ class AiGeneratedQuestion {
     QuestionDifficulty? difficulty,
     int? sourcePage,
     String? sourceReference,
+    String? sourceItemId,
   }) {
     return AiGeneratedQuestion(
       question: question ?? this.question,
@@ -82,6 +87,7 @@ class AiGeneratedQuestion {
       difficulty: difficulty ?? this.difficulty,
       sourcePage: sourcePage ?? this.sourcePage,
       sourceReference: sourceReference ?? this.sourceReference,
+      sourceItemId: sourceItemId ?? this.sourceItemId,
     );
   }
 }

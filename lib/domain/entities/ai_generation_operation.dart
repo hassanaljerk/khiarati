@@ -60,6 +60,8 @@ class AiGenerationOperation {
     this.thinkingTokens = 0,
     this.cachedTokens = 0,
     this.rejectedReasons = const <String, int>{},
+    this.pipelineMode = 'batch',
+    this.draftCount = 0,
     this.startedAt,
     this.finishedAt,
   });
@@ -117,7 +119,15 @@ class AiGenerationOperation {
   final int cachedTokens;
   final Map<String, int> rejectedReasons;
 
+  /// Pipeline used for this operation: `batch`, `accurate` or `fast`.
+  final String pipelineMode;
+
+  /// Locally valid questions waiting in the file draft store as "checking".
+  final int draftCount;
+
   bool get isFlashcards => resourceKind == 'flashcards';
+  bool get isLegacyBatchPipeline => pipelineMode == 'batch';
+  bool get isStreamingPipeline => pipelineMode != 'batch';
   final DateTime? startedAt;
   final DateTime? finishedAt;
 
@@ -161,6 +171,8 @@ class AiGenerationOperation {
     int? thinkingTokens,
     int? cachedTokens,
     Map<String, int>? rejectedReasons,
+    String? pipelineMode,
+    int? draftCount,
   }) {
     return AiGenerationOperation(
       id: id,
@@ -206,6 +218,8 @@ class AiGenerationOperation {
       thinkingTokens: thinkingTokens ?? this.thinkingTokens,
       cachedTokens: cachedTokens ?? this.cachedTokens,
       rejectedReasons: rejectedReasons ?? this.rejectedReasons,
+      pipelineMode: pipelineMode ?? this.pipelineMode,
+      draftCount: draftCount ?? this.draftCount,
     );
   }
 }

@@ -1,5 +1,6 @@
 import '../entities/ai_generation_request.dart';
 import '../entities/ai_question_type.dart';
+import '../entities/knowledge_map.dart';
 import 'prompt_templates.dart';
 
 /// Backward-compatible facade over [PromptTemplateLibrary].
@@ -58,6 +59,30 @@ class AiPromptEngine {
 
   Map<String, Object?> flashcardResponseSchema() =>
       PromptTemplateLibrary.flashcardResponseSchema();
+
+  /// Builds one Phase 4 item-scoped streaming prompt.
+  String buildKnowledgeGenerationPrompt({
+    required AiGenerationRequest request,
+    required List<KnowledgeItem> items,
+    required int batchNumber,
+    required int batchCount,
+  }) {
+    return const PromptTemplateLibrary().buildKnowledgeGenerationPrompt(
+      request: request,
+      items: items,
+      batchNumber: batchNumber,
+      batchCount: batchCount,
+    );
+  }
+
+  Map<String, Object?> knowledgeResponseSchema(
+    AiQuestionType type, {
+    bool flashcards = false,
+  }) =>
+      PromptTemplateLibrary.knowledgeQuestionResponseSchema(
+        type,
+        flashcards: flashcards,
+      );
 
   /// Structured-output schema passed to Gemini for this type.
   Map<String, Object?> responseSchema(AiQuestionType type) =>
