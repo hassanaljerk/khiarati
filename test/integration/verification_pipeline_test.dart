@@ -366,7 +366,7 @@ void main() {
       onStream: () => streamCalls++,
       onVerifier: (String prompt) async {
         verifierCalls++;
-        return _errorResponse(400, 'verifier unavailable');
+        return _errorResponse(400, 'verifier rejected');
       },
     );
     final AiGenerationService service = serviceWith(client);

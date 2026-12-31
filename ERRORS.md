@@ -845,6 +845,16 @@ final error report.
 
 ---
 
+## E-046 — CI run 52981211725 verifier failure fixture still retried
+
+- **Related task:** Part D / Phase 5 verification.
+- **Type:** Test fixture message classification issue.
+- **Evidence:** Verify Tests run `52981211725` on commit `ae38ffc` passed all verification assertions except verifier-failure request count (expected 2, actual 8): the mock's 400 body text "verifier unavailable" matched the client's transient server error keyword and was retried.
+- **Fix applied:** Change the mock failure message to "verifier rejected" so it is a non-retryable request error.
+- **Verification:** Pending next Verify Tests run. **Status: OPEN — fixes pushed for verification.**
+
+---
+
 ## Confirmed defects
 
 - Historical TASK 02 items E-003–E-006 are resolved and verified by CI; see their entries above.
