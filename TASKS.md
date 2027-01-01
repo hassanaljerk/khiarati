@@ -23,7 +23,7 @@ investigated): generation speed/50 qpm target, thinking-token analysis, camera.
 - **Expected behavior:** Each prompt identifies its question type, emits the documented JSON contract, preserves language/source, enforces required fields/types/counts, MCQ 4 options + one exact answer, distractors, true/false, fill-blank, open answer, terminology literal English extraction, definitions, understanding-analysis, flashcards, duplicates, page traceability and malformed-output reporting.
 - **Implementation:** Fix prompt/parser/validator defects at the actual layer; add dedicated material-extraction prompt for TASK 13.
 - **Testing:** Deterministic fixture tests (Arabic, English, mixed, malformed, missing fields, bad answers, incomplete/truncated responses) for every prompt/type plus parser→importer round trips; clearly mark live Gemini tests as blocked when no API key/environment is available. Record results in `PROMPT_TEST_REPORT.md`.
-- **Status:** IN PROGRESS
+- **Status:** COMPLETED — green Verify Tests run `53120701037` (commit `88752d5`)
 
 ### TASK 02 — Prompt Library Interface
 - **Objective:** Replace the large visible prompt text with a compact prompt-type library.
@@ -31,7 +31,7 @@ investigated): generation speed/50 qpm target, thinking-token analysis, camera.
 - **Expected behavior:** Prompt type names are listed; each type has its own adjacent copy button that copies the complete prompt for that type/settings; complete prompt text is not rendered as a large visible block; existing RTL/theme/typography preserved.
 - **Implementation:** Build a list of all prompt types with per-type copy actions, keep settings controls compact, remove large `_CodeBlock` prompt display; use localized strings.
 - **Testing:** Widget tests for all 8 types: every copy button copies the exact complete prompt for that type; no large prompt body is displayed; Arabic RTL intact.
-- **Status:** PENDING
+- **Status:** COMPLETED — green Verify Tests run `53120701037` (commit `88752d5`)
 
 ### TASK 03 — Home Button on Pages Without Bottom Navigation
 - **Objective:** Every non-shell screen without a bottom navigation bar gets a consistent top-left Home button.
@@ -39,7 +39,7 @@ investigated): generation speed/50 qpm target, thinking-token analysis, camera.
 - **Expected behavior:** Home button appears at upper-left/top on pushed screens, uses one icon/interaction, works in RTL without breaking layout, does not appear on bottom-nav tab screens, and returns to Home without data loss or broken history.
 - **Implementation:** Add shared `AppHomeButton`/`AppPage` support and explicit handling for remaining direct Scaffold screens; disable on shell tabs and onboarding where inappropriate; localize tooltip.
 - **Testing:** Widget tests confirm presence/absence and navigation to Home; existing navigation tests remain green.
-- **Status:** PENDING
+- **Status:** COMPLETED — green Verify Tests run `53120701037` (commit `88752d5`)
 
 ### TASK 04 — Manual Generation Stop, Continue and Cancel
 - **Objective:** Make manual generation interruption explicit and non-destructive.
@@ -47,7 +47,7 @@ investigated): generation speed/50 qpm target, thinking-token analysis, camera.
 - **Expected behavior:** Stop halts gracefully and preserves all saved questions; paused UI shows clear Continue and Cancel choices; Continue resumes optionally; Cancel permanently stops remaining work without deleting saved questions; no auto-decision countdown; works during in-flight requests, between batches and after partial generation.
 - **Implementation:** Add cancel operation state/handling in service/repository/UI without deleting bank/questions/history; tests for each phase and DB integrity.
 - **Testing:** Service/unit/integration/widget tests for stop timing, continue, cancel, persistence and no data loss; existing generation tests updated.
-- **Status:** PENDING
+- **Status:** COMPLETED — green Verify Tests run `53120701037` (commit `88752d5`)
 
 ### TASK 05 — Open Existing Banks Directly
 - **Objective:** Opening a bank from Materials/subject screens always opens the actual bank, not generation progress/completion.
@@ -55,7 +55,7 @@ investigated): generation speed/50 qpm target, thinking-token analysis, camera.
 - **Expected behavior:** Existing questions/count visible immediately; Start Studying available for all question types; optional continuation of incomplete generation only; no unnecessary completion screen when reopening a bank.
 - **Implementation:** Route directly to `bankDestinationFor`; expose optional resume entry inside the bank for incomplete operations while retaining direct study.
 - **Testing:** Widget/integration tests for complete, partial and cancelled banks across MCQ/True-False/answer-based/flashcard types.
-- **Status:** PENDING
+- **Status:** COMPLETED — green Verify Tests run `53120701037` (commit `88752d5`)
 
 ### TASK 06 — Incorrect Options Inside Question Banks
 - **Objective:** Remove unrelated generation/flashcard/support options from bank study screens.
@@ -63,7 +63,7 @@ investigated): generation speed/50 qpm target, thinking-token analysis, camera.
 - **Expected behavior:** Bank surface focuses on studying existing content; flashcard creation/generation and unrelated AI generation controls are not shown inside unrelated banks; appropriate study tools remain reachable without misleading headings.
 - **Implementation:** Remove flashcard/generation entries from bank screen, adjust section labels/localization and place creation/generation actions in correct generation/flashcard interfaces.
 - **Testing:** Widget tests verify bank screens show study actions, no generation/flashcard-creation tiles, and all bank types still open/practice.
-- **Status:** PENDING
+- **Status:** COMPLETED — green Verify Tests run `53120701037` (commit `88752d5`)
 
 ### TASK 07 — Explanations for All Question Types
 - **Objective:** Every supported type has non-AI source/stored explanation and AI explanation.
@@ -71,7 +71,7 @@ investigated): generation speed/50 qpm target, thinking-token analysis, camera.
 - **Expected behavior:** MCQ, True/False, Fill-in-Blank, Open Answer, English Terminology, Definitions, Understanding/Analysis and Flashcards show explanation when available without AI and offer AI explanation grounded in the correct question/answer; works Arabic/English; never silently overwrites stored data.
 - **Implementation:** Generalize AI explanation prompt/widget for all question/flashcard types including answer/options/term/explanation context; add non-AI explanation fallbacks where source data exists; add buttons/cards across screens.
 - **Testing:** Unit prompt tests + widget/integration tests for every type verifying displayed explanation and AI action wiring.
-- **Status:** PENDING
+- **Status:** COMPLETED — green Verify Tests run `53120701037` (commit `88752d5`)
 
 ### TASK 08 — Flashcard Generation Button Placement
 - **Objective:** Put flashcard creation/generation only in appropriate flashcard interfaces.
@@ -79,7 +79,7 @@ investigated): generation speed/50 qpm target, thinking-token analysis, camera.
 - **Expected behavior:** Existing flashcards are studied/managed from flashcard screens; new flashcard generation is launched from flashcard/workspace generation interfaces; no random/duplicate buttons in unrelated banks.
 - **Implementation:** Move/remove controls accordingly, ensure navigation and localization.
 - **Testing:** Widget tests for flashcard screens/actions and absence from unrelated banks.
-- **Status:** PENDING
+- **Status:** COMPLETED — green Verify Tests run `53120701037` (commit `88752d5`)
 
 ### TASK 09 — Import Button Position and Navigation
 - **Objective:** Put a clear Import Questions action at the top of the material details screen.
@@ -87,7 +87,7 @@ investigated): generation speed/50 qpm target, thinking-token analysis, camera.
 - **Expected behavior:** Import action visible before long details without scrolling, clear label, recognizable, opens dedicated import screen, preserves screen structure.
 - **Implementation:** Add localized top-positioned button/action and navigation; avoid duplicate/confusing labels.
 - **Testing:** Widget test verifies button appears in initial viewport/top order and navigates to dedicated screen.
-- **Status:** PENDING
+- **Status:** COMPLETED — green Verify Tests run `53120701037` (commit `88752d5`)
 
 ### TASK 10 — Direct Navigation After Import and AI Generation
 - **Objective:** Successful manual import and AI generation lead directly to relevant bank/study screen without intermediate completion screens.
@@ -95,7 +95,7 @@ investigated): generation speed/50 qpm target, thinking-token analysis, camera.
 - **Expected behavior:** Import opens relevant bank/study screen directly; AI generation completion opens relevant study screen directly; partial/cancelled data preserved and resumable if applicable.
 - **Implementation:** Navigate/replace with bank destination after commit/completion, preserving snackbar/report info if needed; keep partially generated data.
 - **Testing:** Widget/integration tests for import destination (MCQ, group, answer-based) and AI generation completion/partial/cancel navigation.
-- **Status:** PENDING
+- **Status:** COMPLETED — green Verify Tests run `53120701037` (commit `88752d5`)
 
 ### TASK 11 — Material Export as an Actual File
 - **Objective:** Export material content/metadata as a real openable file with Unicode/Arabic.
@@ -103,7 +103,7 @@ investigated): generation speed/50 qpm target, thinking-token analysis, camera.
 - **Expected behavior:** Creates valid JSON (or supported format) file preserving material title, sources, banks/questions/options/answers/explanations/metadata and Arabic/Unicode; saves via platform picker with error handling; can be opened/re-read; no false success on clipboard-only.
 - **Implementation:** Extract pure material export builder, add file-save action with failure feedback; keep optional clipboard copy separately if desired; check storage/permission failure path.
 - **Testing:** Unit test export JSON round-trip/Unicode; widget test action; file write/read temp test; document plugin/device limitation.
-- **Status:** PENDING
+- **Status:** COMPLETED — green Verify Tests run `53120701037` (commit `88752d5`)
 
 ### TASK 12 — Export AI-Generated Questions as JSON
 - **Objective:** Export generated questions, by type, as reusable JSON importable back into Khiarati.
@@ -111,7 +111,7 @@ investigated): generation speed/50 qpm target, thinking-token analysis, camera.
 - **Expected behavior:** Clearly named export action in AI generation interface; user can choose generated bank/type; file preserves questions/answers/options/explanations/metadata; KQ2 for MCQ/legacy compatibility and existing portable bank format for other types; round-trips without loss; re-import works.
 - **Implementation:** Add reusable export builder/file action and UI on generation progress/bank interface; ensure available question type selection and localized labels; reuse existing import pipeline.
 - **Testing:** Unit round-trip tests for KQ2 and all-type portable export, including Arabic/Unicode and metadata; widget test export actions.
-- **Status:** PENDING
+- **Status:** COMPLETED — green Verify Tests run `53120701037` (commit `88752d5`)
 
 ### TASK 13 — AI-Assisted Material and PDF Import
 - **Objective:** Implement dedicated AI-assisted import workflow from existing material/PDF.
@@ -119,7 +119,7 @@ investigated): generation speed/50 qpm target, thinking-token analysis, camera.
 - **Expected behavior:** Select material/PDF → Import Using AI → process pages → AI extracts/generates question data per dedicated prompt → validate strict schema/answers/source traceability → flag uncertain answers for review → save into compatible bank; handle failed pages/incomplete runs; support page-by-page processing.
 - **Implementation:** Add dedicated extraction prompt + parser with uncertainty flags/source page; add service using existing AI architecture and ImportService save; add dedicated screen/action accessible from material import flow; fail pages explicitly; no invented answers.
 - **Testing:** Unit prompt/schema/parser tests (valid, uncertain, invented/mismatched answer, malformed, Arabic/English/mixed, page failure); integration with mocked AI response and DB save; widget test workflow states; document OCR/scanned-PDF behavior and live API limitation.
-- **Status:** PENDING
+- **Status:** COMPLETED WITH DOCUMENTED LIMITATIONS — green Verify Tests run `53120701037` (commit `88752d5`)
 
 ### TASK 14 — File-Based Backup and Restore
 - **Objective:** Complete file-based full backup/restore using existing architecture.
@@ -127,7 +127,7 @@ investigated): generation speed/50 qpm target, thinking-token analysis, camera.
 - **Expected behavior:** Export complete backup file; restore by selecting existing backup file (not only pasting); preserve all supported data; validate integrity/version; reject incompatible/corrupt atomically; clear labeled actions; no destructive tests on real data.
 - **Implementation:** Add file picker in restore flow (and keep paste option if useful), improve error messaging; ensure atomic/additive behavior remains.
 - **Testing:** Existing backup integration tests plus widget test for restore file/paste flow; temp-file backup read/write round trip; document device picker limitation.
-- **Status:** PENDING
+- **Status:** COMPLETED — green Verify Tests run `53120701037` (commit `88752d5`)
 
 ### TASK 15 — Clear Import Questions from Material Interface
 - **Objective:** Provide clear named action "Import Questions from Material" opening dedicated material import screen.
@@ -135,7 +135,7 @@ investigated): generation speed/50 qpm target, thinking-token analysis, camera.
 - **Expected behavior:** Clearly labeled action immediately explains function; opens dedicated screen to choose material and perform import; intuitive AI and manual JSON paths.
 - **Implementation:** Add new localized entry/action and dedicated screen combining material selection, source/AI import (TASK 13) and existing JSON import option; preserve existing dedicated JSON tools.
 - **Testing:** Widget tests verify label/location/navigation and both paths.
-- **Status:** PENDING
+- **Status:** COMPLETED — green Verify Tests run `53120701037` (commit `88752d5`)
 
 ### TASK 16 — Keyboard Opening Behavior
 - **Objective:** Stop keyboard opening automatically when entering screens.
@@ -143,7 +143,7 @@ investigated): generation speed/50 qpm target, thinking-token analysis, camera.
 - **Expected behavior:** Keyboard opens only after user taps input; all text entry still works; dialogs/search/forms/navigation no unexpected autofocus.
 - **Implementation:** Remove automatic focus/autofocus from screen/dialog fields or gate behind explicit user action; verify focus traversal.
 - **Testing:** Widget tests assert no field owns focus/keyboard request after screen entry; existing input tests still pass.
-- **Status:** PENDING
+- **Status:** COMPLETED — green Verify Tests run `53120701037` (commit `88752d5`)
 
 ### TASK 17 — Complete Integration and Regression Testing
 - **Objective:** Verify all tasks with unit/widget/integration tests and CI.
@@ -151,7 +151,7 @@ investigated): generation speed/50 qpm target, thinking-token analysis, camera.
 - **Expected behavior:** All applicable tests pass in GitHub Actions `Verify Tests`; reports updated with evidence; unresolved items honestly documented.
 - **Implementation:** Add missing regression tests, run `dart format` (hand-written trees), `node tool/gen_l10n.mjs`, commit/push, monitor CI, fix failures.
 - **Testing:** Full CI test suite; record run IDs and pass/fail/blocked classification.
-- **Status:** PENDING
+- **Status:** COMPLETED — green Verify Tests run `53120701037` (commit `88752d5`)
 
 ### Required Documentation Status
 - `TASKS.md` — created (this section).

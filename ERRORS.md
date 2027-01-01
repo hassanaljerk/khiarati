@@ -881,3 +881,47 @@ final error report.
 - E-015–E-020 — D2–D7 defects fixed; verified by Phase 1 CI run `52529964290`.
 - E-021 — D8 documentation corrections applied in Phase 1.
 - E-022 — D6 native PDF regression fixed and verified by CI run `52573696686`.
+
+---
+
+## E-047 — Initial implementation compile blockers in material import and bank resume
+
+- **Severity:** High (compile failure before CI).
+- **Related task:** TASK 05, TASK 13, TASK 15.
+- **Description / evidence:** Local `dart analyze` reported `undefined_method: extractJsonObject` in `material_import.dart`; manual review found a missing `MaterialImportException` import in `material_import_screen.dart`, a removed `_openGroup` reference still present in `import_screen.dart`, and an unpromoted nullable `latestOperation` in `bank_study_screen.dart`. A dead `import` and `const` findings were also present.
+- **Root cause:** New/refactored screens referenced helpers without importing their defining libraries and Dart flow analysis did not promote a nullable local through a derived boolean.
+- **Files:** `lib/domain/services/material_import.dart`, `lib/features/import_questions/material_import_screen.dart`, `lib/features/import_questions/import_screen.dart`, `lib/features/question_banks/bank_study_screen.dart`.
+- **Fix:** Imported the shared JSON extractor/service, restored an `_openGroup` compatibility delegate to direct post-import navigation, and null-checked/promoted `latestOperation` directly; removed unused imports.
+- **Verification:** Analyzer passed on green Verify Tests run `53120701037` (commit `88752d5`). **Status: RESOLVED.**
+
+---
+
+## E-048 — CI run 53120379015 analyzer failures after initial push
+
+- **Severity:** High (CI analyze failure).
+- **Related task:** TASK 01, TASK 12, TASK 13, TASK 17.
+- **Description / evidence:** Run `53120379015` failed at Analyze with 21 findings: `prefer_const_declarations` in `material_import.dart`, unnecessary import in `generation_progress_screen.dart`, unused `bank_overview.dart` import in `material_import_screen.dart`, non-const constructors in `json_management_test.dart`, and test compile errors in `new_tasks_regression_test.dart` (raw schema `Map<dynamic,dynamic>` casts, nonexistent `AiQuestionType.flashcards`, missing `AiBatchParseResult`/`AiFlashcardParseResult` import). Test fixtures also initially omitted the shared source text required for terminology/definitions validation.
+- **Root cause:** Analyzer info is fatal in this repository; test fixtures assumed an enum member that does not exist (flashcards are parsed by `parseFlashcards`, not an `AiQuestionType`) and lacked entity import/type casts.
+- **Fix:** Added missing imports/casts, separated flashcard parsing from the seven question-type fixtures, corrected const usage, and updated shared source fixture.
+- **Verification:** Fixed in commit `eeda2d9`; analyze passed in run `53120550397` up to remaining const errors documented in E-049, and fully passed in `53120701037`. **Status: RESOLVED.**
+
+---
+
+## E-049 — CI run 53120550397 const-expression errors in new integration tests
+
+- **Severity:** Medium (CI analyze failure).
+- **Related task:** TASK 12, TASK 17.
+- **Description / evidence:** Run `53120550397` Analyze failed with 6 findings: `Question` was marked `const` while receiving runtime bank ids (`const_with_non_constant_argument`) and nested const keywords became unnecessary in `json_management_test.dart`; one nested `const <QuestionOption>[]` was unnecessary in `new_tasks_regression_test.dart`.
+- **Root cause:** Over-application of `prefer_const_constructors` to objects whose `bankId` is created at runtime.
+- **Files:** `test/integration/json_management_test.dart`, `test/unit/new_tasks_regression_test.dart`.
+- **Fix:** Reverted `Question` to non-const where bank ids are runtime values and removed redundant nested const keywords.
+- **Verification:** Green Verify Tests run `53120701037` on commit `88752d5` passed format, localization sync, Analyze and all **647 tests**. **Status: RESOLVED.**
+
+---
+
+## Environmental and design limitations (OPEN / documented)
+
+- **E-050 — Live Gemini prompt-quality and material import execution:** Not run because no real Gemini API key/environment is available in this workspace. Deterministic prompt/schema/parser tests and mocked generation tests are evidence only; live model behavior is not claimed.
+- **E-051 — Physical Android device/file-picker verification:** File save/restore/share flows are implemented with `file_selector` and verified by unit/integration tests and Analyze, but not exercised on a physical device in this environment.
+- **E-052 — Scanned/image-only PDF OCR:** Existing extraction is reused; pages with no extractable text fail explicitly with a reason rather than inventing content. No offline OCR dependency was added (project constraint).
+- **E-053 — Source quote persistence after AI material import:** Page number is persisted as question topic, and source quote/uncertainty are shown in the import review before saving. The existing database schema has no column for a source quote or uncertainty flag and no migration was requested/approved, so the quote itself is not persisted after save.
