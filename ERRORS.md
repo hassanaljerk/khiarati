@@ -925,3 +925,81 @@ final error report.
 - **E-051 — Physical Android device/file-picker verification:** File save/restore/share flows are implemented with `file_selector` and verified by unit/integration tests and Analyze, but not exercised on a physical device in this environment.
 - **E-052 — Scanned/image-only PDF OCR:** Existing extraction is reused; pages with no extractable text fail explicitly with a reason rather than inventing content. No offline OCR dependency was added (project constraint).
 - **E-053 — Source quote persistence after AI material import:** Page number is persisted as question topic, and source quote/uncertainty are shown in the import review before saving. The existing database schema has no column for a source quote or uncertainty flag and no migration was requested/approved, so the quote itself is not persisted after save.
+
+---
+
+## E-054 — Open-answer second verification accepted the original without established equivalence
+
+- **Related task:** TASK 1 — Accurate open-answer second verification.
+- **Severity:** High (answer-quality/correctness gate).
+- **Description / evidence:** `QuestionVerifier.evaluateOpenAnswerSecondCheck` returned accepted (`null`) whenever `originalCorrect == true`, without requiring `equivalent == true` or `independentCorrect == true`. The second-check prompt also did not state the all-conditions pass rule, so a correct original answer could pass even when equivalence was not established and the two answers could differ in meaning.
+- **Root cause:** Evaluator logic treated `originalCorrect` as a standalone shortcut and the prompt/response semantics did not match an explicit correctness-and-equivalence rule.
+- **Files:** `lib/domain/services/question_verifier.dart`, `test/unit/open_answer_second_check_test.dart`, `test/integration/verification_pipeline_test.dart`.
+- **Fix:** Acceptance now requires `sourceSupports && originalCorrect && independentCorrect && equivalent`; any missing condition rejects (`unsupported` when source support is false, otherwise `mismatch`). The prompt explicitly requires all four conditions, states that `equivalent=false` must fail even when the original is correct, and says neither answer may be replaced. The service still stores the original marked answer unchanged; MCQ and True/False paths are unchanged.
+- **Regression tests:** Full 2^4 truth-table unit matrix; focused cases for original-correct-but-not-equivalent and other partial combinations; integration test proving the original answer is stored when all conditions hold; integration test proving rejection/regeneration when original is correct but equivalence is false; accurate DB-conflict accounting test. Existing MCQ/True/False verification tests remain passing.
+- **Verification:** Format, analyze and full `Verify Tests` run `53148206718` on commit `98d352d9b33ee704163ea463901a757caa115b47` passed. **Status: RESOLVED.**
+
+---
+
+## E-055 — Same-name, same-size PDF replacement assumed content equality
+
+- **Related task:** TASK 2 — Same-name, same-size PDF replacement.
+- **Severity:** High (stale source text could be reused for a different PDF).
+- **Description / evidence:** `AiGenerationScreen._readyPdfText` and `_saveGenerationSource` compared only filename and byte length (`saved.length == bytes.length` / `saved.length != bytes.length`) before treating a stored PDF as unchanged. `SubjectSourceActions._replacePdfContent` also cleared/rewrote identical content unnecessarily. A different PDF with the same filename and byte length could therefore reuse old ready extracted text or be skipped.
+- **Root cause:** Content identity was inferred from metadata (filename + length) rather than actual bytes/fingerprint.
+- **Files:** `lib/features/ai_generation/ai_generation_screen.dart`, `lib/features/subjects/subject_source_actions.dart`, `lib/data/services/source_text_extraction_service.dart`, `test/integration/source_text_extraction_test.dart`, `test/integration/material_import_stage_c_test.dart`.
+- **Fix:** Added `SourceTextExtractionService.hasIdenticalContent` using the shared SHA-256 PDF fingerprint. Ready-text lookup and generation-source deduplication now compare actual stored-file content with selected bytes; identical content preserves the existing source/cache, while different content is saved as a new source copy and never reuses stale ready text. Explicit replacement with identical bytes keeps the existing source record/text/cache and triggers cache-safe extraction; different bytes clear old text and store the new PDF.
+- **Regression tests:** Same-length different-content fingerprints differ; identical content preserves ready text/cache; same-name/same-size replacement invalidates ready text; material import extraction for a same-length different PDF does not reuse stale ready text (falls back to the actual PDF extraction).
+- **Verification:** Full `Verify Tests` run `53148206718` on commit `98d352d9b33ee704163ea463901a757caa115b47` passed. **Status: RESOLVED.**
+
+---
+
+## E-056 — Saved questions and operation accounting could diverge on interruption
+
+- **Related task:** TASK 3 — Atomic question persistence and operation accounting.
+- **Severity:** High (saved question without matching operation count/state after crash).
+- **Description / evidence:** `_saveSingleGeneratedQuestion` committed the question in one transaction and callers updated `generatedCount` in memory and called `AiGenerationOperationRepository.update` afterwards. `_saveBatch` likewise committed all question rows and callers updated operation counters separately. An interruption between those writes could leave a saved question with stale operation generated count; resume could then desynchronize slots/progress/dedupe. Flashcards also had separate card and operation writes.
+- **Root cause:** Question persistence and authoritative operation row persistence used separate transactions/awaits.
+- **Files:** `lib/data/repositories/ai_generation_operation_repository.dart`, `lib/data/repositories/question_repository.dart`, `lib/data/services/ai_generation_service.dart`, `test/integration/generation_persistence_accounting_test.dart`.
+- **Fix:** Added transaction-aware `AiGenerationOperationRepository.updateInTransaction` and sidecar-only `persistPageProgress`; added `QuestionRepository.insertForGeneration`. `_saveSingleGeneratedQuestion` now updates the operation row with the next operation state inside the **same SQLite transaction** as the question insert (and `_saveBatch` / `_saveFlashcardBatch` do likewise for batch/card rows). Sidecar progress is supplementary and is persisted separately after the authoritative commit. Callers still update in-memory progress/onUpdate and resume behavior/slot reservation is preserved.
+- **Regression tests:** SQLite trigger failure-boundary test forces operation accounting update failure during Fast save: question insert and operation update roll back together, zero questions remain and operation count stays zero; after removing the failure and resuming, the question saves once and completes without duplicates. Existing interruption/resume and many other persistence tests pass.
+- **Verification:** Full `Verify Tests` run `53148206718` on commit `98d352d9b33ee704163ea463901a757caa115b47` passed. **Status: RESOLVED.**
+
+---
+
+## E-057 — PDF fingerprint used 32-bit FNV-1a
+
+- **Related task:** TASK 4 — Reliable PDF fingerprint.
+- **Severity:** High (collision/stale-cache risk).
+- **Description / evidence:** `SourceTextExtractionService.fingerprintFor` used 32-bit FNV-1a (`0x811c9dc5`/`0x01000193`) with only 8 hex characters. `SourcePageExtractor`, `KnowledgeMapService` and cache path hash helpers had separate FNV-1a implementations. Same-length/different PDFs could collide and old cached/ready fingerprints could be treated as current after upgrade.
+- **Root cause:** A weak 32-bit non-cryptographic hash was used as the source identity across extraction/caches.
+- **Files:** `lib/domain/services/content_fingerprint.dart` (new shared pure-Dart SHA-256), `lib/data/services/source_text_extraction_service.dart`, `lib/domain/services/page_processing.dart`, `lib/data/services/source_text_store.dart`, `lib/data/services/knowledge_map_service.dart`, `lib/data/services/knowledge_map_store.dart`, `test/unit/content_fingerprint_test.dart`, `test/integration/source_text_extraction_test.dart`.
+- **Fix:** Added one dependency-free SHA-256 implementation with standard test vectors. All PDF/source fingerprints now use the same `pdf:<byteLength>:<64-hex-sha256>` (and `text:<utf8Length>:<sha256>`) mechanism across source-text extraction, page extraction caching, knowledge-map caching, persisted-page caching and replacement detection; cache path hashes also use SHA-256. Legacy FNV fingerprints no longer match, so old stored `sources.text` and old cache entries fail closed as cache misses and are safely re-extracted. No schema/migration change and no dependency added.
+- **Regression tests:** SHA-256 standard vectors; deterministic PDF/text fingerprints; same-length different content differs; legacy FNV stored text is rejected and re-extracted under the new fingerprint; old ready text is rejected for a different same-size PDF. Existing extraction/cache/knowledge-map/page-store tests pass.
+- **Verification:** Full `Verify Tests` run `53148206718` on commit `98d352d9b33ee704163ea463901a757caa115b47` passed. **Status: RESOLVED.**
+
+---
+
+## E-058 — Valid JSON with incomplete page coverage failed instead of splitting
+
+- **Related task:** TASK 5 — Incomplete PDF extraction range recovery.
+- **Severity:** High (extraction failed unnecessarily or could lose recovery opportunity).
+- **Description / evidence:** `SourceTextExtractionService` retried smaller ranges only for provider `incomplete` (`MAX_TOKENS`/`CONTINUATION`) errors. A syntactically valid JSON response with missing, empty or duplicate pages made `SourceTextParser.parse` report `isValid == false`, and the service immediately threw `sourceTextFailed` without splitting. Valid JSON missing/duplicate coverage needed safe smaller-range retries while never marking Ready with incomplete data.
+- **Root cause:** Coverage validation and retryable range splitting were not connected; parser results did not distinguish page-coverage issues from fatal structural/totalPages changes.
+- **Files:** `lib/domain/services/source_text_prompt.dart`, `lib/data/services/source_text_extraction_service.dart`, `test/integration/source_text_extraction_test.dart`, `test/unit/source_text_document_test.dart`.
+- **Fix:** `SourceTextRangeResult` now exposes `retryableCoverage` for missing, duplicate, out-of-range, unusable-page or empty-page coverage issues. The extractor halves the affected range when coverage is incomplete (including `MAX_TOKENS` as before), keeps exact collected page identity/order, saves only valid ranges, and stops with `sourceTextIncomplete` when a single-page range still has incomplete coverage. `totalPages changed` and malformed JSON remain fatal without pointless splitting; halving is finite (width decreases to 1), and existing cancellation/progress/resume cache behavior is preserved.
+- **Regression tests:** Missing-page valid JSON recovery via smaller ranges; duplicate-page valid JSON recovery; existing truncated-range splitting; incomplete single-page failure with exact `sourceTextIncomplete` and no saved text; parser retryable-coverage flags; existing resume/concurrent/invalid-JSON tests pass.
+- **Verification:** Full `Verify Tests` run `53148206718` on commit `98d352d9b33ee704163ea463901a757caa115b47` passed. **Status: RESOLVED.**
+
+---
+
+## E-059 — Database dedupe conflicts were swallowed and counted as saved progress
+
+- **Related task:** TASK 6 — Dedupe conflicts and generation counters.
+- **Severity:** High (false generated counts, consumed slots, missed top-up).
+- **Description / evidence:** `_saveSingleGeneratedQuestion` and `_saveBatch` caught `DatabaseException` for dedupe-index conflicts and returned success/void. Callers then incremented `streamGenerated`/`pageGenerated`/`generated`, consumed ledger slots, marked target reached and updated operation counts even though the database had inserted no row. `_saveBatch` callers added all saved candidates and page processing counted ignored duplicates toward requested progress. A DB conflict could therefore produce false progress, premature completion and missed top-up attempts.
+- **Root cause:** The persistence API had no explicit result for “ignored duplicate” versus “actual insertion”, and callers unconditionally accounted every attempted save.
+- **Files:** `lib/data/repositories/question_repository.dart`, `lib/data/services/ai_generation_service.dart`, `lib/domain/services/page_processing.dart`, `test/integration/generation_persistence_accounting_test.dart`, `test/unit/page_processing_test.dart`, `test/integration/verification_pipeline_test.dart`.
+- **Fix:** Added explicit `QuestionInsertResult` and `QuestionRepository.insertForGeneration` (actual insert vs ignored dedupe conflict). `_saveSingleGeneratedQuestion` returns that result and updates operation row only on real insert. Fast mode treats a DB duplicate as rejected: releases its reservation/slot, does not increment generated count, records the duplicate for dedupe and allows the scheduler to top up the remaining requested count. Accurate mode marks the item duplicate/rejected without incrementing generated; legacy batch counts only actual inserted rows and duplicates separately; flashcard/batch operation accounting updates only actual saved rows. `PageByPageProcessor` accepts an optional persisted-count callback so ignored duplicates do not count toward requested progress and later pages can still top up. Maximum requested count remains enforced.
+- **Regression tests:** Repository explicit insert/duplicate policy with concurrent duplicate attempts; Fast DB dedupe conflict releases slot, tops up with unique question, and reports generated=1/rejected=1 with only two rows stored; Batch DB dedupe conflict tops up and reports accurate generated/rejected counts; Accurate DB dedupe conflict does not count saved progress and stores only the seeded duplicate; page-processor persisted-count test. Existing concurrency/ledger/streaming/accurate/resume tests pass.
+- **Verification:** Full `Verify Tests` run `53148206718` on commit `98d352d9b33ee704163ea463901a757caa115b47` passed. **Status: RESOLVED.**
