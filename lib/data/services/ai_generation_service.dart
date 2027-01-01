@@ -2141,7 +2141,7 @@ class AiGenerationService {
               }
               return candidates;
             },
-            onPageAccepted:
+            onPagePersisted:
                 (SourcePage page, List<AiGeneratedQuestion> accepted) async {
               await stage(AiGenerationStage.savingBank);
               final int toSave = min(
@@ -2206,6 +2206,7 @@ class AiGenerationService {
               );
               await _operations.persistPageProgress(current);
               onUpdate?.call(current);
+              return inserted;
             },
           );
         } finally {

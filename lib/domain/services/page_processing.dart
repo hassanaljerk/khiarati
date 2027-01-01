@@ -419,6 +419,8 @@ class PageByPageProcessor {
     FutureOr<void> Function(List<SourcePage> pages)? onPagesChanged,
     Future<void> Function(SourcePage page, List<AiGeneratedQuestion> accepted)?
         onPageAccepted,
+    Future<int> Function(SourcePage page, List<AiGeneratedQuestion> accepted)?
+        onPagePersisted,
   }) async {
     final Map<int, SourcePage> previousByNumber = <int, SourcePage>{
       for (final SourcePage page in previousPages) page.pageNumber: page,
@@ -644,11 +646,21 @@ class PageByPageProcessor {
               ),
             )
             .toList(growable: false);
-        accepted.addAll(pageAccepted);
-        seen.addAll(pageAccepted.map(DedupeRecord.fromGenerated));
-        if (pageAccepted.isNotEmpty && onPageAccepted != null) {
-          await onPageAccepted(item, pageAccepted);
+        int persistedCount = pageAccepted.length;
+        if (pageAccepted.isNotEmpty) {
+          if (onPagePersisted != null) {
+            final int saved = await onPagePersisted(item, pageAccepted);
+            persistedCount = saved.clamp(0, pageAccepted.length);
+          } else if (onPageAccepted != null) {
+            await onPageAccepted(item, pageAccepted);
+          }
         }
+        final List<AiGeneratedQuestion> acceptedForProgress =
+            persistedCount == pageAccepted.length
+                ? pageAccepted
+                : pageAccepted.take(persistedCount).toList(growable: false);
+        accepted.addAll(acceptedForProgress);
+        seen.addAll(pageAccepted.map(DedupeRecord.fromGenerated));
         state[batchStart + j] = item.copyWith(
           status: stopRequested
               ? SourcePageStatus.pending

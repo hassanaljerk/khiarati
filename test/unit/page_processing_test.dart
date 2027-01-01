@@ -442,4 +442,35 @@ endstream endobj
     expect(combined.length, stopped.accepted.length + resumed.accepted.length);
     expect(combined.length, 2);
   });
+
+  test('persisted count controls accepted progress and later page top-up',
+      () async {
+    final PageExtractionResult extraction = extractor.extractText(
+      'Page one.\fPage two.',
+    );
+    final List<int> persistedCounts = <int>[];
+    final PageProcessingResult result = await processor.process(
+      pages: extraction.pages,
+      requestedCount: 2,
+      existing: const <DedupeRecord>[],
+      generatePage: (SourcePage page) async => <AiGeneratedQuestion>[
+        pageQuestion(page),
+      ],
+      onPagePersisted:
+          (SourcePage page, List<AiGeneratedQuestion> accepted) async {
+        // Page one was ignored by a DB dedupe conflict; it must not count
+        // toward the requested total or prevent page two from contributing.
+        final int persisted = page.pageNumber == 1 ? 0 : accepted.length;
+        persistedCounts.add(persisted);
+        return persisted;
+      },
+    );
+    expect(persistedCounts, <int>[0, 1]);
+    expect(result.accepted, hasLength(1));
+    expect(result.accepted.single.sourcePage, 2);
+    expect(
+        result.pages
+            .every((SourcePage p) => p.status == SourcePageStatus.completed),
+        isTrue);
+  });
 }
