@@ -178,6 +178,49 @@ String _verifierResponse(
   });
 }
 
+String _secondCheckResponse(
+  String prompt, {
+  required bool originalCorrect,
+  required bool independentCorrect,
+  required bool equivalent,
+  bool sourceSupports = true,
+}) {
+  final List<String> ids = RegExp(r'QUESTION (p\d+-i\d+)')
+      .allMatches(prompt)
+      .map((RegExpMatch m) => m.group(1)!)
+      .toList();
+  return jsonEncode(<String, Object?>{
+    'checks': <Object?>[
+      for (final String id in ids)
+        <String, Object?>{
+          'questionId': id,
+          'originalCorrect': originalCorrect,
+          'independentCorrect': independentCorrect,
+          'equivalent': equivalent,
+          'sourceSupports': sourceSupports,
+          'reason': 'test second check',
+        },
+    ],
+  });
+}
+
+List<Map<String, Object?>> _openRowsForPrompt(String prompt, int attempt) {
+  final List<Map<String, Object?>> rows = <Map<String, Object?>>[];
+  final RegExp pattern = RegExp(r'- itemId: (\S+) \| page: (\d+)');
+  for (final RegExpMatch match in pattern.allMatches(prompt)) {
+    final String id = match.group(1)!;
+    rows.add(<String, Object?>{
+      'itemId': id,
+      'page': int.parse(match.group(2)!),
+      'question': 'What is concept $id (attempt $attempt)?',
+      'correct_answer': 'The cell',
+      'explanation': 'The source states the cell is the basic unit.',
+      'learning_objective': 'Objective $id attempt $attempt',
+    });
+  }
+  return rows;
+}
+
 void main() {
   sqfliteFfiInit();
 
@@ -490,5 +533,149 @@ void main() {
     expect(stored, hasLength(1));
     expect(stored.single.answerText, 'Alpha p1-i1');
     expect(await store.load(paused.id), isEmpty);
+  });
+
+  test(
+      'open-answer second check keeps the original answer when all conditions hold',
+      () async {
+    int streamCalls = 0;
+    int independentChecks = 0;
+    int secondChecks = 0;
+    String? secondPrompt;
+    final _StreamingClient client =
+        _StreamingClient((http.BaseRequest req) async {
+      final String prompt = _promptOf(req);
+      if (prompt.contains('KNOWLEDGE MAP EXTRACTION')) {
+        return _jsonResponse(_mapJson());
+      }
+      if (prompt.contains('OPEN ANSWER SECOND CHECK')) {
+        secondChecks++;
+        secondPrompt = prompt;
+        return _jsonResponse(
+          _secondCheckResponse(
+            prompt,
+            originalCorrect: true,
+            independentCorrect: true,
+            equivalent: true,
+          ),
+        );
+      }
+      if (prompt.contains('INDEPENDENT QUESTION VERIFICATION')) {
+        independentChecks++;
+        return _jsonResponse(
+          _verifierResponse(prompt, answer: (String id) => 'Cell'),
+        );
+      }
+      streamCalls++;
+      return http.StreamedResponse(
+        Stream<List<int>>.value(
+          utf8.encode(_sseForRows(_openRowsForPrompt(prompt, streamCalls))),
+        ),
+        200,
+        headers: <String, String>{'content-type': 'text/event-stream'},
+      );
+    });
+    final AiGenerationService service = serviceWith(client);
+    final AiGenerationOperation prepared = await service.prepare(
+      const AiGenerationRequest(
+        materialId: null,
+        materialTitle: 'Biology',
+        questionType: AiQuestionType.questionAnswer,
+        questionCount: 1,
+        difficulty: QuestionDifficulty.medium,
+        outputLanguage: 'en',
+        lectureTitle: 'Lecture 1',
+        sourceKind: 'text',
+        sourceText: 'الخلية وحدة بناء الكائن الحي.',
+        pipelineMode: 'accurate',
+      ),
+      config: config,
+    );
+    final AiGenerationOperation done = await service.run(
+      operation: prepared,
+      config: config,
+      apiKey: 'test-key',
+    );
+    expect(done.status, AiGenerationStatus.completed,
+        reason: '${done.errorCode}: ${done.errorDetail}');
+    expect(done.generatedCount, 1);
+    expect(streamCalls, 1);
+    expect(independentChecks, 1);
+    expect(secondChecks, 1);
+    expect(secondPrompt, contains('Original answer: The cell'));
+    expect(secondPrompt, contains('Independent answer: Cell'));
+    final List<Question> stored = await questions.getByBank(prepared.bankId!);
+    expect(stored, hasLength(1));
+    expect(stored.single.answerText, 'The cell');
+    expect(stored.single.answerText, isNot('Cell'));
+  });
+
+  test('open-answer original correct without equivalence is rejected not kept',
+      () async {
+    int streamCalls = 0;
+    int independentChecks = 0;
+    int secondChecks = 0;
+    final _StreamingClient client =
+        _StreamingClient((http.BaseRequest req) async {
+      final String prompt = _promptOf(req);
+      if (prompt.contains('KNOWLEDGE MAP EXTRACTION')) {
+        return _jsonResponse(_mapJson());
+      }
+      if (prompt.contains('OPEN ANSWER SECOND CHECK')) {
+        secondChecks++;
+        return _jsonResponse(
+          _secondCheckResponse(
+            prompt,
+            originalCorrect: true,
+            independentCorrect: true,
+            equivalent: false,
+          ),
+        );
+      }
+      if (prompt.contains('INDEPENDENT QUESTION VERIFICATION')) {
+        independentChecks++;
+        return _jsonResponse(
+          _verifierResponse(prompt, answer: (String id) => 'Cell'),
+        );
+      }
+      streamCalls++;
+      return http.StreamedResponse(
+        Stream<List<int>>.value(
+          utf8.encode(_sseForRows(_openRowsForPrompt(prompt, streamCalls))),
+        ),
+        200,
+        headers: <String, String>{'content-type': 'text/event-stream'},
+      );
+    });
+    final AiGenerationService service = serviceWith(client);
+    final AiGenerationOperation prepared = await service.prepare(
+      const AiGenerationRequest(
+        materialId: null,
+        materialTitle: 'Biology',
+        questionType: AiQuestionType.questionAnswer,
+        questionCount: 1,
+        difficulty: QuestionDifficulty.medium,
+        outputLanguage: 'en',
+        lectureTitle: 'Lecture 1',
+        sourceKind: 'text',
+        sourceText: 'الخلية وحدة بناء الكائن الحي.',
+        pipelineMode: 'accurate',
+      ),
+      config: config,
+    );
+    final AiGenerationOperation done = await service.run(
+      operation: prepared,
+      config: config,
+      apiKey: 'test-key',
+    );
+    expect(done.status, AiGenerationStatus.completed,
+        reason: '${done.errorCode}: ${done.errorDetail}');
+    expect(done.generatedCount, 0, reason: 'rejected=${done.rejectedReasons}');
+    expect(done.rejectedReasons['mismatch'], 1,
+        reason: 'rejected=${done.rejectedReasons}');
+    expect(streamCalls, 2);
+    expect(independentChecks, 2);
+    expect(secondChecks, 2);
+    expect(await questions.getByBank(prepared.bankId!), isEmpty);
   });
 }

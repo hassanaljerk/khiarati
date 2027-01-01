@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import '../../domain/services/content_fingerprint.dart';
+
 /// File-backed partial extraction state for PDF source text. The key is bound
 /// to material id + PDF fingerprint + prompt version, so a replaced PDF can
 /// never reuse pages extracted from the previous file.
@@ -14,14 +16,7 @@ class SourceTextStore {
   String _key(int ownerId, String fingerprint, String promptVersion) =>
       '$ownerId|$fingerprint|$promptVersion';
 
-  String _hash(String value) {
-    int hash = 0x811c9dc5;
-    for (final int code in value.codeUnits) {
-      hash ^= code;
-      hash = (hash * 0x01000193) & 0xffffffff;
-    }
-    return hash.toRadixString(16).padLeft(8, '0');
-  }
+  String _hash(String value) => ContentFingerprint.cacheKeyHash(value);
 
   String _path(String key, int ownerId) => p.join(
         directory,

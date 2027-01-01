@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import '../../core/constants/app_constants.dart';
 import '../../domain/entities/ai_config.dart';
 import '../../domain/entities/knowledge_map.dart';
+import '../../domain/services/content_fingerprint.dart';
 import '../../domain/services/knowledge_map_parser.dart';
 import '../../domain/services/knowledge_map_prompt.dart';
 import 'ai_service.dart';
@@ -68,14 +69,10 @@ class KnowledgeMapService {
     required String sourceText,
     Uint8List? pdfBytes,
   }) {
-    final List<int> bytes =
-        sourceKind == 'pdf' ? (pdfBytes ?? Uint8List(0)) : sourceText.codeUnits;
-    int hash = 0x811c9dc5;
-    for (final int code in bytes) {
-      hash ^= code & 0xff;
-      hash = (hash * 0x01000193) & 0xffffffff;
+    if (sourceKind == 'pdf') {
+      return ContentFingerprint.forPdfBytes(pdfBytes ?? Uint8List(0));
     }
-    return '$sourceKind:${bytes.length}:${hash.toRadixString(16).padLeft(8, '0')}';
+    return ContentFingerprint.forText(sourceText);
   }
 
   Future<KnowledgeMapExtractionResult> extract({

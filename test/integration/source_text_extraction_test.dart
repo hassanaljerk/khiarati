@@ -13,6 +13,7 @@ import 'package:khiarati/data/services/source_text_extraction_service.dart';
 import 'package:khiarati/data/services/source_text_store.dart';
 import 'package:khiarati/domain/entities/ai_config.dart';
 import 'package:khiarati/domain/entities/material.dart';
+import 'package:khiarati/domain/services/content_fingerprint.dart';
 import 'package:khiarati/domain/services/source_text_document.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -74,6 +75,15 @@ String _rangeJson(int start, int end, int total) => jsonEncode(
         ],
       },
     );
+
+String _legacyFnvFingerprint(Uint8List bytes) {
+  int hash = 0x811c9dc5;
+  for (final int code in bytes) {
+    hash ^= code & 0xff;
+    hash = (hash * 0x01000193) & 0xffffffff;
+  }
+  return 'pdf:${bytes.length}:${hash.toRadixString(16).padLeft(8, '0')}';
+}
 
 void main() {
   sqfliteFfiInit();
@@ -277,6 +287,188 @@ void main() {
     expect(
       service.progressFor(source.materialId, pdfBytes)?.state,
       SourceTextExtractionState.failed,
+    );
+    final SubjectSource stored = (await banks.sourceById(source.id!))!;
+    expect(stored.text, isEmpty);
+  });
+
+  test('SHA-256 fingerprint is deterministic and rejects legacy stale text',
+      () async {
+    final Uint8List first =
+        Uint8List.fromList(utf8.encode('%PDF-1.4 content same length A'));
+    final Uint8List second =
+        Uint8List.fromList(utf8.encode('%PDF-1.4 content same length B'));
+    expect(first.length, second.length);
+    expect(
+      SourceTextExtractionService.fingerprintFor(first),
+      ContentFingerprint.forPdfBytes(first),
+    );
+    expect(
+      SourceTextExtractionService.fingerprintFor(first),
+      isNot(SourceTextExtractionService.fingerprintFor(second)),
+    );
+    expect(
+      ContentFingerprint.sha256Hex(first),
+      hasLength(64),
+    );
+    expect(
+      SourceTextExtractionService.hasIdenticalContent(first, first),
+      isTrue,
+    );
+    expect(
+      SourceTextExtractionService.hasIdenticalContent(first, second),
+      isFalse,
+    );
+
+    final String legacy = SourceTextDocument.encode(
+      fingerprint: _legacyFnvFingerprint(first),
+      pages: const <String>['Legacy stale extracted page.'],
+    );
+    await banks.updateSource(source.copyWith(text: legacy));
+    final SubjectSource legacySource = (await banks.sourceById(source.id!))!;
+    final SourceTextExtractionService service =
+        serviceWith(MockClient((http.Request request) async {
+      return _gemini(_rangeJson(1, 1, 1));
+    }));
+    expect(service.readyDocument(legacySource, first), isNull);
+    final SourceTextDocument? refreshed = await service.ensureExtracted(
+      source: legacySource,
+      pdfBytes: first,
+      config: _config,
+      apiKey: 'key',
+    );
+    expect(refreshed, isNotNull);
+    expect(refreshed!.pages.single, 'Text for page 1');
+    final SubjectSource stored = (await banks.sourceById(source.id!))!;
+    expect(
+      stored.text,
+      contains(ContentFingerprint.forPdfBytes(first)),
+    );
+    expect(service.readyDocument(stored, first), isNotNull);
+    expect(service.readyDocument(stored, second), isNull);
+  });
+
+  test('missing pages in valid JSON split the range and recover in order',
+      () async {
+    final List<String> ranges = <String>[];
+    final SourceTextExtractionService service =
+        serviceWith(MockClient((http.Request request) async {
+      final List<int> range = _rangeOf(request);
+      ranges.add('${range[0]}-${range[1]}');
+      final int width = range[1] - range[0] + 1;
+      if (width > 2) {
+        return _gemini(jsonEncode(<String, Object?>{
+          'totalPages': 4,
+          'pages': <Object?>[
+            for (int page = range[0]; page < range[1]; page++)
+              <String, Object?>{
+                'page': page,
+                'text': 'Text for page $page',
+              },
+          ],
+        }));
+      }
+      return _gemini(_rangeJson(range[0], range[1], 4));
+    }));
+    final SourceTextDocument? document = await service.ensureExtracted(
+      source: source,
+      pdfBytes: pdfBytes,
+      config: _config,
+      apiKey: 'key',
+    );
+    expect(document, isNotNull);
+    expect(document!.totalPages, 4);
+    expect(document.pages, <String>[
+      'Text for page 1',
+      'Text for page 2',
+      'Text for page 3',
+      'Text for page 4',
+    ]);
+    expect(ranges, <String>['1-10', '1-5', '1-2', '3-4']);
+    expect(
+      service.progressFor(source.materialId, pdfBytes)?.isComplete,
+      isTrue,
+    );
+  });
+
+  test('duplicate pages in valid JSON split safely and never mark incomplete',
+      () async {
+    final List<String> ranges = <String>[];
+    final SourceTextExtractionService service =
+        serviceWith(MockClient((http.Request request) async {
+      final List<int> range = _rangeOf(request);
+      ranges.add('${range[0]}-${range[1]}');
+      final int width = range[1] - range[0] + 1;
+      if (width > 1) {
+        return _gemini(jsonEncode(<String, Object?>{
+          'totalPages': 4,
+          'pages': <Object?>[
+            <String, Object?>{
+              'page': range[0],
+              'text': 'Text for page ${range[0]}',
+            },
+            <String, Object?>{
+              'page': range[0],
+              'text': 'Duplicate page ${range[0]}',
+            },
+          ],
+        }));
+      }
+      return _gemini(_rangeJson(range[0], range[1], 4));
+    }));
+    final SourceTextDocument? document = await service.ensureExtracted(
+      source: source,
+      pdfBytes: pdfBytes,
+      config: _config,
+      apiKey: 'key',
+    );
+    expect(document, isNotNull);
+    expect(document!.totalPages, 4);
+    expect(document.pages, <String>[
+      'Text for page 1',
+      'Text for page 2',
+      'Text for page 3',
+      'Text for page 4',
+    ]);
+    expect(ranges, <String>['1-10', '1-5', '1-2', '1-1', '2-2', '3-3', '4-4']);
+    expect(
+      service.progressFor(source.materialId, pdfBytes)?.isComplete,
+      isTrue,
+    );
+  });
+
+  test('incomplete single-page coverage fails clearly without infinite retry',
+      () async {
+    int calls = 0;
+    final SourceTextExtractionService service =
+        serviceWith(MockClient((http.Request request) async {
+      calls++;
+      return _gemini(jsonEncode(<String, Object?>{
+        'totalPages': 1,
+        'pages': <Object?>[],
+      }));
+    }));
+    await expectLater(
+      service.ensureExtracted(
+        source: source,
+        pdfBytes: pdfBytes,
+        config: _config,
+        apiKey: 'key',
+      ),
+      throwsA(isA<SourceTextExtractionException>().having(
+        (SourceTextExtractionException e) => e.code,
+        'code',
+        'sourceTextIncomplete',
+      )),
+    );
+    expect(calls, 4);
+    expect(
+      service.progressFor(source.materialId, pdfBytes)?.state,
+      SourceTextExtractionState.failed,
+    );
+    expect(
+      service.progressFor(source.materialId, pdfBytes)?.errorCode,
+      'sourceTextIncomplete',
     );
     final SubjectSource stored = (await banks.sourceById(source.id!))!;
     expect(stored.text, isEmpty);

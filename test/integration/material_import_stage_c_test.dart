@@ -20,7 +20,9 @@ import 'package:khiarati/domain/entities/ai_config.dart';
 import 'package:khiarati/domain/entities/ai_question_type.dart';
 import 'package:khiarati/domain/entities/material.dart';
 import 'package:khiarati/domain/entities/question_bank.dart';
+import 'package:khiarati/domain/services/content_fingerprint.dart';
 import 'package:khiarati/domain/services/material_import.dart';
+import 'package:khiarati/domain/services/page_processing.dart';
 import 'package:khiarati/domain/services/source_text_document.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -386,5 +388,50 @@ void main() {
     expect(sawDirectPrompt, isTrue);
     expect(result.questions, hasLength(1));
     expect(result.questions.single.sourcePage, 2);
+  });
+
+  test('material import rejects stale ready text for same-size different PDF',
+      () async {
+    final Uint8List first =
+        Uint8List.fromList(utf8.encode('%PDF-1.4 ready content A'));
+    final Uint8List second =
+        Uint8List.fromList(utf8.encode('%PDF-1.4 ready content B'));
+    expect(first.length, second.length);
+    final String pdfPath = p.join(dir.path, 'replaced-same-size.pdf');
+    await File(pdfPath).writeAsBytes(second, flush: true);
+    final String staleEncoded = SourceTextDocument.encode(
+      fingerprint: ContentFingerprint.forPdfBytes(first),
+      pages: const <String>['Old ready page from first PDF.'],
+    );
+    final MaterialImportService service =
+        serviceWith(MockClient((http.Request request) async {
+      return _geminiJson(_batchText(1, 1));
+    }));
+    final PageExtractionResult extraction = await service.extractPages(
+      material: const StudyMaterial(id: 7, title: 'Replaced PDF'),
+      source: SubjectSource(
+        materialId: materialId,
+        title: 'Replaced',
+        kind: 'pdf',
+        fileName: 'same-name.pdf',
+        filePath: pdfPath,
+        text: staleEncoded,
+      ),
+    );
+    expect(
+      extraction.extractionVersion,
+      isNot(SourceTextDocument.markerVersion),
+    );
+    expect(
+        extraction.sourceFingerprint, ContentFingerprint.forPdfBytes(second));
+    expect(
+      extraction.sourceFingerprint,
+      isNot(ContentFingerprint.forPdfBytes(first)),
+    );
+    expect(
+      extraction.pages.expand((SourcePage page) => page.text.split(' ')),
+      isNot(contains('Old')),
+    );
+    expect(extraction.extractionVersion, SourcePageExtractor.extractionVersion);
   });
 }

@@ -300,8 +300,14 @@ class QuestionVerifier {
       'question and its answer.',
     );
     buffer.writeln(
-      '5. Return one check per questionId. Return JSON only and never invent '
-      'or rewrite an answer.',
+      '5. The original answer may be kept ONLY when sourceSupports=true AND '
+      'originalCorrect=true AND independentCorrect=true AND equivalent=true. '
+      'If equivalence is not explicitly established (equivalent=false), the '
+      'original answer must not pass even when it is correct.',
+    );
+    buffer.writeln(
+      '6. Return one check per questionId. Return JSON only and never invent, '
+      'rewrite, or replace either answer.',
     );
     for (final OpenAnswerVerificationQuestion question in questions) {
       buffer.writeln();
@@ -398,16 +404,21 @@ class QuestionVerifier {
     return OpenAnswerSecondCheckParseResult(checks: checks, issues: issues);
   }
 
-  /// Returns null when the original answer may be kept, otherwise the
-  /// rejection reason. The original answer is never replaced by the
+  /// Returns null only when the original answer may be kept. All four
+  /// conditions must hold: the source supports the question, both answers are
+  /// independently correct according to the source, and their equivalence is
+  /// explicitly established. The original answer is never replaced by the
   /// independent answer.
   static String? evaluateOpenAnswerSecondCheck(
     OpenAnswerSecondCheck check,
   ) {
     if (!check.sourceSupports) return 'unsupported';
-    if (check.originalCorrect) return null;
-    if (check.equivalent && check.independentCorrect) return null;
-    return 'mismatch';
+    if (!check.originalCorrect ||
+        !check.independentCorrect ||
+        !check.equivalent) {
+      return 'mismatch';
+    }
+    return null;
   }
 
   static String? _normalizeBoolean(String value) {

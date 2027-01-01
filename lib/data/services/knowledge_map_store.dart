@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import '../../domain/entities/knowledge_map.dart';
+import '../../domain/services/content_fingerprint.dart';
 
 /// File-backed knowledge-map cache. The key is owner + source fingerprint +
 /// extraction prompt version + model, so the same source map is reused across
@@ -23,14 +24,7 @@ class KnowledgeMapStore {
   }) =>
       '$ownerId|$sourceFingerprint|$promptVersion|$model';
 
-  String _hash(String value) {
-    int hash = 0x811c9dc5;
-    for (final int code in value.codeUnits) {
-      hash ^= code;
-      hash = (hash * 0x01000193) & 0xffffffff;
-    }
-    return hash.toRadixString(16).padLeft(8, '0');
-  }
+  String _hash(String value) => ContentFingerprint.cacheKeyHash(value);
 
   String _path(String key, int ownerId) => p.join(
         directory,

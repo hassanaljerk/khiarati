@@ -31,14 +31,28 @@ class AiGenerationOperationRepository {
   }
 
   Future<void> update(AiGenerationOperation operation) async {
-    await _db.update(
+    await updateInTransaction(_db, operation);
+    await _persistPageProgress(operation);
+  }
+
+  /// Updates the authoritative operation row inside a caller-owned SQLite
+  /// transaction (for example, together with saving a generated question).
+  Future<void> updateInTransaction(
+    DatabaseExecutor executor,
+    AiGenerationOperation operation,
+  ) async {
+    await executor.update(
       'ai_generation_operations',
       _toRow(operation),
       where: 'id = ?',
       whereArgs: <Object?>[operation.id],
     );
-    await _persistPageProgress(operation);
   }
+
+  /// Persists only the supplementary progress sidecar when the operation row
+  /// was already updated atomically in a transaction.
+  Future<void> persistPageProgress(AiGenerationOperation operation) =>
+      _persistPageProgress(operation);
 
   String get _pageProgressPath =>
       p.join(p.dirname(_db.path), 'ai_operation_progress.json');

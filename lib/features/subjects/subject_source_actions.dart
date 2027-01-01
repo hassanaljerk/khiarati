@@ -574,6 +574,24 @@ Future<void> _replacePdfContent(
       showAppSnack(context, l10n.aiSourceTooLarge);
       return;
     }
+    final String existingPath = source.filePath.trim();
+    if (existingPath.isNotEmpty && File(existingPath).existsSync()) {
+      try {
+        final Uint8List existingBytes = await File(existingPath).readAsBytes();
+        if (SourceTextExtractionService.hasIdenticalContent(
+          existingBytes,
+          bytes,
+        )) {
+          if (context.mounted) {
+            triggerSourceTextExtraction(context, source, bytes);
+            showAppSnack(context, l10n.sourceUpdated);
+          }
+          return;
+        }
+      } catch (_) {
+        // Continue and save a fresh copy below if the old file is unreadable.
+      }
+    }
     final String dbPath = ref.read(appDatabaseProvider).db.path;
     final Directory dir = Directory(
       p.join(p.dirname(dbPath), 'material_sources'),

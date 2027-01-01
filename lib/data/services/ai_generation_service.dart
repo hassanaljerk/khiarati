@@ -692,27 +692,59 @@ class AiGenerationService {
               }
               final AiGeneratedQuestion accepted = deduped.single;
               final int externalSequence = streamGenerated + 1;
+              final AiGenerationOperation operationOnInserted =
+                  current.copyWith(
+                generatedCount: streamGenerated + 1,
+                completedBatches: streamBatches,
+                rejectedDuplicates: streamRejected,
+                stage: AiGenerationStage.savingBank,
+                updatedAt: _clock(),
+              );
+              bool inserted = true;
               try {
                 if (current.isFlashcards) {
                   await _saveFlashcardBatch(
                     bankId: bankId,
                     materialId: current.materialId,
                     questions: <AiGeneratedQuestion>[accepted],
+                    operationOnSaved: operationOnInserted,
                   );
                 } else {
-                  await _saveSingleGeneratedQuestion(
+                  final QuestionInsertResult persisted =
+                      await _saveSingleGeneratedQuestion(
                     operationId: current.id,
                     bankId: bankId,
                     materialId: current.materialId,
                     question: accepted,
                     externalId: '${current.id}-fast-$externalSequence',
+                    operationOnInserted: operationOnInserted,
                   );
+                  inserted = persisted.inserted;
                 }
               } catch (error) {
                 requestState.localReserved--;
                 ledger.release(1);
                 fatalCode = 'saveFailed';
                 fatalDetail = '$error';
+                return;
+              }
+              if (!inserted) {
+                // The unique DB dedupe index ignored this row. Do not consume
+                // a saved slot or increment generated progress; release it so
+                // the scheduler can top up the remaining requested count.
+                requestState.localReserved--;
+                ledger.release(1);
+                streamRejected++;
+                addRejection('duplicate', 1);
+                current = current.copyWith(rejectedDuplicates: streamRejected);
+                existing.add(DedupeRecord.fromGenerated(accepted));
+                tested.add(
+                  _testedLabel(
+                    question: accepted.question,
+                    objective: accepted.learningObjective,
+                    answer: accepted.answerText,
+                  ),
+                );
                 return;
               }
               if (!ledger.consumeReserved()) {
@@ -737,9 +769,9 @@ class AiGenerationService {
                 completedBatches: streamBatches,
                 rejectedDuplicates: streamRejected,
                 stage: AiGenerationStage.savingBank,
-                updatedAt: _clock(),
+                updatedAt: operationOnInserted.updatedAt,
               );
-              await _operations.update(current);
+              await _operations.persistPageProgress(current);
               onUpdate?.call(current);
               if (_stopRequests.contains(current.id)) {
                 stopRequested = true;
@@ -1214,29 +1246,52 @@ class AiGenerationService {
           await markDoneAndPersist(draft.item.id, rejection: reason);
         }
 
-        Future<void> saveCandidate(
+        Future<bool> saveCandidate(
           AiGeneratedQuestion candidate,
           KnowledgeItem item,
         ) async {
           await stage(AiGenerationStage.savingBank);
+          final AiGenerationOperation operationOnInserted = current.copyWith(
+            generatedCount: streamGenerated + 1,
+            completedBatches: streamBatches,
+            rejectedDuplicates: streamRejected,
+            updatedAt: _clock(),
+          );
+          bool inserted = true;
           if (current.isFlashcards) {
             await _saveFlashcardBatch(
               bankId: bankId,
               materialId: current.materialId,
               questions: <AiGeneratedQuestion>[candidate],
+              operationOnSaved: operationOnInserted,
             );
           } else {
-            await _saveSingleGeneratedQuestion(
+            final QuestionInsertResult persisted =
+                await _saveSingleGeneratedQuestion(
               operationId: current.id,
               bankId: bankId,
               materialId: current.materialId,
               question: candidate,
               externalId: '${current.id}-p${item.page}-${item.id}',
+              operationOnInserted: operationOnInserted,
             );
+            inserted = persisted.inserted;
+          }
+          if (!inserted) {
+            streamRejected++;
+            await markDoneAndPersist(item.id, rejection: 'duplicate');
+            return false;
           }
           streamGenerated++;
           done.add(item.id);
           markFirstQuestionIfNeeded(streamGenerated);
+          current = current.copyWith(
+            generatedCount: streamGenerated,
+            completedBatches: streamBatches,
+            rejectedDuplicates: streamRejected,
+            draftCount: activeDrafts.length,
+          );
+          await _operations.persistPageProgress(current);
           await _planStore.save(
             operationId: current.id,
             plan: plan!,
@@ -1249,8 +1304,9 @@ class AiGenerationService {
             rejectedDuplicates: streamRejected,
             draftCount: activeDrafts.length,
           );
-          await _operations.update(current);
+          await _operations.persistPageProgress(current);
           onUpdate?.call(current);
+          return true;
         }
 
         Future<
@@ -2094,24 +2150,44 @@ class AiGenerationService {
               );
               final List<AiGeneratedQuestion> saving =
                   accepted.take(toSave).toList(growable: false);
+              int inserted = saving.length;
+              int dbDuplicates = 0;
               if (current.isFlashcards) {
+                final AiGenerationOperation operationOnSaved = current.copyWith(
+                  generatedCount: pageGenerated + saving.length,
+                  completedBatches: pageBatches + (saving.isEmpty ? 0 : 1),
+                  rejectedDuplicates: pageRejected,
+                  updatedAt: _clock(),
+                );
                 await _saveFlashcardBatch(
                   bankId: bankId,
                   materialId: current.materialId,
                   questions: saving,
+                  operationOnSaved: operationOnSaved,
                 );
               } else {
-                await _saveBatch(
+                final ({int inserted, int duplicates}) persisted =
+                    await _saveBatch(
                   operationId: current.id,
                   batchNumber: pageBatches + 1,
                   bankId: bankId,
                   materialId: current.materialId,
                   questions: saving,
+                  operationBeforeInsert: current,
+                  generatedBefore: pageGenerated,
+                  rejectedBefore: pageRejected,
+                  batchesBefore: pageBatches,
                   pageNumber: page.pageNumber,
                 );
+                inserted = persisted.inserted;
+                dbDuplicates = persisted.duplicates;
               }
-              pageGenerated += saving.length;
-              pageBatches++;
+              if (dbDuplicates > 0) {
+                pageRejected += dbDuplicates;
+                addRejection('duplicate', dbDuplicates);
+              }
+              pageGenerated += inserted;
+              if (inserted > 0) pageBatches++;
               markFirstQuestionIfNeeded(pageGenerated);
               for (final AiGeneratedQuestion question in saving) {
                 pageTested.add(
@@ -2128,7 +2204,7 @@ class AiGenerationService {
                 completedBatches: pageBatches,
                 rejectedDuplicates: pageRejected,
               );
-              await _operations.update(current);
+              await _operations.persistPageProgress(current);
               onUpdate?.call(current);
             },
           );
@@ -2357,20 +2433,39 @@ class AiGenerationService {
         final int toSave = min(accepted.length, remaining);
         final List<AiGeneratedQuestion> saving =
             accepted.take(toSave).toList(growable: false);
+        int inserted = saving.length;
+        int dbDuplicates = 0;
         if (current.isFlashcards) {
+          final AiGenerationOperation operationOnSaved = current.copyWith(
+            generatedCount: generated + saving.length,
+            completedBatches: batches + (saving.isEmpty ? 0 : 1),
+            rejectedDuplicates: rejected,
+            updatedAt: _clock(),
+          );
           await _saveFlashcardBatch(
             bankId: bankId,
             materialId: current.materialId,
             questions: saving,
+            operationOnSaved: operationOnSaved,
           );
         } else {
-          await _saveBatch(
+          final ({int inserted, int duplicates}) persisted = await _saveBatch(
             operationId: current.id,
             batchNumber: batches + 1,
             bankId: bankId,
             materialId: current.materialId,
             questions: saving,
+            operationBeforeInsert: current,
+            generatedBefore: generated,
+            rejectedBefore: rejected,
+            batchesBefore: batches,
           );
+          inserted = persisted.inserted;
+          dbDuplicates = persisted.duplicates;
+        }
+        if (dbDuplicates > 0) {
+          rejected += dbDuplicates;
+          addRejection('duplicate', dbDuplicates);
         }
         existing.addAll(saving.map(DedupeRecord.fromGenerated));
         tested.addAll(
@@ -2382,8 +2477,8 @@ class AiGenerationService {
             ),
           ),
         );
-        generated += saving.length;
-        batches++;
+        generated += inserted;
+        if (inserted > 0) batches++;
         markFirstQuestionIfNeeded(generated);
         applyMetrics();
         current = current.copyWith(
@@ -2391,7 +2486,7 @@ class AiGenerationService {
           completedBatches: batches,
           rejectedDuplicates: rejected,
         );
-        await _operations.update(current);
+        await _operations.persistPageProgress(current);
         onUpdate?.call(current);
       }
 
@@ -2465,6 +2560,7 @@ class AiGenerationService {
     required int bankId,
     required int materialId,
     required List<AiGeneratedQuestion> questions,
+    AiGenerationOperation? operationOnSaved,
   }) async {
     final DateTime stamp = _clock();
     final List<Flashcard> cards = <Flashcard>[
@@ -2478,6 +2574,9 @@ class AiGenerationService {
     ];
     await _db.transaction((Transaction txn) async {
       await _flashcards.insertCards(cards, executor: txn, now: stamp);
+      if (operationOnSaved != null) {
+        await _operations.updateInTransaction(txn, operationOnSaved);
+      }
       await _banks.touch(bankId, now: stamp, executor: txn);
       await _banks.touchMaterial(materialId, now: stamp, executor: txn);
     });
@@ -2679,14 +2778,16 @@ class AiGenerationService {
         : override(duration);
   }
 
-  /// Saves one locally-validated streamed question immediately in its own
-  /// transaction so a later stream failure/stop never loses it.
-  Future<void> _saveSingleGeneratedQuestion({
+  /// Saves one locally-validated streamed question immediately and updates
+  /// its operation row in the same SQLite transaction. A DB dedupe conflict is
+  /// returned as an ignored duplicate so the caller never counts it as saved.
+  Future<QuestionInsertResult> _saveSingleGeneratedQuestion({
     required String operationId,
     required int bankId,
     required int materialId,
     required AiGeneratedQuestion question,
     required String externalId,
+    required AiGenerationOperation operationOnInserted,
   }) async {
     final DateTime stamp = _clock();
     final String answer = question.correctAnswer.trim();
@@ -2713,30 +2814,37 @@ class AiGenerationService {
       type: question.questionType.storedType,
       dedupeKey: dedupe,
     );
+    late QuestionInsertResult result;
     await _db.transaction((Transaction txn) async {
-      try {
-        await _questions.insert(row, executor: txn, now: stamp);
-      } on DatabaseException catch (error) {
-        final String text = error.toString();
-        if (!text.contains('dedupe_key') &&
-            !text.contains('idx_questions_dedupe')) {
-          rethrow;
-        }
+      result = await _questions.insertForGeneration(
+        row,
+        executor: txn,
+        now: stamp,
+      );
+      if (result.inserted) {
+        await _operations.updateInTransaction(txn, operationOnInserted);
       }
       await _banks.touch(bankId, now: stamp, executor: txn);
       await _banks.touchMaterial(materialId, now: stamp, executor: txn);
     });
+    return result;
   }
 
-  Future<void> _saveBatch({
+  Future<({int inserted, int duplicates})> _saveBatch({
     required String operationId,
     required int batchNumber,
     required int bankId,
     required int materialId,
     required List<AiGeneratedQuestion> questions,
+    required AiGenerationOperation operationBeforeInsert,
+    required int generatedBefore,
+    required int rejectedBefore,
+    required int batchesBefore,
     int pageNumber = 0,
   }) async {
     final DateTime stamp = _clock();
+    int inserted = 0;
+    int duplicates = 0;
     await _db.transaction((Transaction txn) async {
       int index = 0;
       for (final AiGeneratedQuestion question in questions) {
@@ -2767,21 +2875,30 @@ class AiGenerationService {
           type: question.questionType.storedType,
           dedupeKey: dedupe,
         );
-        try {
-          await _questions.insert(row, executor: txn, now: stamp);
-        } on DatabaseException catch (error) {
-          // A concurrent/previous insertion with the same fingerprint is a
-          // duplicate safeguard, not a failed operation.
-          final String text = error.toString();
-          if (!text.contains('dedupe_key') &&
-              !text.contains('idx_questions_dedupe')) {
-            rethrow;
-          }
+        final QuestionInsertResult result =
+            await _questions.insertForGeneration(
+          row,
+          executor: txn,
+          now: stamp,
+        );
+        if (result.inserted) {
+          inserted++;
+        } else {
+          duplicates++;
         }
       }
+      final AiGenerationOperation operationAfterInsert =
+          operationBeforeInsert.copyWith(
+        generatedCount: generatedBefore + inserted,
+        completedBatches: batchesBefore + (inserted > 0 ? 1 : 0),
+        rejectedDuplicates: rejectedBefore + duplicates,
+        updatedAt: _clock(),
+      );
+      await _operations.updateInTransaction(txn, operationAfterInsert);
       await _banks.touch(bankId, now: stamp, executor: txn);
       await _banks.touchMaterial(materialId, now: stamp, executor: txn);
     });
+    return (inserted: inserted, duplicates: duplicates);
   }
 
   String _testedLabel({

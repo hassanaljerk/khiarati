@@ -9,6 +9,15 @@ import '../../domain/entities/question_type.dart';
 import '../../domain/services/option_history_mapper.dart';
 import '../database/app_database.dart';
 
+/// Explicit result of a generation-time question insertion. A database-level
+/// dedupe conflict is reported as an ignored duplicate, never as a saved row.
+class QuestionInsertResult {
+  const QuestionInsertResult({required this.inserted, this.id});
+
+  final bool inserted;
+  final int? id;
+}
+
 /// Reads and writes questions and their options.
 ///
 /// Updates always modify the existing row in place and only replace its option
@@ -212,6 +221,27 @@ class QuestionRepository {
     });
     await _insertOptions(ex, id, question.options);
     return id;
+  }
+
+  /// Inserts a generated question while distinguishing a real insertion from
+  /// a database dedupe conflict. Only a real insertion returns
+  /// `inserted: true`; an ignored duplicate does not insert options.
+  Future<QuestionInsertResult> insertForGeneration(
+    Question question, {
+    DatabaseExecutor? executor,
+    DateTime? now,
+  }) async {
+    try {
+      final int id = await insert(question, executor: executor, now: now);
+      return QuestionInsertResult(inserted: true, id: id);
+    } on DatabaseException catch (error) {
+      final String text = error.toString();
+      if (text.contains('dedupe_key') ||
+          text.contains('idx_questions_dedupe')) {
+        return const QuestionInsertResult(inserted: false);
+      }
+      rethrow;
+    }
   }
 
   /// Replaces the content of an existing question while keeping its row id.

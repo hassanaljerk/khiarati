@@ -18,6 +18,7 @@ import '../../core/widgets/app_section.dart';
 import '../../core/widgets/bidi_text.dart';
 import '../../data/repositories/bank_repository.dart';
 import '../../data/services/ai_generation_service.dart';
+import '../../data/services/source_text_extraction_service.dart';
 import '../../domain/entities/ai_config.dart';
 import '../../domain/entities/ai_generation_operation.dart';
 import '../../domain/entities/ai_generation_request.dart';
@@ -871,10 +872,12 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
         final String path = source.filePath.trim();
         if (path.isEmpty || !File(path).existsSync()) continue;
         final Uint8List saved = await File(path).readAsBytes();
-        if (saved.length != bytes.length) continue;
+        if (!SourceTextExtractionService.hasIdenticalContent(saved, bytes)) {
+          continue;
+        }
         final SourceTextDocument? ready = ref
             .read(sourceTextExtractionServiceProvider)
-            .readyDocument(source, saved);
+            .readyDocument(source, bytes);
         if (ready != null) return ready.renderedText;
       }
     } catch (_) {
@@ -902,7 +905,9 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
         if (path.isNotEmpty && File(path).existsSync()) {
           try {
             final Uint8List saved = File(path).readAsBytesSync();
-            if (saved.length == bytes.length) return;
+            if (SourceTextExtractionService.hasIdenticalContent(saved, bytes)) {
+              return;
+            }
           } catch (_) {
             // Continue and save a fresh copy below.
           }

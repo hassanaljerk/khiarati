@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../../core/constants/app_constants.dart';
 import '../../domain/entities/ai_config.dart';
 import '../../domain/entities/material.dart';
+import '../../domain/services/content_fingerprint.dart';
 import '../../domain/services/source_text_document.dart';
 import '../../domain/services/source_text_prompt.dart';
 import '../repositories/bank_repository.dart';
@@ -68,14 +69,13 @@ class SourceTextExtractionService {
   final Map<String, Future<SourceTextDocument?>> _active =
       <String, Future<SourceTextDocument?>>{};
 
-  static String fingerprintFor(Uint8List pdfBytes) {
-    int hash = 0x811c9dc5;
-    for (final int code in pdfBytes) {
-      hash ^= code & 0xff;
-      hash = (hash * 0x01000193) & 0xffffffff;
-    }
-    return 'pdf:${pdfBytes.length}:${hash.toRadixString(16).padLeft(8, '0')}';
-  }
+  static String fingerprintFor(Uint8List pdfBytes) =>
+      ContentFingerprint.forPdfBytes(pdfBytes);
+
+  /// True only when two PDF byte arrays have identical SHA-256 content
+  /// fingerprints. Filename and byte length alone are never treated as proof.
+  static bool hasIdenticalContent(Uint8List first, Uint8List second) =>
+      fingerprintFor(first) == fingerprintFor(second);
 
   static String progressKey(int ownerId, Uint8List pdfBytes) =>
       '$ownerId:${fingerprintFor(pdfBytes)}';
@@ -268,6 +268,19 @@ class SourceTextExtractionService {
           expectedTotalPages: totalPages == 0 ? null : totalPages,
         );
         if (!parsed.isValid) {
+          final bool totalChanged = parsed.issues.any(
+            (String issue) => issue.contains('totalPages changed'),
+          );
+          if (!totalChanged && parsed.retryableCoverage) {
+            if (end > start) {
+              currentRangeSize = max(1, (end - start + 1) ~/ 2);
+              continue;
+            }
+            throw SourceTextExtractionException(
+              'sourceTextIncomplete',
+              detail: parsed.issues.take(3).join(' '),
+            );
+          }
           throw SourceTextExtractionException(
             'sourceTextFailed',
             detail: parsed.issues.take(3).join(' '),

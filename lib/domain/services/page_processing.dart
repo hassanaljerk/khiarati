@@ -5,6 +5,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import '../entities/ai_generated_question.dart';
+import 'content_fingerprint.dart';
 import 'question_deduplicator.dart';
 
 /// State of one source page during page-by-page generation.
@@ -134,18 +135,16 @@ class SourcePageExtractor {
     return extractText(sourceText, sourceTitle: sourceTitle);
   }
 
-  /// Stable fingerprint used to key persisted page extraction.
+  /// Stable SHA-256 fingerprint used to key persisted page extraction.
   String fingerprintFor({
     required String sourceKind,
     required String sourceText,
     Uint8List? pdfBytes,
   }) {
     if (sourceKind == 'pdf') {
-      final String raw =
-          latin1.decode(pdfBytes ?? Uint8List(0), allowInvalid: true);
-      return 'pdf:${_fingerprint(raw)}';
+      return ContentFingerprint.forPdfBytes(pdfBytes ?? Uint8List(0));
     }
-    return 'text:${_fingerprint(sourceText)}';
+    return ContentFingerprint.forText(sourceText);
   }
 
   PageExtractionResult extractText(String sourceText,
@@ -384,15 +383,6 @@ class SourcePageExtractor {
       if (code != null) out.writeCharCode(code);
     }
     return out.toString();
-  }
-
-  String _fingerprint(String input) {
-    int hash = 0x811c9dc5;
-    for (final int code in input.codeUnits) {
-      hash ^= code;
-      hash = (hash * 0x01000193) & 0xffffffff;
-    }
-    return hash.toRadixString(16).padLeft(8, '0');
   }
 }
 

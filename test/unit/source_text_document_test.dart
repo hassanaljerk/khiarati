@@ -117,6 +117,7 @@ void main() {
       endPage: 2,
     );
     expect(duplicate.isValid, isFalse);
+    expect(duplicate.retryableCoverage, isTrue);
 
     final SourceTextRangeResult missing = parser.parse(
       raw: jsonEncode(<String, Object?>{
@@ -129,6 +130,7 @@ void main() {
       endPage: 2,
     );
     expect(missing.isValid, isFalse);
+    expect(missing.retryableCoverage, isTrue);
 
     final SourceTextRangeResult changed = parser.parse(
       raw: jsonEncode(<String, Object?>{
@@ -142,5 +144,6 @@ void main() {
       expectedTotalPages: 3,
     );
     expect(changed.isValid, isFalse);
+    expect(changed.retryableCoverage, isFalse);
   });
 }

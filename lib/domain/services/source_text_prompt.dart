@@ -60,11 +60,17 @@ class SourceTextRangeResult {
     required this.totalPages,
     required this.pages,
     required this.issues,
+    this.retryableCoverage = false,
   });
 
   final int? totalPages;
   final Map<int, String> pages;
   final List<String> issues;
+
+  /// True when valid JSON covered the requested range incompletely (missing,
+  /// duplicate, out-of-range or unusable page entries). The caller may retry
+  /// the affected range in smaller pieces.
+  final bool retryableCoverage;
 
   bool get isValid => issues.isEmpty && totalPages != null && pages.isNotEmpty;
 }
@@ -113,6 +119,7 @@ class SourceTextParser {
       );
     }
     final Map<int, String> pages = <int, String>{};
+    bool retryableCoverage = false;
     final int limit = totalPages == null
         ? endPage
         : (endPage > totalPages ? totalPages : endPage);
@@ -126,14 +133,17 @@ class SourceTextParser {
       final Object? rawText = row['text'];
       if (rawPage is! int) {
         issues.add('pages[$i].page must be an integer.');
+        retryableCoverage = true;
         continue;
       }
       if (rawPage < startPage || rawPage > limit) {
         issues.add('Page $rawPage is outside the requested range.');
+        retryableCoverage = true;
         continue;
       }
       if (rawText is! String) {
         issues.add('Page $rawPage has no text string.');
+        retryableCoverage = true;
         continue;
       }
       final String text = rawText
@@ -143,10 +153,12 @@ class SourceTextParser {
           .trim();
       if (text.isEmpty) {
         issues.add('Page $rawPage was empty instead of [unreadable].');
+        retryableCoverage = true;
         continue;
       }
       if (pages.containsKey(rawPage)) {
         issues.add('Page $rawPage appeared more than once.');
+        retryableCoverage = true;
         continue;
       }
       pages[rawPage] = text;
@@ -155,6 +167,7 @@ class SourceTextParser {
       for (int page = startPage; page <= limit; page++) {
         if (!pages.containsKey(page)) {
           issues.add('Page $page was missing from the range response.');
+          retryableCoverage = true;
         }
       }
     }
@@ -162,6 +175,7 @@ class SourceTextParser {
       totalPages: totalPages,
       pages: pages,
       issues: issues,
+      retryableCoverage: retryableCoverage,
     );
   }
 }

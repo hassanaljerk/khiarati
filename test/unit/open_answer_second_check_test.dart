@@ -35,6 +35,10 @@ void main() {
     expect(prompt, contains('originalCorrect'));
     expect(prompt, contains('independentCorrect'));
     expect(prompt, contains('equivalent'));
+    expect(
+        prompt, contains('originalCorrect=true AND independentCorrect=true'));
+    expect(prompt, contains('equivalent=false'));
+    expect(prompt, contains('original answer must not pass'));
   });
 
   test('second-check parser validates ids, booleans and completeness', () {
@@ -87,65 +91,110 @@ void main() {
     expect(badBool.issues.join(' '), contains('invalid booleans'));
   });
 
-  test('second check keeps original only when correct or equivalent+correct',
+  test('second check accepts only when all correctness and equivalence hold',
       () {
-    const OpenAnswerSecondCheck keepOriginal = OpenAnswerSecondCheck(
+    for (final bool sourceSupports in <bool>[false, true]) {
+      for (final bool originalCorrect in <bool>[false, true]) {
+        for (final bool independentCorrect in <bool>[false, true]) {
+          for (final bool equivalent in <bool>[false, true]) {
+            final OpenAnswerSecondCheck check = OpenAnswerSecondCheck(
+              questionId: 'q1',
+              originalCorrect: originalCorrect,
+              independentCorrect: independentCorrect,
+              equivalent: equivalent,
+              sourceSupports: sourceSupports,
+              reason: '',
+            );
+            final String? decision =
+                QuestionVerifier.evaluateOpenAnswerSecondCheck(check);
+            final String label =
+                'source=$sourceSupports original=$originalCorrect '
+                'independent=$independentCorrect equivalent=$equivalent';
+            if (!sourceSupports) {
+              expect(decision, 'unsupported', reason: label);
+            } else if (originalCorrect && independentCorrect && equivalent) {
+              expect(decision, isNull, reason: label);
+            } else {
+              expect(decision, 'mismatch', reason: label);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  test(
+      'original correct without established equivalence is rejected, '
+      'and accepted original is never replaced', () {
+    const OpenAnswerSecondCheck originalCorrectOnly = OpenAnswerSecondCheck(
       questionId: 'q1',
       originalCorrect: true,
-      independentCorrect: false,
-      equivalent: false,
-      sourceSupports: true,
-      reason: '',
-    );
-    expect(
-        QuestionVerifier.evaluateOpenAnswerSecondCheck(keepOriginal), isNull);
-
-    const OpenAnswerSecondCheck keepEquivalent = OpenAnswerSecondCheck(
-      questionId: 'q1',
-      originalCorrect: false,
-      independentCorrect: true,
-      equivalent: true,
-      sourceSupports: true,
-      reason: '',
-    );
-    expect(
-        QuestionVerifier.evaluateOpenAnswerSecondCheck(keepEquivalent), isNull);
-
-    const OpenAnswerSecondCheck rejectMismatch = OpenAnswerSecondCheck(
-      questionId: 'q1',
-      originalCorrect: false,
       independentCorrect: true,
       equivalent: false,
       sourceSupports: true,
-      reason: '',
-    );
-    expect(QuestionVerifier.evaluateOpenAnswerSecondCheck(rejectMismatch),
-        'mismatch');
-
-    const OpenAnswerSecondCheck rejectBothEquivWrong = OpenAnswerSecondCheck(
-      questionId: 'q1',
-      originalCorrect: false,
-      independentCorrect: false,
-      equivalent: true,
-      sourceSupports: true,
-      reason: '',
+      reason: 'equivalent not established',
     );
     expect(
-      QuestionVerifier.evaluateOpenAnswerSecondCheck(rejectBothEquivWrong),
+      QuestionVerifier.evaluateOpenAnswerSecondCheck(originalCorrectOnly),
       'mismatch',
     );
 
-    const OpenAnswerSecondCheck rejectUnsupported = OpenAnswerSecondCheck(
+    const OpenAnswerSecondCheck originalOnly = OpenAnswerSecondCheck(
+      questionId: 'q1',
+      originalCorrect: true,
+      independentCorrect: false,
+      equivalent: false,
+      sourceSupports: true,
+      reason: '',
+    );
+    expect(
+      QuestionVerifier.evaluateOpenAnswerSecondCheck(originalOnly),
+      'mismatch',
+    );
+
+    const OpenAnswerSecondCheck equivalentButOriginalWrong =
+        OpenAnswerSecondCheck(
+      questionId: 'q1',
+      originalCorrect: false,
+      independentCorrect: true,
+      equivalent: true,
+      sourceSupports: true,
+      reason: '',
+    );
+    expect(
+      QuestionVerifier.evaluateOpenAnswerSecondCheck(
+        equivalentButOriginalWrong,
+      ),
+      'mismatch',
+    );
+
+    const OpenAnswerSecondCheck equivalentButIndependentWrong =
+        OpenAnswerSecondCheck(
+      questionId: 'q1',
+      originalCorrect: true,
+      independentCorrect: false,
+      equivalent: true,
+      sourceSupports: true,
+      reason: '',
+    );
+    expect(
+      QuestionVerifier.evaluateOpenAnswerSecondCheck(
+        equivalentButIndependentWrong,
+      ),
+      'mismatch',
+    );
+
+    const OpenAnswerSecondCheck allConditionsMet = OpenAnswerSecondCheck(
       questionId: 'q1',
       originalCorrect: true,
       independentCorrect: true,
       equivalent: true,
-      sourceSupports: false,
+      sourceSupports: true,
       reason: '',
     );
     expect(
-      QuestionVerifier.evaluateOpenAnswerSecondCheck(rejectUnsupported),
-      'unsupported',
+      QuestionVerifier.evaluateOpenAnswerSecondCheck(allConditionsMet),
+      isNull,
     );
   });
 }
