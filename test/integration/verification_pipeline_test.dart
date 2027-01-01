@@ -18,6 +18,7 @@ import 'package:khiarati/domain/entities/ai_question_type.dart';
 import 'package:khiarati/domain/entities/generation_draft.dart';
 import 'package:khiarati/domain/entities/question.dart';
 import 'package:khiarati/domain/entities/question_difficulty.dart';
+import 'package:khiarati/domain/services/question_deduplicator.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -677,5 +678,79 @@ void main() {
     expect(independentChecks, 2);
     expect(secondChecks, 2);
     expect(await questions.getByBank(prepared.bankId!), isEmpty);
+  });
+
+  test('accurate database dedupe conflict does not count as saved progress',
+      () async {
+    int streamCalls = 0;
+    int verifierCalls = 0;
+    int currentBankId = 0;
+    final _StreamingClient client =
+        _StreamingClient((http.BaseRequest req) async {
+      final String prompt = _promptOf(req);
+      if (prompt.contains('KNOWLEDGE MAP EXTRACTION')) {
+        return _jsonResponse(_mapJson());
+      }
+      if (prompt.contains('INDEPENDENT QUESTION VERIFICATION')) {
+        verifierCalls++;
+        return _jsonResponse(
+          _verifierResponse(prompt, answer: (String id) => 'Alpha $id'),
+        );
+      }
+      streamCalls++;
+      final List<Map<String, Object?>> rows =
+          _rowsForPrompt(prompt, streamCalls);
+      final Map<String, Object?> row = rows.single;
+      final String questionText = row['question']! as String;
+      final String answer = row['correct_answer']! as String;
+      final List<String> options =
+          (row['options']! as List<Object?>).cast<String>();
+      await questions.insert(
+        Question(
+          bankId: currentBankId,
+          externalId: 'seed-duplicate',
+          text: questionText,
+          options: <QuestionOption>[
+            for (int i = 0; i < options.length; i++)
+              QuestionOption(position: i, text: options[i]),
+          ],
+          correctAnswerIndex: 0,
+          explanation: 'Seed duplicate explanation.',
+          answerText: answer,
+          learningObjective: 'Seed objective',
+          dedupeKey: const QuestionDeduplicator().fingerprint(
+            question: questionText,
+            answer: answer,
+          ),
+        ),
+      );
+      return http.StreamedResponse(
+        Stream<List<int>>.value(utf8.encode(_sseForRows(rows))),
+        200,
+        headers: <String, String>{'content-type': 'text/event-stream'},
+      );
+    });
+    final AiGenerationService service = serviceWith(client);
+    final AiGenerationOperation prepared =
+        await service.prepare(accurateRequest(), config: config);
+    currentBankId = prepared.bankId!;
+    final AiGenerationOperation done = await service.run(
+      operation: prepared,
+      config: config,
+      apiKey: 'test-key',
+    );
+    expect(done.status, AiGenerationStatus.completed,
+        reason: '${done.errorCode}: ${done.errorDetail}');
+    expect(done.generatedCount, 0);
+    expect(done.rejectedDuplicates, 1);
+    expect(done.rejectedReasons['duplicate'], 1);
+    expect(streamCalls, 1);
+    expect(verifierCalls, 1);
+    final List<Question> stored = await questions.getByBank(prepared.bankId!);
+    expect(stored, hasLength(1));
+    expect(stored.single.externalId, 'seed-duplicate');
+    final AiGenerationOperation? persisted = await operations.byId(prepared.id);
+    expect(persisted!.generatedCount, 0);
+    expect(persisted.rejectedDuplicates, 1);
   });
 }
