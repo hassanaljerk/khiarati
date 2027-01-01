@@ -429,8 +429,8 @@ void main() {
       isNot(ContentFingerprint.forPdfBytes(first)),
     );
     expect(
-      extraction.pages.expand((SourcePage page) => page.text.split(' ')),
-      isNot(contains('Old')),
+      extraction.pages.map((SourcePage page) => page.text).join(' '),
+      isNot(contains('Old ready page')),
     );
     expect(extraction.extractionVersion, SourcePageExtractor.extractionVersion);
   });

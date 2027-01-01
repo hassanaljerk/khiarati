@@ -357,10 +357,11 @@ void main() {
       ranges.add('${range[0]}-${range[1]}');
       final int width = range[1] - range[0] + 1;
       if (width > 2) {
+        final int lastPage = range[1] > 4 ? 4 : range[1];
         return _gemini(jsonEncode(<String, Object?>{
           'totalPages': 4,
           'pages': <Object?>[
-            for (int page = range[0]; page < range[1]; page++)
+            for (int page = range[0]; page < lastPage; page++)
               <String, Object?>{
                 'page': page,
                 'text': 'Text for page $page',
