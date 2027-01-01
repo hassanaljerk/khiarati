@@ -77,15 +77,6 @@ String _rangeJson(int start, int end, int total) => jsonEncode(
       },
     );
 
-String _legacyFnvFingerprint(Uint8List bytes) {
-  int hash = 0x811c9dc5;
-  for (final int code in bytes) {
-    hash ^= code & 0xff;
-    hash = (hash * 0x01000193) & 0xffffffff;
-  }
-  return 'pdf:${bytes.length}:${hash.toRadixString(16).padLeft(8, '0')}';
-}
-
 void main() {
   sqfliteFfiInit();
 
@@ -321,8 +312,10 @@ void main() {
       isFalse,
     );
 
+    // Precomputed historical FNV-1a fingerprint of the fixed bytes above;
+    // production code computes only the shared SHA-256 fingerprint.
     final String legacy = SourceTextDocument.encode(
-      fingerprint: _legacyFnvFingerprint(first),
+      fingerprint: 'pdf:30:b8cf6a0e',
       pages: const <String>['Legacy stale extracted page.'],
     );
     await banks.updateSource(source.copyWith(text: legacy));
