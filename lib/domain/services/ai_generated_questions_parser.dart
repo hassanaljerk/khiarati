@@ -260,15 +260,13 @@ class AiGeneratedQuestionsParser {
       final String term = _text(row['term']);
       if (term.isEmpty) {
         issues.add('Definitions $number must include a term.');
-      } else if (verificationSources.isEmpty && request.sourceKind != 'pdf') {
+      } else if (verificationSources.isEmpty) {
         issues.add(
           'Definitions $number term cannot be verified without source text or source quotes.',
         );
-      } else if (verificationSources.isNotEmpty &&
-          !verificationSources.any(
-            (String source) =>
-                source.toLowerCase().contains(term.toLowerCase()),
-          )) {
+      } else if (!verificationSources.any(
+        (String source) => source.toLowerCase().contains(term.toLowerCase()),
+      )) {
         issues.add(
           'Definitions $number term must be present in the supplied source.',
         );
@@ -301,15 +299,14 @@ class AiGeneratedQuestionsParser {
             'English terminology $number correct_answer must be an English '
             'term, not a translation.',
           );
-        } else if (verificationSources.isEmpty && request.sourceKind != 'pdf') {
+        } else if (verificationSources.isEmpty) {
           issues.add(
             'English terminology $number cannot be verified without source '
             'text or source quotes.',
           );
-        } else if (verificationSources.isNotEmpty &&
-            !verificationSources.any(
-              (String source) => source.contains(answer),
-            )) {
+        } else if (!verificationSources.any(
+          (String source) => source.contains(answer),
+        )) {
           issues.add(
             'English terminology $number correct_answer must appear literally '
             'in the supplied source.',

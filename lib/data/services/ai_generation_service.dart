@@ -575,7 +575,6 @@ class AiGenerationService {
           bool shouldCancelStreams() =>
               stopRequested ||
               fatalCode != null ||
-              targetReached ||
               !isRunActive() ||
               _stopRequests.contains(current.id);
 
