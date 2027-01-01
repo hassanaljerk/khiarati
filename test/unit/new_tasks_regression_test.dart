@@ -266,7 +266,7 @@ void main() {
       bankId: 1,
       externalId: 'q1',
       text: 'ما وظيفة الميتوكوندريا؟',
-      options: const <QuestionOption>[],
+      options: <QuestionOption>[],
       correctAnswerIndex: 0,
       answerText: 'إنتاج الطاقة',
       explanation: 'تنتج ATP.',

@@ -364,7 +364,7 @@ void main() {
       ),
     );
     await questions.insert(
-      const Question(
+      Question(
         bankId: mcqBank,
         externalId: 'g1',
         text: 'Which organelle produces ATP?',
@@ -393,7 +393,7 @@ void main() {
       ),
     );
     await questions.insert(
-      const Question(
+      Question(
         bankId: answerBank,
         externalId: 'a1',
         text: 'ما وحدة الحياة؟',
