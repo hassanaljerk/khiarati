@@ -15,7 +15,6 @@ import '../../data/services/ai_service.dart';
 import '../../data/services/material_import_service.dart';
 import '../../domain/entities/ai_config.dart';
 import '../../domain/entities/ai_question_type.dart';
-import '../../domain/entities/bank_overview.dart';
 import '../../domain/entities/material.dart';
 import '../../domain/entities/question_bank.dart';
 import '../../domain/services/material_import.dart';

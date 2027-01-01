@@ -99,7 +99,7 @@ Never invent or paraphrase source_quote. If the answer is not supported by this 
     required int pageCount,
     required String pageText,
   }) {
-    final PromptTemplateLibrary library = const PromptTemplateLibrary();
+    const PromptTemplateLibrary library = PromptTemplateLibrary();
     final AiGenerationRequest pageRequest = AiGenerationRequest(
       materialId: baseRequest.materialId,
       materialTitle: baseRequest.materialTitle,

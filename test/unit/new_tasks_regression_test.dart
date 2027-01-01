@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:khiarati/domain/entities/ai_generated_question.dart';
 import 'package:khiarati/domain/entities/ai_generation_request.dart';
 import 'package:khiarati/domain/entities/ai_question_type.dart';
 import 'package:khiarati/domain/entities/flashcard.dart';
@@ -36,14 +37,16 @@ void main() {
       AiQuestionType.trueFalse,
     );
     final Map<String, Object?> tfItems =
-        ((tf['properties'] as Map)['questions'] as Map)['items'] as Map;
+        ((((tf['properties'] as Map)['questions'] as Map)['items']) as Map)
+            .cast<String, Object?>();
     expect((tfItems['required'] as List).contains('explanation'), isTrue);
 
     final Map<String, Object?> term = PromptTemplateLibrary.responseSchema(
       AiQuestionType.translationWriting,
     );
     final Map<String, Object?> termItems =
-        ((term['properties'] as Map)['questions'] as Map)['items'] as Map;
+        ((((term['properties'] as Map)['questions'] as Map)['items']) as Map)
+            .cast<String, Object?>();
     final List<Object?> required = termItems['required'] as List<Object?>;
     expect(
         required,
@@ -101,35 +104,32 @@ void main() {
         'explanation': 'The source states this role.',
         'learning_objective': 'Analyze organelle role',
       },
-      AiQuestionType.flashcards: <String, Object?>{
-        'front': 'Which organelle produces ATP?',
-        'back': 'Mitochondrion',
-        'explanation': 'Site of respiration.',
-        'learning_objective': 'Recall ATP organelle',
-      },
     };
     for (final AiQuestionType type in AiQuestionType.values) {
       final Map<String, Object?> row = fixtures[type]!;
-      final String raw = type == AiQuestionType.flashcards
-          ? jsonEncode(<String, Object?>{
-              'cards': <Object?>[row],
-            })
-          : jsonEncode(<String, Object?>{
-              'questions': <Object?>[row],
-            });
-      if (type == AiQuestionType.flashcards) {
-        final AiFlashcardParseResult result = parser.parseFlashcards(raw);
-        expect(result.cards.length, 1, reason: type.name);
-        expect(result.issues, isEmpty, reason: type.name);
-      } else {
-        final AiBatchParseResult result = parser.parse(
-          raw: raw,
-          request: request(type),
-        );
-        expect(result.questions.length, 1, reason: type.name);
-        expect(result.issues, isEmpty, reason: type.name);
-      }
+      final String raw = jsonEncode(<String, Object?>{
+        'questions': <Object?>[row],
+      });
+      final AiBatchParseResult result = parser.parse(
+        raw: raw,
+        request: request(type),
+      );
+      expect(result.questions.length, 1, reason: type.name);
+      expect(result.issues, isEmpty, reason: type.name);
     }
+    final String cardsRaw = jsonEncode(<String, Object?>{
+      'cards': <Object?>[
+        <String, Object?>{
+          'front': 'Which organelle produces ATP?',
+          'back': 'Mitochondrion',
+          'explanation': 'Site of respiration.',
+          'learning_objective': 'Recall ATP organelle',
+        },
+      ],
+    });
+    final AiFlashcardParseResult cards = parser.parseFlashcards(cardsRaw);
+    expect(cards.cards.length, 1);
+    expect(cards.issues, isEmpty);
   });
 
   test('parser rejects missing objective, invalid accepted answers and terms',
@@ -262,7 +262,7 @@ void main() {
   });
 
   test('AI explanation prompts support questions, flashcards and terms', () {
-    final Question question = Question(
+    const Question question = Question(
       bankId: 1,
       externalId: 'q1',
       text: 'ما وظيفة الميتوكوندريا؟',

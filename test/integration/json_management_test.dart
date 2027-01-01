@@ -358,13 +358,13 @@ void main() {
       'reusable export uses KQ2 for valid MCQ and portable full fields for answer-based banks',
       () async {
     final int mcqBank = await banks.create(
-      QuestionBank(
+      const QuestionBank(
         title: 'Generated MCQ',
         questionType: AiQuestionType.multipleChoice,
       ),
     );
     await questions.insert(
-      Question(
+      const Question(
         bankId: mcqBank,
         externalId: 'g1',
         text: 'Which organelle produces ATP?',
@@ -386,14 +386,14 @@ void main() {
     expect((kq2Root['q'] as List).length, 1);
 
     final int answerBank = await banks.create(
-      QuestionBank(
+      const QuestionBank(
         title: 'Generated Answers',
         questionType: AiQuestionType.fillBlank,
         language: 'ar',
       ),
     );
     await questions.insert(
-      Question(
+      const Question(
         bankId: answerBank,
         externalId: 'a1',
         text: 'ما وحدة الحياة؟',
