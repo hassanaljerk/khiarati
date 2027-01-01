@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:khiarati/data/services/ai_service.dart';
+import 'package:khiarati/domain/entities/ai_generated_question.dart';
 import 'package:khiarati/domain/entities/ai_config.dart';
 import 'package:khiarati/domain/entities/ai_generation_request.dart';
 import 'package:khiarati/domain/entities/ai_question_type.dart';
@@ -159,7 +160,7 @@ void main() {
 
   test('direct PDF parser allows definitions without local extracted text', () {
     const AiGeneratedQuestionsParser parser = AiGeneratedQuestionsParser();
-    final AiGenerationRequest request = AiGenerationRequest(
+    const AiGenerationRequest request = AiGenerationRequest(
       materialId: 1,
       materialTitle: 'Biology',
       questionType: AiQuestionType.definitions,
@@ -186,7 +187,7 @@ void main() {
     expect(parsed.issues, isEmpty);
     expect(parsed.questions, hasLength(1));
 
-    final AiGenerationRequest textRequest = AiGenerationRequest(
+    const AiGenerationRequest textRequest = AiGenerationRequest(
       materialId: 1,
       materialTitle: 'Biology',
       questionType: AiQuestionType.definitions,

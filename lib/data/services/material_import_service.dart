@@ -253,7 +253,7 @@ class MaterialImportService {
         if (cancellation == null) {
           raw = await requestFuture;
         } else {
-          raw = await Future<String>.any(<Future<String>>[
+          raw = await Future.any<String>(<Future<String>>[
             requestFuture,
             cancellation.whenCancelled.then<String>(
               (_) => throw const _MaterialImportCancelled(),
@@ -393,7 +393,7 @@ class MaterialImportService {
       if (cancellation == null) {
         raw = await requestFuture;
       } else {
-        raw = await Future<String>.any(<Future<String>>[
+        raw = await Future.any<String>(<Future<String>>[
           requestFuture,
           cancellation.whenCancelled.then<String>(
             (_) => throw const _MaterialImportCancelled(),

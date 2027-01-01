@@ -76,7 +76,7 @@ class FastSourceSectionSplitter {
   }
 
   List<String> _pageUnits(String text) {
-    final RegExp pattern = RegExp(r'(?m)^\[Page \d+\]\s*$');
+    final RegExp pattern = RegExp(r'^\[Page \d+\]\s*$', multiLine: true);
     final List<RegExpMatch> matches = pattern.allMatches(text).toList();
     if (matches.length < 2) return const <String>[];
     final List<String> units = <String>[];

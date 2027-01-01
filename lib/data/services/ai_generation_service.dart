@@ -803,7 +803,6 @@ class AiGenerationService {
                     IncrementalJsonArrayParser(
                   arrayKey: current.isFlashcards ? 'cards' : 'questions',
                 );
-                bool attemptCompleted = false;
                 try {
                   await stateMutex.run(
                     () => stage(AiGenerationStage.generatingQuestions),
@@ -900,7 +899,6 @@ class AiGenerationService {
                       requestState.rowsSeen == 0) {
                     requestState.exhausted = true;
                   }
-                  attemptCompleted = true;
                   streamCompleted = true;
                   break;
                 } on AiException catch (error) {
@@ -931,7 +929,6 @@ class AiGenerationService {
                       : (error.detail ?? '');
                   break;
                 }
-                if (attemptCompleted) break;
               }
 
               if (streamCompleted &&
@@ -2803,12 +2800,17 @@ class AiGenerationService {
     return question;
   }
 
-  String _quotaAwareCode(AiException error) {
-    if (error.code == 'quota') {
-      if (error.dailyQuota) return 'dailyQuota';
-      if (error.perMinuteQuota) return 'perMinuteQuota';
+  String _quotaAwareCode(Object error) {
+    if (error is AiException) {
+      if (error.code == 'quota') {
+        if (error.dailyQuota) return 'dailyQuota';
+        if (error.perMinuteQuota) return 'perMinuteQuota';
+      }
+      return error.code;
     }
-    return error.code;
+    if (error is KnowledgeMapException) return error.code;
+    if (error is AiGenerationException) return error.code;
+    return 'unexpected';
   }
 
   bool _isSingleSentenceExplanation(String explanation) {
