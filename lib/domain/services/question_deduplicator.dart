@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import '../entities/ai_generated_question.dart';
 import '../entities/question.dart';
 import '../entities/question_type.dart';
+import 'content_fingerprint.dart';
 
 /// One comparable record for duplicate prevention.
 class DedupeRecord {
@@ -83,7 +86,9 @@ class QuestionDeduplicator {
     final String q = normalize(question);
     final String a = normalize(answer);
     if (q.isEmpty) return '';
-    return '${_shortHash(q)}|${_shortHash(a)}';
+    final String qHash = ContentFingerprint.sha256Hex(utf8.encode(q));
+    final String aHash = ContentFingerprint.sha256Hex(utf8.encode(a));
+    return '$qHash|$aHash';
   }
 
   Set<String> tokens(String input) {
@@ -144,15 +149,6 @@ class QuestionDeduplicator {
       accepted.add(candidate);
     }
     return accepted;
-  }
-
-  String _shortHash(String value) {
-    int hash = 0x811c9dc5;
-    for (final int code in value.codeUnits) {
-      hash ^= code;
-      hash = (hash * 0x01000193) & 0xffffffff;
-    }
-    return hash.toRadixString(16).padLeft(8, '0');
   }
 
   /// Whether a question type participates in material-wide duplicate

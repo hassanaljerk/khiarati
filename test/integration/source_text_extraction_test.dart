@@ -15,6 +15,7 @@ import 'package:khiarati/domain/entities/ai_config.dart';
 import 'package:khiarati/domain/entities/material.dart';
 import 'package:khiarati/domain/services/content_fingerprint.dart';
 import 'package:khiarati/domain/services/source_text_document.dart';
+import 'package:khiarati/domain/services/source_text_prompt.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -473,5 +474,119 @@ void main() {
     );
     final SubjectSource stored = (await banks.sourceById(source.id!))!;
     expect(stored.text, isEmpty);
+  });
+
+  test('malformed page entries split ranges and recover malformed coverage',
+      () async {
+    final List<String> ranges = <String>[];
+    final SourceTextExtractionService service =
+        serviceWith(MockClient((http.Request request) async {
+      final List<int> range = _rangeOf(request);
+      ranges.add('${range[0]}-${range[1]}');
+      final int width = range[1] - range[0] + 1;
+      if (width > 1) {
+        // Both expected pages are present, so only the non-object page entry
+        // makes this response incomplete/retryable.
+        return _gemini(jsonEncode(<String, Object?>{
+          'totalPages': 2,
+          'pages': <Object?>[
+            <String, Object?>{'page': 1, 'text': 'Recovered page 1'},
+            <String, Object?>{'page': 2, 'text': 'Recovered page 2'},
+            'malformed-page-entry',
+          ],
+        }));
+      }
+      return _gemini(jsonEncode(<String, Object?>{
+        'totalPages': 2,
+        'pages': <Object?>[
+          <String, Object?>{
+            'page': range[0],
+            'text': 'Recovered page ${range[0]}',
+          },
+        ],
+      }));
+    }));
+    final SourceTextDocument? document = await service.ensureExtracted(
+      source: source,
+      pdfBytes: pdfBytes,
+      config: _config,
+      apiKey: 'key',
+    );
+    expect(document, isNotNull);
+    expect(document!.totalPages, 2);
+    expect(document.pages, <String>[
+      'Recovered page 1',
+      'Recovered page 2',
+    ]);
+    expect(ranges, <String>['1-10', '1-5', '1-2', '1-1', '2-2']);
+    expect(
+      service.progressFor(source.materialId, pdfBytes)?.isComplete,
+      isTrue,
+    );
+  });
+
+  test('overlapping cached page identity is preserved by splitting the range',
+      () async {
+    final SourceTextStore store =
+        SourceTextStore(directory: p.join(dir.path, 'text_store'));
+    await store.save(
+      ownerId: source.materialId,
+      fingerprint: SourceTextExtractionService.fingerprintFor(pdfBytes),
+      promptVersion: SourceTextPrompt.version,
+      totalPages: 4,
+      pages: const <int, String>{
+        1: 'Cached page 1',
+        3: 'Original cached page 3',
+      },
+      complete: false,
+    );
+    final List<String> ranges = <String>[];
+    final SourceTextExtractionService service =
+        serviceWith(MockClient((http.Request request) async {
+      final List<int> range = _rangeOf(request);
+      ranges.add('${range[0]}-${range[1]}');
+      final int width = range[1] - range[0] + 1;
+      if (width > 1) {
+        return _gemini(jsonEncode(<String, Object?>{
+          'totalPages': 4,
+          'pages': <Object?>[
+            for (int page = range[0]; page <= range[1]; page++)
+              <String, Object?>{
+                'page': page,
+                'text': page == 3
+                    ? 'Wrong overwritten page 3'
+                    : 'Recovered page $page',
+              },
+          ],
+        }));
+      }
+      return _gemini(jsonEncode(<String, Object?>{
+        'totalPages': 4,
+        'pages': <Object?>[
+          <String, Object?>{
+            'page': range[0],
+            'text': 'Recovered page ${range[0]}',
+          },
+        ],
+      }));
+    }));
+    final SourceTextDocument? document = await service.ensureExtracted(
+      source: source,
+      pdfBytes: pdfBytes,
+      config: _config,
+      apiKey: 'key',
+    );
+    expect(document, isNotNull);
+    expect(document!.pages, <String>[
+      'Cached page 1',
+      'Recovered page 2',
+      'Original cached page 3',
+      'Recovered page 4',
+    ]);
+    expect(ranges, <String>['2-4', '2-2', '4-4']);
+    expect(
+      service.progressFor(source.materialId, pdfBytes)?.isComplete,
+      isTrue,
+    );
   });
 }

@@ -127,6 +127,7 @@ class SourceTextParser {
       final Object? row = rawPages[i];
       if (row is! Map) {
         issues.add('pages[$i] was not an object.');
+        retryableCoverage = true;
         continue;
       }
       final Object? rawPage = row['page'];

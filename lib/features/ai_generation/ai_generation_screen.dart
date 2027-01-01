@@ -803,7 +803,6 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
         final String? readyText = await _readyPdfText(
           _materialId!,
           _pdfBytes!,
-          _pdfName ?? 'study.pdf',
         );
         if (readyText != null) {
           sourceKind = 'text';
@@ -861,14 +860,13 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
   Future<String?> _readyPdfText(
     int materialId,
     Uint8List bytes,
-    String name,
   ) async {
     try {
       final BankRepository banks = ref.read(bankRepositoryProvider);
       final List<SubjectSource> existing =
           await banks.sourcesForMaterial(materialId);
       for (final SubjectSource source in existing) {
-        if (!source.isPdf || source.fileName != name) continue;
+        if (!source.isPdf) continue;
         final String path = source.filePath.trim();
         if (path.isEmpty || !File(path).existsSync()) continue;
         final Uint8List saved = await File(path).readAsBytes();
@@ -900,7 +898,7 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
       final String name =
           (_pdfName ?? '').trim().isEmpty ? 'study.pdf' : _pdfName!.trim();
       for (final SubjectSource source in existing) {
-        if (!source.isPdf || source.fileName != name) continue;
+        if (!source.isPdf) continue;
         final String path = source.filePath.trim();
         if (path.isNotEmpty && File(path).existsSync()) {
           try {

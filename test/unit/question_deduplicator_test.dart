@@ -1,7 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:khiarati/domain/entities/ai_generated_question.dart';
 import 'package:khiarati/domain/entities/ai_question_type.dart';
 import 'package:khiarati/domain/entities/question_difficulty.dart';
+import 'package:khiarati/domain/services/content_fingerprint.dart';
 import 'package:khiarati/domain/services/question_deduplicator.dart';
 
 void main() {
@@ -121,11 +124,17 @@ void main() {
     expect(accepted.single.question, contains('organelle produces ATP'));
   });
 
-  test('fingerprint is stable and separates different answers', () {
+  test('fingerprint uses shared SHA-256 and separates different content', () {
     final String a = dedupe.fingerprint(question: 'Q?', answer: 'A');
     final String b = dedupe.fingerprint(question: ' q? ', answer: 'a');
     final String c = dedupe.fingerprint(question: 'Q?', answer: 'B');
+    final String d = dedupe.fingerprint(question: 'Different?', answer: 'A');
+    final String qHash = ContentFingerprint.sha256Hex(utf8.encode('q'));
+    final String aHash = ContentFingerprint.sha256Hex(utf8.encode('a'));
+    expect(a, '$qHash|$aHash');
+    expect(RegExp(r'^[0-9a-f]{64}\|[0-9a-f]{64}$').hasMatch(a), isTrue);
     expect(a, b);
     expect(a, isNot(c));
+    expect(a, isNot(d));
   });
 }

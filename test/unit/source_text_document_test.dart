@@ -146,4 +146,69 @@ void main() {
     expect(changed.isValid, isFalse);
     expect(changed.retryableCoverage, isFalse);
   });
+
+  test('range parser flags malformed, out-of-range and empty page entries', () {
+    const SourceTextParser parser = SourceTextParser();
+    final SourceTextRangeResult malformed = parser.parse(
+      raw: jsonEncode(<String, Object?>{
+        'totalPages': 3,
+        'pages': <Object?>[
+          'not-an-object',
+          <String, Object?>{'page': 'one', 'text': 'bad page id'},
+          <String, Object?>{'page': 9, 'text': 'outside'},
+          <String, Object?>{'page': 2, 'text': 123},
+          <String, Object?>{'page': 1, 'text': '   '},
+          <String, Object?>{'page': 3, 'text': 'valid third page'},
+        ],
+      }),
+      startPage: 1,
+      endPage: 3,
+    );
+    expect(malformed.isValid, isFalse);
+    expect(malformed.retryableCoverage, isTrue);
+    expect(malformed.issues.join(' '), contains('was not an object'));
+    expect(malformed.issues.join(' '), contains('page must be an integer'));
+    expect(malformed.issues.join(' '), contains('outside the requested range'));
+    expect(malformed.issues.join(' '), contains('no text string'));
+    expect(malformed.issues.join(' '), contains('was empty'));
+    expect(malformed.issues.join(' '), contains('missing from the range'));
+    expect(malformed.pages.keys, <int>[3]);
+
+    // Isolate the non-object page branch: all expected pages are present, so
+    // missing-page detection cannot be what marks this response retryable.
+    final SourceTextRangeResult malformedEntryOnly = parser.parse(
+      raw: jsonEncode(<String, Object?>{
+        'totalPages': 2,
+        'pages': <Object?>[
+          <String, Object?>{'page': 1, 'text': 'one'},
+          <String, Object?>{'page': 2, 'text': 'two'},
+          'malformed-extra-entry',
+        ],
+      }),
+      startPage: 1,
+      endPage: 2,
+    );
+    expect(malformedEntryOnly.isValid, isFalse);
+    expect(malformedEntryOnly.retryableCoverage, isTrue);
+    expect(
+      malformedEntryOnly.issues.join(' '),
+      contains('was not an object'),
+    );
+    expect(malformedEntryOnly.pages.keys, <int>[1, 2]);
+
+    final SourceTextRangeResult invalidTotals = parser.parse(
+      raw: jsonEncode(<String, Object?>{
+        'totalPages': 0,
+        'pages': <Object?>[],
+      }),
+      startPage: 1,
+      endPage: 1,
+    );
+    expect(invalidTotals.isValid, isFalse);
+    expect(invalidTotals.retryableCoverage, isFalse);
+    expect(
+      invalidTotals.issues.join(' '),
+      contains('totalPages must be a positive integer'),
+    );
+  });
 }

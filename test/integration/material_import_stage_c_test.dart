@@ -200,6 +200,23 @@ void main() {
     expect(result.completedPageCount, 3);
     expect(result.cancelled, isFalse);
     expect(result.fatalErrorCode, isEmpty);
+    final Map<String, Object?> portable = (jsonDecode(service.buildPortableJson(
+      materialId: materialId,
+      bankTitle: 'Biology Import',
+      questionType: AiQuestionType.multipleChoice,
+      language: 'en',
+      result: result,
+    )) as Map)
+        .cast<String, Object?>();
+    final List<Object?> portableQuestions =
+        (portable['questions']! as List<Object?>);
+    expect(portableQuestions, hasLength(5));
+    for (final Object? raw in portableQuestions) {
+      final String externalId = ((raw! as Map)['externalId']! as String);
+      expect(RegExp(r'-[0-9a-f]{64}$').hasMatch(externalId), isTrue,
+          reason: externalId);
+      expect(externalId.contains('ai-m$materialId-'), isTrue);
+    }
   });
 
   test('material import stop keeps completed pages and reports cancelled',

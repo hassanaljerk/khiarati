@@ -6,6 +6,7 @@ import '../../domain/entities/ai_config.dart';
 import '../../domain/entities/ai_generation_request.dart';
 import '../../domain/entities/ai_question_type.dart';
 import '../../domain/entities/material.dart';
+import '../../domain/services/content_fingerprint.dart';
 import '../../domain/services/material_import.dart';
 import '../../domain/services/page_processing.dart';
 import '../../domain/services/source_text_document.dart';
@@ -488,7 +489,7 @@ class MaterialImportService {
       final question = item.question;
       questions.add(<String, Object?>{
         'externalId':
-            'ai-m$materialId-p${item.sourcePage}-$index-${_shortHash(question.question)}',
+            'ai-m$materialId-p${item.sourcePage}-$index-${_contentHash(question.question)}',
         'type': question.questionType.name,
         'text': question.question,
         'options': question.options,
@@ -558,14 +559,8 @@ class MaterialImportService {
   String _validLanguage(String value) =>
       const <String>{'ar', 'en', 'mixed'}.contains(value) ? value : 'en';
 
-  String _shortHash(String text) {
-    int hash = 0x811c9dc5;
-    for (final int unit in utf8.encode(text)) {
-      hash ^= unit;
-      hash = (hash * 0x01000193) & 0xffffffff;
-    }
-    return hash.toRadixString(16).padLeft(8, '0');
-  }
+  String _contentHash(String text) =>
+      ContentFingerprint.sha256Hex(utf8.encode(text));
 }
 
 class _MaterialImportCancelled implements Exception {

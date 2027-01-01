@@ -295,6 +295,16 @@ class SourceTextExtractionService {
             detail: 'totalPages changed between ranges.',
           );
         }
+        if (parsed.pages.keys.any(collected.containsKey)) {
+          if (end > start) {
+            currentRangeSize = max(1, (end - start + 1) ~/ 2);
+            continue;
+          }
+          throw const SourceTextExtractionException(
+            'sourceTextIncomplete',
+            detail: 'Extracted page overlapped an already collected page.',
+          );
+        }
         collected.addAll(parsed.pages);
         final bool complete = isCompleteSourceTextPages(totalPages, collected);
         await _store.save(
