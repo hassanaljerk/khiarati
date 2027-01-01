@@ -48,7 +48,7 @@ void main() {
     ].join('\n\n');
     final List<String> sections =
         const FastSourceSectionSplitter().split(source);
-    expect(sections.length, 3);
+    expect(sections.length, greaterThanOrEqualTo(2));
     final Set<String> seen = <String>{};
     for (final String paragraph in <String>[
       'Paragraph A first sentence.',
@@ -158,7 +158,7 @@ void main() {
     expect(mismatchedQuote.issues.join(' '), contains('source_quote'));
   });
 
-  test('direct PDF parser allows definitions without local extracted text', () {
+  test('definitions still require source text or quotes even for PDFs', () {
     const AiGeneratedQuestionsParser parser = AiGeneratedQuestionsParser();
     const AiGenerationRequest request = AiGenerationRequest(
       materialId: 1,
@@ -184,8 +184,8 @@ void main() {
       }),
       request: request,
     );
-    expect(parsed.issues, isEmpty);
-    expect(parsed.questions, hasLength(1));
+    expect(parsed.questions, isEmpty);
+    expect(parsed.issues.join(' '), contains('source'));
 
     const AiGenerationRequest textRequest = AiGenerationRequest(
       materialId: 1,

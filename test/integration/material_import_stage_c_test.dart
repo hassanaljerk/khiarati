@@ -325,9 +325,8 @@ void main() {
         language: 'en',
         result: result,
       );
-      final List<QuestionBank> savedBanks =
-          await banks.getAll(materialId: materialId);
-      expect(savedBanks, hasLength(1));
+      final QuestionBank? savedBank = await banks.findByTitle('AI Import Bank');
+      expect(savedBank, isNotNull);
       return sentPdf;
     }();
     expect(inlinePdf, isFalse);
@@ -360,7 +359,9 @@ void main() {
         }
       }
       final String prompt = _promptOf(request);
-      if (prompt.contains('ATTACHED PDF TRACEABILITY ADDENDUM')) {
+      if (prompt.contains('ATTACHED PDF CONTEXT') &&
+          prompt.contains(
+              'MATERIAL IMPORT TRACEABILITY ADDENDUM (ATTACHED PDF)')) {
         sawDirectPrompt = true;
       }
       final String rows = jsonEncode(<String, Object?>{

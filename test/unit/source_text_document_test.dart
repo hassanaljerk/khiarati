@@ -47,8 +47,9 @@ void main() {
       isNull,
     );
     final String swapped = encoded
-        .replaceFirst('[Page 1]', '[Page 2]')
-        .replaceFirst('[Page 2]', '[Page 1]');
+        .replaceFirst('[Page 1]', '[Page X]')
+        .replaceFirst('[Page 2]', '[Page 1]')
+        .replaceFirst('[Page X]', '[Page 2]');
     expect(
       SourceTextDocument.decodeReady(swapped, fingerprint: 'pdf:3:aaaa'),
       isNull,

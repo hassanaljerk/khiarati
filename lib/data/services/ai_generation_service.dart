@@ -869,16 +869,13 @@ class AiGenerationService {
                     gate.release();
                   }
                   addStream(output);
-                  if (output.cancelled || shouldCancelStreams()) {
+                  if (output.cancelled ||
+                      !isRunActive() ||
+                      stopRequested ||
+                      fatalCode != null ||
+                      _stopRequests.contains(current.id)) {
                     if (isRunActive() && _stopRequests.contains(current.id)) {
                       stopRequested = true;
-                    }
-                    if (fatalCode == null &&
-                        !stopRequested &&
-                        !targetReached &&
-                        isRunActive()) {
-                      // Cancellation without a user stop or failure only
-                      // happens when the run token was replaced; exit quietly.
                     }
                     break;
                   }

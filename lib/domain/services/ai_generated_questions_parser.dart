@@ -331,10 +331,9 @@ class AiGeneratedQuestionsParser {
             );
             break;
           }
-          if (verificationSources.isNotEmpty &&
-              !verificationSources.any(
-                (String source) => source.contains(alternative),
-              )) {
+          if (!verificationSources.any(
+            (String source) => source.contains(alternative),
+          )) {
             issues.add(
               'English terminology $number accepted_answers must appear '
               'literally in the supplied source.',
