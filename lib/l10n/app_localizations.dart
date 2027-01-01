@@ -1169,6 +1169,67 @@ class AppLocalizations {
   String get unfinishedWorkEmptyBody => _strings['unfinishedWorkEmptyBody']!;
   String get manualJsonOnlyMultipleChoice => _strings['manualJsonOnlyMultipleChoice']!;
   String get manualJsonDestinationTypeMismatch => _strings['manualJsonDestinationTypeMismatch']!;
+  String get promptLibraryTitle => _strings['promptLibraryTitle']!;
+  String get promptLibraryHint => _strings['promptLibraryHint']!;
+  String promptCopiedType(Object type) => _strings['promptCopiedType']!.replaceAll('{type}', type.toString());
+  String get aiGenerationContinue => _strings['aiGenerationContinue']!;
+  String get aiGenerationCancel => _strings['aiGenerationCancel']!;
+  String get aiGenerationCancelling => _strings['aiGenerationCancelling']!;
+  String get aiGenerationCancelledTitle => _strings['aiGenerationCancelledTitle']!;
+  String get aiGenerationCancelledBody => _strings['aiGenerationCancelledBody']!;
+  String get aiGenerationCancelledStatus => _strings['aiGenerationCancelledStatus']!;
+  String aiGenerationResumeBank(Object generated) => _strings['aiGenerationResumeBank']!.replaceAll('{generated}', generated.toString());
+  String get aiGenerationResumeBankBody => _strings['aiGenerationResumeBankBody']!;
+  String get bankSectionStudyTools => _strings['bankSectionStudyTools']!;
+  String get workspaceImportQuestions => _strings['workspaceImportQuestions']!;
+  String get workspaceImportQuestionsSubtitle => _strings['workspaceImportQuestionsSubtitle']!;
+  String get workspaceExportSaved => _strings['workspaceExportSaved']!;
+  String get workspaceExportCopiedFallback => _strings['workspaceExportCopiedFallback']!;
+  String get workspaceExportFailed => _strings['workspaceExportFailed']!;
+  String get workspaceExportCancelled => _strings['workspaceExportCancelled']!;
+  String get materialImportTitle => _strings['materialImportTitle']!;
+  String get materialImportIntro => _strings['materialImportIntro']!;
+  String get materialImportChooseMaterial => _strings['materialImportChooseMaterial']!;
+  String get materialImportNoMaterials => _strings['materialImportNoMaterials']!;
+  String get materialImportAiTitle => _strings['materialImportAiTitle']!;
+  String get materialImportAiSubtitle => _strings['materialImportAiSubtitle']!;
+  String get materialImportManualTitle => _strings['materialImportManualTitle']!;
+  String get materialImportManualSubtitle => _strings['materialImportManualSubtitle']!;
+  String get materialImportOpenWorkspace => _strings['materialImportOpenWorkspace']!;
+  String get materialImportAddSource => _strings['materialImportAddSource']!;
+  String get materialAiTitle => _strings['materialAiTitle']!;
+  String get materialAiSourceLabel => _strings['materialAiSourceLabel']!;
+  String get materialAiNoSource => _strings['materialAiNoSource']!;
+  String get materialAiQuestionType => _strings['materialAiQuestionType']!;
+  String get materialAiStart => _strings['materialAiStart']!;
+  String materialAiRunning(Object current, Object total) => _strings['materialAiRunning']!.replaceAll('{current}', current.toString()).replaceAll('{total}', total.toString());
+  String get materialAiPagesTitle => _strings['materialAiPagesTitle']!;
+  String materialAiPageCompleted(Object page, Object count) => _strings['materialAiPageCompleted']!.replaceAll('{page}', page.toString()).replaceAll('{count}', count.toString());
+  String materialAiPageSkipped(Object page, Object reason) => _strings['materialAiPageSkipped']!.replaceAll('{page}', page.toString()).replaceAll('{reason}', reason.toString());
+  String materialAiPageFailed(Object page, Object reason) => _strings['materialAiPageFailed']!.replaceAll('{page}', page.toString()).replaceAll('{reason}', reason.toString());
+  String get materialAiQuestionsTitle => _strings['materialAiQuestionsTitle']!;
+  String get materialAiUncertain => _strings['materialAiUncertain']!;
+  String materialAiSourceQuote(Object quote) => _strings['materialAiSourceQuote']!.replaceAll('{quote}', quote.toString());
+  String materialAiSourcePage(Object page) => _strings['materialAiSourcePage']!.replaceAll('{page}', page.toString());
+  String materialAiReviewNote(Object reason) => _strings['materialAiReviewNote']!.replaceAll('{reason}', reason.toString());
+  String get materialAiUncertainDefault => _strings['materialAiUncertainDefault']!;
+  String get materialAiSaveTitle => _strings['materialAiSaveTitle']!;
+  String get materialAiBankName => _strings['materialAiBankName']!;
+  String get materialAiBankNameRequired => _strings['materialAiBankNameRequired']!;
+  String get materialAiDestination => _strings['materialAiDestination']!;
+  String get materialAiCreateBank => _strings['materialAiCreateBank']!;
+  String get materialAiSave => _strings['materialAiSave']!;
+  String materialAiSaved(Object count) => _strings['materialAiSaved']!.replaceAll('{count}', count.toString());
+  String get materialAiNoQuestions => _strings['materialAiNoQuestions']!;
+  String get materialAiFailed => _strings['materialAiFailed']!;
+  String get materialAiMissingKey => _strings['materialAiMissingKey']!;
+  String materialAiExtractionIssue(Object issue) => _strings['materialAiExtractionIssue']!.replaceAll('{issue}', issue.toString());
+  String materialAiIncompleteWarning(Object failed) => _strings['materialAiIncompleteWarning']!.replaceAll('{failed}', failed.toString());
+  String get questionsExport => _strings['questionsExport']!;
+  String get questionsExportSaved => _strings['questionsExportSaved']!;
+  String get questionsExportCopied => _strings['questionsExportCopied']!;
+  String get questionsExportFailed => _strings['questionsExportFailed']!;
+  String get questionsExportCancelled => _strings['questionsExportCancelled']!;
 }
 
 class _AppLocalizationsDelegate
@@ -1308,7 +1369,7 @@ const Map<String, String> _en = <String, String>{
   'importTitle': 'Import questions',
   'importIntro': 'Paste the JSON your AI tool produced. KQ2 is the default format; legacy KHIARATI_MCQ_V1 payloads are still accepted.',
   'promptTitle': 'AI prompt library',
-  'promptIntro': 'Choose a content type and settings, then copy the complete specialized prompt into any AI assistant along with your study material. KQ2 is the manual-import format for multiple-choice questions.',
+  'promptIntro': 'Choose the question type you want, then copy its complete prompt into any AI assistant along with your study material. KQ2 is the manual-import format for multiple-choice questions.',
   'promptTypeEnglishTerminology': 'English Terminology Extraction',
   'promptJsonOutputTitle': 'JSON output contract',
   'promptJsonOutputIntro': 'The selected content type uses this JSON structure:',
@@ -1433,14 +1494,14 @@ const Map<String, String> _en = <String, String>{
   'settingsTools': 'Tools',
   'settingsData': 'Data',
   'settingsBackup': 'Back up data',
-  'settingsBackupDesc': 'Copies a full JSON backup to the clipboard.',
+  'settingsBackupDesc': 'Saves a full JSON backup file (clipboard fallback if saving is unavailable).',
   'settingsBackupCopied': 'Backup copied to clipboard',
   'settingsRestore': 'Restore data',
-  'settingsRestoreDesc': 'Paste a backup JSON to replace the current library.',
+  'settingsRestoreDesc': 'Restore from a backup file or pasted JSON. Existing data is merged safely without overwriting conflicts.',
   'settingsRestoreTitle': 'Restore backup',
-  'settingsRestoreHint': 'Paste backup JSON here',
+  'settingsRestoreHint': 'Paste backup JSON here or choose a backup file above',
   'settingsRestoreApply': 'Restore',
-  'settingsRestoreWarn': 'This replaces all current banks and learning history.',
+  'settingsRestoreWarn': 'Restore is additive and safe: identical records are skipped and conflicting records are never overwritten.',
   'settingsRestoreSuccess': 'Backup restored',
   'settingsRestoreFailed': 'Could not restore: {reason}',
   'settingsReset': 'Reset all data',
@@ -2328,6 +2389,67 @@ const Map<String, String> _en = <String, String>{
   'unfinishedWorkEmptyBody': 'Everything you started is complete.',
   'manualJsonOnlyMultipleChoice': 'Manual JSON import currently supports the KQ2 and legacy multiple-choice format only. Use AI generation for other question types.',
   'manualJsonDestinationTypeMismatch': 'The selected destination bank has a different question type. Choose a multiple-choice bank.',
+  'promptLibraryTitle': 'Prompt types',
+  'promptLibraryHint': 'Copy the complete prompt for the question type you want.',
+  'promptCopiedType': '{type} prompt copied',
+  'aiGenerationContinue': 'Continue',
+  'aiGenerationCancel': 'Cancel generation',
+  'aiGenerationCancelling': 'Cancelling…',
+  'aiGenerationCancelledTitle': 'Generation cancelled',
+  'aiGenerationCancelledBody': 'Saved questions were kept. You can start a new generation whenever you want.',
+  'aiGenerationCancelledStatus': 'Cancelled',
+  'aiGenerationResumeBank': 'Resume generation ({generated} saved)',
+  'aiGenerationResumeBankBody': 'This bank still has an unfinished generation.',
+  'bankSectionStudyTools': 'Study tools',
+  'workspaceImportQuestions': 'Import questions from material',
+  'workspaceImportQuestionsSubtitle': 'Use AI-assisted import or manual JSON',
+  'workspaceExportSaved': 'Export file saved',
+  'workspaceExportCopiedFallback': 'Could not save a file; JSON copied to clipboard',
+  'workspaceExportFailed': 'Could not export material',
+  'workspaceExportCancelled': 'Export cancelled',
+  'materialImportTitle': 'Import questions from material',
+  'materialImportIntro': 'Choose a material, then import questions using AI or paste JSON manually.',
+  'materialImportChooseMaterial': 'Material',
+  'materialImportNoMaterials': 'No materials yet. Create one first.',
+  'materialImportAiTitle': 'Import using AI',
+  'materialImportAiSubtitle': 'Process the material source page by page, validate questions and flag uncertain answers.',
+  'materialImportManualTitle': 'Import JSON manually',
+  'materialImportManualSubtitle': 'Paste KQ2 or KHIARATI_MCQ_V1 JSON.',
+  'materialImportOpenWorkspace': 'Open material',
+  'materialImportAddSource': 'Add a source to this material first.',
+  'materialAiTitle': 'AI material import',
+  'materialAiSourceLabel': 'Source',
+  'materialAiNoSource': 'This material has no text or PDF source yet.',
+  'materialAiQuestionType': 'Question type',
+  'materialAiStart': 'Generate questions with AI',
+  'materialAiRunning': 'Processing page {current} of {total}…',
+  'materialAiPagesTitle': 'Page results',
+  'materialAiPageCompleted': 'Page {page}: {count} questions',
+  'materialAiPageSkipped': 'Page {page}: skipped ({reason})',
+  'materialAiPageFailed': 'Page {page}: failed ({reason})',
+  'materialAiQuestionsTitle': 'Extracted questions',
+  'materialAiUncertain': 'Needs review',
+  'materialAiSourceQuote': 'Source: {quote}',
+  'materialAiSourcePage': 'Page {page}',
+  'materialAiReviewNote': 'Needs review: {reason}',
+  'materialAiUncertainDefault': 'Answer could not be fully verified from the source.',
+  'materialAiSaveTitle': 'Save to bank',
+  'materialAiBankName': 'Bank name',
+  'materialAiBankNameRequired': 'Enter a bank name',
+  'materialAiDestination': 'Destination bank',
+  'materialAiCreateBank': 'Create a new bank',
+  'materialAiSave': 'Save questions',
+  'materialAiSaved': 'Saved {count} questions',
+  'materialAiNoQuestions': 'No valid questions were extracted.',
+  'materialAiFailed': 'AI import failed',
+  'materialAiMissingKey': 'Add your Gemini API key in Settings first.',
+  'materialAiExtractionIssue': 'Rejected: {issue}',
+  'materialAiIncompleteWarning': '{failed} page(s) failed; saved questions only come from successful pages.',
+  'questionsExport': 'Export questions JSON',
+  'questionsExportSaved': 'Questions file saved',
+  'questionsExportCopied': 'Questions JSON copied to clipboard',
+  'questionsExportFailed': 'Could not export questions',
+  'questionsExportCancelled': 'Export cancelled',
 };
 
 const Map<String, String> _ar = <String, String>{
@@ -2450,7 +2572,7 @@ const Map<String, String> _ar = <String, String>{
   'importTitle': 'استيراد أسئلة',
   'importIntro': 'الصق ملف JSON الذي أنتجته أداة الذكاء الاصطناعي. صيغة KQ2 هي الافتراضية، ولا تزال ملفات KHIARATI_MCQ_V1 القديمة مدعومة.',
   'promptTitle': 'مكتبة برومتات الذكاء الاصطناعي',
-  'promptIntro': 'اختر نوع المحتوى والإعدادات، ثم انسخ البرومت المتخصص الكامل إلى أي أداة ذكاء اصطناعي مع مادة الدراسة. صيغة KQ2 هي صيغة الاستيراد اليدوي لأسئلة الاختيار من متعدد.',
+  'promptIntro': 'اختر نوع الأسئلة الذي تريده ثم انسخ برومته الكامل إلى أي مساعد ذكاء اصطناعي مع مادة الدراسة. صيغة KQ2 هي صيغة الاستيراد اليدوي لأسئلة الاختيار من متعدد.',
   'promptTypeEnglishTerminology': 'استخراج المصطلحات الإنجليزية',
   'promptJsonOutputTitle': 'عقد إخراج JSON',
   'promptJsonOutputIntro': 'يستخدم نوع المحتوى المحدد بنية JSON التالية:',
@@ -2575,14 +2697,14 @@ const Map<String, String> _ar = <String, String>{
   'settingsTools': 'أدوات',
   'settingsData': 'البيانات',
   'settingsBackup': 'نسخ احتياطي',
-  'settingsBackupDesc': 'ينسخ نسخة JSON كاملة إلى الحافظة.',
+  'settingsBackupDesc': 'يحفظ ملف نسخة احتياطية JSON كاملًا (مع النسخ إلى الحافظة إذا تعذر الحفظ).',
   'settingsBackupCopied': 'نُسخ الاحتياطي إلى الحافظة',
   'settingsRestore': 'استعادة البيانات',
-  'settingsRestoreDesc': 'الصق JSON نسخة احتياطية لاستبدال المكتبة الحالية.',
+  'settingsRestoreDesc': 'استعد من ملف نسخة احتياطية أو JSON ملصق. تُدمج البيانات الحالية بأمان دون استبدال التعارضات.',
   'settingsRestoreTitle': 'استعادة نسخة احتياطية',
-  'settingsRestoreHint': 'الصق JSON النسخة الاحتياطية هنا',
+  'settingsRestoreHint': 'الصق JSON النسخة الاحتياطية هنا أو اختر ملف نسخة احتياطية أعلاه',
   'settingsRestoreApply': 'استعادة',
-  'settingsRestoreWarn': 'سيستبدل هذا كل البنوك وسجلّ التعلّم الحالي.',
+  'settingsRestoreWarn': 'الاستعادة إضافية وآمنة: تُتخطى السجلات المتطابقة ولا تُستبدل السجلات المتعارضة.',
   'settingsRestoreSuccess': 'تمت استعادة النسخة الاحتياطية',
   'settingsRestoreFailed': 'تعذّرت الاستعادة: {reason}',
   'settingsReset': 'حذف كل البيانات',
@@ -3470,4 +3592,65 @@ const Map<String, String> _ar = <String, String>{
   'unfinishedWorkEmptyBody': 'كل ما بدأته مكتمل.',
   'manualJsonOnlyMultipleChoice': 'استيراد JSON اليدوي يدعم حاليًا صيغة KQ2 والصيغة القديمة لأسئلة الاختيار من متعدد فقط. استخدم التوليد بالذكاء الاصطناعي لأنواع الأسئلة الأخرى.',
   'manualJsonDestinationTypeMismatch': 'البنك المحدد كوجهة له نوع أسئلة مختلف. اختر بنك اختيار من متعدد.',
+  'promptLibraryTitle': 'أنواع البرومتات',
+  'promptLibraryHint': 'انسخ البرومت الكامل لنوع الأسئلة الذي تريده.',
+  'promptCopiedType': 'تم نسخ برومبت {type}',
+  'aiGenerationContinue': 'متابعة',
+  'aiGenerationCancel': 'إلغاء التوليد',
+  'aiGenerationCancelling': 'جارٍ الإلغاء…',
+  'aiGenerationCancelledTitle': 'تم إلغاء التوليد',
+  'aiGenerationCancelledBody': 'تم الاحتفاظ بالأسئلة المحفوظة. يمكنك بدء توليد جديد متى شئت.',
+  'aiGenerationCancelledStatus': 'ملغى',
+  'aiGenerationResumeBank': 'متابعة التوليد ({generated} محفوظ)',
+  'aiGenerationResumeBankBody': 'لا يزال لدى هذا البنك عملية توليد غير مكتملة.',
+  'bankSectionStudyTools': 'أدوات الدراسة',
+  'workspaceImportQuestions': 'استيراد أسئلة من المادة',
+  'workspaceImportQuestionsSubtitle': 'استخدم الاستيراد بالذكاء الاصطناعي أو JSON اليدوي',
+  'workspaceExportSaved': 'تم حفظ ملف التصدير',
+  'workspaceExportCopiedFallback': 'تعذر حفظ الملف؛ تم نسخ JSON إلى الحافظة',
+  'workspaceExportFailed': 'تعذر تصدير المادة',
+  'workspaceExportCancelled': 'تم إلغاء التصدير',
+  'materialImportTitle': 'استيراد أسئلة من المادة',
+  'materialImportIntro': 'اختر مادة ثم استورد الأسئلة باستخدام الذكاء الاصطناعي أو الصق JSON يدويًا.',
+  'materialImportChooseMaterial': 'المادة',
+  'materialImportNoMaterials': 'لا توجد مواد بعد. أنشئ مادة أولًا.',
+  'materialImportAiTitle': 'الاستيراد باستخدام الذكاء الاصطناعي',
+  'materialImportAiSubtitle': 'معالجة مصدر المادة صفحة بصفحة والتحقق من الأسئلة وتمييز الإجابات غير المؤكدة.',
+  'materialImportManualTitle': 'استيراد JSON يدويًا',
+  'materialImportManualSubtitle': 'الصق JSON بصيغة KQ2 أو KHIARATI_MCQ_V1.',
+  'materialImportOpenWorkspace': 'فتح المادة',
+  'materialImportAddSource': 'أضف مصدرًا لهذه المادة أولًا.',
+  'materialAiTitle': 'الاستيراد الذكي للمادة',
+  'materialAiSourceLabel': 'المصدر',
+  'materialAiNoSource': 'لا تحتوي هذه المادة على مصدر نصي أو PDF بعد.',
+  'materialAiQuestionType': 'نوع الأسئلة',
+  'materialAiStart': 'توليد الأسئلة بالذكاء الاصطناعي',
+  'materialAiRunning': 'معالجة الصفحة {current} من {total}…',
+  'materialAiPagesTitle': 'نتائج الصفحات',
+  'materialAiPageCompleted': 'الصفحة {page}: {count} سؤال',
+  'materialAiPageSkipped': 'الصفحة {page}: تم التخطي ({reason})',
+  'materialAiPageFailed': 'الصفحة {page}: فشلت ({reason})',
+  'materialAiQuestionsTitle': 'الأسئلة المستخرجة',
+  'materialAiUncertain': 'يحتاج مراجعة',
+  'materialAiSourceQuote': 'المصدر: {quote}',
+  'materialAiSourcePage': 'الصفحة {page}',
+  'materialAiReviewNote': 'يحتاج مراجعة: {reason}',
+  'materialAiUncertainDefault': 'تعذر التحقق الكامل من الإجابة من المصدر.',
+  'materialAiSaveTitle': 'الحفظ في بنك',
+  'materialAiBankName': 'اسم البنك',
+  'materialAiBankNameRequired': 'أدخل اسم البنك',
+  'materialAiDestination': 'بنك الوجهة',
+  'materialAiCreateBank': 'إنشاء بنك جديد',
+  'materialAiSave': 'حفظ الأسئلة',
+  'materialAiSaved': 'تم حفظ {count} سؤال',
+  'materialAiNoQuestions': 'لم يتم استخراج أسئلة صالحة.',
+  'materialAiFailed': 'فشل الاستيراد بالذكاء الاصطناعي',
+  'materialAiMissingKey': 'أضف مفتاح Gemini API من الإعدادات أولًا.',
+  'materialAiExtractionIssue': 'مرفوض: {issue}',
+  'materialAiIncompleteWarning': 'فشل {failed} صفحة/صفحات؛ الأسئلة المحفوظة من الصفحات الناجحة فقط.',
+  'questionsExport': 'تصدير الأسئلة JSON',
+  'questionsExportSaved': 'تم حفظ ملف الأسئلة',
+  'questionsExportCopied': 'تم نسخ JSON للأسئلة إلى الحافظة',
+  'questionsExportFailed': 'تعذر تصدير الأسئلة',
+  'questionsExportCancelled': 'تم إلغاء التصدير',
 };

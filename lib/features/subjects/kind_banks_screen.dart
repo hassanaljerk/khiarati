@@ -12,13 +12,11 @@ import '../../core/widgets/app_section.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/segmented_progress_bar.dart';
-import '../../domain/entities/ai_generation_operation.dart';
 import '../../domain/entities/bank_overview.dart';
 import '../../domain/entities/material.dart';
 import '../../domain/entities/progress_breakdown.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/motion/motion.dart';
-import '../ai_generation/generation_progress_screen.dart';
 import '../question_banks/bank_routing.dart';
 import 'source_pick_screen.dart';
 import 'subject_style.dart';
@@ -194,25 +192,6 @@ class KindBanksScreen extends ConsumerWidget {
     WidgetRef ref,
     BankOverview bank,
   ) async {
-    if (bank.isIncomplete) {
-      final AiGenerationOperation? operation = await ref
-          .read(aiGenerationOperationRepositoryProvider)
-          .latestForBank(bank.bankId);
-      if (!context.mounted) return;
-      if (operation != null) {
-        await Navigator.of(context).push<void>(
-          AppPageRoute<void>(
-            builder: (_) => GenerationProgressScreen(
-              operationId: operation.id,
-              returnToRoot: true,
-            ),
-          ),
-        );
-        ref.invalidateLibraryCaches();
-        return;
-      }
-    }
-    if (!context.mounted) return;
     await Navigator.of(context).push<void>(
       AppPageRoute<void>(
         builder: (_) => bankDestinationFor(bank),
@@ -235,7 +214,6 @@ class KindBanksScreen extends ConsumerWidget {
         title: Text(l10n.banksRenameTitle),
         content: TextField(
           controller: controller,
-          autofocus: true,
           decoration: InputDecoration(labelText: l10n.banksNameLabel),
         ),
         actions: <Widget>[

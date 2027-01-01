@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../core/navigation/home_navigation.dart';
 import '../../core/widgets/floating_nav_bar.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/motion/motion_tokens.dart';
@@ -22,6 +23,22 @@ class ShellScreen extends StatefulWidget {
 
 class _ShellScreenState extends State<ShellScreen> {
   int _index = 0;
+  late final VoidCallback _homeCallback;
+
+  @override
+  void initState() {
+    super.initState();
+    _homeCallback = () {
+      if (mounted) setState(() => _index = 0);
+    };
+    HomeNavigation.register(_homeCallback);
+  }
+
+  @override
+  void dispose() {
+    HomeNavigation.unregister(_homeCallback);
+    super.dispose();
+  }
 
   static const List<Widget> _pages = <Widget>[
     HomeScreen(),

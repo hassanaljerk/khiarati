@@ -16,6 +16,7 @@ import '../../domain/entities/question.dart';
 import '../../domain/services/exam_scorer.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/motion/motion.dart';
+import '../ai/ai_explain_button.dart';
 import '../question_banks/browse_questions_screen.dart';
 
 /// Exam results in the approved design: a progress ring, topic-by-topic
@@ -284,6 +285,7 @@ class _ExamWrongReviewScreen extends StatelessWidget {
                     const SizedBox(height: 8),
                     ExplanationCard(text: item.question.explanation),
                   ],
+                  AiExplainButton(question: item.question),
                 ],
               ),
             ),

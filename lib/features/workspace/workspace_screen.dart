@@ -1,11 +1,13 @@
-import 'dart:convert';
+import 'dart:io';
 
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
+import '../../core/navigation/home_navigation.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_card.dart';
@@ -23,8 +25,10 @@ import '../../domain/entities/flashcard.dart';
 import '../../domain/entities/material.dart';
 import '../../domain/entities/question.dart';
 import '../../domain/entities/question_bank.dart';
+import '../../domain/services/material_export_builder.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/motion/motion.dart';
+import '../import_questions/material_import_screen.dart';
 import '../question_banks/bank_routing.dart';
 import '../question_banks/bank_study_screen.dart';
 import '../study_tools/flashcard_manager_screen.dart';
@@ -151,6 +155,7 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
       children: <Widget>[
         Row(
           children: <Widget>[
+            const AppHomeButton(),
             if (Navigator.canPop(context))
               IconButton(
                 tooltip: l10n.commonBack,
@@ -162,12 +167,20 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
               ),
             const Spacer(),
             IconButton(
+              key: const ValueKey<String>('workspace-export-file'),
               tooltip: l10n.workspaceExport,
               onPressed: () => _export(context, ref),
               icon: Icon(LucideIcons.share2, color: palette.text),
             ),
           ],
         ),
+        const SizedBox(height: 8),
+        AppButton(
+          l10n.workspaceImportQuestions,
+          key: const ValueKey<String>('workspace-import-questions'),
+          onPressed: () => _openMaterialImport(context),
+        ),
+        const SizedBox(height: 12),
         AppCard(
           color: accent,
           padding: const EdgeInsets.all(24),
@@ -575,6 +588,17 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
     ref.invalidateLibraryCaches();
   }
 
+  Future<void> _openMaterialImport(BuildContext context) async {
+    await Navigator.of(context).push<void>(
+      AppPageRoute<void>(
+        builder: (_) => MaterialImportScreen(
+          initialMaterialId: widget.materialId,
+        ),
+      ),
+    );
+    ref.invalidateLibraryCaches();
+  }
+
   Future<void> _openBankManager(BuildContext context, WidgetRef ref) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final String title =
@@ -615,7 +639,6 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
             title: Text(l10n.workspaceNewCollection),
             content: TextField(
               controller: controller,
-              autofocus: true,
               decoration: InputDecoration(
                 labelText: l10n.banksNameLabel,
                 errorText: error,
@@ -704,53 +727,70 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
 
   Future<void> _export(BuildContext context, WidgetRef ref) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final List<QuestionBank> allBanks = await ref
-        .read(bankRepositoryProvider)
-        .getAll(materialId: widget.materialId);
-    final List<Map<String, Object?>> payloadBanks = <Map<String, Object?>>[];
-    for (final QuestionBank bank in allBanks) {
-      final int? id = bank.id;
-      if (id == null) continue;
-      final List<Question> questions =
-          await ref.read(questionRepositoryProvider).getByBank(id);
-      final List<FlashcardView> cards =
-          await ref.read(flashcardRepositoryProvider).allForBank(id);
-      payloadBanks.add(<String, Object?>{
-        'title': bank.title,
-        'type': bank.resourceKind == 'flashcards'
-            ? 'flashcards'
-            : bank.questionType.name,
-        'questions': questions
-            .map((Question q) => <String, Object?>{
-                  'text': q.text,
-                  'answer': q.answerText.isNotEmpty
-                      ? q.answerText
-                      : q.correctAnswerText,
-                  'options': q.options
-                      .map((QuestionOption o) =>
-                          <String, Object?>{'text': o.text})
-                      .toList(),
-                  'explanation': q.explanation,
-                })
-            .toList(),
-        'flashcards': cards
-            .map((FlashcardView c) => <String, Object?>{
-                  'front': c.flashcard.front,
-                  'back': c.flashcard.back,
-                })
-            .toList(),
-      });
+    try {
+      final List<MaterialOverview> materials =
+          ref.read(materialsProvider).value ?? const <MaterialOverview>[];
+      MaterialOverview? overview;
+      for (final MaterialOverview item in materials) {
+        if (item.material.id == widget.materialId) overview = item;
+      }
+      final List<SubjectSource> sources = await ref
+          .read(bankRepositoryProvider)
+          .sourcesForMaterial(widget.materialId);
+      final List<QuestionBank> allBanks = await ref
+          .read(bankRepositoryProvider)
+          .getAll(materialId: widget.materialId);
+      final Map<int, List<Question>> questionsByBank = <int, List<Question>>{};
+      final Map<int, List<FlashcardView>> flashcardsByBank =
+          <int, List<FlashcardView>>{};
+      for (final QuestionBank bank in allBanks) {
+        final int? id = bank.id;
+        if (id == null) continue;
+        questionsByBank[id] =
+            await ref.read(questionRepositoryProvider).getByBank(id);
+        flashcardsByBank[id] =
+            await ref.read(flashcardRepositoryProvider).allForBank(id);
+      }
+      final String json = buildMaterialExportJson(
+        material: overview?.material ??
+            StudyMaterial(
+              id: widget.materialId,
+              title: widget.initialTitle.isEmpty
+                  ? l10n.materialsTitle
+                  : widget.initialTitle,
+            ),
+        sources: sources,
+        banks: allBanks,
+        questionsByBank: questionsByBank,
+        flashcardsByBank: flashcardsByBank,
+      );
+      final FileSaveLocation? location = await getSaveLocation(
+        suggestedName: 'khiarati-material.json',
+      );
+      if (location == null || location.path.isEmpty) {
+        if (!context.mounted) return;
+        showAppSnack(context, l10n.workspaceExportCancelled);
+        return;
+      }
+      bool saved = false;
+      try {
+        await File(location.path).writeAsString(json);
+        saved = true;
+      } catch (_) {
+        saved = false;
+      }
+      if (!saved) {
+        await Clipboard.setData(ClipboardData(text: json));
+      }
+      if (!context.mounted) return;
+      showAppSnack(
+        context,
+        saved ? l10n.workspaceExportSaved : l10n.workspaceExportCopiedFallback,
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+      showAppSnack(context, l10n.workspaceExportFailed);
     }
-    final String json = const JsonEncoder.withIndent('  ').convert(
-      <String, Object?>{
-        'material': widget.initialTitle,
-        'exportedAt': DateTime.now().toIso8601String(),
-        'banks': payloadBanks,
-      },
-    );
-    await Clipboard.setData(ClipboardData(text: json));
-    if (!context.mounted) return;
-    showAppSnack(context, l10n.workspaceExportCopied);
   }
 }
 

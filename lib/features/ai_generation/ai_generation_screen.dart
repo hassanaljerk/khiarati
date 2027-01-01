@@ -604,7 +604,6 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
               content: TextField(
                 key: const ValueKey<String>('ai-material-title'),
                 controller: controller,
-                autofocus: true,
                 decoration: InputDecoration(
                   labelText: l10n.aiMaterial,
                   errorText: error,

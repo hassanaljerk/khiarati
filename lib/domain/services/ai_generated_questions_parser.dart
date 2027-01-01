@@ -152,8 +152,34 @@ class AiGeneratedQuestionsParser {
       }
     }
     final String objective = _text(row['learning_objective']);
+    if (objective.isEmpty) {
+      issues.add('Question $number must include a learning_objective.');
+    }
     final String explanation = _text(row['explanation']);
-    final List<String> accepted = _stringList(row['accepted_answers']);
+    List<String> accepted = const <String>[];
+    final Object? rawAccepted = row['accepted_answers'];
+    if (rawAccepted != null) {
+      if (rawAccepted is! List) {
+        issues.add(
+          'Question $number accepted_answers must be an array of strings.',
+        );
+      } else if (rawAccepted.any(
+        (Object? item) => item is! String || item.trim().isEmpty,
+      )) {
+        issues.add(
+          'Question $number accepted_answers must contain only non-empty '
+          'strings.',
+        );
+      } else {
+        accepted = <String>[
+          for (final Object? item in rawAccepted) (item! as String).trim(),
+        ];
+      }
+    } else if (type == AiQuestionType.translationWriting) {
+      issues.add(
+        'English terminology $number must include an accepted_answers array.',
+      );
+    }
 
     List<String> options = const <String>[];
     int correctIndex = 0;
@@ -254,6 +280,14 @@ class AiGeneratedQuestionsParser {
       );
     }
     if (type == AiQuestionType.translationWriting) {
+      final String sourceLanguage = _text(row['source_language']);
+      final String targetLanguage = _text(row['target_language']);
+      if (sourceLanguage != 'ar' || targetLanguage != 'en') {
+        issues.add(
+          'English terminology $number must use source_language "ar" and '
+          'target_language "en".',
+        );
+      }
       if (answer.isNotEmpty) {
         final String? answerShape = _terminologyAnswerIssue(answer);
         if (answerShape != null) {
@@ -434,14 +468,6 @@ class AiGeneratedQuestionsParser {
   }
 
   String _text(Object? value) => value is String ? value.trim() : '';
-
-  List<String> _stringList(Object? value) {
-    if (value is! List) return const <String>[];
-    return <String>[
-      for (final Object? item in value)
-        if (item is String && item.trim().isNotEmpty) item.trim(),
-    ];
-  }
 }
 
 class _Result {

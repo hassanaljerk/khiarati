@@ -18,6 +18,7 @@ import '../../domain/entities/question_difficulty.dart';
 import '../../domain/entities/question_type.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/motion/motion.dart';
+import '../ai/ai_explain_button.dart';
 import 'answer_practice_screen.dart';
 
 /// Collection manager + practice entry for answer-based generated banks in the
@@ -176,6 +177,7 @@ class _AnswerBankScreenState extends ConsumerState<AnswerBankScreen> {
                 text: q.explanation,
                 margin: const EdgeInsets.only(top: 8),
               ),
+            AiExplainButton(question: q),
           ],
         ),
       ),

@@ -19,8 +19,10 @@ import '../../data/services/question_deletion_service.dart';
 import '../../domain/entities/bank_overview.dart';
 import '../../domain/services/import_examples.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ui/motion/app_page_route.dart';
 import '../../ui/motion/motion.dart';
 import '../import_questions/import_screen.dart';
+import '../import_questions/material_import_screen.dart';
 
 /// The JSON hub from the approved design: content input, content output and
 /// maintenance rows, all wired to the existing import, export, backup, restore
@@ -74,6 +76,16 @@ class _JsonManagementScreenState extends ConsumerState<JsonManagementScreen> {
           title: l10n.jsonImportTitle,
           subtitle: l10n.jsonImportDesc,
           onTap: _openSubjectImport,
+        ),
+        AppActionRow(
+          icon: LucideIcons.sparkles,
+          title: l10n.materialImportTitle,
+          subtitle: l10n.materialImportIntro,
+          onTap: () => Navigator.of(context).push<void>(
+            AppPageRoute<void>(
+              builder: (_) => const MaterialImportScreen(),
+            ),
+          ),
         ),
         AppSectionTitle(l10n.jsonSectionOutput),
         AppActionRow(

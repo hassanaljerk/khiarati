@@ -250,7 +250,7 @@ MANDATORY RULES:
 6. Preserve exact terminology, spelling, numbers, symbols, units and distinctions from the source.
 7. Keep the sentence directly traceable to the supplied source; do not require information absent from the source.
 8. Do not make the sentence too easy through grammar or article clues, and do not use blanks that require external knowledge or personal opinion.
-9. Include the answer and, where supported by the existing schema, a concise source-grounded explanation.
+9. Include the concise model answer; this schema has no explanation field, so do not add one.
 10. Use the actual existing fill-in-the-blank JSON schema (question, correct_answer, accepted_answers, learning_objective), not the MCQ/KQ2 schema.
 11. Respect the requested count, output language, difficulty, lecture/exercise title and source material.
 12. Avoid duplicate sentences and superficial rewordings; if the source cannot support the requested count, return fewer valid items rather than invent filler.''';
@@ -1394,8 +1394,15 @@ Rules:
         'correct_answer',
         'learning_objective',
         if (type == AiQuestionType.multipleChoice) 'options',
-        if (type == AiQuestionType.multipleChoice) 'explanation',
-        if (type == AiQuestionType.understandingAnalysis) 'explanation',
+        if (type == AiQuestionType.multipleChoice ||
+            type == AiQuestionType.trueFalse ||
+            type == AiQuestionType.understandingAnalysis)
+          'explanation',
+        if (type == AiQuestionType.translationWriting) ...<String>[
+          'source_language',
+          'target_language',
+          'accepted_answers',
+        ],
         if (type == AiQuestionType.definitions) 'term',
       ],
       'additionalProperties': false,

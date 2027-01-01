@@ -19,6 +19,7 @@ import '../../domain/entities/question_bank.dart';
 import '../../domain/entities/question_type.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/motion/motion.dart';
+import '../ai/ai_explain_button.dart';
 import 'true_false_manager_screen.dart';
 
 /// Dedicated True/False practice over stored True/False question types in the
@@ -245,6 +246,7 @@ class _TrueFalseScreenState extends ConsumerState<TrueFalseScreen> {
               text: question.explanation,
               margin: const EdgeInsets.only(top: 12),
             ),
+          AiExplainButton(question: question),
         ],
       ],
     );

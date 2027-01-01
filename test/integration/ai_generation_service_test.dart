@@ -1035,4 +1035,48 @@ void main() {
       'MEDIUM',
     );
   });
+
+  test(
+      'cancelling a stopped operation preserves saved questions and clears incomplete list',
+      () async {
+    final AiGenerationService service = serviceWith(
+      MockClient((http.Request req) async {
+        return _gemini(
+          _batchJson(<Map<String, Object?>>[_mcq(1)]),
+        );
+      }),
+    );
+    final AiGenerationOperation prepared =
+        await service.prepare(request(count: 1), config: config);
+    final AiGenerationOperation completed = await service.run(
+      operation: prepared,
+      config: config,
+      apiKey: 'test-key',
+    );
+    expect(completed.bankId, isNotNull);
+    final AiGenerationOperation paused = completed.copyWith(
+      status: AiGenerationStatus.paused,
+      stage: AiGenerationStage.completed,
+      generatedCount: 1,
+      errorCode: '',
+      errorDetail: '',
+    );
+    await operations.update(paused);
+    expect(
+      (await operations.incomplete())
+          .any((AiGenerationOperation o) => o.id == paused.id),
+      isTrue,
+    );
+
+    final AiGenerationOperation cancelled = await service.cancel(paused);
+    expect(cancelled.status, AiGenerationStatus.cancelled);
+    expect(
+      (await operations.incomplete())
+          .any((AiGenerationOperation o) => o.id == cancelled.id),
+      isFalse,
+    );
+    final List<Question> stored =
+        await QuestionRepository(database).getByBank(completed.bankId!);
+    expect(stored.length, 1);
+  });
 }

@@ -21,6 +21,7 @@ import '../../domain/entities/question_type.dart';
 import '../../domain/services/smart_review.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/motion/motion.dart';
+import '../ai/ai_explain_button.dart';
 import 'flashcard_manager_screen.dart';
 
 class _CardItem {
@@ -334,11 +335,17 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
             },
           ),
         ),
-        if (_flipped && item.explanation.isNotEmpty)
-          ExplanationCard(
-            text: item.explanation,
-            margin: const EdgeInsets.only(top: 12),
-          ),
+        if (_flipped) ...<Widget>[
+          if (item.explanation.isNotEmpty)
+            ExplanationCard(
+              text: item.explanation,
+              margin: const EdgeInsets.only(top: 12),
+            ),
+          if (item.custom != null)
+            AiExplainButton(flashcard: item.custom!.flashcard)
+          else if (item.question != null)
+            AiExplainButton(question: item.question!),
+        ],
       ],
     );
   }

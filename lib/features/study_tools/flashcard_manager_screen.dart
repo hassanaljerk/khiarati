@@ -323,7 +323,6 @@ class _FlashcardDialogState extends State<_FlashcardDialog> {
               TextField(
                 key: const ValueKey<String>('flashcard-front'),
                 controller: _front,
-                autofocus: true,
                 minLines: 2,
                 maxLines: 4,
                 decoration: InputDecoration(

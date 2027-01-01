@@ -318,7 +318,6 @@ class _NoteEditorDialogState extends State<_NoteEditorDialog> {
         children: <Widget>[
           TextField(
             controller: _title,
-            autofocus: true,
             decoration: InputDecoration(
               labelText: l10n.notesTitleLabel,
               errorText: _error,

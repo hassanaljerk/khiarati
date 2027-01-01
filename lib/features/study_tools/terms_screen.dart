@@ -14,6 +14,7 @@ import '../../core/widgets/empty_state.dart';
 import '../../domain/entities/question_bank.dart';
 import '../../domain/entities/term.dart';
 import '../../l10n/app_localizations.dart';
+import '../ai/ai_explain_button.dart';
 import '../../ui/motion/motion.dart';
 import 'terms_practice_screen.dart';
 
@@ -295,6 +296,7 @@ class _TermCard extends StatelessWidget {
                       style: TextStyle(fontSize: 12, color: palette.sub),
                     ),
                   ],
+                  AiExplainButton(term: term),
                 ],
               ),
             ),
@@ -370,7 +372,6 @@ class _TermEditorDialogState extends State<_TermEditorDialog> {
           children: <Widget>[
             TextField(
               controller: _ar,
-              autofocus: true,
               textDirection: TextDirection.rtl,
               decoration: InputDecoration(labelText: l10n.termArLabel),
             ),

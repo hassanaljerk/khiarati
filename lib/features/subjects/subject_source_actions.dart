@@ -52,7 +52,6 @@ Future<SubjectSource?> addTextSourceToSubject(
                 TextField(
                   key: const ValueKey<String>('subject-source-title'),
                   controller: title,
-                  autofocus: true,
                   decoration: InputDecoration(
                     labelText: l10n.v2SourceTitleLabel,
                   ),
@@ -233,7 +232,6 @@ Future<void> renameSource(
       content: TextField(
         key: const ValueKey<String>('source-rename-field'),
         controller: controller,
-        autofocus: true,
         decoration: InputDecoration(labelText: l10n.sourceNameLabel),
       ),
       actions: <Widget>[

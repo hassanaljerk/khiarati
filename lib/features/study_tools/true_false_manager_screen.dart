@@ -402,7 +402,6 @@ class _TrueFalseEditorDialogState extends State<_TrueFalseEditorDialog> {
               TextField(
                 key: const ValueKey<String>('tf-edit-statement'),
                 controller: _statement,
-                autofocus: true,
                 minLines: 2,
                 maxLines: 4,
                 decoration: InputDecoration(

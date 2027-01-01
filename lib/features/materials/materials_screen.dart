@@ -289,7 +289,6 @@ class _MaterialsScreenState extends ConsumerState<MaterialsScreen> {
         title: Text(l10n.materialsRenameTitle),
         content: TextField(
           controller: controller,
-          autofocus: true,
           decoration: InputDecoration(labelText: l10n.aiMaterial),
         ),
         actions: <Widget>[

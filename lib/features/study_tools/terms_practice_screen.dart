@@ -8,10 +8,12 @@ import '../../core/widgets/app_page.dart';
 import '../../core/widgets/app_section.dart';
 import '../../core/widgets/bidi_text.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/explanation_card.dart';
 import '../../core/widgets/progress_ring.dart';
 import '../../domain/entities/term.dart';
 import '../../domain/services/term_spelling.dart';
 import '../../l10n/app_localizations.dart';
+import '../ai/ai_explain_button.dart';
 
 /// Terminology writing practice in the approved design.
 class TermsPracticeScreen extends StatefulWidget {
@@ -188,7 +190,6 @@ class _TermsPracticeScreenState extends State<TermsPracticeScreen> {
           key: const ValueKey<String>('term-answer-field'),
           controller: _answer,
           enabled: !_checked,
-          autofocus: true,
           textInputAction: TextInputAction.done,
           textDirection: _writeEnglish ? TextDirection.ltr : TextDirection.rtl,
           textAlign: TextAlign.center,
@@ -255,6 +256,12 @@ class _TermsPracticeScreenState extends State<TermsPracticeScreen> {
               ),
             ),
           ),
+          if (term.note.isNotEmpty)
+            ExplanationCard(
+              text: term.note,
+              margin: const EdgeInsets.only(top: 12),
+            ),
+          AiExplainButton(term: term),
         ],
       ],
     );

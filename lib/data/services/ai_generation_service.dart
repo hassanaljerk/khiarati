@@ -160,11 +160,40 @@ class AiGenerationService {
   /// this at every boundary between real work, keeps already-saved batches and
   /// ends with status [AiGenerationStatus.paused] so it can be resumed later.
   final Set<String> _stopRequests = <String>{};
+  final Set<String> _cancelRequests = <String>{};
 
   /// Requests a graceful stop after the current in-flight request finishes.
   /// Already saved batches are never rolled back or deleted.
   void requestStop(String operationId) {
     _stopRequests.add(operationId);
+  }
+
+  /// Requests cancellation of an active run. Saved questions are preserved;
+  /// the operation ends with [AiGenerationStatus.cancelled] and is no longer
+  /// offered in the unfinished-operations resume list.
+  void requestCancel(String operationId) {
+    _cancelRequests.add(operationId);
+    _stopRequests.add(operationId);
+  }
+
+  /// Finalizes a stopped operation as cancelled without deleting any saved
+  /// questions or learning history.
+  Future<AiGenerationOperation> cancel(
+    AiGenerationOperation operation,
+  ) async {
+    _stopRequests.remove(operation.id);
+    _cancelRequests.remove(operation.id);
+    final DateTime now = _clock();
+    final AiGenerationOperation updated = operation.copyWith(
+      status: AiGenerationStatus.cancelled,
+      stage: operation.stage,
+      errorCode: 'cancelled',
+      errorDetail: '',
+      updatedAt: now,
+      finishedAt: now,
+    );
+    await _operations.update(updated);
+    return updated;
   }
 
   bool _consumeStop(String operationId) => _stopRequests.remove(operationId);
@@ -386,14 +415,19 @@ class AiGenerationService {
     }
 
     _stopRequests.remove(current.id);
+    _cancelRequests.remove(current.id);
     Future<AiGenerationOperation> pause() async {
       applyMetrics();
+      final bool cancelled = _cancelRequests.remove(current.id);
+      _stopRequests.remove(current.id);
       current = current.copyWith(
-        status: AiGenerationStatus.paused,
+        status: cancelled
+            ? AiGenerationStatus.cancelled
+            : AiGenerationStatus.paused,
         stage: current.stage,
         updatedAt: _clock(),
         finishedAt: _clock(),
-        errorCode: '',
+        errorCode: cancelled ? 'cancelled' : '',
         errorDetail: '',
       );
       await _operations.update(current);

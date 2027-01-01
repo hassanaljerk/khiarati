@@ -18,21 +18,39 @@ bool isAnswerBasedBank(BankOverview bank) =>
 /// answer-based banks in their collection/practice manager, and flashcard
 /// collections in the flashcard study surface.
 Widget bankDestinationFor(BankOverview bank) {
-  if (bank.resourceKind == 'flashcards') {
+  return bankDestinationForDetails(
+    bankId: bank.bankId,
+    title: bank.title,
+    resourceKind: bank.resourceKind,
+    questionType: bank.questionType,
+  );
+}
+
+/// Same routing decision when only the bank row is available (for example
+/// immediately after an import or generation commit).
+Widget bankDestinationForDetails({
+  required int bankId,
+  required String title,
+  String resourceKind = 'questions',
+  AiQuestionType questionType = AiQuestionType.multipleChoice,
+}) {
+  if (resourceKind == 'flashcards') {
     return FlashcardsScreen(
-      bankId: bank.bankId,
-      bankTitle: bank.title,
+      bankId: bankId,
+      bankTitle: title,
     );
   }
-  if (isAnswerBasedBank(bank)) {
+  if (resourceKind != 'flashcards' &&
+      questionType != AiQuestionType.multipleChoice &&
+      questionType != AiQuestionType.trueFalse) {
     return AnswerBankScreen(
-      bankId: bank.bankId,
-      bankTitle: bank.title,
-      initialType: bank.questionType,
+      bankId: bankId,
+      bankTitle: title,
+      initialType: questionType,
     );
   }
   return BankStudyScreen(
-    bankId: bank.bankId,
-    bankTitle: bank.title,
+    bankId: bankId,
+    bankTitle: title,
   );
 }

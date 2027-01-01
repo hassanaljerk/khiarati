@@ -103,7 +103,6 @@ class _NewSubjectScreenState extends ConsumerState<NewSubjectScreen> {
           l10n.v2SubjectNameHint,
           key: const ValueKey<String>('new-subject-name'),
           controller: _name,
-          autofocus: true,
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: 16),

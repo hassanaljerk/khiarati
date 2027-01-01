@@ -13,6 +13,7 @@ import '../../core/widgets/app_section.dart';
 import '../../core/widgets/bidi_text.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/explanation_card.dart';
+import '../../domain/entities/ai_question_type.dart';
 import '../../domain/entities/bank_overview.dart';
 import '../../domain/entities/study_group.dart';
 import '../../domain/services/import_examples.dart';
@@ -21,6 +22,7 @@ import '../../domain/services/import_parser.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/motion/motion.dart';
 import '../prompts/prompt_screen.dart';
+import '../question_banks/bank_routing.dart';
 import '../question_banks/group_editor_screen.dart';
 
 /// Parses on a background isolate when possible. The parser is pure and the
@@ -592,13 +594,13 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       if (!mounted) return;
       ref.invalidateLibraryCaches();
       setState(() {
-        _report = report;
         _preview = null;
         _resolution = null;
         _validatedRaw = null;
         _committing = false;
       });
       showAppSnack(context, l10n.importSuccessTitle);
+      await _openAfterCommit(report);
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -608,28 +610,40 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     }
   }
 
-  Future<void> _openGroup(ImportReport report) async {
-    final int? groupId = report.groupId;
-    if (groupId == null) return;
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final StudyGroup? group =
-        await ref.read(studyGroupRepositoryProvider).byId(groupId);
+  Future<void> _openGroup(ImportReport report) => _openAfterCommit(report);
+
+  Future<void> _openAfterCommit(ImportReport report) async {
     if (!mounted) return;
-    if (group == null) {
-      showAppSnack(context, l10n.errorUnexpected);
-      return;
+    final int? groupId = report.groupId;
+    if (groupId != null) {
+      final StudyGroup? group =
+          await ref.read(studyGroupRepositoryProvider).byId(groupId);
+      if (!mounted) return;
+      if (group != null) {
+        await Navigator.of(context).pushReplacement<void, void>(
+          AppPageRoute<void>(
+            builder: (_) => GroupEditorScreen(
+              bankId: report.bankId,
+              bankTitle: report.bankTitle,
+              group: group,
+            ),
+          ),
+        );
+        return;
+      }
     }
-    await Navigator.of(context).push<void>(
+    final bank = await ref.read(bankRepositoryProvider).getById(report.bankId);
+    if (!mounted) return;
+    await Navigator.of(context).pushReplacement<void, void>(
       AppPageRoute<void>(
-        builder: (_) => GroupEditorScreen(
+        builder: (_) => bankDestinationForDetails(
           bankId: report.bankId,
-          bankTitle: report.bankTitle,
-          group: group,
+          title: bank?.title ?? report.bankTitle,
+          resourceKind: bank?.resourceKind ?? 'questions',
+          questionType: bank?.questionType ?? AiQuestionType.multipleChoice,
         ),
       ),
     );
-    if (!mounted) return;
-    ref.invalidateLibraryCaches();
   }
 }
 

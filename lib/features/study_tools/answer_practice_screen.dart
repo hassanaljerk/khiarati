@@ -18,6 +18,7 @@ import '../../domain/entities/question_type.dart';
 import '../../domain/entities/study_mode.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/motion/motion.dart';
+import '../ai/ai_explain_button.dart';
 
 String normalizeAnswer(String value) {
   return value
@@ -275,6 +276,7 @@ class _AnswerPracticeScreenState extends ConsumerState<AnswerPracticeScreen> {
               text: q.explanation,
               margin: const EdgeInsets.only(top: 12),
             ),
+          AiExplainButton(question: q),
         ],
       ],
     );

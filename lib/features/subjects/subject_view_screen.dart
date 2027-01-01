@@ -19,6 +19,7 @@ import '../../domain/entities/study_mode.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/motion/motion.dart';
 import '../data_management/json_management_screen.dart';
+import '../import_questions/material_import_screen.dart';
 import '../quiz/quiz_screen.dart';
 import '../workspace/workspace_screen.dart';
 import 'kind_banks_screen.dart';
@@ -165,6 +166,21 @@ class SubjectViewScreen extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 8),
+        AppButton(
+          l10n.workspaceImportQuestions,
+          key: const ValueKey<String>('subject-import-questions'),
+          onPressed: () async {
+            await Navigator.of(context).push<void>(
+              AppPageRoute<void>(
+                builder: (_) => MaterialImportScreen(
+                  initialMaterialId: materialId,
+                ),
+              ),
+            );
+            ref.invalidateLibraryCaches();
+          },
+        ),
+        const SizedBox(height: 12),
         AppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -392,7 +408,6 @@ class SubjectViewScreen extends ConsumerWidget {
         title: Text(l10n.materialsRenameTitle),
         content: TextField(
           controller: controller,
-          autofocus: true,
           decoration: InputDecoration(labelText: l10n.aiMaterial),
         ),
         actions: <Widget>[

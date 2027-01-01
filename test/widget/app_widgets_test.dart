@@ -313,7 +313,8 @@ void main() {
     expect(find.text('Hassan Aljerk'), findsNothing);
   });
 
-  testWidgets('the prompt screen shows the complete KQ2 prompt and format', (
+  testWidgets('the prompt screen lists compact prompt types with copy actions',
+      (
     WidgetTester tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(800, 4500));
@@ -322,33 +323,17 @@ void main() {
     await tester.pumpWidget(_localizedApp(const PromptScreen()));
     await tester.pumpAndSettle();
 
-    expect(find.text('Copy prompt'), findsOneWidget);
-    expect(find.text('KQ2 JSON format'), findsOneWidget);
-    expect(find.text('Format identifier: KQ2'), findsOneWidget);
-    expect(find.text('Question bank name'), findsOneWidget);
-    expect(find.text('Language: ar or en'), findsOneWidget);
-    expect(find.text('Unique question ID'), findsOneWidget);
-    expect(find.text('Question text'), findsOneWidget);
-    expect(find.text('Answer options'), findsOneWidget);
-    expect(find.text('Exact correct answer'), findsOneWidget);
-    expect(find.text('Educational explanation'), findsOneWidget);
-    expect(find.text('Small valid example'), findsOneWidget);
-    expect(find.text('With explanations'), findsNothing);
-
-    final List<String> blocks = tester
-        .widgetList<SelectableText>(find.byType(SelectableText))
-        .map((SelectableText widget) => widget.data ?? '')
-        .toList();
-    expect(blocks, contains(QuestionPrompt.text));
-    expect(blocks.any((String text) => text.contains('"f": "KQ2"')), isTrue);
-    expect(
-      blocks.any((String text) => text.contains('"e": "Explanation of the '
-          'correct answer."')),
-      isTrue,
-    );
+    expect(find.text('Prompt types'), findsOneWidget);
+    expect(find.text('Multiple Choice'), findsOneWidget);
+    expect(find.text('True or False'), findsOneWidget);
+    expect(find.text('Fill in the Blanks'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('prompt-copy-multipleChoice')),
+        findsOneWidget);
+    expect(find.byType(SelectableText), findsNothing);
+    expect(find.text('KQ2 JSON format'), findsNothing);
   });
 
-  testWidgets('the copy button copies the entire prompt', (
+  testWidgets('each prompt type copy button copies its complete prompt', (
     WidgetTester tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(800, 4500));
@@ -374,15 +359,23 @@ void main() {
 
     await tester.pumpWidget(_localizedApp(const PromptScreen()));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Copy prompt'));
+    await tester.tap(
+      find.byKey(const ValueKey<String>('prompt-copy-multipleChoice')),
+    );
     await tester.pump();
 
     expect(copied, isNotNull);
     expect(copied, QuestionPrompt.text);
-    expect(copied!.length, QuestionPrompt.text.length);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('prompt-copy-trueFalse')),
+    );
+    await tester.pump();
+    expect(copied, contains('TRUE / FALSE'));
+    expect(copied, isNot(QuestionPrompt.text));
   });
 
-  testWidgets('the prompt and format cards follow Arabic RTL layout', (
+  testWidgets('the prompt library follows Arabic RTL layout', (
     WidgetTester tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(800, 4500));
@@ -393,20 +386,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('نسخ البرومت'), findsOneWidget);
-    expect(find.text('صيغة JSON المختصرة KQ2'), findsOneWidget);
-    expect(find.text('معرّف الصيغة: KQ2'), findsOneWidget);
+    expect(find.text('أنواع البرومتات'), findsOneWidget);
     expect(
       Directionality.of(tester.element(find.byType(Scaffold))),
       TextDirection.rtl,
     );
-    // The English prompt itself keeps LTR direction inside the RTL interface.
-    final SelectableText promptBlock = tester
-        .widgetList<SelectableText>(find.byType(SelectableText))
-        .firstWhere(
-          (SelectableText widget) => widget.data == QuestionPrompt.text,
-        );
-    expect(promptBlock.textDirection, TextDirection.ltr);
   });
 
   testWidgets('segmented learning progress uses the arithmetic average', (
@@ -725,18 +709,13 @@ void main() {
     await tester.ensureVisible(find.text('Import'));
     await tester.pump();
     await tester.tap(find.text('Import'));
-    await pumpUntil(tester, find.text('Import complete'));
+    await pumpUntil(tester, find.text('Edit study group'));
 
     // Real database state: three questions in the bank (no duplicate for the
-    // existing question) and all three linked to the group.
+    // existing question) and all three linked to the group. Successful import
+    // navigates directly to the group editor.
     expect((await questions.getByBank(bankId)).length, 3);
     expect((await groups.questionIds(groupId)).length, 3);
-
-    // The report opens the destination group in one tap.
-    await tester.ensureVisible(find.text('Open the group'));
-    await tester.pump();
-    await tester.tap(find.text('Open the group'));
-    await pumpUntil(tester, find.text('Edit study group'));
     expect(find.text('Edit study group'), findsOneWidget);
   });
 
@@ -837,7 +816,7 @@ void main() {
     await tester.ensureVisible(find.text('Import'));
     await tester.pump();
     await tester.tap(find.text('Import'));
-    await pumpUntil(tester, find.text('Import complete'));
+    await pumpUntil(tester, find.text('My Custom Bank'));
 
     final List<QuestionBank> all = await banks.getAll();
     expect(all.length, 1);
@@ -883,7 +862,7 @@ void main() {
     await pumpUntil(tester, find.text('Import into existing'));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('Import into existing'));
-    await pumpUntil(tester, find.text('Import complete'));
+    await pumpUntil(tester, find.text('Human Anatomy'));
 
     final List<QuestionBank> all = await banks.getAll();
     expect(all.length, 1);

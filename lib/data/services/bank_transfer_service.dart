@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:sqflite/sqflite.dart';
 
+import '../../domain/entities/ai_question_type.dart';
 import '../../domain/entities/curriculum.dart';
 import '../../domain/entities/question.dart';
 import '../../domain/entities/question_bank.dart';
@@ -26,11 +27,17 @@ class BankExportDocument {
     required this.questions,
     required this.terms,
     required this.invalidEntries,
+    this.questionType = AiQuestionType.multipleChoice,
+    this.resourceKind = 'questions',
+    this.targetCount = 0,
   });
 
   final String title;
   final String description;
   final String language;
+  final AiQuestionType questionType;
+  final String resourceKind;
+  final int targetCount;
   final List<ExportedChapter> chapters;
   final List<ExportedLecture> lectures;
   final List<ExportedQuestion> questions;
@@ -73,11 +80,23 @@ class ExportedQuestion {
     required this.question,
     required this.type,
     required this.lectureKey,
+    this.answerText = '',
+    this.acceptedAnswers = const <String>[],
+    this.learningObjective = '',
+    this.sourceLanguage = '',
+    this.targetLanguage = '',
+    this.dedupeKey = '',
   });
 
   final ParsedQuestion question;
   final QuestionType type;
   final String? lectureKey;
+  final String answerText;
+  final List<String> acceptedAnswers;
+  final String learningObjective;
+  final String sourceLanguage;
+  final String targetLanguage;
+  final String dedupeKey;
 }
 
 class ExportedTerm {
@@ -206,6 +225,9 @@ class BankTransferService {
         'title': bank.title,
         'description': bank.description,
         'language': bank.language,
+        'questionType': bank.questionType.name,
+        'resourceKind': bank.resourceKind,
+        'targetCount': bank.targetCount,
       },
       'chapters': <Object?>[
         for (final Chapter c in chapters)
@@ -237,6 +259,12 @@ class BankTransferService {
             ],
             'correctAnswerIndex': q.correctAnswerIndex,
             'correctAnswerText': q.correctAnswerText,
+            'answerText': q.answerText,
+            'acceptedAnswers': q.acceptedAnswers,
+            'learningObjective': q.learningObjective,
+            'sourceLanguage': q.sourceLanguage,
+            'targetLanguage': q.targetLanguage,
+            'dedupeKey': q.dedupeKey,
             'explanation': q.explanation,
             'topic': q.topic,
             'difficulty': q.difficulty.name,
@@ -256,6 +284,66 @@ class BankTransferService {
     final String encoded = const JsonEncoder.withIndent('  ').convert(payload);
     jsonDecode(encoded);
     return encoded;
+  }
+
+  /// Exports reusable question JSON for a generated bank. MCQ banks whose
+  /// questions satisfy the complete KQ2 contract use KQ2; other types and
+  /// incomplete MCQ banks use the expanded portable `KHIARATI_BANK_V1` format
+  /// so every question field round-trips without inventing data.
+  Future<String> exportReusableJson(int bankId) async {
+    final QuestionBank? bank = await _banks.getById(bankId);
+    if (bank == null) {
+      throw ArgumentError('Unknown bank $bankId');
+    }
+    final List<Question> questions = await _questions.getByBank(bankId);
+    if (bank.resourceKind != 'flashcards' &&
+        bank.questionType == AiQuestionType.multipleChoice &&
+        questions.isNotEmpty &&
+        questions.every(_canExportKq2)) {
+      final String language =
+          const <String>{'ar', 'en', 'mixed'}.contains(bank.language)
+              ? bank.language
+              : 'mixed';
+      final Map<String, Object?> payload = <String, Object?>{
+        'f': 'KQ2',
+        'n': bank.title,
+        'l': language,
+        'q': <Object?>[
+          for (final Question q in questions)
+            <String, Object?>{
+              'i': q.externalId,
+              't': q.text,
+              'o': <String>[
+                for (final QuestionOption option in q.options) option.text,
+              ],
+              'a': q.correctAnswerText,
+              'e': q.explanation,
+            },
+        ],
+      };
+      final String encoded =
+          const JsonEncoder.withIndent('  ').convert(payload);
+      jsonDecode(encoded);
+      return encoded;
+    }
+    return exportBank(bankId);
+  }
+
+  bool _canExportKq2(Question q) {
+    if (q.type != QuestionType.mcq || q.text.trim().isEmpty) return false;
+    if (q.options.length < 2 || q.explanation.trim().isEmpty) return false;
+    final Set<String> seen = <String>{};
+    for (final QuestionOption option in q.options) {
+      final String text = option.text.trim();
+      if (text.isEmpty || !seen.add(text)) return false;
+    }
+    if (q.correctAnswerIndex < 0 || q.correctAnswerIndex >= q.options.length) {
+      return false;
+    }
+    final String? answer = q.correctAnswerText;
+    if (answer == null || answer.trim().isEmpty) return false;
+    if (q.externalId.trim().isEmpty) return false;
+    return true;
   }
 
   Future<BankImportPreview> previewImport(String raw) async {
@@ -357,11 +445,16 @@ class BankTransferService {
       throw ArgumentError('Unsupported bank language "${doc.language}"');
     }
     for (int i = 0; i < doc.questions.length; i++) {
-      ParsedQuestionValidator.requireValid(
-        doc.questions[i].question,
-        index: i,
-        requireExplanation: false,
-      );
+      final ExportedQuestion eq = doc.questions[i];
+      if (_isOptionType(eq.type)) {
+        ParsedQuestionValidator.requireValid(
+          eq.question,
+          index: i,
+          requireExplanation: false,
+        );
+      } else if (!_isValidAnswerQuestion(eq)) {
+        throw ArgumentError('Invalid question ${i + 1}: answer text');
+      }
     }
     final DateTime stamp = now ?? DateTime.now();
 
@@ -434,6 +527,9 @@ class BankTransferService {
               title: doc.title,
               description: doc.description,
               language: doc.language,
+              questionType: doc.questionType,
+              resourceKind: doc.resourceKind,
+              targetCount: doc.targetCount,
             ),
             now: stamp,
             executor: txn,
@@ -508,6 +604,12 @@ class BankTransferService {
               ],
               correctAnswerIndex: p.correctAnswerIndex,
               explanation: p.explanation,
+              answerText: eq.answerText,
+              acceptedAnswers: eq.acceptedAnswers,
+              learningObjective: eq.learningObjective,
+              sourceLanguage: eq.sourceLanguage,
+              targetLanguage: eq.targetLanguage,
+              dedupeKey: eq.dedupeKey,
               topic: p.topic,
               difficulty: p.difficulty,
               type: eq.type,
@@ -570,7 +672,55 @@ class BankTransferService {
     for (int i = 0; i < p.options.length; i++) {
       if (existing.options[i].text != p.options[i]) return false;
     }
-    return existing.correctAnswerIndex == p.correctAnswerIndex;
+    if (existing.correctAnswerIndex != p.correctAnswerIndex) return false;
+    if (existing.answerText != eq.answerText) return false;
+    if (existing.learningObjective != eq.learningObjective) return false;
+    if (existing.sourceLanguage != eq.sourceLanguage) return false;
+    if (existing.targetLanguage != eq.targetLanguage) return false;
+    if (existing.dedupeKey != eq.dedupeKey) return false;
+    if (existing.acceptedAnswers.length != eq.acceptedAnswers.length) {
+      return false;
+    }
+    for (int i = 0; i < eq.acceptedAnswers.length; i++) {
+      if (existing.acceptedAnswers[i] != eq.acceptedAnswers[i]) return false;
+    }
+    return true;
+  }
+
+  bool _isOptionType(QuestionType type) =>
+      type == QuestionType.mcq || type == QuestionType.trueFalse;
+
+  bool _isValidAnswerQuestion(ExportedQuestion eq) {
+    final ParsedQuestion p = eq.question;
+    if (p.externalId.trim().isEmpty ||
+        p.externalId.trim().length > ImportLimits.maxExternalIdLength) {
+      return false;
+    }
+    if (p.text.trim().isEmpty ||
+        p.text.trim().length > ImportLimits.maxQuestionTextLength) {
+      return false;
+    }
+    if (eq.answerText.trim().isEmpty ||
+        eq.answerText.trim().length > ImportLimits.maxExplanationLength) {
+      return false;
+    }
+    if (p.explanation.trim().length > ImportLimits.maxExplanationLength) {
+      return false;
+    }
+    if (p.topic.trim().length > ImportLimits.maxTopicLength) return false;
+    for (final String option in p.options) {
+      if (option.trim().isEmpty ||
+          option.trim().length > ImportLimits.maxOptionTextLength) {
+        return false;
+      }
+    }
+    for (final String accepted in eq.acceptedAnswers) {
+      if (accepted.trim().isEmpty ||
+          accepted.trim().length > ImportLimits.maxOptionTextLength) {
+        return false;
+      }
+    }
+    return true;
   }
 
   String _termKey(String ar, String en) =>
@@ -615,6 +765,22 @@ class BankTransferService {
     if (!const <String>{'ar', 'en', 'mixed', 'unknown'}.contains(language)) {
       return const _ParseResult.error('bank');
     }
+    final AiQuestionType questionType = bank['questionType'] == null
+        ? AiQuestionType.multipleChoice
+        : (_aiQuestionTypeByName(_str(bank['questionType'])) ??
+            AiQuestionType.multipleChoice);
+    if (bank['questionType'] != null &&
+        _aiQuestionTypeByName(_str(bank['questionType'])) == null) {
+      return const _ParseResult.error('bank');
+    }
+    final String resourceKind =
+        bank['resourceKind'] == null ? 'questions' : _str(bank['resourceKind']);
+    if (!const <String>{'questions', 'flashcards'}.contains(resourceKind)) {
+      return const _ParseResult.error('bank');
+    }
+    final int targetCount =
+        bank['targetCount'] == null ? 0 : (_int(bank['targetCount']) ?? -1);
+    if (targetCount < 0) return const _ParseResult.error('bank');
 
     int invalid = 0;
     final List<ExportedChapter> chapters = <ExportedChapter>[];
@@ -742,6 +908,9 @@ class BankTransferService {
         questions: questions,
         terms: terms,
         invalidEntries: invalid,
+        questionType: questionType,
+        resourceKind: resourceKind,
+        targetCount: targetCount,
       ),
     );
   }
@@ -760,40 +929,63 @@ class BankTransferService {
         rawId is String ? rawId.trim() : (rawId is int ? '$rawId' : '');
     final String text = _str(m['text']);
     if (externalId.isEmpty || text.isEmpty) return null;
-    final Object? rawOptions = m['options'];
-    if (rawOptions is! List || rawOptions.length < 2) return null;
-    final List<String> options = <String>[];
-    for (final Object? option in rawOptions) {
-      if (option is! String || option.trim().isEmpty) return null;
-      options.add(option.trim());
-    }
-    if (options.toSet().length != options.length) return null;
-
-    int? correctIndex;
-    final Object? rawIndex = m['correctAnswerIndex'];
-    if (rawIndex != null) {
-      correctIndex = _int(rawIndex);
-      if (correctIndex == null ||
-          correctIndex < 0 ||
-          correctIndex >= options.length) {
-        return null;
-      }
-    }
-    final String answer = _str(m['correctAnswerText']);
-    if (correctIndex != null) {
-      if (answer.isNotEmpty && options[correctIndex] != answer) return null;
-    } else {
-      if (answer.isEmpty) return null;
-      final int match = options.indexOf(answer);
-      if (match == -1) return null;
-      correctIndex = match;
-    }
-
+    final QuestionType? type = _questionTypeByName(_str(m['type']));
+    if (type == null) return null;
     final String? lectureKey =
         m['lectureKey'] is String ? m['lectureKey'] as String : null;
     if (lectureKey != null && !lectureKeys.contains(lectureKey)) return null;
-    final QuestionType? type = _questionTypeByName(_str(m['type']));
-    if (type == null) return null;
+
+    final List<String> options = <String>[];
+    final Object? rawOptions = m['options'];
+    if (rawOptions != null) {
+      if (rawOptions is! List) return null;
+      for (final Object? option in rawOptions) {
+        if (option is! String || option.trim().isEmpty) return null;
+        options.add(option.trim());
+      }
+      if (options.toSet().length != options.length) return null;
+    }
+
+    final List<String> acceptedAnswers = <String>[];
+    final Object? rawAccepted = m['acceptedAnswers'];
+    if (rawAccepted != null) {
+      if (rawAccepted is! List) return null;
+      for (final Object? value in rawAccepted) {
+        if (value is! String || value.trim().isEmpty) return null;
+        acceptedAnswers.add(value.trim());
+      }
+    }
+
+    int correctIndex = 0;
+    String answerText = _str(m['answerText']);
+    final String answer = _str(m['correctAnswerText']);
+    if (_isOptionType(type)) {
+      if (options.length < 2) return null;
+      int? parsedIndex;
+      final Object? rawIndex = m['correctAnswerIndex'];
+      if (rawIndex != null) {
+        parsedIndex = _int(rawIndex);
+        if (parsedIndex == null ||
+            parsedIndex < 0 ||
+            parsedIndex >= options.length) {
+          return null;
+        }
+      }
+      if (parsedIndex != null) {
+        if (answer.isNotEmpty && options[parsedIndex] != answer) return null;
+        correctIndex = parsedIndex;
+      } else {
+        if (answer.isEmpty) return null;
+        final int match = options.indexOf(answer);
+        if (match == -1) return null;
+        correctIndex = match;
+      }
+    } else {
+      if (answerText.isEmpty) answerText = answer;
+      if (answerText.isEmpty) return null;
+      if (options.length == 1) return null;
+    }
+
     final String difficultyName = _str(m['difficulty']);
     final QuestionDifficulty difficulty =
         QuestionDifficulty.isValidProtocolValue(difficultyName)
@@ -809,16 +1001,34 @@ class BankTransferService {
       difficulty: difficulty,
       sourceIndex: index,
     );
-    if (ParsedQuestionValidator.errors(question).isNotEmpty) return null;
-    return ExportedQuestion(
+    if (_isOptionType(type) &&
+        ParsedQuestionValidator.errors(question).isNotEmpty) {
+      return null;
+    }
+    final ExportedQuestion exported = ExportedQuestion(
       question: question,
       type: type,
       lectureKey: lectureKey,
+      answerText: answerText,
+      acceptedAnswers: acceptedAnswers,
+      learningObjective: _str(m['learningObjective']),
+      sourceLanguage: _str(m['sourceLanguage']),
+      targetLanguage: _str(m['targetLanguage']),
+      dedupeKey: _str(m['dedupeKey']),
     );
+    if (!_isOptionType(type) && !_isValidAnswerQuestion(exported)) return null;
+    return exported;
   }
 
   QuestionType? _questionTypeByName(String value) {
     for (final QuestionType type in QuestionType.values) {
+      if (type.name == value) return type;
+    }
+    return null;
+  }
+
+  AiQuestionType? _aiQuestionTypeByName(String value) {
+    for (final AiQuestionType type in AiQuestionType.values) {
       if (type.name == value) return type;
     }
     return null;

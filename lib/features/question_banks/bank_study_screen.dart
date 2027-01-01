@@ -11,6 +11,7 @@ import '../../core/widgets/app_section.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/segmented_progress_bar.dart';
+import '../../domain/entities/ai_generation_operation.dart';
 import '../../domain/entities/ai_question_type.dart';
 import '../../domain/entities/curriculum.dart';
 import '../../domain/entities/question_bank.dart';
@@ -18,16 +19,15 @@ import '../../domain/entities/study_mode.dart';
 import '../../domain/entities/study_plan.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/motion/motion.dart';
+import '../ai_generation/generation_progress_screen.dart';
 import '../exam/exam_setup_screen.dart';
 import '../import_questions/import_screen.dart';
-import '../lecture_generation/upload_screen.dart';
 import '../quiz/quiz_screen.dart';
 import '../quiz/study_mode_text.dart';
 import '../study_tools/answer_bank_screen.dart';
 import '../study_tools/answer_practice_screen.dart';
 import '../study_tools/bookmarks_screen.dart';
 import '../study_tools/error_notebook_screen.dart';
-import '../study_tools/flashcards_screen.dart';
 import '../study_tools/notes_screen.dart';
 import '../study_tools/terms_screen.dart';
 import '../study_tools/true_false_screen.dart';
@@ -58,6 +58,12 @@ class BankStudyScreen extends ConsumerWidget {
     final bool randomOrder = settings.randomOrder;
     final StudyMode defaultMode = settings.defaultStudyMode;
     final QuestionBank? bankRow = ref.watch(bankByIdProvider(bankId)).value;
+    final AiGenerationOperation? latestOperation =
+        ref.watch(latestBankGenerationOperationProvider(bankId)).value;
+    final bool canResumeOperation = latestOperation != null &&
+        (latestOperation.status == AiGenerationStatus.paused ||
+            latestOperation.status == AiGenerationStatus.failed ||
+            latestOperation.status == AiGenerationStatus.running);
     final bool answerBased = bankRow != null &&
         bankRow.resourceKind != 'flashcards' &&
         bankRow.questionType != AiQuestionType.multipleChoice &&
@@ -111,6 +117,55 @@ class BankStudyScreen extends ConsumerWidget {
               ),
             const SizedBox(height: 12),
             _BankHeader(plan: data),
+            if (latestOperation != null &&
+                canResumeOperation &&
+                (bankRow?.targetCount ?? 0) > data.total) ...<Widget>[
+              const SizedBox(height: 12),
+              AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      l10n.aiGenerationResumeBank(
+                        latestOperation.generatedCount,
+                      ),
+                      style: TextStyle(
+                        color: palette.text,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      l10n.aiGenerationResumeBankBody,
+                      style: TextStyle(color: palette.sub, fontSize: 13),
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: AppButton(
+                        l10n.aiGenerationContinue,
+                        key: const ValueKey<String>('bank-resume-generation'),
+                        color: palette.soft,
+                        foregroundColor: palette.primary,
+                        onPressed: () async {
+                          await Navigator.of(context).push<void>(
+                            AppPageRoute<void>(
+                              builder: (_) => GenerationProgressScreen(
+                                operationId: latestOperation.id,
+                                autoStart: latestOperation.status ==
+                                    AiGenerationStatus.running,
+                              ),
+                            ),
+                          );
+                          ref.invalidateLibraryCaches();
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             AppSectionTitle(l10n.bankSectionStudy),
             SizedBox(
               width: double.infinity,
@@ -194,7 +249,7 @@ class BankStudyScreen extends ConsumerWidget {
                             answerBased: answerBased,
                           ),
                 ),
-            AppSectionTitle(l10n.bankSectionReview),
+            AppSectionTitle(l10n.bankSectionStudyTools),
             _SubjectTools(bankId: bankId, bankTitle: title),
             AppSectionTitle(l10n.bankSectionContent),
             _CurriculumSection(
@@ -215,12 +270,6 @@ class BankStudyScreen extends ConsumerWidget {
                 subtitle: l10n.homeImportSubtitle,
                 onTap: () => _importIntoBank(context, ref),
               ),
-            AppActionRow(
-              icon: LucideIcons.fileUp,
-              title: l10n.lectureAddFromPdf,
-              subtitle: l10n.workspaceSourcePdfType,
-              onTap: () => _addLectureFromPdf(context, ref, title),
-            ),
           ],
         );
       },
@@ -274,19 +323,6 @@ class BankStudyScreen extends ConsumerWidget {
     ref.invalidate(curriculumProvider(bankId));
   }
 
-  Future<void> _addLectureFromPdf(
-    BuildContext context,
-    WidgetRef ref,
-    String title,
-  ) async {
-    await Navigator.of(context).push<bool>(
-      AppPageRoute<bool>(
-        builder: (_) => UploadScreen(bankId: bankId, bankTitle: title),
-      ),
-    );
-    _refreshAll(ref);
-  }
-
   Future<void> _importIntoBank(BuildContext context, WidgetRef ref) async {
     await Navigator.of(context).push<void>(
       AppPageRoute<void>(
@@ -309,11 +345,6 @@ class _SubjectTools extends ConsumerWidget {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final AppPalette palette = AppPalette.of(context);
     final List<(IconData, String, Widget)> tools = <(IconData, String, Widget)>[
-      (
-        LucideIcons.layers,
-        l10n.toolFlashcards,
-        FlashcardsScreen(bankId: bankId, bankTitle: bankTitle),
-      ),
       (
         LucideIcons.notebookPen,
         l10n.toolErrors,
@@ -877,7 +908,6 @@ Future<_TextDraft?> _showChapterLectureDialog(
               children: <Widget>[
                 TextField(
                   controller: titleController,
-                  autofocus: true,
                   decoration: InputDecoration(
                     labelText: fieldLabel,
                     errorText: error,

@@ -9,22 +9,31 @@ import '../../core/widgets/app_button.dart';
 import '../../core/widgets/bidi_text.dart';
 import '../../data/services/ai_service.dart';
 import '../../domain/entities/ai_config.dart';
+import '../../domain/entities/flashcard.dart';
 import '../../domain/entities/question.dart';
+import '../../domain/entities/term.dart';
 import '../../domain/services/ai_educational_prompts.dart';
 import '../../l10n/app_localizations.dart';
 import '../settings/ai_settings_section.dart';
 
-/// Optional "Explain with AI" action using the student's own Gemini key. The
-/// generated explanation is shown in a sheet and never silently saved over the
-/// stored question/explanation.
+/// Optional "Explain with AI" action for questions, flashcards and terminology
+/// entries. Uses the student's own Gemini key. The generated explanation is
+/// shown in a sheet and never silently saved over the stored data.
 class AiExplainButton extends ConsumerWidget {
   const AiExplainButton({
     super.key,
-    required this.question,
+    this.question,
+    this.flashcard,
+    this.term,
     this.selectedIndex,
-  });
+  }) : assert(
+          question != null || flashcard != null || term != null,
+          'Provide a question, flashcard or term.',
+        );
 
-  final Question question;
+  final Question? question;
+  final Flashcard? flashcard;
+  final Term? term;
   final int? selectedIndex;
 
   @override
@@ -39,6 +48,8 @@ class AiExplainButton extends ConsumerWidget {
           showDragHandle: true,
           builder: (_) => _AiExplainSheet(
             question: question,
+            flashcard: flashcard,
+            term: term,
             selectedIndex: selectedIndex,
           ),
         ),
@@ -50,9 +61,16 @@ class AiExplainButton extends ConsumerWidget {
 }
 
 class _AiExplainSheet extends ConsumerStatefulWidget {
-  const _AiExplainSheet({required this.question, this.selectedIndex});
+  const _AiExplainSheet({
+    this.question,
+    this.flashcard,
+    this.term,
+    this.selectedIndex,
+  });
 
-  final Question question;
+  final Question? question;
+  final Flashcard? flashcard;
+  final Term? term;
   final int? selectedIndex;
 
   @override
@@ -65,6 +83,19 @@ class _AiExplainSheetState extends ConsumerState<_AiExplainSheet> {
   String? _errorCode;
   String? _detail;
   bool _needsKey = false;
+
+  String _buildPrompt() {
+    if (widget.question != null) {
+      return AiEducationalPrompts.explainQuestion(
+        question: widget.question!,
+        selectedIndex: widget.selectedIndex,
+      );
+    }
+    if (widget.flashcard != null) {
+      return AiEducationalPrompts.explainFlashcard(widget.flashcard!);
+    }
+    return AiEducationalPrompts.explainTerm(widget.term!);
+  }
 
   @override
   void initState() {
@@ -94,14 +125,10 @@ class _AiExplainSheetState extends ConsumerState<_AiExplainSheet> {
         });
         return;
       }
-      final String prompt = AiEducationalPrompts.explainQuestion(
-        question: widget.question,
-        selectedIndex: widget.selectedIndex,
-      );
       final String text = await ref.read(aiServiceProvider).generateText(
             config: config,
             apiKey: key,
-            prompt: prompt,
+            prompt: _buildPrompt(),
           );
       if (!mounted) return;
       setState(() {

@@ -149,7 +149,6 @@ class MaterialBanksScreen extends ConsumerWidget {
                 children: <Widget>[
                   TextField(
                     controller: title,
-                    autofocus: true,
                     style: TextStyle(color: palette.text, fontSize: 15),
                     decoration: InputDecoration(
                       labelText: l10n.banksNameLabel,
@@ -228,7 +227,6 @@ class MaterialBanksScreen extends ConsumerWidget {
         title: Text(l10n.banksRenameTitle),
         content: TextField(
           controller: controller,
-          autofocus: true,
           style: TextStyle(color: palette.text, fontSize: 15),
           decoration: InputDecoration(
             labelText: l10n.banksNameLabel,

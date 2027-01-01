@@ -10,6 +10,7 @@ import 'package:khiarati/data/repositories/question_repository.dart';
 import 'package:khiarati/data/repositories/term_repository.dart';
 import 'package:khiarati/data/services/bank_transfer_service.dart';
 import 'package:khiarati/data/services/question_deletion_service.dart';
+import 'package:khiarati/domain/entities/ai_question_type.dart';
 import 'package:khiarati/domain/entities/curriculum.dart';
 import 'package:khiarati/domain/entities/question.dart';
 import 'package:khiarati/domain/entities/question_bank.dart';
@@ -351,5 +352,93 @@ void main() {
     expect(preview.isValid, isTrue);
     expect(preview.invalidQuestions, 1);
     expect(preview.document!.questions, isEmpty);
+  });
+
+  test(
+      'reusable export uses KQ2 for valid MCQ and portable full fields for answer-based banks',
+      () async {
+    final int mcqBank = await banks.create(
+      QuestionBank(
+        title: 'Generated MCQ',
+        questionType: AiQuestionType.multipleChoice,
+      ),
+    );
+    await questions.insert(
+      Question(
+        bankId: mcqBank,
+        externalId: 'g1',
+        text: 'Which organelle produces ATP?',
+        options: const <QuestionOption>[
+          QuestionOption(position: 0, text: 'Nucleus'),
+          QuestionOption(position: 1, text: 'Ribosome'),
+          QuestionOption(position: 2, text: 'Mitochondrion'),
+          QuestionOption(position: 3, text: 'Vacuole'),
+        ],
+        correctAnswerIndex: 2,
+        explanation: 'Mitochondria produce ATP.',
+        learningObjective: 'Identify ATP organelle',
+      ),
+    );
+    final String kq2 = await transfer.exportReusableJson(mcqBank);
+    final Map<String, Object?> kq2Root =
+        (jsonDecode(kq2) as Map).cast<String, Object?>();
+    expect(kq2Root['f'], 'KQ2');
+    expect((kq2Root['q'] as List).length, 1);
+
+    final int answerBank = await banks.create(
+      QuestionBank(
+        title: 'Generated Answers',
+        questionType: AiQuestionType.fillBlank,
+        language: 'ar',
+      ),
+    );
+    await questions.insert(
+      Question(
+        bankId: answerBank,
+        externalId: 'a1',
+        text: 'ما وحدة الحياة؟',
+        options: const <QuestionOption>[],
+        correctAnswerIndex: 0,
+        answerText: 'الخلية',
+        acceptedAnswers: const <String>['خلية'],
+        learningObjective: 'تعريف الخلية',
+        sourceLanguage: 'ar',
+        targetLanguage: 'en',
+        explanation: 'الخلية هي الوحدة الأساسية للحياة.',
+        type: QuestionType.fillBlank,
+      ),
+    );
+    final String portable = await transfer.exportReusableJson(answerBank);
+    final Map<String, Object?> root =
+        (jsonDecode(portable) as Map).cast<String, Object?>();
+    expect(root['format'], 'KHIARATI_BANK_V1');
+    final Map<String, Object?> bank =
+        (root['bank']! as Map).cast<String, Object?>();
+    expect(bank['questionType'], 'fillBlank');
+    final Map<String, Object?> question =
+        ((root['questions']! as List).first as Map).cast<String, Object?>();
+    expect(question['answerText'], 'الخلية');
+    expect(question['acceptedAnswers'], <String>['خلية']);
+    expect(question['learningObjective'], 'تعريف الخلية');
+
+    // Clone into a new bank title and verify the portable format round-trips
+    // every answer-based field without inventing options.
+    final Map<String, Object?> clone =
+        (jsonDecode(portable) as Map).cast<String, Object?>();
+    ((clone['bank']! as Map).cast<String, Object?>())['title'] =
+        'Generated Answers Copy';
+    final List<Object?> q = clone['questions']! as List<Object?>;
+    ((q.first! as Map).cast<String, Object?>())['externalId'] = 'a-copy';
+    final BankImportPreview preview =
+        await transfer.previewImport(jsonEncode(clone));
+    expect(preview.isValid, isTrue);
+    expect(preview.newQuestions, 1);
+    final BankImportReport report = await transfer.commitImport(preview);
+    final List<Question> stored = await questions.getByBank(report.bankId);
+    expect(stored.length, 1);
+    expect(stored.single.type, QuestionType.fillBlank);
+    expect(stored.single.answerText, 'الخلية');
+    expect(stored.single.acceptedAnswers, <String>['خلية']);
+    expect(stored.single.learningObjective, 'تعريف الخلية');
   });
 }

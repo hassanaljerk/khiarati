@@ -437,7 +437,6 @@ class _ApiKeyDialogState extends State<_ApiKeyDialog> {
           TextField(
             key: const ValueKey<String>('ai-api-key-field'),
             controller: _key,
-            autofocus: true,
             obscureText: _obscure,
             textDirection: TextDirection.ltr,
             decoration: InputDecoration(

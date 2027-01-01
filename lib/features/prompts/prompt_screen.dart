@@ -1,22 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_palette.dart';
-import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_page.dart';
 import '../../core/widgets/app_section.dart';
 import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../domain/entities/question_difficulty.dart';
-import '../../domain/services/import_examples.dart';
 import '../../domain/services/prompt_templates.dart';
 import '../../l10n/app_localizations.dart';
 
-/// Builds the complete external prompt for the selected content type and
-/// settings from the same [PromptTemplateLibrary] used by internal Gemini
-/// generation.
+/// Compact prompt library: every question type has its own full prompt built
+/// from the same [PromptTemplateLibrary] used by internal Gemini generation.
 class PromptScreen extends StatefulWidget {
   const PromptScreen({super.key});
 
@@ -28,7 +26,6 @@ class _PromptScreenState extends State<PromptScreen> {
   final TextEditingController _count = TextEditingController(text: '20');
   final TextEditingController _sourceText = TextEditingController();
   final TextEditingController _lectureTitle = TextEditingController();
-  PromptContentType _contentType = PromptContentType.multipleChoice;
   QuestionDifficulty _difficulty = QuestionDifficulty.medium;
   String _outputLanguage = 'en';
 
@@ -48,9 +45,9 @@ class _PromptScreenState extends State<PromptScreen> {
     );
   }
 
-  String _buildPrompt() {
+  String _buildPrompt(PromptContentType type) {
     return const PromptTemplateLibrary().buildExternalPrompt(
-      contentType: _contentType,
+      contentType: type,
       questionCount: _questionCount,
       outputLanguage: _outputLanguage,
       difficulty: _difficulty,
@@ -83,8 +80,31 @@ class _PromptScreenState extends State<PromptScreen> {
     }
   }
 
+  IconData _typeIcon(PromptContentType type) {
+    switch (type) {
+      case PromptContentType.multipleChoice:
+        return LucideIcons.listChecks;
+      case PromptContentType.trueFalse:
+        return LucideIcons.circleCheck;
+      case PromptContentType.fillBlank:
+        return LucideIcons.textCursorInput;
+      case PromptContentType.questionAnswer:
+        return LucideIcons.messageCircleQuestion;
+      case PromptContentType.englishTerminology:
+        return LucideIcons.languages;
+      case PromptContentType.definitions:
+        return LucideIcons.bookOpen;
+      case PromptContentType.understandingAnalysis:
+        return LucideIcons.lightbulb;
+      case PromptContentType.flashcards:
+        return LucideIcons.layers;
+    }
+  }
+
   String _difficultyLabel(
-      AppLocalizations l10n, QuestionDifficulty difficulty) {
+    AppLocalizations l10n,
+    QuestionDifficulty difficulty,
+  ) {
     switch (difficulty) {
       case QuestionDifficulty.easy:
         return l10n.difficultyEasy;
@@ -113,8 +133,6 @@ class _PromptScreenState extends State<PromptScreen> {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final AppPalette palette = AppPalette.of(context);
-    final String prompt = _buildPrompt();
-    final bool isMcq = _contentType == PromptContentType.multipleChoice;
 
     return AppPage(
       children: <Widget>[
@@ -124,33 +142,68 @@ class _PromptScreenState extends State<PromptScreen> {
           l10n.promptIntro,
           style: TextStyle(color: palette.sub, fontSize: 14, height: 1.5),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         Text(
           l10n.promptNote,
           style: TextStyle(color: palette.sub, fontSize: 13, height: 1.5),
         ),
-        AppSectionTitle(l10n.aiQuestionType),
-        _dropdownSurface(
-          child: DropdownButton<PromptContentType>(
-            key: const ValueKey<String>('prompt-type'),
-            isExpanded: true,
-            value: _contentType,
-            underline: const SizedBox.shrink(),
-            dropdownColor: palette.surface,
-            style: TextStyle(color: palette.text, fontSize: 14),
-            onChanged: (PromptContentType? value) {
-              if (value != null) setState(() => _contentType = value);
-            },
-            items: <DropdownMenuItem<PromptContentType>>[
-              for (final PromptContentType item in PromptContentType.values)
-                DropdownMenuItem<PromptContentType>(
-                  value: item,
-                  child: Text(_typeLabel(l10n, item)),
+        AppSectionTitle(l10n.promptLibraryTitle),
+        Text(
+          l10n.promptLibraryHint,
+          style: TextStyle(color: palette.sub, fontSize: 13, height: 1.4),
+        ),
+        const SizedBox(height: 8),
+        AppCard(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          child: Column(
+            children: <Widget>[
+              for (int i = 0;
+                  i < PromptContentType.values.length;
+                  i++) ...<Widget>[
+                if (i > 0) Divider(height: 1, color: palette.soft),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Row(
+                    children: <Widget>[
+                      const SizedBox(width: 8),
+                      Icon(
+                        _typeIcon(PromptContentType.values[i]),
+                        size: 19,
+                        color: palette.primary,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          _typeLabel(l10n, PromptContentType.values[i]),
+                          style: TextStyle(
+                            color: palette.text,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        key: ValueKey<String>(
+                          'prompt-copy-${PromptContentType.values[i].name}',
+                        ),
+                        tooltip: l10n.promptCopy,
+                        onPressed: () => _copy(
+                          context,
+                          PromptContentType.values[i],
+                        ),
+                        icon: Icon(
+                          LucideIcons.copy,
+                          size: 19,
+                          color: palette.primary,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
+              ],
             ],
           ),
         ),
-        const SizedBox(height: 12),
         AppSectionTitle(l10n.aiQuestionCount),
         AppTextField(
           l10n.aiQuestionCount,
@@ -160,55 +213,94 @@ class _PromptScreenState extends State<PromptScreen> {
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: 12),
-        AppSectionTitle(l10n.aiDifficulty),
-        _dropdownSurface(
-          child: DropdownButton<QuestionDifficulty>(
-            key: const ValueKey<String>('prompt-difficulty'),
-            isExpanded: true,
-            value: _difficulty,
-            underline: const SizedBox.shrink(),
-            dropdownColor: palette.surface,
-            style: TextStyle(color: palette.text, fontSize: 14),
-            onChanged: (QuestionDifficulty? value) {
-              if (value != null) setState(() => _difficulty = value);
-            },
-            items: <DropdownMenuItem<QuestionDifficulty>>[
-              for (final QuestionDifficulty item in const <QuestionDifficulty>[
-                QuestionDifficulty.easy,
-                QuestionDifficulty.medium,
-                QuestionDifficulty.hard,
-              ])
-                DropdownMenuItem<QuestionDifficulty>(
-                  value: item,
-                  child: Text(_difficultyLabel(l10n, item)),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        AppSectionTitle(l10n.aiOutputLanguage),
-        _dropdownSurface(
-          child: DropdownButton<String>(
-            key: const ValueKey<String>('prompt-language'),
-            isExpanded: true,
-            value: _outputLanguage,
-            underline: const SizedBox.shrink(),
-            dropdownColor: palette.surface,
-            style: TextStyle(color: palette.text, fontSize: 14),
-            onChanged: (String? value) {
-              if (value != null) setState(() => _outputLanguage = value);
-            },
-            items: <DropdownMenuItem<String>>[
-              DropdownMenuItem<String>(
-                value: 'ar',
-                child: Text(l10n.settingsLanguageArabic),
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    l10n.aiDifficulty,
+                    style: TextStyle(
+                      color: palette.sub,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  _dropdownSurface(
+                    child: DropdownButton<QuestionDifficulty>(
+                      key: const ValueKey<String>('prompt-difficulty'),
+                      isExpanded: true,
+                      value: _difficulty,
+                      underline: const SizedBox.shrink(),
+                      dropdownColor: palette.surface,
+                      style: TextStyle(color: palette.text, fontSize: 14),
+                      onChanged: (QuestionDifficulty? value) {
+                        if (value != null) {
+                          setState(() => _difficulty = value);
+                        }
+                      },
+                      items: <DropdownMenuItem<QuestionDifficulty>>[
+                        for (final QuestionDifficulty item
+                            in const <QuestionDifficulty>[
+                          QuestionDifficulty.easy,
+                          QuestionDifficulty.medium,
+                          QuestionDifficulty.hard,
+                        ])
+                          DropdownMenuItem<QuestionDifficulty>(
+                            value: item,
+                            child: Text(_difficultyLabel(l10n, item)),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              DropdownMenuItem<String>(
-                value: 'en',
-                child: Text(l10n.settingsLanguageEnglish),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    l10n.aiOutputLanguage,
+                    style: TextStyle(
+                      color: palette.sub,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  _dropdownSurface(
+                    child: DropdownButton<String>(
+                      key: const ValueKey<String>('prompt-language'),
+                      isExpanded: true,
+                      value: _outputLanguage,
+                      underline: const SizedBox.shrink(),
+                      dropdownColor: palette.surface,
+                      style: TextStyle(color: palette.text, fontSize: 14),
+                      onChanged: (String? value) {
+                        if (value != null) {
+                          setState(() => _outputLanguage = value);
+                        }
+                      },
+                      items: <DropdownMenuItem<String>>[
+                        DropdownMenuItem<String>(
+                          value: 'ar',
+                          child: Text(l10n.settingsLanguageArabic),
+                        ),
+                        DropdownMenuItem<String>(
+                          value: 'en',
+                          child: Text(l10n.settingsLanguageEnglish),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
         const SizedBox(height: 12),
         AppSectionTitle(l10n.aiStudySource),
@@ -216,7 +308,7 @@ class _PromptScreenState extends State<PromptScreen> {
           l10n.aiPasteContent,
           key: const ValueKey<String>('prompt-source-content'),
           controller: _sourceText,
-          lines: 4,
+          lines: 3,
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: 12),
@@ -228,160 +320,16 @@ class _PromptScreenState extends State<PromptScreen> {
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: 16),
-        AppButton(l10n.promptCopy, onPressed: () => _copy(context)),
-        const SizedBox(height: 12),
-        if (isMcq) ...<Widget>[
-          AppSectionTitle(l10n.promptFormatTitle),
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  l10n.promptFormatIntro,
-                  style: TextStyle(color: palette.sub, fontSize: 13),
-                ),
-                const SizedBox(height: 12),
-                _FieldRow(keyLabel: 'f', description: l10n.promptFieldF),
-                _FieldRow(keyLabel: 'n', description: l10n.promptFieldN),
-                _FieldRow(keyLabel: 'l', description: l10n.promptFieldL),
-                _FieldRow(keyLabel: 'q', description: l10n.promptFieldQ),
-                _FieldRow(keyLabel: 'i', description: l10n.promptFieldI),
-                _FieldRow(keyLabel: 't', description: l10n.promptFieldT),
-                _FieldRow(keyLabel: 'o', description: l10n.promptFieldO),
-                _FieldRow(keyLabel: 'a', description: l10n.promptFieldA),
-                _FieldRow(keyLabel: 'e', description: l10n.promptFieldE),
-                const SizedBox(height: 14),
-                Text(
-                  l10n.promptExampleTitle,
-                  style: TextStyle(
-                    color: palette.sub,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                _CodeBlock(text: kq2ImportExample.trim()),
-              ],
-            ),
-          ),
-        ] else ...<Widget>[
-          AppSectionTitle(l10n.promptJsonOutputTitle),
-          Text(
-            l10n.promptJsonOutputIntro,
-            style: TextStyle(color: palette.sub, fontSize: 13),
-          ),
-          const SizedBox(height: 8),
-          AppCard(
-            child: _CodeBlock(
-              text: PromptTemplateLibrary.exampleFor(
-                _contentType,
-                manualImportKq2: false,
-              ),
-            ),
-          ),
-        ],
-        AppSectionTitle(l10n.promptFullPromptTitle),
-        AppCard(
-          child: _CodeBlock(text: prompt),
-        ),
       ],
     );
   }
 
-  Future<void> _copy(BuildContext context) async {
+  Future<void> _copy(BuildContext context, PromptContentType type) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final String prompt = _buildPrompt();
+    final String label = _typeLabel(l10n, type);
+    final String prompt = _buildPrompt(type);
     await Clipboard.setData(ClipboardData(text: prompt));
     if (!context.mounted) return;
-    showAppSnack(context, l10n.promptCopied);
-  }
-}
-
-class _FieldRow extends StatelessWidget {
-  const _FieldRow({required this.keyLabel, required this.description});
-
-  final String keyLabel;
-  final String description;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppPalette palette = AppPalette.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Container(
-            width: 34,
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: palette.tint(palette.primary),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Directionality(
-              textDirection: TextDirection.ltr,
-              child: Text(
-                keyLabel,
-                style: TextStyle(
-                  fontFamily: 'monospace',
-                  fontWeight: FontWeight.w700,
-                  color: palette.primary,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 3),
-              child: Text(
-                description,
-                style: TextStyle(
-                  color: palette.text,
-                  fontSize: 14,
-                  height: 1.4,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// A monospace block for JSON and machine-readable prompt text. Its content is
-/// forced LTR even in the Arabic RTL interface.
-class _CodeBlock extends StatelessWidget {
-  const _CodeBlock({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppPalette palette = AppPalette.of(context);
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: palette.soft,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Directionality(
-        textDirection: TextDirection.ltr,
-        child: SelectableText(
-          text,
-          textDirection: TextDirection.ltr,
-          textAlign: TextAlign.left,
-          style: TextStyle(
-            fontFamily: 'monospace',
-            fontSize: 12.5,
-            height: 1.55,
-            color: palette.text,
-          ),
-        ),
-      ),
-    );
+    showAppSnack(context, l10n.promptCopiedType(label));
   }
 }

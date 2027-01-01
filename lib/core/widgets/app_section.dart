@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../navigation/home_navigation.dart';
 import '../theme/app_palette.dart';
 import 'app_card.dart';
 
@@ -111,18 +112,23 @@ class AppHeader extends StatelessWidget {
     required this.title,
     this.actions = const <Widget>[],
     this.showBack,
+    this.showHome,
     this.leading,
   });
 
   final String title;
   final List<Widget> actions;
   final bool? showBack;
+
+  /// Shows the shared Home action. Defaults to true on pushed routes.
+  final bool? showHome;
   final Widget? leading;
 
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = AppPalette.of(context);
     final bool canPop = showBack ?? Navigator.canPop(context);
+    final bool homeVisible = showHome ?? canPop;
     final bool rtl = Directionality.of(context) == TextDirection.rtl;
     return Row(
       children: <Widget>[
@@ -130,6 +136,7 @@ class AppHeader extends StatelessWidget {
           leading!,
           const SizedBox(width: 10),
         ],
+        if (homeVisible) const AppHomeButton(),
         if (canPop)
           IconButton(
             tooltip: MaterialLocalizations.of(context).backButtonTooltip,

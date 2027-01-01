@@ -22,6 +22,7 @@ import '../data/services/ai_service.dart';
 import '../data/services/backup_service.dart';
 import '../data/services/bank_transfer_service.dart';
 import '../data/services/import_service.dart';
+import '../data/services/material_import_service.dart';
 import '../data/services/question_deletion_service.dart';
 import '../domain/entities/ai_config.dart';
 import '../domain/entities/ai_generation_operation.dart';
@@ -168,6 +169,14 @@ final FutureProvider<List<AiGenerationOperation>>
       );
 });
 
+/// Latest persisted generation operation for one bank, used for the optional
+/// resume card inside the bank itself (the bank always opens directly).
+final latestBankGenerationOperationProvider =
+    FutureProvider.family<AiGenerationOperation?, int>(
+  (Ref ref, int bankId) =>
+      ref.watch(aiGenerationOperationRepositoryProvider).latestForBank(bankId),
+);
+
 final Provider<SettingsRepository> settingsRepositoryProvider =
     Provider<SettingsRepository>((Ref ref) => const SettingsRepository());
 
@@ -271,6 +280,14 @@ final Provider<BankTransferService> bankTransferServiceProvider =
     questions: ref.watch(questionRepositoryProvider),
     curriculum: ref.watch(curriculumRepositoryProvider),
     terms: ref.watch(termRepositoryProvider),
+  ),
+);
+
+final Provider<MaterialImportService> materialImportServiceProvider =
+    Provider<MaterialImportService>(
+  (Ref ref) => MaterialImportService(
+    ai: ref.watch(aiServiceProvider),
+    transfer: ref.watch(bankTransferServiceProvider),
   ),
 );
 

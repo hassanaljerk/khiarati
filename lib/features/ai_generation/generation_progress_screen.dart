@@ -5,7 +5,6 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
@@ -22,9 +21,12 @@ import '../../domain/entities/ai_config.dart';
 import '../../domain/entities/ai_generation_operation.dart';
 import '../../domain/entities/ai_generation_progress.dart';
 import '../../domain/entities/question.dart';
+import '../../domain/entities/question_bank.dart';
 import '../../domain/services/review_sample_exporter.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ui/motion/app_page_route.dart';
 import '../../ui/motion/motion.dart';
+import '../question_banks/bank_routing.dart';
 
 /// Full-screen, honest AI generation progress with graceful stop and resume.
 ///
@@ -58,6 +60,7 @@ class _GenerationProgressScreenState
   bool _loading = true;
   bool _running = false;
   bool _stopping = false;
+  bool _cancelling = false;
   String? _fatalError;
   Timer? _ticker;
   final List<String> _log = <String>[];
@@ -154,6 +157,9 @@ class _GenerationProgressScreenState
         }
       });
       _invalidateAfterCompletion(result);
+      if (result.status == AiGenerationStatus.completed) {
+        await _replaceWithBankDestination(result);
+      }
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -191,6 +197,91 @@ class _GenerationProgressScreenState
     if (operation == null || _stopping) return;
     ref.read(aiGenerationServiceProvider).requestStop(operation.id);
     setState(() => _stopping = true);
+  }
+
+  Future<void> _cancel(AiGenerationOperation operation) async {
+    if (_cancelling || _running) return;
+    setState(() => _cancelling = true);
+    try {
+      final AiGenerationOperation result =
+          await ref.read(aiGenerationServiceProvider).cancel(operation);
+      if (!mounted) return;
+      final AppLocalizations l10n = AppLocalizations.of(context);
+      setState(() {
+        _operation = result;
+        _cancelling = false;
+        _log.add(l10n.aiGenerationCancelledTitle);
+      });
+      _invalidateAfterCompletion(result);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _cancelling = false);
+    }
+  }
+
+  Future<QuestionBank?> _bankFor(AiGenerationOperation operation) async {
+    final int? bankId = operation.bankId;
+    if (bankId == null) return null;
+    return ref.read(bankRepositoryProvider).getById(bankId);
+  }
+
+  Future<void> _replaceWithBankDestination(
+    AiGenerationOperation operation,
+  ) async {
+    if (!mounted) return;
+    final QuestionBank? bank = await _bankFor(operation);
+    if (!mounted) return;
+    final Widget destination = bankDestinationForDetails(
+      bankId: operation.bankId!,
+      title: bank?.title ?? operation.bankTitle,
+      resourceKind: bank?.resourceKind ??
+          (operation.isFlashcards ? 'flashcards' : 'questions'),
+      questionType: bank?.questionType ?? operation.questionType,
+    );
+    await Navigator.of(context).pushReplacement(
+      AppPageRoute<void>(builder: (_) => destination),
+    );
+  }
+
+  Future<void> _openBank(AiGenerationOperation operation) async {
+    await _replaceWithBankDestination(operation);
+  }
+
+  Future<void> _exportQuestions(AiGenerationOperation operation) async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final int? bankId = operation.bankId;
+    if (bankId == null) return;
+    try {
+      final String json = await ref
+          .read(bankTransferServiceProvider)
+          .exportReusableJson(bankId);
+      bool saved = false;
+      try {
+        final FileSaveLocation? location = await getSaveLocation(
+          suggestedName: 'khiarati-questions.json',
+        );
+        if (location == null || location.path.isEmpty) {
+          if (!mounted) return;
+          showAppSnack(context, l10n.questionsExportCancelled);
+          return;
+        }
+        await File(location.path).writeAsString(json);
+        saved = true;
+      } catch (_) {
+        saved = false;
+      }
+      if (!saved) {
+        await Clipboard.setData(ClipboardData(text: json));
+      }
+      if (!mounted) return;
+      showAppSnack(
+        context,
+        saved ? l10n.questionsExportSaved : l10n.questionsExportCopied,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      showAppSnack(context, l10n.questionsExportFailed);
+    }
   }
 
   void _invalidateAfterCompletion(AiGenerationOperation operation) {
@@ -254,6 +345,7 @@ class _GenerationProgressScreenState
     final bool failed = operation.status == AiGenerationStatus.failed;
     final bool paused = operation.status == AiGenerationStatus.paused;
     final bool completed = operation.status == AiGenerationStatus.completed;
+    final bool cancelled = operation.status == AiGenerationStatus.cancelled;
     final int activeIndex = completed
         ? AiGenerationStage.pipeline.length
         : operation.stage.indexInPipeline;
@@ -298,19 +390,37 @@ class _GenerationProgressScreenState
         ),
       );
     } else if (paused) {
-      bottom = SizedBox(
-        width: double.infinity,
-        child: AppButton(
-          l10n.v2Resume,
-          key: const ValueKey<String>('generation-resume'),
-          onPressed: () => _retry(operation),
-        ),
-      );
-    } else if (completed && operation.bankId != null) {
       bottom = Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          if (widget.returnToRoot) ...<Widget>[
+          SizedBox(
+            width: double.infinity,
+            child: AppButton(
+              l10n.aiGenerationContinue,
+              key: const ValueKey<String>('generation-resume'),
+              onPressed: () => _retry(operation),
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: AppButton(
+              _cancelling
+                  ? l10n.aiGenerationCancelling
+                  : l10n.aiGenerationCancel,
+              key: const ValueKey<String>('generation-cancel'),
+              color: palette.soft,
+              foregroundColor: palette.danger,
+              onPressed: _cancelling ? null : () => _cancel(operation),
+            ),
+          ),
+        ],
+      );
+    } else if ((completed || cancelled) && operation.bankId != null) {
+      bottom = Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          if (completed && widget.returnToRoot) ...<Widget>[
             SizedBox(
               width: double.infinity,
               child: AppButton(
@@ -326,14 +436,25 @@ class _GenerationProgressScreenState
             width: double.infinity,
             child: AppButton(
               l10n.aiGenerationOpenBank,
-              color: widget.returnToRoot ? palette.soft : null,
-              foregroundColor: widget.returnToRoot ? palette.primary : null,
-              onPressed: () => context.push<void>(
-                operation.isFlashcards
-                    ? '/flashcards-collection/${operation.bankId}'
-                    : '/bank/${operation.bankId}',
-                extra: operation.bankTitle,
-              ),
+              key: const ValueKey<String>('generation-open-bank'),
+              color: (completed && widget.returnToRoot) || cancelled
+                  ? palette.soft
+                  : null,
+              foregroundColor: (completed && widget.returnToRoot) || cancelled
+                  ? palette.primary
+                  : null,
+              onPressed: () => _openBank(operation),
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: AppButton(
+              l10n.questionsExport,
+              key: const ValueKey<String>('generation-export-questions'),
+              color: palette.soft,
+              foregroundColor: palette.primary,
+              onPressed: () => _exportQuestions(operation),
             ),
           ),
           const SizedBox(height: 8),
@@ -576,7 +697,7 @@ class _GenerationProgressScreenState
                 activeIndex: activeIndex,
                 failed: failed,
                 completed: completed,
-                paused: paused,
+                paused: paused || cancelled,
               ),
               isLast: i == AiGenerationStage.pipeline.length - 1,
             ),
@@ -606,6 +727,14 @@ class _GenerationProgressScreenState
             color: palette.primary,
             title: l10n.aiGenerationStoppedTitle,
             body: l10n.aiGenerationStoppedBody,
+          ),
+        ] else if (cancelled) ...<Widget>[
+          const SizedBox(height: 14),
+          _MessageCard(
+            icon: LucideIcons.x,
+            color: palette.sub,
+            title: l10n.aiGenerationCancelledTitle,
+            body: l10n.aiGenerationCancelledBody,
           ),
         ] else if (completed) ...<Widget>[
           const SizedBox(height: 14),

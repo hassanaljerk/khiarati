@@ -6,7 +6,8 @@ enum AiGenerationStatus {
   running,
   paused,
   completed,
-  failed;
+  failed,
+  cancelled;
 
   static AiGenerationStatus fromName(String? value) {
     for (final AiGenerationStatus status in AiGenerationStatus.values) {

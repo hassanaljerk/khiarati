@@ -244,8 +244,8 @@ class AiGenerationOperationRepository {
   Future<List<AiGenerationOperation>> incomplete({int limit = 10}) async {
     final List<Map<String, Object?>> rows = await _db.query(
       'ai_generation_operations',
-      where: 'status != ?',
-      whereArgs: <Object?>['completed'],
+      where: 'status NOT IN (?, ?)',
+      whereArgs: <Object?>['completed', 'cancelled'],
       orderBy: 'updated_at DESC',
       limit: limit,
     );
