@@ -582,4 +582,80 @@ void main() {
       isTrue,
     );
   });
+
+  test('stale extraction does not overwrite a PDF replaced while in flight',
+      () async {
+    final Completer<http.Response> gate = Completer<http.Response>();
+    final SourceTextExtractionService service =
+        serviceWith(MockClient((http.Request request) async => gate.future));
+    final Future<SourceTextDocument?> oldExtraction = service.ensureExtracted(
+      source: source,
+      pdfBytes: pdfBytes,
+      config: _config,
+      apiKey: 'key',
+    );
+    final String replacementPath = p.join(dir.path, 'replacement.pdf');
+    await banks.updateSource(
+      source.copyWith(
+        text: '',
+        fileName: 'replacement.pdf',
+        filePath: replacementPath,
+      ),
+    );
+    gate.complete(_gemini(_rangeJson(1, 1, 1)));
+    await expectLater(
+      oldExtraction,
+      throwsA(isA<SourceTextExtractionException>().having(
+        (SourceTextExtractionException e) => e.code,
+        'code',
+        'cancelled',
+      )),
+    );
+    final SubjectSource stored = (await banks.sourceById(source.id!))!;
+    expect(stored.fileName, 'replacement.pdf');
+    expect(stored.filePath, replacementPath);
+    expect(stored.text, isEmpty);
+    expect(service.readyDocument(stored, pdfBytes), isNull);
+  });
+
+  test('identical PDF content under a different filename reuses ready cache',
+      () async {
+    final Uint8List content =
+        Uint8List.fromList(utf8.encode('%PDF-1.4 identical cache content'));
+    final String encoded = SourceTextDocument.encode(
+      fingerprint: SourceTextExtractionService.fingerprintFor(content),
+      pages: const <String>['Cached extraction page.'],
+    );
+    final SubjectSource renamed = source.copyWith(
+      title: 'Renamed PDF',
+      text: encoded,
+      fileName: 'completely-different-name.pdf',
+      filePath: p.join(dir.path, 'different-location.pdf'),
+    );
+    await banks.updateSource(renamed);
+    final SubjectSource stored = (await banks.sourceById(source.id!))!;
+    int calls = 0;
+    final SourceTextExtractionService service =
+        serviceWith(MockClient((http.Request request) async {
+      calls++;
+      return _gemini(_rangeJson(1, 1, 1));
+    }));
+    expect(
+      SourceTextExtractionService.hasIdenticalContent(
+        content,
+        Uint8List.fromList(content),
+      ),
+      isTrue,
+    );
+    expect(service.readyDocument(stored, content), isNotNull);
+    final SourceTextDocument? document = await service.ensureExtracted(
+      source: stored,
+      pdfBytes: content,
+      config: _config,
+      apiKey: 'key',
+    );
+    expect(document, isNotNull);
+    expect(document!.pages.single, 'Cached extraction page.');
+    expect(calls, 0);
+  });
 }

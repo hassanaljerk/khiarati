@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -390,7 +391,22 @@ class SourceTextExtractionService {
       throw const SourceTextExtractionException('sourceTextFailed');
     }
     if (source.id != null) {
-      await _banks.updateSource(source.copyWith(text: encoded));
+      final SubjectSource? current = await _banks.sourceById(source.id!);
+      if (current == null ||
+          !current.isPdf ||
+          current.filePath.trim() != source.filePath.trim() ||
+          current.fileName.trim() != source.fileName.trim()) {
+        throw const SourceTextExtractionException('cancelled');
+      }
+      final String currentPath = current.filePath.trim();
+      if (currentPath.isNotEmpty && await File(currentPath).exists()) {
+        final Uint8List currentBytes = await File(currentPath).readAsBytes();
+        if (fingerprintFor(currentBytes) != fingerprint) {
+          throw const SourceTextExtractionException('cancelled');
+        }
+      }
+      // Preserve any concurrent title/name edits while writing only text.
+      await _banks.updateSource(current.copyWith(text: encoded));
     }
     await _store.save(
       ownerId: source.materialId,

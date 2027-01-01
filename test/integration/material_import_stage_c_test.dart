@@ -17,9 +17,11 @@ import 'package:khiarati/data/services/bank_transfer_service.dart';
 import 'package:khiarati/data/services/material_import_service.dart';
 import 'package:khiarati/data/services/source_text_extraction_service.dart';
 import 'package:khiarati/domain/entities/ai_config.dart';
+import 'package:khiarati/domain/entities/ai_generated_question.dart';
 import 'package:khiarati/domain/entities/ai_question_type.dart';
 import 'package:khiarati/domain/entities/material.dart';
 import 'package:khiarati/domain/entities/question_bank.dart';
+import 'package:khiarati/domain/entities/question_difficulty.dart';
 import 'package:khiarati/domain/services/content_fingerprint.dart';
 import 'package:khiarati/domain/services/material_import.dart';
 import 'package:khiarati/domain/services/page_processing.dart';
@@ -450,5 +452,63 @@ void main() {
       isNot(contains('Old ready page')),
     );
     expect(extraction.extractionVersion, SourcePageExtractor.extractionVersion);
+  });
+
+  test('material import external IDs use deterministic SHA-256 identity', () {
+    final MaterialImportService service =
+        serviceWith(MockClient((http.Request request) async {
+      return _geminiJson(_batchText(1, 1));
+    }));
+    MaterialImportResult resultFor(String questionText) {
+      return MaterialImportResult(
+        questionType: AiQuestionType.multipleChoice,
+        pages: <MaterialImportPageResult>[
+          MaterialImportPageResult(
+            pageNumber: 1,
+            status: MaterialImportPageStatus.completed,
+            questions: <MaterialImportQuestion>[
+              MaterialImportQuestion(
+                question: AiGeneratedQuestion(
+                  question: questionText,
+                  correctAnswer: 'Alpha',
+                  options: const <String>['Alpha', 'Bravo', 'Gamma', 'Delta'],
+                  explanation: 'One sentence.',
+                  learningObjective: 'Objective',
+                  questionType: AiQuestionType.multipleChoice,
+                  difficulty: QuestionDifficulty.medium,
+                ),
+                sourcePage: 1,
+                sourceQuote: 'cell facts',
+                uncertain: false,
+                uncertaintyReason: '',
+              ),
+            ],
+          ),
+        ],
+      );
+    }
+
+    String idFor(String questionText) {
+      final Map<String, Object?> json = (jsonDecode(service.buildPortableJson(
+        materialId: materialId,
+        bankTitle: 'Identity Bank',
+        questionType: AiQuestionType.multipleChoice,
+        language: 'en',
+        result: resultFor(questionText),
+      )) as Map)
+          .cast<String, Object?>();
+      final Map<Object?, Object?> first =
+          ((json['questions']! as List<Object?>).first! as Map)
+              .cast<Object?, Object?>();
+      return first['externalId']! as String;
+    }
+
+    final String sameA = idFor('What is the cell?');
+    final String sameB = idFor('What is the cell?');
+    final String changed = idFor('What is the organelle?');
+    expect(sameA, sameB);
+    expect(sameA, isNot(changed));
+    expect(RegExp(r'-[0-9a-f]{64}$').hasMatch(sameA), isTrue);
+    expect(RegExp(r'-[0-9a-f]{64}$').hasMatch(changed), isTrue);
   });
 }

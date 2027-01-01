@@ -383,4 +383,58 @@ void main() {
     expect(persisted!.generatedCount, 1);
     expect(persisted.rejectedDuplicates, 1);
   });
+
+  test(
+      'Batch question insert and operation accounting roll back together '
+      'on failure and resume completes once', () async {
+    int calls = 0;
+    final AiGenerationService service = serviceWith(
+      MockClient((http.Request request) async {
+        calls++;
+        return _geminiText(_batchJson(<Map<String, Object?>>[
+          _mcq('batch-atomic'),
+        ]));
+      }),
+    );
+    final AiGenerationOperation prepared = await service.prepare(
+      request(count: 1, pipelineMode: 'batch'),
+      config: config,
+    );
+    await database.db.execute('''
+      CREATE TRIGGER fail_batch_generated_accounting
+      BEFORE UPDATE ON ai_generation_operations
+      WHEN NEW.generated_count > OLD.generated_count
+      BEGIN
+        SELECT RAISE(ABORT, 'simulated batch interruption');
+      END;
+    ''');
+    final AiGenerationOperation failed = await service.run(
+      operation: prepared,
+      config: config,
+      apiKey: 'test-key',
+    );
+    expect(failed.status, AiGenerationStatus.failed);
+    expect(failed.generatedCount, 0);
+    expect(await questions.getByBank(prepared.bankId!), isEmpty);
+    final AiGenerationOperation? afterFailure =
+        await operations.byId(prepared.id);
+    expect(afterFailure!.generatedCount, 0);
+    expect(afterFailure.status, AiGenerationStatus.failed);
+
+    await database.db.execute('DROP TRIGGER fail_batch_generated_accounting');
+    final AiGenerationOperation resumed = await service.resume(
+      operationId: prepared.id,
+      config: config,
+      apiKey: 'test-key',
+    );
+    expect(resumed.status, AiGenerationStatus.completed,
+        reason: '${resumed.errorCode}: ${resumed.errorDetail}');
+    expect(resumed.generatedCount, 1);
+    expect(calls, 2);
+    final List<Question> stored = await questions.getByBank(prepared.bankId!);
+    expect(stored, hasLength(1));
+    expect(stored.single.text, 'Question batch-atomic?');
+    final AiGenerationOperation? persisted = await operations.byId(prepared.id);
+    expect(persisted!.generatedCount, 1);
+  });
 }
