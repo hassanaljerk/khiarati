@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:path/path.dart' as p;
 
 import '../../app/providers.dart';
 import '../../core/constants/app_constants.dart';
@@ -15,6 +16,7 @@ import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_page.dart';
 import '../../core/widgets/app_section.dart';
 import '../../core/widgets/bidi_text.dart';
+import '../../data/repositories/bank_repository.dart';
 import '../../data/services/ai_generation_service.dart';
 import '../../domain/entities/ai_config.dart';
 import '../../domain/entities/ai_generation_operation.dart';
@@ -24,6 +26,7 @@ import '../../domain/entities/material.dart';
 import '../../domain/entities/question_difficulty.dart';
 import '../../l10n/app_localizations.dart';
 import '../quiz/study_mode_text.dart';
+import '../subjects/subject_source_actions.dart';
 import '../../ui/motion/motion.dart';
 
 /// Dedicated AI question generation settings screen. It is independent of the
@@ -62,7 +65,7 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
   AiQuestionType _type = AiQuestionType.multipleChoice;
   QuestionDifficulty _difficulty = QuestionDifficulty.medium;
   String _outputLanguage = 'source';
-  String _pipelineMode = 'accurate';
+  String _pipelineMode = 'fast';
   String _sourceLanguage = 'ar';
   String _targetLanguage = 'en';
   bool _pdfMode = false;
@@ -716,6 +719,8 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
         });
         return;
       }
+      await _saveGenerationSource(_materialId!);
+      if (!mounted) return;
       final AiGenerationOperation operation = await ref
           .read(aiGenerationServiceProvider)
           .prepare(
@@ -760,6 +765,78 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
         _error = l10n.errorUnexpected;
       });
     }
+  }
+
+  Future<void> _saveGenerationSource(int materialId) async {
+    final BankRepository banks = ref.read(bankRepositoryProvider);
+    final List<SubjectSource> existing = await banks.sourcesForMaterial(
+      materialId,
+    );
+    final String title = _lectureTitle.text.trim().isEmpty
+        ? (_pdfMode ? (_pdfName ?? 'PDF') : 'Text source')
+        : _lectureTitle.text.trim();
+    if (_pdfMode) {
+      final Uint8List? bytes = _pdfBytes;
+      if (bytes == null || bytes.isEmpty) return;
+      final String name =
+          (_pdfName ?? '').trim().isEmpty ? 'study.pdf' : _pdfName!.trim();
+      for (final SubjectSource source in existing) {
+        if (!source.isPdf || source.fileName != name) continue;
+        final String path = source.filePath.trim();
+        if (path.isNotEmpty && File(path).existsSync()) {
+          try {
+            final Uint8List saved = File(path).readAsBytesSync();
+            if (saved.length == bytes.length) return;
+          } catch (_) {
+            // Continue and save a fresh copy below.
+          }
+        }
+      }
+      final String dbPath = ref.read(appDatabaseProvider).db.path;
+      final Directory dir = Directory(
+        p.join(p.dirname(dbPath), 'material_sources'),
+      );
+      await dir.create(recursive: true);
+      final File target = File(
+        p.join(
+          dir.path,
+          'material_${materialId}_${DateTime.now().microsecondsSinceEpoch}.pdf',
+        ),
+      );
+      await target.writeAsBytes(bytes, flush: true);
+      final SubjectSource saved = SubjectSource(
+        materialId: materialId,
+        title: title,
+        kind: 'pdf',
+        fileName: name,
+        filePath: target.path,
+      );
+      final int id = await banks.addSource(saved);
+      ref.invalidate(sourcesProvider(materialId));
+      ref.invalidate(materialsProvider);
+      if (!mounted) return;
+      triggerSourceTextExtraction(
+        context,
+        saved.copyWith(id: id),
+        bytes,
+      );
+      return;
+    }
+    final String text = _sourceText.text.trim();
+    if (text.isEmpty) return;
+    for (final SubjectSource source in existing) {
+      if (!source.isPdf && source.text.trim() == text) return;
+    }
+    await banks.addSource(
+      SubjectSource(
+        materialId: materialId,
+        title: title,
+        kind: 'text',
+        text: text,
+      ),
+    );
+    ref.invalidate(sourcesProvider(materialId));
+    ref.invalidate(materialsProvider);
   }
 
   Future<void> _openProgress(String operationId) async {

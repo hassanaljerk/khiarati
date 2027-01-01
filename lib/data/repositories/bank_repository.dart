@@ -160,7 +160,7 @@ class BankRepository {
       final String title = resolvedKind == 'pdf'
           ? (fileName.trim().isEmpty ? 'PDF' : fileName.trim())
           : 'Text source';
-      final String content = resolvedKind == 'text' ? text : '';
+      final String content = text;
       if (existing.isEmpty) {
         await txn.insert('sources', <String, Object?>{
           'material_id': id,
@@ -223,7 +223,7 @@ class BankRepository {
       'title': source.title.trim().isEmpty
           ? (source.isPdf ? 'PDF' : 'Text source')
           : source.title.trim(),
-      'text': source.isPdf ? '' : source.text,
+      'text': source.text,
       'file_name': source.isPdf ? source.fileName : '',
       'file_path': source.isPdf ? source.filePath : '',
       'created_at': stamp.millisecondsSinceEpoch,
@@ -245,7 +245,7 @@ class BankRepository {
           'title': source.title.trim().isEmpty
               ? (source.isPdf ? 'PDF' : 'Text source')
               : source.title.trim(),
-          'text': source.isPdf ? '' : source.text,
+          'text': source.text,
           'file_name': source.isPdf ? source.fileName : '',
           'file_path': source.isPdf ? source.filePath : '',
           'updated_at': stamp.millisecondsSinceEpoch,

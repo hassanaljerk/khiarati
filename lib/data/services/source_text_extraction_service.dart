@@ -1,0 +1,412 @@
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart';
+
+import '../../core/constants/app_constants.dart';
+import '../../domain/entities/ai_config.dart';
+import '../../domain/entities/material.dart';
+import '../../domain/services/source_text_document.dart';
+import '../../domain/services/source_text_prompt.dart';
+import '../repositories/bank_repository.dart';
+import 'ai_service.dart';
+import 'source_text_store.dart';
+
+class SourceTextExtractionException implements Exception {
+  const SourceTextExtractionException(this.code, {this.detail = ''});
+
+  final String code;
+  final String detail;
+
+  @override
+  String toString() => 'SourceTextExtractionException($code)';
+}
+
+enum SourceTextExtractionState { extracting, ready, failed }
+
+class SourceTextProgress {
+  const SourceTextProgress({
+    required this.state,
+    this.totalPages = 0,
+    this.completedPages = 0,
+    this.errorCode = '',
+  });
+
+  final SourceTextExtractionState state;
+  final int totalPages;
+  final int completedPages;
+  final String errorCode;
+
+  bool get isComplete => state == SourceTextExtractionState.ready;
+}
+
+/// Extracts PDF source text once with Gemini in 10-page ranges and stores it
+/// in the existing `sources.text` column with a PDF fingerprint header.
+///
+/// Partial page ranges are persisted by [SourceTextStore] so a stopped or
+/// failed extraction resumes without repeating completed ranges. A replaced
+/// PDF has a different fingerprint, so stale text is never treated as ready.
+class SourceTextExtractionService {
+  SourceTextExtractionService({
+    required AiService ai,
+    required SourceTextStore store,
+    required BankRepository banks,
+    this.rangeSize = 10,
+  })  : _ai = ai,
+        _store = store,
+        _banks = banks;
+
+  final AiService _ai;
+  final SourceTextStore _store;
+  final BankRepository _banks;
+  final int rangeSize;
+
+  static const SourceTextParser _parser = SourceTextParser();
+  final ValueNotifier<Map<String, SourceTextProgress>> progressNotifier =
+      ValueNotifier<Map<String, SourceTextProgress>>(
+    const <String, SourceTextProgress>{},
+  );
+  final Map<String, Future<SourceTextDocument?>> _active =
+      <String, Future<SourceTextDocument?>>{};
+
+  static String fingerprintFor(Uint8List pdfBytes) {
+    int hash = 0x811c9dc5;
+    for (final int code in pdfBytes) {
+      hash ^= code & 0xff;
+      hash = (hash * 0x01000193) & 0xffffffff;
+    }
+    return 'pdf:${pdfBytes.length}:${hash.toRadixString(16).padLeft(8, '0')}';
+  }
+
+  static String progressKey(int ownerId, Uint8List pdfBytes) =>
+      '$ownerId:${fingerprintFor(pdfBytes)}';
+
+  SourceTextProgress? progressFor(int ownerId, Uint8List pdfBytes) =>
+      progressNotifier.value[progressKey(ownerId, pdfBytes)];
+
+  /// Returns the ready extracted document only when its fingerprint matches
+  /// the supplied PDF bytes and every page exists exactly once in order.
+  SourceTextDocument? readyDocument(
+    SubjectSource source,
+    Uint8List pdfBytes,
+  ) {
+    if (!source.isPdf || pdfBytes.isEmpty) return null;
+    return SourceTextDocument.decodeReady(
+      source.text,
+      fingerprint: fingerprintFor(pdfBytes),
+    );
+  }
+
+  Future<SourceTextDocument?> ensureExtracted({
+    required SubjectSource source,
+    required Uint8List pdfBytes,
+    required AiConfig config,
+    required String apiKey,
+    bool Function()? isCancelled,
+  }) {
+    if (!source.isPdf || pdfBytes.isEmpty) {
+      return Future<SourceTextDocument?>.value(null);
+    }
+    final String fingerprint = fingerprintFor(pdfBytes);
+    final SourceTextDocument? ready =
+        SourceTextDocument.decodeReady(source.text, fingerprint: fingerprint);
+    if (ready != null) {
+      _emit(
+        source.materialId,
+        fingerprint,
+        SourceTextProgress(
+          state: SourceTextExtractionState.ready,
+          totalPages: ready.totalPages,
+          completedPages: ready.totalPages,
+        ),
+      );
+      return Future<SourceTextDocument?>.value(ready);
+    }
+    final String key = '${source.materialId}:$fingerprint';
+    final Future<SourceTextDocument?>? running = _active[key];
+    if (running != null) return running;
+    final Future<SourceTextDocument?> future = _extract(
+      source: source,
+      pdfBytes: pdfBytes,
+      fingerprint: fingerprint,
+      config: config,
+      apiKey: apiKey,
+      isCancelled: isCancelled,
+    );
+    _active[key] = future;
+    return future.whenComplete(() {
+      _active.remove(key);
+    });
+  }
+
+  Future<SourceTextDocument?> _extract({
+    required SubjectSource source,
+    required Uint8List pdfBytes,
+    required String fingerprint,
+    required AiConfig config,
+    required String apiKey,
+    bool Function()? isCancelled,
+  }) async {
+    final int ownerId = source.materialId;
+    int totalPages = 0;
+    final Map<int, String> collected = <int, String>{};
+    _emit(
+      ownerId,
+      fingerprint,
+      const SourceTextProgress(
+        state: SourceTextExtractionState.extracting,
+      ),
+    );
+    try {
+      final SourceTextCacheEntry? cached = await _store.load(
+        ownerId: ownerId,
+        fingerprint: fingerprint,
+        promptVersion: SourceTextPrompt.version,
+      );
+      if (cached != null) {
+        totalPages = cached.totalPages;
+        collected.addAll(cached.pages);
+      }
+      if (totalPages > 0 && isCompleteSourceTextPages(totalPages, collected)) {
+        return await _finalize(
+          source: source,
+          fingerprint: fingerprint,
+          totalPages: totalPages,
+          pages: collected,
+        );
+      }
+      _emit(
+        ownerId,
+        fingerprint,
+        SourceTextProgress(
+          state: SourceTextExtractionState.extracting,
+          totalPages: totalPages,
+          completedPages: collected.length,
+        ),
+      );
+
+      String fileUri = '';
+      Uint8List? inlineBytes = pdfBytes;
+      if (pdfBytes.length > AppConstants.aiInlinePdfLimit) {
+        fileUri = await _ai.uploadPdfFile(
+          config: config,
+          apiKey: apiKey,
+          bytes: pdfBytes,
+          displayName: source.fileName.trim().isEmpty
+              ? (source.title.trim().isEmpty
+                  ? 'study.pdf'
+                  : source.title.trim())
+              : source.fileName.trim(),
+        );
+        inlineBytes = null;
+      }
+
+      int currentRangeSize = rangeSize < 1 ? 1 : rangeSize;
+      while (true) {
+        if (isCancelled?.call() == true) {
+          throw const SourceTextExtractionException('cancelled');
+        }
+        int start = 1;
+        if (totalPages > 0) {
+          while (start <= totalPages && collected.containsKey(start)) {
+            start++;
+          }
+          if (start > totalPages) break;
+        } else {
+          while (collected.containsKey(start)) {
+            start++;
+          }
+        }
+        final int end = totalPages == 0
+            ? start + currentRangeSize - 1
+            : min(start + currentRangeSize - 1, totalPages);
+        final String prompt = SourceTextPrompt.build(
+          startPage: start,
+          endPage: end,
+          sourceTitle:
+              source.title.trim().isEmpty ? source.fileName : source.title,
+          totalPagesHint: totalPages == 0 ? null : totalPages,
+        );
+        AiGenerationOutput output;
+        try {
+          output = await _ai.generateQuestionsDetailed(
+            config: config,
+            apiKey: apiKey,
+            prompt: prompt,
+            pdfBytes: inlineBytes,
+            pdfFilename:
+                source.fileName.trim().isEmpty ? null : source.fileName,
+            responseJsonSchema: SourceTextPrompt.responseSchema,
+            fileUri: fileUri.isEmpty ? null : fileUri,
+            fileMimeType: fileUri.isEmpty ? null : 'application/pdf',
+            thinkingLevel: 'low',
+          );
+        } on AiException catch (error) {
+          if (isCancelled?.call() == true) {
+            throw const SourceTextExtractionException('cancelled');
+          }
+          if (error.code == 'incomplete') {
+            if (end > start) {
+              currentRangeSize = max(1, (end - start + 1) ~/ 2);
+              continue;
+            }
+            throw SourceTextExtractionException(
+              'sourceTextIncomplete',
+              detail: error.detail ?? '',
+            );
+          }
+          throw SourceTextExtractionException(
+            error.dailyQuota ? 'quotaDaily' : error.code,
+            detail: error.detail ?? '',
+          );
+        }
+        final SourceTextRangeResult parsed = _parser.parse(
+          raw: output.text,
+          startPage: start,
+          endPage: end,
+          expectedTotalPages: totalPages == 0 ? null : totalPages,
+        );
+        if (!parsed.isValid) {
+          if (end > start) {
+            currentRangeSize = max(1, (end - start + 1) ~/ 2);
+            continue;
+          }
+          throw SourceTextExtractionException(
+            'sourceTextFailed',
+            detail: parsed.issues.take(3).join(' '),
+          );
+        }
+        final int parsedTotal = parsed.totalPages!;
+        if (totalPages == 0) {
+          totalPages = parsedTotal;
+        } else if (totalPages != parsedTotal) {
+          throw const SourceTextExtractionException(
+            'sourceTextFailed',
+            detail: 'totalPages changed between ranges.',
+          );
+        }
+        collected.addAll(parsed.pages);
+        final bool complete = isCompleteSourceTextPages(totalPages, collected);
+        await _store.save(
+          ownerId: ownerId,
+          fingerprint: fingerprint,
+          promptVersion: SourceTextPrompt.version,
+          totalPages: totalPages,
+          pages: collected,
+          complete: complete,
+        );
+        _emit(
+          ownerId,
+          fingerprint,
+          SourceTextProgress(
+            state: complete
+                ? SourceTextExtractionState.ready
+                : SourceTextExtractionState.extracting,
+            totalPages: totalPages,
+            completedPages: collected.length,
+          ),
+        );
+        if (complete) {
+          return await _finalize(
+            source: source,
+            fingerprint: fingerprint,
+            totalPages: totalPages,
+            pages: collected,
+          );
+        }
+      }
+      throw const SourceTextExtractionException(
+        'sourceTextFailed',
+        detail: 'Extraction ended with missing pages.',
+      );
+    } on SourceTextExtractionException catch (error) {
+      if (error.code != 'cancelled') {
+        _emit(
+          ownerId,
+          fingerprint,
+          SourceTextProgress(
+            state: SourceTextExtractionState.failed,
+            totalPages: totalPages,
+            completedPages: collected.length,
+            errorCode: error.code,
+          ),
+        );
+      }
+      rethrow;
+    } catch (_) {
+      _emit(
+        ownerId,
+        fingerprint,
+        SourceTextProgress(
+          state: SourceTextExtractionState.failed,
+          totalPages: totalPages,
+          completedPages: collected.length,
+          errorCode: 'sourceTextFailed',
+        ),
+      );
+      throw const SourceTextExtractionException('sourceTextFailed');
+    }
+  }
+
+  Future<SourceTextDocument> _finalize({
+    required SubjectSource source,
+    required String fingerprint,
+    required int totalPages,
+    required Map<int, String> pages,
+  }) async {
+    final List<String> ordered = <String>[
+      for (int page = 1; page <= totalPages; page++)
+        pages[page] ?? SourceTextDocument.unreadable,
+    ];
+    final String encoded = SourceTextDocument.encode(
+      fingerprint: fingerprint,
+      pages: ordered,
+    );
+    final SourceTextDocument? document = SourceTextDocument.decodeReady(
+      encoded,
+      fingerprint: fingerprint,
+    );
+    if (document == null || !document.isReady) {
+      throw const SourceTextExtractionException('sourceTextFailed');
+    }
+    if (source.id != null) {
+      await _banks.updateSource(source.copyWith(text: encoded));
+    }
+    await _store.save(
+      ownerId: source.materialId,
+      fingerprint: fingerprint,
+      promptVersion: SourceTextPrompt.version,
+      totalPages: totalPages,
+      pages: pages,
+      complete: true,
+    );
+    _emit(
+      source.materialId,
+      fingerprint,
+      SourceTextProgress(
+        state: SourceTextExtractionState.ready,
+        totalPages: totalPages,
+        completedPages: totalPages,
+      ),
+    );
+    return document;
+  }
+
+  void _emit(int ownerId, String fingerprint, SourceTextProgress progress) {
+    final String key = '$ownerId:$fingerprint';
+    final Map<String, SourceTextProgress> next =
+        Map<String, SourceTextProgress>.of(progressNotifier.value);
+    next[key] = progress;
+    progressNotifier.value = Map<String, SourceTextProgress>.unmodifiable(next);
+  }
+
+  /// Deletes a previously stored ready text (used when a PDF is replaced).
+  Future<void> clearReadyText(SubjectSource source) async {
+    if (source.id == null) return;
+    await _banks.updateSource(source.copyWith(text: ''));
+  }
+
+  void dispose() {
+    progressNotifier.dispose();
+  }
+}

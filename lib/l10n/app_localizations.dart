@@ -1230,6 +1230,13 @@ class AppLocalizations {
   String get questionsExportCopied => _strings['questionsExportCopied']!;
   String get questionsExportFailed => _strings['questionsExportFailed']!;
   String get questionsExportCancelled => _strings['questionsExportCancelled']!;
+  String get sourceViewText => _strings['sourceViewText']!;
+  String get sourceExtractText => _strings['sourceExtractText']!;
+  String sourceExtractionRunning(Object done, Object total) => _strings['sourceExtractionRunning']!.replaceAll('{done}', done.toString()).replaceAll('{total}', total.toString());
+  String get sourceExtractionPending => _strings['sourceExtractionPending']!;
+  String sourceExtractionFailed(Object code) => _strings['sourceExtractionFailed']!.replaceAll('{code}', code.toString());
+  String get sourceExtractionReady => _strings['sourceExtractionReady']!;
+  String get sourcePdfFallback => _strings['sourcePdfFallback']!;
 }
 
 class _AppLocalizationsDelegate
@@ -2282,7 +2289,7 @@ const Map<String, String> _en = <String, String>{
   'sourceUpdatedAt': 'Updated: {time}',
   'sourceSelect': 'Select generation sources',
   'sourceChange': 'Change sources',
-  'sourcePdfDirect': 'PDF is sent directly to Gemini without local extraction.',
+  'sourcePdfDirect': 'PDF is sent directly to Gemini when extracted text is not ready.',
   'sourceOptions': 'Source options',
   'sourcePreviewEmpty': 'No text to preview.',
   'sourceReplaceTextTitle': 'Replace text',
@@ -2450,6 +2457,13 @@ const Map<String, String> _en = <String, String>{
   'questionsExportCopied': 'Questions JSON copied to clipboard',
   'questionsExportFailed': 'Could not export questions',
   'questionsExportCancelled': 'Export cancelled',
+  'sourceViewText': 'View text',
+  'sourceExtractText': 'Extract text',
+  'sourceExtractionRunning': 'Extracting text… {done}/{total} pages',
+  'sourceExtractionPending': 'Text has not been extracted yet. Extraction runs in the background and can be resumed.',
+  'sourceExtractionFailed': 'Text extraction failed ({code}). You can retry.',
+  'sourceExtractionReady': 'Text is ready and tied to this PDF.',
+  'sourcePdfFallback': 'PDF is used directly until extracted text is ready.',
 };
 
 const Map<String, String> _ar = <String, String>{
@@ -3485,7 +3499,7 @@ const Map<String, String> _ar = <String, String>{
   'sourceUpdatedAt': 'آخر تحديث: {time}',
   'sourceSelect': 'اختر مصادر التوليد',
   'sourceChange': 'تغيير المصادر',
-  'sourcePdfDirect': 'ملف PDF يُرسل مباشرة إلى Gemini دون استخراج محلي.',
+  'sourcePdfDirect': 'ملف PDF يُرسل مباشرة إلى Gemini عندما لا يكون النص المستخرج جاهزًا.',
   'sourceOptions': 'خيارات المصدر',
   'sourcePreviewEmpty': 'لا يوجد نص لعرضه.',
   'sourceReplaceTextTitle': 'استبدال النص',
@@ -3653,4 +3667,11 @@ const Map<String, String> _ar = <String, String>{
   'questionsExportCopied': 'تم نسخ JSON للأسئلة إلى الحافظة',
   'questionsExportFailed': 'تعذر تصدير الأسئلة',
   'questionsExportCancelled': 'تم إلغاء التصدير',
+  'sourceViewText': 'عرض النص',
+  'sourceExtractText': 'استخراج النص',
+  'sourceExtractionRunning': 'جارٍ استخراج النص… {done}/{total} صفحة',
+  'sourceExtractionPending': 'لم يُستخرج النص بعد. يجري الاستخراج في الخلفية ويمكن استئنافه.',
+  'sourceExtractionFailed': 'فشل استخراج النص ({code}). يمكنك إعادة المحاولة.',
+  'sourceExtractionReady': 'النص جاهز ومرتبط بهذا الملف.',
+  'sourcePdfFallback': 'يُستخدم ملف PDF مباشرةً حتى يصبح النص المستخرج جاهزًا.',
 };

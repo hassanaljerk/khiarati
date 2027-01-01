@@ -8,8 +8,10 @@ import '../../domain/entities/ai_question_type.dart';
 import '../../domain/entities/material.dart';
 import '../../domain/services/material_import.dart';
 import '../../domain/services/page_processing.dart';
+import '../../domain/services/source_text_document.dart';
 import 'ai_service.dart';
 import 'bank_transfer_service.dart';
+import 'source_text_extraction_service.dart';
 
 /// Raised when material extraction cannot start because no usable source is
 /// configured or a selected PDF file is missing.
@@ -56,6 +58,25 @@ class MaterialImportService {
           throw const MaterialImportException('sourceFileMissing');
         }
         pdfBytes = await File(source.filePath).readAsBytes();
+        final SourceTextDocument? ready = SourceTextDocument.decodeReady(
+          source.text,
+          fingerprint: SourceTextExtractionService.fingerprintFor(pdfBytes),
+        );
+        if (ready != null) {
+          return PageExtractionResult(
+            sourceFingerprint: ready.fingerprint,
+            pages: <SourcePage>[
+              for (int i = 0; i < ready.pages.length; i++)
+                SourcePage(
+                  pageNumber: i + 1,
+                  text: ready.pages[i],
+                  sourceId: ready.fingerprint,
+                  sourceTitle: title,
+                ),
+            ],
+            extractionVersion: SourceTextDocument.markerVersion,
+          );
+        }
       }
     } else if (material.sourceKind == 'pdf') {
       kind = 'pdf';
@@ -68,6 +89,27 @@ class MaterialImportService {
         throw const MaterialImportException('sourceFileMissing');
       }
       pdfBytes = await File(material.sourceFilePath).readAsBytes();
+      if (material.sourceText.trim().isNotEmpty) {
+        final SourceTextDocument? ready = SourceTextDocument.decodeReady(
+          material.sourceText,
+          fingerprint: SourceTextExtractionService.fingerprintFor(pdfBytes),
+        );
+        if (ready != null) {
+          return PageExtractionResult(
+            sourceFingerprint: ready.fingerprint,
+            pages: <SourcePage>[
+              for (int i = 0; i < ready.pages.length; i++)
+                SourcePage(
+                  pageNumber: i + 1,
+                  text: ready.pages[i],
+                  sourceId: ready.fingerprint,
+                  sourceTitle: title,
+                ),
+            ],
+            extractionVersion: SourceTextDocument.markerVersion,
+          );
+        }
+      }
     } else {
       kind = 'text';
       text = material.sourceText;

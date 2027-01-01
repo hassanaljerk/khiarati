@@ -141,7 +141,9 @@ class SourceCard extends StatelessWidget {
                   if (onPreview != null)
                     PopupMenuItem<String>(
                       value: 'preview',
-                      child: Text(l10n.sourcePreview),
+                      child: Text(
+                        source.isPdf ? l10n.sourceViewText : l10n.sourcePreview,
+                      ),
                     ),
                   if (onRename != null)
                     PopupMenuItem<String>(

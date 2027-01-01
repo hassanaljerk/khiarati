@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -21,6 +23,7 @@ import '../../domain/services/material_import.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/motion/app_page_route.dart';
 import '../question_banks/bank_routing.dart';
+import '../subjects/subject_source_actions.dart';
 import 'import_screen.dart';
 
 /// Dedicated entry screen for importing questions from a material. It clearly
@@ -212,6 +215,20 @@ class _MaterialAiImportScreenState
         ref.read(sourcesProvider(materialId)).value ?? const <SubjectSource>[];
     final SubjectSource? source =
         sources.isEmpty ? null : sources[_sourceIndex];
+    if (source != null && source.isPdf) {
+      final String path = source.filePath.trim();
+      if (path.isNotEmpty && File(path).existsSync()) {
+        try {
+          triggerSourceTextExtraction(
+            context,
+            source,
+            File(path).readAsBytesSync(),
+          );
+        } catch (_) {
+          // The PDF fallback is still available when reading fails.
+        }
+      }
+    }
     final int count = (int.tryParse(_count.text.trim()) ?? 10).clamp(1, 50);
     setState(() {
       _generating = true;

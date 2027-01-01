@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -10,8 +11,43 @@ import 'package:path/path.dart' as p;
 import '../../app/providers.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/widgets/dialogs.dart';
+import '../../domain/entities/ai_config.dart';
 import '../../domain/entities/material.dart';
+import '../../data/services/source_text_extraction_service.dart';
+import '../../domain/services/source_text_document.dart';
 import '../../l10n/app_localizations.dart';
+
+/// Starts background PDF text extraction when a key is configured. The
+/// operation is persisted by the service, so leaving the screen does not lose
+/// completed page ranges and the same PDF resumes instead of extracting twice.
+void triggerSourceTextExtraction(
+  BuildContext context,
+  SubjectSource source,
+  Uint8List pdfBytes,
+) {
+  if (!source.isPdf || pdfBytes.isEmpty) return;
+  final ProviderContainer container =
+      ProviderScope.containerOf(context, listen: false);
+  unawaited(() async {
+    try {
+      final AiConfig config = await container.read(aiConfigProvider.future);
+      final String? key = await container
+          .read(aiSettingsRepositoryProvider)
+          .readApiKey(config.provider);
+      if (key == null || key.trim().isEmpty) return;
+      await container.read(sourceTextExtractionServiceProvider).ensureExtracted(
+            source: source,
+            pdfBytes: pdfBytes,
+            config: config,
+            apiKey: key,
+          );
+      container.invalidate(sourcesProvider(source.materialId));
+      container.invalidate(materialsProvider);
+    } catch (_) {
+      // Progress/failure is visible in the source viewer and can be retried.
+    }
+  }());
+}
 
 /// Adds a pasted-text source to a subject and returns the saved row.
 Future<SubjectSource?> addTextSourceToSubject(
@@ -159,10 +195,7 @@ Future<SubjectSource?> addPdfSourceToSubject(
             filePath: target.path,
           ),
         );
-    ref.invalidate(sourcesProvider(materialId));
-    ref.invalidate(materialsProvider);
-    if (context.mounted) showAppSnack(context, l10n.workspaceSourceSaved);
-    return SubjectSource(
+    final SubjectSource saved = SubjectSource(
       id: id,
       materialId: materialId,
       title: file.name,
@@ -170,6 +203,13 @@ Future<SubjectSource?> addPdfSourceToSubject(
       fileName: file.name,
       filePath: target.path,
     );
+    ref.invalidate(sourcesProvider(materialId));
+    ref.invalidate(materialsProvider);
+    if (context.mounted) {
+      triggerSourceTextExtraction(context, saved, bytes);
+      showAppSnack(context, l10n.workspaceSourceSaved);
+    }
+    return saved;
   } catch (_) {
     if (context.mounted) showAppSnack(context, l10n.errorUnexpected);
     return null;
@@ -281,55 +321,175 @@ Future<void> deleteSourceWithConfirmation(
   if (context.mounted) showAppSnack(context, l10n.sourceDeleted);
 }
 
-/// Previews source content: real text for written sources, and file facts for
-/// PDFs (which are sent directly to Gemini without local extraction).
+/// Previews source content: real text for written sources, and for PDFs the
+/// fingerprint-bound extracted text when ready (otherwise background extraction
+/// status and a retry action). The PDF itself is always preserved.
 Future<void> previewSource(
   BuildContext context,
   SubjectSource source,
 ) async {
-  final AppLocalizations l10n = AppLocalizations.of(context);
   await showDialog<void>(
     context: context,
-    builder: (BuildContext dialogContext) => AlertDialog(
+    builder: (BuildContext dialogContext) =>
+        _SourcePreviewDialog(source: source),
+  );
+}
+
+class _SourcePreviewDialog extends ConsumerStatefulWidget {
+  const _SourcePreviewDialog({required this.source});
+
+  final SubjectSource source;
+
+  @override
+  ConsumerState<_SourcePreviewDialog> createState() =>
+      _SourcePreviewDialogState();
+}
+
+class _SourcePreviewDialogState extends ConsumerState<_SourcePreviewDialog> {
+  Uint8List? _bytes;
+  bool _missing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.source.isPdf) {
+      _loadBytes();
+    }
+  }
+
+  void _loadBytes() {
+    final String path = widget.source.filePath.trim();
+    if (path.isEmpty || !File(path).existsSync()) {
+      _missing = true;
+      return;
+    }
+    try {
+      final Uint8List bytes = File(path).readAsBytesSync();
+      if (bytes.isEmpty) {
+        _missing = true;
+        return;
+      }
+      _bytes = bytes;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final SourceTextExtractionService service =
+            ref.read(sourceTextExtractionServiceProvider);
+        final SourceTextDocument? ready =
+            service.readyDocument(widget.source, bytes);
+        if (ready != null) return;
+        triggerSourceTextExtraction(context, widget.source, bytes);
+      });
+    } catch (_) {
+      _missing = true;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final SubjectSource source = widget.source;
+    final Widget content;
+    if (!source.isPdf) {
+      content = SelectableText(
+        source.text.trim().isEmpty
+            ? l10n.sourcePreviewEmpty
+            : source.text.trim(),
+      );
+    } else if (_missing || _bytes == null) {
+      content = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(l10n.workspaceSourcePdfType),
+          const SizedBox(height: 8),
+          Text(l10n.sourcePdfDirect),
+          const SizedBox(height: 8),
+          Text(
+            l10n.sourceMissing,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        ],
+      );
+    } else {
+      final Uint8List bytes = _bytes!;
+      final SourceTextExtractionService service =
+          ref.watch(sourceTextExtractionServiceProvider);
+      content = ValueListenableBuilder<Map<String, SourceTextProgress>>(
+        valueListenable: service.progressNotifier,
+        builder: (
+          BuildContext context,
+          Map<String, SourceTextProgress> _,
+          Widget? child,
+        ) {
+          final SourceTextDocument? ready =
+              service.readyDocument(source, bytes);
+          if (ready != null) {
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(l10n.sourceExtractionReady),
+                const SizedBox(height: 8),
+                SelectableText(
+                  ready.renderedText,
+                  key: const ValueKey<String>('source-extracted-text'),
+                ),
+              ],
+            );
+          }
+          final SourceTextProgress? progress =
+              service.progressFor(source.materialId, bytes);
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(l10n.workspaceSourcePdfType),
+              const SizedBox(height: 8),
+              if (progress?.state ==
+                  SourceTextExtractionState.extracting) ...<Widget>[
+                const LinearProgressIndicator(minHeight: 2),
+                const SizedBox(height: 8),
+                Text(
+                  l10n.sourceExtractionRunning(
+                    progress!.completedPages,
+                    progress.totalPages == 0 ? 1 : progress.totalPages,
+                  ),
+                ),
+              ] else ...<Widget>[
+                Text(
+                  progress?.state == SourceTextExtractionState.failed
+                      ? l10n.sourceExtractionFailed(progress!.errorCode)
+                      : l10n.sourceExtractionPending,
+                ),
+                const SizedBox(height: 4),
+                Text(l10n.sourcePdfDirect),
+                const SizedBox(height: 8),
+                TextButton(
+                  key: const ValueKey<String>('source-extract-text'),
+                  onPressed: () =>
+                      triggerSourceTextExtraction(context, source, bytes),
+                  child: Text(l10n.sourceExtractText),
+                ),
+              ],
+            ],
+          );
+        },
+      );
+    }
+    return AlertDialog(
       title: Text(source.title),
       content: SizedBox(
         width: 480,
-        child: SingleChildScrollView(
-          child: source.isPdf
-              ? Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(l10n.workspaceSourcePdfType),
-                    const SizedBox(height: 8),
-                    Text(l10n.sourcePdfDirect),
-                    if (source.filePath.trim().isEmpty ||
-                        !File(source.filePath).existsSync()) ...<Widget>[
-                      const SizedBox(height: 8),
-                      Text(
-                        l10n.sourceMissing,
-                        style: TextStyle(
-                          color: Theme.of(dialogContext).colorScheme.error,
-                        ),
-                      ),
-                    ],
-                  ],
-                )
-              : SelectableText(
-                  source.text.trim().isEmpty
-                      ? l10n.sourcePreviewEmpty
-                      : source.text.trim(),
-                ),
-        ),
+        child: SingleChildScrollView(child: content),
       ),
       actions: <Widget>[
         TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(),
+          onPressed: () => Navigator.of(context).pop(),
           child: Text(l10n.commonClose),
         ),
       ],
-    ),
-  );
+    );
+  }
 }
 
 Future<void> _replaceTextContent(
@@ -426,17 +586,19 @@ Future<void> _replacePdfContent(
       ),
     );
     await target.writeAsBytes(bytes, flush: true);
-    await ref.read(bankRepositoryProvider).updateSource(
-          source.copyWith(
-            kind: 'pdf',
-            text: '',
-            fileName: file.name,
-            filePath: target.path,
-          ),
-        );
+    final SubjectSource replaced = source.copyWith(
+      kind: 'pdf',
+      text: '',
+      fileName: file.name,
+      filePath: target.path,
+    );
+    await ref.read(bankRepositoryProvider).updateSource(replaced);
     ref.invalidate(sourcesProvider(source.materialId));
     ref.invalidate(materialsProvider);
-    if (context.mounted) showAppSnack(context, l10n.sourceUpdated);
+    if (context.mounted) {
+      triggerSourceTextExtraction(context, replaced, bytes);
+      showAppSnack(context, l10n.sourceUpdated);
+    }
   } catch (_) {
     if (context.mounted) showAppSnack(context, l10n.errorUnexpected);
   }

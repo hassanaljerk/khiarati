@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 
 import '../core/constants/app_constants.dart';
 import '../data/database/app_database.dart';
@@ -24,6 +25,8 @@ import '../data/services/bank_transfer_service.dart';
 import '../data/services/import_service.dart';
 import '../data/services/material_import_service.dart';
 import '../data/services/question_deletion_service.dart';
+import '../data/services/source_text_extraction_service.dart';
+import '../data/services/source_text_store.dart';
 import '../domain/entities/ai_config.dart';
 import '../domain/entities/ai_generation_operation.dart';
 import '../domain/entities/ai_question_type.dart';
@@ -114,6 +117,19 @@ final Provider<AiGenerationOperationRepository>
     Provider<AiGenerationOperationRepository>(
   (Ref ref) => AiGenerationOperationRepository(ref.watch(appDatabaseProvider)),
 );
+
+final Provider<SourceTextExtractionService>
+    sourceTextExtractionServiceProvider =
+    Provider<SourceTextExtractionService>((Ref ref) {
+  final String dbPath = ref.watch(appDatabaseProvider).db.path;
+  return SourceTextExtractionService(
+    ai: ref.watch(aiServiceProvider),
+    store: SourceTextStore(
+      directory: p.join(p.dirname(dbPath), 'ai_source_text'),
+    ),
+    banks: ref.watch(bankRepositoryProvider),
+  );
+});
 
 final Provider<AiGenerationService> aiGenerationServiceProvider =
     Provider<AiGenerationService>(

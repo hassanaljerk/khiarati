@@ -1032,7 +1032,7 @@
   "sourceUpdatedAt": "آخر تحديث: {time}",
   "sourceSelect": "اختر مصادر التوليد",
   "sourceChange": "تغيير المصادر",
-  "sourcePdfDirect": "ملف PDF يُرسل مباشرة إلى Gemini دون استخراج محلي.",
+  "sourcePdfDirect": "ملف PDF يُرسل مباشرة إلى Gemini عندما لا يكون النص المستخرج جاهزًا.",
   "sourceOptions": "خيارات المصدر",
   "sourcePreviewEmpty": "لا يوجد نص لعرضه.",
   "sourceReplaceTextTitle": "استبدال النص",
@@ -1199,5 +1199,12 @@
   "questionsExportSaved": "تم حفظ ملف الأسئلة",
   "questionsExportCopied": "تم نسخ JSON للأسئلة إلى الحافظة",
   "questionsExportFailed": "تعذر تصدير الأسئلة",
-  "questionsExportCancelled": "تم إلغاء التصدير"
+  "questionsExportCancelled": "تم إلغاء التصدير",
+  "sourceViewText": "عرض النص",
+  "sourceExtractText": "استخراج النص",
+  "sourceExtractionRunning": "جارٍ استخراج النص… {done}/{total} صفحة",
+  "sourceExtractionPending": "لم يُستخرج النص بعد. يجري الاستخراج في الخلفية ويمكن استئنافه.",
+  "sourceExtractionFailed": "فشل استخراج النص ({code}). يمكنك إعادة المحاولة.",
+  "sourceExtractionReady": "النص جاهز ومرتبط بهذا الملف.",
+  "sourcePdfFallback": "يُستخدم ملف PDF مباشرةً حتى يصبح النص المستخرج جاهزًا."
 }

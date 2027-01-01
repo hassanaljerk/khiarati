@@ -20,10 +20,12 @@ import '../../domain/entities/ai_generation_request.dart';
 import '../../domain/entities/bank_overview.dart';
 import '../../domain/entities/material.dart';
 import '../../domain/entities/question_difficulty.dart';
+import '../../domain/services/source_text_document.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/motion/motion.dart';
 import '../ai_generation/generation_progress_screen.dart';
 import 'source_picker_sheet.dart';
+import 'subject_source_actions.dart';
 import 'subject_style.dart';
 
 /// Focused generation configuration: bank name, source confirmation, count,
@@ -403,14 +405,24 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
         return;
       }
       pdfBytes = await file.readAsBytes();
+      if (!mounted) return;
       if (pdfBytes.isEmpty) {
-        if (!mounted) return;
         setState(() => _error = l10n.v2SourceFileMissing);
         return;
       }
-      sourceKind = 'pdf';
       pdfFilename =
           pdf.fileName.trim().isEmpty ? pdf.title : pdf.fileName.trim();
+      final SourceTextDocument? ready = ref
+          .read(sourceTextExtractionServiceProvider)
+          .readyDocument(pdf, pdfBytes);
+      if (ready != null) {
+        sourceKind = 'text';
+        sourceText = ready.renderedText;
+        pdfBytes = null;
+      } else {
+        sourceKind = 'pdf';
+        triggerSourceTextExtraction(context, pdf, pdfBytes);
+      }
     } else {
       final StringBuffer buffer = StringBuffer();
       for (final SubjectSource source in _sources) {

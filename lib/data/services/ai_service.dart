@@ -13,7 +13,13 @@ import '../../domain/entities/ai_question_type.dart';
 /// A safe, coded Gemini failure. The API key is never included in [detail] or
 /// [toString].
 class AiException implements Exception {
-  const AiException(this.code, {this.detail, this.retryAfter});
+  const AiException(
+    this.code, {
+    this.detail,
+    this.retryAfter,
+    this.dailyQuota = false,
+    this.perMinuteQuota = false,
+  });
 
   /// One of: missingKey, invalidKey, permissionDenied, modelNotFound,
   /// unsupportedModel, quota, network, server, request, empty, malformed,
@@ -23,6 +29,14 @@ class AiException implements Exception {
 
   /// Optional server-requested delay (Retry-After) for 429/503 responses.
   final Duration? retryAfter;
+
+  /// True when the provider's quotaId/violation identifies a per-day quota.
+  /// Daily quota failures must not be retried; already saved questions stay.
+  final bool dailyQuota;
+
+  /// True when the provider identifies a per-minute quota. These wait for the
+  /// server delay (or a short default) and can be resumed.
+  final bool perMinuteQuota;
 
   /// Transient failures may be retried safely.
   bool get isTransient => code == 'network' || code == 'server';
@@ -518,9 +532,7 @@ class AiService {
       final bool eligible = fallback.isNotEmpty &&
           fallback != primary &&
           geminiModelSpec(fallback) != null &&
-          (error.code == 'server' ||
-              error.code == 'modelNotFound' ||
-              error.code == 'quota');
+          (error.code == 'server' || error.code == 'modelNotFound');
       if (!eligible) rethrow;
       final bool available = await _isModelAvailable(
           config: config, apiKey: apiKey, model: fallback);
@@ -604,13 +616,16 @@ class AiService {
         final String body =
             await response.stream.bytesToString().timeout(_timeout);
         final _ProviderError error = _parseProviderError(body);
+        final String code = _classifyHttpError(response.statusCode, error);
         throw AiException(
-          _classifyHttpError(response.statusCode, error),
+          code,
           detail: _sanitize(
             error.detail.isEmpty ? body.trim() : error.detail,
             key,
           ),
           retryAfter: _parseRetryAfter(response.headers['retry-after']),
+          dailyQuota: code == 'quota' && _isDailyQuotaError(error),
+          perMinuteQuota: code == 'quota' && _isPerMinuteQuotaError(error),
         );
       }
       final String contentType =
@@ -981,6 +996,7 @@ class AiService {
           // short Retry-After; authentication/request errors never retry.
           final bool retryable = error.isTransient ||
               (error.isRateLimited &&
+                  !error.dailyQuota &&
                   error.retryAfter != null &&
                   error.retryAfter! <= maxBackoff);
           if (!retryable || attempt >= _maxAttempts) rethrow;
@@ -1044,6 +1060,8 @@ class AiService {
           apiKey,
         ),
         retryAfter: _parseRetryAfter(response.headers['retry-after']),
+        dailyQuota: code == 'quota' && _isDailyQuotaError(error),
+        perMinuteQuota: code == 'quota' && _isPerMinuteQuotaError(error),
       );
     }
     final Object? decoded;
@@ -1122,6 +1140,27 @@ class AiService {
     String message = '';
     String status = '';
     final List<String> reasons = <String>[];
+    final List<String> quotaIds = <String>[];
+    void collectQuotaIds(Object? value) {
+      if (value is Map) {
+        for (final MapEntry<Object?, Object?> entry in value.entries) {
+          final String key = '${entry.key}'.toLowerCase();
+          final Object? child = entry.value;
+          if (child is String &&
+              (key.contains('quotaid') ||
+                  key == 'quota_id' ||
+                  key == 'quotametric')) {
+            quotaIds.add(child.trim());
+          }
+          collectQuotaIds(child);
+        }
+      } else if (value is List) {
+        for (final Object? item in value) {
+          collectQuotaIds(item);
+        }
+      }
+    }
+
     try {
       final Object? decoded = jsonDecode(body);
       if (decoded is Map && decoded['error'] is Map) {
@@ -1141,6 +1180,7 @@ class AiService {
             }
           }
         }
+        collectQuotaIds(error);
       }
     } on FormatException {
       // Fall through to plain text body.
@@ -1150,7 +1190,27 @@ class AiService {
       if (status.isNotEmpty) status,
       ...reasons.where((String r) => r.isNotEmpty),
     ];
-    return _ProviderError(status: status, detail: parts.join(' · '));
+    return _ProviderError(
+      status: status,
+      detail: parts.join(' · '),
+      quotaIds: quotaIds,
+    );
+  }
+
+  bool _isDailyQuotaError(_ProviderError error) {
+    final String lower = error.detail.toLowerCase();
+    return error.quotaIds.any(
+          (String id) => id.toLowerCase().contains('perday'),
+        ) ||
+        lower.contains('perday');
+  }
+
+  bool _isPerMinuteQuotaError(_ProviderError error) {
+    final String lower = error.detail.toLowerCase();
+    return error.quotaIds.any(
+          (String id) => id.toLowerCase().contains('perminute'),
+        ) ||
+        lower.contains('perminute');
   }
 
   String _classifyHttpError(int status, _ProviderError error) {
@@ -1206,8 +1266,13 @@ class AiService {
 }
 
 class _ProviderError {
-  const _ProviderError({required this.status, required this.detail});
+  const _ProviderError({
+    required this.status,
+    required this.detail,
+    this.quotaIds = const <String>[],
+  });
 
   final String status;
   final String detail;
+  final List<String> quotaIds;
 }

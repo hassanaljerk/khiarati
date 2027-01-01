@@ -1032,7 +1032,7 @@
   "sourceUpdatedAt": "Updated: {time}",
   "sourceSelect": "Select generation sources",
   "sourceChange": "Change sources",
-  "sourcePdfDirect": "PDF is sent directly to Gemini without local extraction.",
+  "sourcePdfDirect": "PDF is sent directly to Gemini when extracted text is not ready.",
   "sourceOptions": "Source options",
   "sourcePreviewEmpty": "No text to preview.",
   "sourceReplaceTextTitle": "Replace text",
@@ -1199,5 +1199,12 @@
   "questionsExportSaved": "Questions file saved",
   "questionsExportCopied": "Questions JSON copied to clipboard",
   "questionsExportFailed": "Could not export questions",
-  "questionsExportCancelled": "Export cancelled"
+  "questionsExportCancelled": "Export cancelled",
+  "sourceViewText": "View text",
+  "sourceExtractText": "Extract text",
+  "sourceExtractionRunning": "Extracting text… {done}/{total} pages",
+  "sourceExtractionPending": "Text has not been extracted yet. Extraction runs in the background and can be resumed.",
+  "sourceExtractionFailed": "Text extraction failed ({code}). You can retry.",
+  "sourceExtractionReady": "Text is ready and tied to this PDF.",
+  "sourcePdfFallback": "PDF is used directly until extracted text is ready."
 }
