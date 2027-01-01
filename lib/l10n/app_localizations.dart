@@ -1237,6 +1237,18 @@ class AppLocalizations {
   String sourceExtractionFailed(Object code) => _strings['sourceExtractionFailed']!.replaceAll('{code}', code.toString());
   String get sourceExtractionReady => _strings['sourceExtractionReady']!;
   String get sourcePdfFallback => _strings['sourcePdfFallback']!;
+  String get aiThinkingLevel => _strings['aiThinkingLevel']!;
+  String get aiThinkingLevelDesc => _strings['aiThinkingLevelDesc']!;
+  String get aiThinkingLevelAuto => _strings['aiThinkingLevelAuto']!;
+  String get aiThinkingLevelMinimal => _strings['aiThinkingLevelMinimal']!;
+  String get aiThinkingLevelLow => _strings['aiThinkingLevelLow']!;
+  String get aiThinkingLevelMedium => _strings['aiThinkingLevelMedium']!;
+  String get aiThinkingLevelHigh => _strings['aiThinkingLevelHigh']!;
+  String get aiErrorDailyQuota => _strings['aiErrorDailyQuota']!;
+  String get aiErrorMinuteQuota => _strings['aiErrorMinuteQuota']!;
+  String get materialAiStop => _strings['materialAiStop']!;
+  String get materialAiStopped => _strings['materialAiStopped']!;
+  String get materialAiTypeLocked => _strings['materialAiTypeLocked']!;
 }
 
 class _AppLocalizationsDelegate
@@ -2464,6 +2476,18 @@ const Map<String, String> _en = <String, String>{
   'sourceExtractionFailed': 'Text extraction failed ({code}). You can retry.',
   'sourceExtractionReady': 'Text is ready and tied to this PDF.',
   'sourcePdfFallback': 'PDF is used directly until extracted text is ready.',
+  'aiThinkingLevel': 'Thinking level',
+  'aiThinkingLevelDesc': 'Auto uses the lowest level for Fast mode and the standard task mapping for other modes. Unsupported levels fall back to the nearest supported level for the selected model.',
+  'aiThinkingLevelAuto': 'Auto',
+  'aiThinkingLevelMinimal': 'Minimal',
+  'aiThinkingLevelLow': 'Low',
+  'aiThinkingLevelMedium': 'Medium',
+  'aiThinkingLevelHigh': 'High',
+  'aiErrorDailyQuota': 'The provider\'s daily quota was reached. Already saved questions were kept; try again tomorrow or use another key.',
+  'aiErrorMinuteQuota': 'The provider\'s per-minute quota was reached. Wait for the requested delay and resume.',
+  'materialAiStop': 'Stop',
+  'materialAiStopped': 'Generation stopped. The questions already generated were kept.',
+  'materialAiTypeLocked': 'Question type is locked after generation starts.',
 };
 
 const Map<String, String> _ar = <String, String>{
@@ -3674,4 +3698,16 @@ const Map<String, String> _ar = <String, String>{
   'sourceExtractionFailed': 'فشل استخراج النص ({code}). يمكنك إعادة المحاولة.',
   'sourceExtractionReady': 'النص جاهز ومرتبط بهذا الملف.',
   'sourcePdfFallback': 'يُستخدم ملف PDF مباشرةً حتى يصبح النص المستخرج جاهزًا.',
+  'aiThinkingLevel': 'مستوى التفكير',
+  'aiThinkingLevelDesc': 'تلقائي يستخدم أقل مستوى في الوضع السريع والتوزيع المعتاد حسب النوع في الأوضاع الأخرى. المستويات غير المدعومة تُستبدل بأقرب مستوى يدعمه النموذج المحدد.',
+  'aiThinkingLevelAuto': 'تلقائي',
+  'aiThinkingLevelMinimal': 'أدنى',
+  'aiThinkingLevelLow': 'منخفض',
+  'aiThinkingLevelMedium': 'متوسط',
+  'aiThinkingLevelHigh': 'مرتفع',
+  'aiErrorDailyQuota': 'تم بلوغ حد الاستخدام اليومي لدى المزود. تم الاحتفاظ بالأسئلة المحفوظة؛ حاول غداً أو استخدم مفتاحاً آخر.',
+  'aiErrorMinuteQuota': 'تم بلوغ حد الاستخدام في الدقيقة لدى المزود. انتظر المدة المطلوبة ثم تابع.',
+  'materialAiStop': 'إيقاف',
+  'materialAiStopped': 'تم إيقاف التوليد. تم الاحتفاظ بالأسئلة التي أُنشئت.',
+  'materialAiTypeLocked': 'نوع الأسئلة مقفل بعد بدء التوليد.',
 };

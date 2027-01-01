@@ -232,6 +232,184 @@ class QuestionVerifier {
     return null;
   }
 
+  // ---------------------------------------------------------------------
+  // Open-answer second check (Accurate mode only, mismatch only).
+  // ---------------------------------------------------------------------
+
+  static const String openSecondCheckPromptVersion =
+      'question-verifier-open-v1';
+
+  static const Map<String, Object?> openSecondCheckResponseSchema =
+      <String, Object?>{
+    'type': 'object',
+    'properties': <String, Object?>{
+      'checks': <String, Object?>{
+        'type': 'array',
+        'items': <String, Object?>{
+          'type': 'object',
+          'properties': <String, Object?>{
+            'questionId': <String, Object?>{'type': 'string'},
+            'originalCorrect': <String, Object?>{'type': 'boolean'},
+            'independentCorrect': <String, Object?>{'type': 'boolean'},
+            'equivalent': <String, Object?>{'type': 'boolean'},
+            'sourceSupports': <String, Object?>{'type': 'boolean'},
+            'reason': <String, Object?>{'type': 'string'},
+          },
+          'required': <String>[
+            'questionId',
+            'originalCorrect',
+            'independentCorrect',
+            'equivalent',
+            'sourceSupports',
+            'reason',
+          ],
+          'additionalProperties': false,
+        },
+      },
+    },
+    'required': <String>['checks'],
+    'additionalProperties': false,
+  };
+
+  static String buildOpenAnswerSecondCheckPrompt(
+    List<OpenAnswerVerificationQuestion> questions,
+  ) {
+    final StringBuffer buffer = StringBuffer();
+    buffer.writeln('OPEN ANSWER SECOND CHECK ($openSecondCheckPromptVersion)');
+    buffer.writeln(
+      'Two answers to an open-ended question differ textually. Using ONLY the '
+      'supplied source item, evaluate BOTH answers independently against the '
+      'source. Do not prefer the original answer or the independent answer.',
+    );
+    buffer.writeln();
+    buffer.writeln('RULES');
+    buffer.writeln(
+      '1. originalCorrect=true only when the original answer is factually '
+      'correct according to the source item.',
+    );
+    buffer.writeln(
+      '2. independentCorrect=true only when the independent answer is '
+      'factually correct according to the source item.',
+    );
+    buffer.writeln(
+      '3. equivalent=true when the two answers express the same meaning, even '
+      'if their wording differs; otherwise false.',
+    );
+    buffer.writeln(
+      '4. sourceSupports=true only when the source item directly supports the '
+      'question and its answer.',
+    );
+    buffer.writeln(
+      '5. Return one check per questionId. Return JSON only and never invent '
+      'or rewrite an answer.',
+    );
+    for (final OpenAnswerVerificationQuestion question in questions) {
+      buffer.writeln();
+      buffer.writeln('QUESTION ${question.questionId}');
+      buffer.writeln('Question: ${question.question}');
+      buffer.writeln('Original answer: ${question.originalAnswer}');
+      buffer.writeln('Independent answer: ${question.independentAnswer}');
+      buffer.writeln('Source item:');
+      buffer.writeln(
+        '- itemId: ${question.sourceItem.id} | page: '
+        '${question.sourceItem.page} | kind: ${question.sourceItem.kind}',
+      );
+      buffer.writeln('  statement: ${question.sourceItem.statement}');
+      buffer.writeln('  quote: ${question.sourceItem.quote}');
+    }
+    buffer.writeln();
+    buffer.writeln(
+      'Return {"checks":[{"questionId":"...","originalCorrect":true,'
+      '"independentCorrect":true,"equivalent":true,"sourceSupports":true,'
+      '"reason":""}]}',
+    );
+    return buffer.toString();
+  }
+
+  static OpenAnswerSecondCheckParseResult parseOpenAnswerSecondCheck(
+    String raw, {
+    required Set<String> expectedIds,
+  }) {
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(extractJsonObject(raw));
+    } on FormatException {
+      return const OpenAnswerSecondCheckParseResult(
+        checks: <String, OpenAnswerSecondCheck>{},
+        issues: <String>['Second-check response was not valid JSON.'],
+      );
+    }
+    if (decoded is! Map) {
+      return const OpenAnswerSecondCheckParseResult(
+        checks: <String, OpenAnswerSecondCheck>{},
+        issues: <String>['Second-check response was not a JSON object.'],
+      );
+    }
+    final Object? rawChecks = decoded['checks'];
+    if (rawChecks is! List || rawChecks.isEmpty) {
+      return const OpenAnswerSecondCheckParseResult(
+        checks: <String, OpenAnswerSecondCheck>{},
+        issues: <String>['Second-check response did not contain checks.'],
+      );
+    }
+    final Map<String, OpenAnswerSecondCheck> checks =
+        <String, OpenAnswerSecondCheck>{};
+    final List<String> issues = <String>[];
+    for (final Object? rawCheck in rawChecks) {
+      if (rawCheck is! Map) {
+        issues.add('Second check was not an object.');
+        continue;
+      }
+      final Map<String, Object?> json = rawCheck.cast<String, Object?>();
+      final String id = (json['questionId'] as String?)?.trim() ?? '';
+      final Object? originalCorrect = json['originalCorrect'];
+      final Object? independentCorrect = json['independentCorrect'];
+      final Object? equivalent = json['equivalent'];
+      final Object? sourceSupports = json['sourceSupports'];
+      if (id.isEmpty || !expectedIds.contains(id)) {
+        issues.add('Second check returned an unknown questionId "$id".');
+        continue;
+      }
+      if (checks.containsKey(id)) {
+        issues.add('Second check duplicated questionId "$id".');
+        continue;
+      }
+      if (originalCorrect is! bool ||
+          independentCorrect is! bool ||
+          equivalent is! bool ||
+          sourceSupports is! bool) {
+        issues.add('Second check $id has invalid booleans.');
+        continue;
+      }
+      checks[id] = OpenAnswerSecondCheck(
+        questionId: id,
+        originalCorrect: originalCorrect,
+        independentCorrect: independentCorrect,
+        equivalent: equivalent,
+        sourceSupports: sourceSupports,
+        reason: (json['reason'] as String?)?.trim() ?? '',
+      );
+    }
+    for (final String expected in expectedIds) {
+      if (!checks.containsKey(expected)) {
+        issues.add('Second check is missing questionId "$expected".');
+      }
+    }
+    return OpenAnswerSecondCheckParseResult(checks: checks, issues: issues);
+  }
+
+  /// Returns null when the original answer may be kept, otherwise the
+  /// rejection reason. The original answer is never replaced by the
+  /// independent answer.
+  static String? evaluateOpenAnswerSecondCheck(
+    OpenAnswerSecondCheck check,
+  ) {
+    if (!check.sourceSupports) return 'unsupported';
+    if (check.originalCorrect) return null;
+    if (check.equivalent && check.independentCorrect) return null;
+    return 'mismatch';
+  }
+
   static String? _normalizeBoolean(String value) {
     final String normalized = value.trim().toLowerCase();
     if (normalized == 'true' || normalized == 'صح' || normalized == 'صحيح') {
@@ -256,4 +434,50 @@ class QuestionVerifier {
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
   }
+}
+
+class OpenAnswerVerificationQuestion {
+  const OpenAnswerVerificationQuestion({
+    required this.questionId,
+    required this.question,
+    required this.originalAnswer,
+    required this.independentAnswer,
+    required this.sourceItem,
+  });
+
+  final String questionId;
+  final String question;
+  final String originalAnswer;
+  final String independentAnswer;
+  final KnowledgeItem sourceItem;
+}
+
+class OpenAnswerSecondCheck {
+  const OpenAnswerSecondCheck({
+    required this.questionId,
+    required this.originalCorrect,
+    required this.independentCorrect,
+    required this.equivalent,
+    required this.sourceSupports,
+    required this.reason,
+  });
+
+  final String questionId;
+  final bool originalCorrect;
+  final bool independentCorrect;
+  final bool equivalent;
+  final bool sourceSupports;
+  final String reason;
+}
+
+class OpenAnswerSecondCheckParseResult {
+  const OpenAnswerSecondCheckParseResult({
+    required this.checks,
+    required this.issues,
+  });
+
+  final Map<String, OpenAnswerSecondCheck> checks;
+  final List<String> issues;
+
+  bool get isValid => issues.isEmpty && checks.isNotEmpty;
 }

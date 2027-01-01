@@ -132,10 +132,12 @@ class SourceTextExtractionService {
       apiKey: apiKey,
       isCancelled: isCancelled,
     );
-    _active[key] = future;
-    return future.whenComplete(() {
-      _active.remove(key);
+    late final Future<SourceTextDocument?> tracked;
+    tracked = future.whenComplete(() {
+      if (identical(_active[key], tracked)) _active.remove(key);
     });
+    _active[key] = tracked;
+    return tracked;
   }
 
   Future<SourceTextDocument?> _extract({
@@ -266,10 +268,6 @@ class SourceTextExtractionService {
           expectedTotalPages: totalPages == 0 ? null : totalPages,
         );
         if (!parsed.isValid) {
-          if (end > start) {
-            currentRangeSize = max(1, (end - start + 1) ~/ 2);
-            continue;
-          }
           throw SourceTextExtractionException(
             'sourceTextFailed',
             detail: parsed.issues.take(3).join(' '),

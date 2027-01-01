@@ -474,6 +474,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                   pdfFilename: pdfFilename,
                   sourceLanguage: _sourceLanguage,
                   targetLanguage: _targetLanguage,
+                  pipelineMode: 'fast',
                 ),
                 config: config,
               );

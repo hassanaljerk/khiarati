@@ -28,6 +28,10 @@ String aiErrorReason(AppLocalizations l10n, String code) {
       return l10n.aiErrorUnsupportedModel;
     case 'quota':
       return l10n.aiErrorQuota;
+    case 'dailyQuota':
+      return l10n.aiErrorDailyQuota;
+    case 'perMinuteQuota':
+      return l10n.aiErrorMinuteQuota;
     case 'network':
       return l10n.aiErrorNetwork;
     case 'server':
@@ -50,7 +54,16 @@ String aiErrorReason(AppLocalizations l10n, String code) {
 /// Localized failure reason plus the sanitized provider detail (for example
 /// the actual authentication error message) when one is available.
 String aiFailureText(AppLocalizations l10n, AiException error) {
-  final String reason = aiErrorReason(l10n, error.code);
+  final String reason = aiErrorReason(
+    l10n,
+    error.code == 'quota'
+        ? (error.dailyQuota
+            ? 'dailyQuota'
+            : error.perMinuteQuota
+                ? 'perMinuteQuota'
+                : error.code)
+        : error.code,
+  );
   final String detail = (error.detail ?? '').trim();
   if (detail.isEmpty) return reason;
   return '$reason ($detail)';

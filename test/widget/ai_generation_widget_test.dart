@@ -106,7 +106,7 @@ void main() {
     expect(find.text('Same as Source'), findsWidgets);
     expect(find.text('Generation mode'), findsWidgets);
     expect(find.text('Accurate (recommended)'), findsWidgets);
-    expect(find.text('Fast'), findsOneWidget);
+    expect(find.text('Fast'), findsWidgets);
     expect(find.text('Legacy batch (comparison)'), findsWidgets);
     expect(find.byKey(const ValueKey<String>('ai-pipeline-batch')),
         findsOneWidget);

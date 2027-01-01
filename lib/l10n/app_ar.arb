@@ -1206,5 +1206,17 @@
   "sourceExtractionPending": "لم يُستخرج النص بعد. يجري الاستخراج في الخلفية ويمكن استئنافه.",
   "sourceExtractionFailed": "فشل استخراج النص ({code}). يمكنك إعادة المحاولة.",
   "sourceExtractionReady": "النص جاهز ومرتبط بهذا الملف.",
-  "sourcePdfFallback": "يُستخدم ملف PDF مباشرةً حتى يصبح النص المستخرج جاهزًا."
+  "sourcePdfFallback": "يُستخدم ملف PDF مباشرةً حتى يصبح النص المستخرج جاهزًا.",
+  "aiThinkingLevel": "مستوى التفكير",
+  "aiThinkingLevelDesc": "تلقائي يستخدم أقل مستوى في الوضع السريع والتوزيع المعتاد حسب النوع في الأوضاع الأخرى. المستويات غير المدعومة تُستبدل بأقرب مستوى يدعمه النموذج المحدد.",
+  "aiThinkingLevelAuto": "تلقائي",
+  "aiThinkingLevelMinimal": "أدنى",
+  "aiThinkingLevelLow": "منخفض",
+  "aiThinkingLevelMedium": "متوسط",
+  "aiThinkingLevelHigh": "مرتفع",
+  "aiErrorDailyQuota": "تم بلوغ حد الاستخدام اليومي لدى المزود. تم الاحتفاظ بالأسئلة المحفوظة؛ حاول غداً أو استخدم مفتاحاً آخر.",
+  "aiErrorMinuteQuota": "تم بلوغ حد الاستخدام في الدقيقة لدى المزود. انتظر المدة المطلوبة ثم تابع.",
+  "materialAiStop": "إيقاف",
+  "materialAiStopped": "تم إيقاف التوليد. تم الاحتفاظ بالأسئلة التي أُنشئت.",
+  "materialAiTypeLocked": "نوع الأسئلة مقفل بعد بدء التوليد."
 }

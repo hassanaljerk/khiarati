@@ -174,6 +174,8 @@ class _MaterialAiImportScreenState
   int _totalPages = 0;
   String? _error;
   MaterialImportResult? _result;
+  MaterialImportCancellation? _cancellation;
+  AiQuestionType? _generatedType;
 
   @override
   void initState() {
@@ -230,10 +232,14 @@ class _MaterialAiImportScreenState
       }
     }
     final int count = (int.tryParse(_count.text.trim()) ?? 10).clamp(1, 50);
+    final MaterialImportCancellation cancellation =
+        MaterialImportCancellation();
     setState(() {
       _generating = true;
       _error = null;
       _result = null;
+      _generatedType = null;
+      _cancellation = cancellation;
       _currentPage = 0;
       _totalPages = 0;
     });
@@ -246,6 +252,7 @@ class _MaterialAiImportScreenState
         if (!mounted) return;
         setState(() {
           _generating = false;
+          _cancellation = null;
           _error = l10n.materialAiMissingKey;
         });
         return;
@@ -258,6 +265,7 @@ class _MaterialAiImportScreenState
                 apiKey: key,
                 questionType: _type,
                 totalCount: count,
+                cancellation: cancellation,
                 onProgress: (int current, int total) {
                   if (!mounted) return;
                   setState(() {
@@ -269,12 +277,24 @@ class _MaterialAiImportScreenState
       if (!mounted) return;
       setState(() {
         _result = result;
+        _generatedType = result.questionType ?? _type;
         _generating = false;
+        _cancellation = null;
+        if (result.cancelled) {
+          _error = l10n.materialAiStopped;
+        } else if (result.fatalErrorCode.isNotEmpty) {
+          _error = result.fatalErrorCode == 'dailyQuota'
+              ? l10n.aiErrorDailyQuota
+              : '${l10n.materialAiFailed}: ${result.fatalErrorCode}';
+        } else {
+          _error = null;
+        }
       });
     } on MaterialImportException catch (error) {
       if (!mounted) return;
       setState(() {
         _generating = false;
+        _cancellation = null;
         _error = error.code == 'sourceFileMissing'
             ? l10n.materialAiNoSource
             : l10n.materialAiNoSource;
@@ -283,12 +303,14 @@ class _MaterialAiImportScreenState
       if (!mounted) return;
       setState(() {
         _generating = false;
+        _cancellation = null;
         _error = '${l10n.materialAiFailed}: ${error.code}';
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _generating = false;
+        _cancellation = null;
         _error = l10n.materialAiFailed;
       });
     }
@@ -312,10 +334,11 @@ class _MaterialAiImportScreenState
       _error = null;
     });
     try {
+      final AiQuestionType savedType = _generatedType ?? _type;
       final report = await ref.read(materialImportServiceProvider).save(
             materialId: materialId,
             bankTitle: title,
-            questionType: _type,
+            questionType: savedType,
             language: 'mixed',
             result: result,
           );
@@ -331,7 +354,7 @@ class _MaterialAiImportScreenState
             bankId: report.bankId,
             title: bank?.title ?? report.bankTitle,
             resourceKind: bank?.resourceKind ?? 'questions',
-            questionType: bank?.questionType ?? _type,
+            questionType: bank?.questionType ?? _generatedType ?? _type,
           ),
         ),
       );
@@ -438,13 +461,20 @@ class _MaterialAiImportScreenState
                   child: Text(_typeLabel(l10n, type)),
                 ),
             ],
-            onChanged: _generating || _saving
+            onChanged: _generating || _saving || _result != null
                 ? null
                 : (AiQuestionType? value) {
                     if (value != null) setState(() => _type = value);
                   },
           ),
         ),
+        if (_result != null) ...<Widget>[
+          const SizedBox(height: 6),
+          Text(
+            l10n.materialAiTypeLocked,
+            style: TextStyle(color: palette.sub, fontSize: 12),
+          ),
+        ],
         const SizedBox(height: 12),
         AppTextField(
           l10n.aiQuestionCount,
@@ -460,6 +490,14 @@ class _MaterialAiImportScreenState
             style: TextStyle(color: palette.sub, fontSize: 13),
           ),
           const SizedBox(height: 12),
+          AppButton(
+            l10n.materialAiStop,
+            key: const ValueKey<String>('material-ai-stop'),
+            color: palette.danger,
+            foregroundColor: palette.onPrimary,
+            onPressed:
+                _cancellation == null ? null : () => _cancellation!.cancel(),
+          ),
         ] else
           AppButton(
             l10n.materialAiStart,

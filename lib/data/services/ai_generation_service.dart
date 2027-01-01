@@ -23,7 +23,9 @@ import '../../domain/entities/question.dart';
 import '../../domain/entities/question_bank.dart';
 import '../../domain/services/ai_generated_questions_parser.dart';
 import '../../domain/services/ai_prompt_engine.dart';
+import '../../domain/services/fast_source_sections.dart';
 import '../../domain/services/generation_allocator.dart';
+import '../../domain/services/generation_slot_ledger.dart';
 import '../../domain/services/incremental_json_parser.dart';
 import '../../domain/services/option_shuffler.dart';
 import '../../domain/services/output_language.dart';
@@ -161,6 +163,7 @@ class AiGenerationService {
   /// ends with status [AiGenerationStatus.paused] so it can be resumed later.
   final Set<String> _stopRequests = <String>{};
   final Set<String> _cancelRequests = <String>{};
+  final Map<String, Object> _activeRunTokens = <String, Object>{};
 
   /// Requests a graceful stop after the current in-flight request finishes.
   /// Already saved batches are never rolled back or deleted.
@@ -378,6 +381,14 @@ class AiGenerationService {
       rejectedReasons[reason] = (rejectedReasons[reason] ?? 0) + count;
     }
 
+    void addStream(AiStreamOutput output) {
+      requestCount += output.requestCount;
+      inputTokens += output.inputTokens;
+      outputTokens += output.outputTokens;
+      thinkingTokens += output.thinkingTokens;
+      cachedTokens += output.cachedTokens;
+    }
+
     Future<void> stage(
       AiGenerationStage next, {
       int? generated,
@@ -525,9 +536,545 @@ class AiGenerationService {
         }
       }
 
+      if (current.isFastPipeline) {
+        final Object runToken = Object();
+        _activeRunTokens[current.id] = runToken;
+        try {
+          final List<String> sectionTexts = current.sourceKind == 'pdf'
+              ? <String>['']
+              : const FastSourceSectionSplitter().split(current.sourceText);
+          if (sectionTexts.isEmpty) {
+            throw const AiGenerationException('missingSource');
+          }
+          final List<_FastSectionState> sections = <_FastSectionState>[
+            for (int i = 0; i < sectionTexts.length; i++)
+              _FastSectionState(index: i, text: sectionTexts[i]),
+          ];
+          final GenerationSlotLedger ledger = GenerationSlotLedger(
+            requested: current.requestedCount,
+            initialSaved: current.generatedCount,
+          );
+          final _AdaptiveGate gate = _AdaptiveGate(
+            maxParallel: sections.length < AppConstants.aiPipelineMaxParallel
+                ? sections.length
+                : AppConstants.aiPipelineMaxParallel,
+          );
+          final _AsyncMutex stateMutex = _AsyncMutex();
+          int streamGenerated = current.generatedCount;
+          int streamBatches = current.completedBatches;
+          int streamRejected = current.rejectedDuplicates;
+          bool stopRequested = false;
+          bool targetReached = streamGenerated >= current.requestedCount;
+          String? fatalCode;
+          String fatalDetail = '';
+          AiConfig activeConfig = config;
+          int nextSectionCursor = 0;
+
+          bool isRunActive() =>
+              identical(_activeRunTokens[current.id], runToken);
+          bool shouldCancelStreams() =>
+              stopRequested ||
+              fatalCode != null ||
+              targetReached ||
+              !isRunActive() ||
+              _stopRequests.contains(current.id);
+
+          if (targetReached) {
+            applyMetrics();
+            current = current.copyWith(
+              status: AiGenerationStatus.completed,
+              stage: AiGenerationStage.completed,
+              generatedCount: streamGenerated,
+              completedBatches: streamBatches,
+              rejectedDuplicates: streamRejected,
+              updatedAt: _clock(),
+              finishedAt: _clock(),
+            );
+            await _operations.update(current);
+            onUpdate?.call(current);
+            return current;
+          }
+
+          await stage(AiGenerationStage.generatingQuestions);
+
+          Future<void> processFastRow(
+            Map<String, Object?> row,
+            _FastSectionState section,
+            AiGenerationRequest sectionRequest,
+            _FastRequestState requestState,
+          ) async {
+            await stateMutex.run(() async {
+              if (!isRunActive() ||
+                  stopRequested ||
+                  fatalCode != null ||
+                  targetReached ||
+                  _stopRequests.contains(current.id)) {
+                if (isRunActive() && _stopRequests.contains(current.id)) {
+                  stopRequested = true;
+                }
+                return;
+              }
+              if (requestState.localReserved <= 0) return;
+              await stage(AiGenerationStage.validatingQuestions);
+              AiGeneratedQuestion? candidate;
+              if (current.isFlashcards) {
+                final AiFlashcardParseResult parsed = _parser.parseFlashcards(
+                  jsonEncode(<String, Object?>{
+                    'cards': <Object?>[row],
+                  }),
+                );
+                if (parsed.cards.isNotEmpty && parsed.issues.isEmpty) {
+                  final AiGeneratedFlashcard card = parsed.cards.single;
+                  candidate = AiGeneratedQuestion(
+                    question: card.front,
+                    correctAnswer: card.back,
+                    explanation: card.explanation,
+                    learningObjective: card.learningObjective,
+                    questionType: AiQuestionType.multipleChoice,
+                    difficulty: current.difficulty,
+                    sourceReference: 'fast-section-${section.index + 1}',
+                    sourceItemId: 'fast-section-${section.index + 1}',
+                  );
+                }
+              } else {
+                final AiBatchParseResult parsed = _parser.parse(
+                  raw: jsonEncode(<String, Object?>{
+                    'questions': <Object?>[row],
+                  }),
+                  request: sectionRequest,
+                );
+                if (parsed.questions.isNotEmpty && parsed.issues.isEmpty) {
+                  candidate = parsed.questions.single.copyWith(
+                    sourceReference: 'fast-section-${section.index + 1}',
+                    sourceItemId: 'fast-section-${section.index + 1}',
+                  );
+                }
+              }
+              if (candidate == null ||
+                  !_isSingleSentenceExplanation(candidate.explanation)) {
+                requestState.localReserved--;
+                ledger.release(1);
+                addRejection('invalid', 1);
+                return;
+              }
+              if (candidate.questionType == AiQuestionType.multipleChoice &&
+                  candidate.options.length == 4) {
+                final Question temp = Question(
+                  bankId: bankId,
+                  externalId: '${current.id}-fast-validate',
+                  text: candidate.question,
+                  options: <QuestionOption>[
+                    for (int i = 0; i < candidate.options.length; i++)
+                      QuestionOption(position: i, text: candidate.options[i]),
+                  ],
+                  correctAnswerIndex: candidate.correctAnswerIndex,
+                );
+                final ShuffledQuestion shuffled =
+                    const OptionShuffler().shuffle(temp);
+                candidate = candidate.copyWith(
+                  options: <String>[
+                    for (final QuestionOption option
+                        in shuffled.question.options)
+                      option.text,
+                  ],
+                  correctAnswerIndex: shuffled.question.correctAnswerIndex,
+                );
+              }
+              final List<AiGeneratedQuestion> deduped = _deduplicator.filter(
+                <AiGeneratedQuestion>[candidate],
+                existing: existing,
+              );
+              if (deduped.isEmpty) {
+                requestState.localReserved--;
+                ledger.release(1);
+                streamRejected++;
+                addRejection('duplicate', 1);
+                return;
+              }
+              final AiGeneratedQuestion accepted = deduped.single;
+              final int externalSequence = streamGenerated + 1;
+              try {
+                if (current.isFlashcards) {
+                  await _saveFlashcardBatch(
+                    bankId: bankId,
+                    materialId: current.materialId,
+                    questions: <AiGeneratedQuestion>[accepted],
+                  );
+                } else {
+                  await _saveSingleGeneratedQuestion(
+                    operationId: current.id,
+                    bankId: bankId,
+                    materialId: current.materialId,
+                    question: accepted,
+                    externalId: '${current.id}-fast-$externalSequence',
+                  );
+                }
+              } catch (error) {
+                requestState.localReserved--;
+                ledger.release(1);
+                fatalCode = 'saveFailed';
+                fatalDetail = '$error';
+                return;
+              }
+              if (!ledger.consumeReserved()) {
+                requestState.localReserved--;
+                return;
+              }
+              requestState.localReserved--;
+              requestState.accepted++;
+              streamGenerated++;
+              existing.add(DedupeRecord.fromGenerated(accepted));
+              tested.add(
+                _testedLabel(
+                  question: accepted.question,
+                  objective: accepted.learningObjective,
+                  answer: accepted.answerText,
+                ),
+              );
+              markFirstQuestionIfNeeded(streamGenerated);
+              applyMetrics();
+              current = current.copyWith(
+                generatedCount: streamGenerated,
+                completedBatches: streamBatches,
+                rejectedDuplicates: streamRejected,
+                stage: AiGenerationStage.savingBank,
+                updatedAt: _clock(),
+              );
+              await _operations.update(current);
+              onUpdate?.call(current);
+              if (_stopRequests.contains(current.id)) {
+                stopRequested = true;
+              }
+              if (ledger.saved >= ledger.requested) {
+                targetReached = true;
+              }
+            });
+          }
+
+          Future<void> runFastRequest(
+            _FastSectionState section,
+            int granted,
+          ) async {
+            final _FastRequestState requestState = _FastRequestState(granted);
+            int attempts = 0;
+            bool streamCompleted = false;
+            String usedModel = activeConfig.model;
+            try {
+              while (true) {
+                if (shouldCancelStreams() ||
+                    _stopRequests.contains(current.id)) {
+                  if (isRunActive() && _stopRequests.contains(current.id)) {
+                    stopRequested = true;
+                  }
+                  break;
+                }
+                attempts++;
+                final List<String> testedSnapshot = tested.length > 250
+                    ? tested.sublist(tested.length - 250)
+                    : List<String>.of(tested);
+                final AiGenerationRequest sectionRequest = AiGenerationRequest(
+                  materialId: current.materialId,
+                  materialTitle: current.materialTitle,
+                  questionType: current.questionType,
+                  questionCount: granted,
+                  difficulty: current.difficulty,
+                  outputLanguage: current.outputLanguage,
+                  lectureTitle: current.sourceTitle,
+                  sourceKind: current.sourceKind,
+                  sourceText: current.sourceKind == 'pdf' ? '' : section.text,
+                  sourceLanguage: current.sourceLanguage,
+                  targetLanguage: current.targetLanguage,
+                  resourceKind: current.resourceKind,
+                  sourceQuotes: const <String>[],
+                  pipelineMode: 'fast',
+                );
+                final String prompt = _promptEngine.buildFastSectionPrompt(
+                  request: sectionRequest,
+                  batchNumber: section.attempts + 1,
+                  batchCount: max(
+                    1,
+                    (current.requestedCount / AppConstants.aiPipelineBatchSize)
+                        .ceil(),
+                  ),
+                  batchSize: granted,
+                  alreadyTested: testedSnapshot,
+                );
+                final IncrementalJsonArrayParser streamParser =
+                    IncrementalJsonArrayParser(
+                  arrayKey: current.isFlashcards ? 'cards' : 'questions',
+                );
+                bool attemptCompleted = false;
+                try {
+                  await stateMutex.run(
+                    () => stage(AiGenerationStage.generatingQuestions),
+                  );
+                  await gate.acquire();
+                  final AiStreamOutput output;
+                  try {
+                    output = await _ai.generateQuestionsStreaming(
+                      config: activeConfig,
+                      apiKey: apiKey,
+                      prompt: prompt,
+                      responseJsonSchema: current.isFlashcards
+                          ? _promptEngine.flashcardResponseSchema()
+                          : _promptEngine.responseSchema(current.questionType),
+                      pdfBytes: current.sourceKind == 'pdf' ? inlinePdf : null,
+                      pdfFilename: current.sourceKind == 'pdf'
+                          ? current.sourceTitle
+                          : null,
+                      fileUri: current.sourceKind == 'pdf' &&
+                              current.sourceRemoteUri.isNotEmpty
+                          ? current.sourceRemoteUri
+                          : null,
+                      fileMimeType: current.sourceKind == 'pdf'
+                          ? 'application/pdf'
+                          : null,
+                      thinkingLevel: AiService.resolveConfiguredThinkingLevel(
+                        config: activeConfig,
+                        type: current.questionType,
+                        flashcards: current.isFlashcards,
+                        fast: true,
+                      ),
+                      isCancelled: shouldCancelStreams,
+                      onText: (String delta) async {
+                        final List<Map<String, Object?>> rows =
+                            streamParser.feed(delta);
+                        for (final Map<String, Object?> row in rows) {
+                          if (!isRunActive() ||
+                              stopRequested ||
+                              fatalCode != null ||
+                              targetReached ||
+                              _stopRequests.contains(current.id)) {
+                            if (isRunActive() &&
+                                _stopRequests.contains(current.id)) {
+                              stopRequested = true;
+                            }
+                            break;
+                          }
+                          requestState.rowsSeen++;
+                          await processFastRow(
+                            row,
+                            section,
+                            sectionRequest,
+                            requestState,
+                          );
+                          if (targetReached ||
+                              stopRequested ||
+                              fatalCode != null) {
+                            break;
+                          }
+                        }
+                      },
+                    );
+                  } finally {
+                    gate.release();
+                  }
+                  addStream(output);
+                  if (output.cancelled || shouldCancelStreams()) {
+                    if (isRunActive() && _stopRequests.contains(current.id)) {
+                      stopRequested = true;
+                    }
+                    if (fatalCode == null &&
+                        !stopRequested &&
+                        !targetReached &&
+                        isRunActive()) {
+                      // Cancellation without a user stop or failure only
+                      // happens when the run token was replaced; exit quietly.
+                    }
+                    break;
+                  }
+                  if (output.model.isNotEmpty &&
+                      output.model != activeConfig.model) {
+                    activeConfig = activeConfig.copyWith(model: output.model);
+                  }
+                  usedModel = output.model.isNotEmpty
+                      ? output.model
+                      : activeConfig.model;
+                  if (streamParser.error != null) {
+                    fatalCode = 'invalidResponse';
+                    fatalDetail = streamParser.error!;
+                    break;
+                  }
+                  if (streamParser.arrayFound &&
+                      streamParser.arrayClosed &&
+                      requestState.rowsSeen == 0) {
+                    requestState.exhausted = true;
+                  }
+                  attemptCompleted = true;
+                  streamCompleted = true;
+                  break;
+                } on AiException catch (error) {
+                  requestCount++;
+                  if (error.code == 'quota' &&
+                      !error.dailyQuota &&
+                      attempts < 4) {
+                    gate.setMaxParallel(1);
+                    await _delay(
+                      error.retryAfter ?? const Duration(seconds: 1),
+                    );
+                    if (shouldCancelStreams() ||
+                        _stopRequests.contains(current.id)) {
+                      if (isRunActive() && _stopRequests.contains(current.id)) {
+                        stopRequested = true;
+                      }
+                      break;
+                    }
+                    continue;
+                  }
+                  if (isRunActive() && _stopRequests.contains(current.id)) {
+                    stopRequested = true;
+                    break;
+                  }
+                  fatalCode = _quotaAwareCode(error);
+                  fatalDetail = error.dailyQuota
+                      ? 'Daily quota reached. Saved questions were kept.'
+                      : (error.detail ?? '');
+                  break;
+                }
+                if (attemptCompleted) break;
+              }
+
+              if (streamCompleted &&
+                  fatalCode == null &&
+                  !stopRequested &&
+                  isRunActive()) {
+                await stateMutex.run(() async {
+                  if (!isRunActive()) return;
+                  if (requestState.exhausted) {
+                    section.exhausted = true;
+                    section.noProgressAttempts = 0;
+                  } else if (requestState.accepted == 0) {
+                    section.noProgressAttempts++;
+                    if (section.noProgressAttempts >= 3) {
+                      section.exhausted = true;
+                    }
+                  } else {
+                    section.noProgressAttempts = 0;
+                  }
+                  section.attempts++;
+                  streamBatches++;
+                  applyMetrics();
+                  current = current.copyWith(
+                    model: usedModel.isEmpty ? current.model : usedModel,
+                    generatedCount: streamGenerated,
+                    completedBatches: streamBatches,
+                    rejectedDuplicates: streamRejected,
+                    updatedAt: _clock(),
+                  );
+                  await _operations.update(current);
+                  onUpdate?.call(current);
+                  if (_stopRequests.contains(current.id)) {
+                    stopRequested = true;
+                  }
+                });
+              }
+            } catch (error) {
+              if (fatalCode == null) {
+                fatalCode = 'unexpected';
+                fatalDetail = '$error';
+              }
+            } finally {
+              final int unused = requestState.localReserved;
+              if (unused > 0) {
+                requestState.localReserved = 0;
+                ledger.release(unused);
+              }
+              section.active = false;
+            }
+          }
+
+          _FastSectionState? pickSection() {
+            for (int offset = 0; offset < sections.length; offset++) {
+              final int idx = (nextSectionCursor + offset) % sections.length;
+              final _FastSectionState section = sections[idx];
+              if (!section.exhausted && !section.active) {
+                nextSectionCursor = (idx + 1) % sections.length;
+                return section;
+              }
+            }
+            return null;
+          }
+
+          final List<_FastActiveRun> activeRuns = <_FastActiveRun>[];
+          while (true) {
+            if (!isRunActive()) break;
+            if (_stopRequests.contains(current.id)) {
+              stopRequested = true;
+            }
+            if (!stopRequested &&
+                fatalCode == null &&
+                !targetReached &&
+                ledger.available > 0) {
+              while (activeRuns.length < gate.maxParallel) {
+                final int available = ledger.available;
+                if (available <= 0) break;
+                final _FastSectionState? section = pickSection();
+                if (section == null) break;
+                final int granted = ledger.reserve(
+                  min(AppConstants.aiPipelineBatchSize, available),
+                );
+                if (granted <= 0) break;
+                section.active = true;
+                final _FastActiveRun run = _FastActiveRun(section);
+                run.future = runFastRequest(section, granted).whenComplete(
+                  () {
+                    run.done = true;
+                  },
+                );
+                activeRuns.add(run);
+              }
+            }
+            if (activeRuns.isEmpty) break;
+            final _FastActiveRun completedRun =
+                await Future.any<_FastActiveRun>(
+              activeRuns.map(
+                (_FastActiveRun run) => run.future.then((_) => run),
+              ),
+            );
+            activeRuns.removeWhere((_FastActiveRun run) => run.done);
+            if (!completedRun.done) {
+              activeRuns.remove(completedRun);
+            }
+          }
+          await Future.wait<void>(
+            activeRuns.map((_FastActiveRun run) => run.future),
+          );
+
+          if (fatalCode != null) {
+            await fail(fatalCode!, fatalDetail);
+            return current;
+          }
+          if (stopRequested || _stopRequests.contains(current.id)) {
+            _consumeStop(current.id);
+            return await pause();
+          }
+          applyMetrics();
+          current = current.copyWith(
+            status: AiGenerationStatus.completed,
+            stage: AiGenerationStage.completed,
+            generatedCount: streamGenerated,
+            completedBatches: streamBatches,
+            rejectedDuplicates: streamRejected,
+            updatedAt: _clock(),
+            finishedAt: _clock(),
+            errorDetail: streamGenerated < current.requestedCount
+                ? 'The source supported $streamGenerated of '
+                    '${current.requestedCount} requested items.'
+                : '',
+          );
+          await _operations.update(current);
+          onUpdate?.call(current);
+          return current;
+        } finally {
+          if (identical(_activeRunTokens[current.id], runToken)) {
+            _activeRunTokens.remove(current.id);
+          }
+        }
+      }
+
       await stage(AiGenerationStage.identifyingInformation);
 
-      if (current.isStreamingPipeline) {
+      if (current.isAccuratePipeline) {
         KnowledgeMap map;
         try {
           final KnowledgeMapExtractionResult mapResult =
@@ -563,10 +1110,10 @@ class AiGenerationService {
           onUpdate?.call(current);
         } on KnowledgeMapException catch (error) {
           if (error.code == 'paused') return await pause();
-          await fail(error.code, error.detail);
+          await fail(_quotaAwareCode(error), error.detail);
           return current;
         } on AiException catch (error) {
-          await fail(error.code, error.detail ?? '');
+          await fail(_quotaAwareCode(error), error.detail ?? '');
           return current;
         }
         if (_stopRequests.contains(current.id)) return await pause();
@@ -932,8 +1479,9 @@ class AiGenerationService {
                   current.questionType,
                   flashcards: current.isFlashcards,
                 ),
-                thinkingLevel: AiService.thinkingLevelForTask(
-                  current.questionType,
+                thinkingLevel: AiService.resolveConfiguredThinkingLevel(
+                  config: config,
+                  type: current.questionType,
                   flashcards: current.isFlashcards,
                 ),
                 isCancelled: () =>
@@ -966,17 +1514,20 @@ class AiGenerationService {
             } on AiException catch (error) {
               requestCount++;
               if (error.code == 'quota' &&
-                  error.retryAfter != null &&
+                  !error.dailyQuota &&
+                  (error.retryAfter != null || error.perMinuteQuota) &&
                   attempts < maxRateLimitAttempts) {
                 gate.setMaxParallel(1);
-                await _delay(error.retryAfter!);
+                await _delay(
+                  error.retryAfter ?? const Duration(seconds: 1),
+                );
                 if (stopRequested || _stopRequests.contains(current.id)) {
                   stopRequested = true;
                   return false;
                 }
                 continue;
               }
-              fatalCode = error.code;
+              fatalCode = _quotaAwareCode(error);
               fatalDetail = error.detail ?? '';
               return false;
             }
@@ -1281,10 +1832,10 @@ class AiGenerationService {
           onUpdate?.call(current);
         } on KnowledgeMapException catch (error) {
           if (error.code == 'paused') return await pause();
-          await fail(error.code, error.detail);
+          await fail(_quotaAwareCode(error), error.detail);
           return current;
         } on AiException catch (error) {
-          await fail(error.code, error.detail ?? '');
+          await fail(_quotaAwareCode(error), error.detail ?? '');
           return current;
         }
       }
@@ -1455,8 +2006,9 @@ class AiGenerationService {
                     responseJsonSchema: current.isFlashcards
                         ? _promptEngine.flashcardResponseSchema()
                         : _promptEngine.responseSchema(current.questionType),
-                    thinkingLevel: AiService.thinkingLevelForTask(
-                      current.questionType,
+                    thinkingLevel: AiService.resolveConfiguredThinkingLevel(
+                      config: config,
+                      type: current.questionType,
                       flashcards: current.isFlashcards,
                     ),
                   );
@@ -1466,7 +2018,7 @@ class AiGenerationService {
                 } on AiException catch (error) {
                   requestCount++;
                   throw AiGenerationException(
-                    error.code,
+                    _quotaAwareCode(error),
                     detail: error.detail ?? '',
                   );
                 }
@@ -1712,8 +2264,9 @@ class AiGenerationService {
                 ? null
                 : current.sourceRemoteUri,
             fileMimeType: 'application/pdf',
-            thinkingLevel: AiService.thinkingLevelForTask(
-              current.questionType,
+            thinkingLevel: AiService.resolveConfiguredThinkingLevel(
+              config: config,
+              type: current.questionType,
               flashcards: current.isFlashcards,
             ),
           );
@@ -1723,7 +2276,7 @@ class AiGenerationService {
         } on AiException catch (error) {
           requestCount++;
           if (_consumeStop(current.id)) return await pause();
-          await fail(error.code, error.detail ?? '');
+          await fail(_quotaAwareCode(error), error.detail ?? '');
           return current;
         }
         if (_consumeStop(current.id)) return await pause();
@@ -1867,7 +2420,7 @@ class AiGenerationService {
       onUpdate?.call(current);
       return current;
     } on AiGenerationException catch (error) {
-      await fail(error.code, error.detail);
+      await fail(_quotaAwareCode(error), error.detail);
       return current;
     } catch (error) {
       await fail('unexpected', '$error');
@@ -1965,6 +2518,13 @@ class AiGenerationService {
     int outputTokens = 0;
     int thinkingTokens = 0;
     int cachedTokens = 0;
+    final Map<String, AiGeneratedQuestion> candidatesById =
+        <String, AiGeneratedQuestion>{
+      for (final AiGeneratedQuestion candidate in candidates)
+        if (candidate.sourceItemId.isNotEmpty)
+          candidate.sourceItemId: candidate,
+    };
+    final Map<String, String> independentAnswers = <String, String>{};
     for (int offset = 0; offset < candidates.length; offset += 20) {
       final int end =
           offset + 20 > candidates.length ? candidates.length : offset + 20;
@@ -2018,6 +2578,7 @@ class AiGenerationService {
           if (check == null || candidate == null) {
             decisions[id] = 'verifierFailure';
           } else {
+            independentAnswers[id] = check.answer;
             decisions[id] = QuestionVerifier.evaluate(
               candidate: candidate,
               check: check,
@@ -2036,6 +2597,78 @@ class AiGenerationService {
         }
       }
     }
+
+    final List<String> openMismatchIds = <String>[];
+    for (final MapEntry<String, String?> entry in decisions.entries) {
+      if (entry.value != 'mismatch') continue;
+      final AiGeneratedQuestion? candidate = candidatesById[entry.key];
+      if (candidate != null &&
+          candidate.questionType.acceptsFreeText &&
+          itemsById[entry.key] != null &&
+          (independentAnswers[entry.key] ?? '').isNotEmpty) {
+        openMismatchIds.add(entry.key);
+      }
+    }
+    for (int offset = 0; offset < openMismatchIds.length; offset += 20) {
+      final int end = offset + 20 > openMismatchIds.length
+          ? openMismatchIds.length
+          : offset + 20;
+      final List<String> chunkIds = openMismatchIds.sublist(offset, end);
+      final List<OpenAnswerVerificationQuestion> questions =
+          <OpenAnswerVerificationQuestion>[
+        for (final String id in chunkIds)
+          OpenAnswerVerificationQuestion(
+            questionId: id,
+            question: candidatesById[id]!.question,
+            originalAnswer: candidatesById[id]!.answerText,
+            independentAnswer: independentAnswers[id]!,
+            sourceItem: itemsById[id]!,
+          ),
+      ];
+      final Set<String> ids = chunkIds.toSet();
+      try {
+        final AiGenerationOutput output = await _ai.generateQuestionsDetailed(
+          config: config,
+          apiKey: apiKey,
+          prompt: QuestionVerifier.buildOpenAnswerSecondCheckPrompt(questions),
+          responseJsonSchema: QuestionVerifier.openSecondCheckResponseSchema,
+          thinkingLevel: 'low',
+        );
+        requestCount += output.requestCount;
+        inputTokens += output.inputTokens;
+        outputTokens += output.outputTokens;
+        thinkingTokens += output.thinkingTokens;
+        cachedTokens += output.cachedTokens;
+        final OpenAnswerSecondCheckParseResult parsed =
+            QuestionVerifier.parseOpenAnswerSecondCheck(
+          output.text,
+          expectedIds: ids,
+        );
+        if (!parsed.isValid) {
+          for (final String id in ids) {
+            decisions[id] = 'verifierFailure';
+          }
+          continue;
+        }
+        for (final String id in ids) {
+          final OpenAnswerSecondCheck? check = parsed.checks[id];
+          decisions[id] = check == null
+              ? 'verifierFailure'
+              : QuestionVerifier.evaluateOpenAnswerSecondCheck(check);
+        }
+      } on AiException catch (_) {
+        requestCount++;
+        for (final String id in ids) {
+          decisions[id] = 'verifierFailure';
+        }
+      } catch (_) {
+        requestCount++;
+        for (final String id in ids) {
+          decisions[id] = 'verifierFailure';
+        }
+      }
+    }
+
     return _VerificationRunResult(
       decisions: decisions,
       requestCount: requestCount,
@@ -2170,6 +2803,23 @@ class AiGenerationService {
     return question;
   }
 
+  String _quotaAwareCode(AiException error) {
+    if (error.code == 'quota') {
+      if (error.dailyQuota) return 'dailyQuota';
+      if (error.perMinuteQuota) return 'perMinuteQuota';
+    }
+    return error.code;
+  }
+
+  bool _isSingleSentenceExplanation(String explanation) {
+    final String text = explanation.trim();
+    if (text.isEmpty) return true;
+    final Iterable<RegExpMatch> terminators = RegExp(
+      r'[.!?؟۔!](?=\s|$)',
+    ).allMatches(text);
+    return terminators.length <= 1;
+  }
+
   void _validate(AiGenerationRequest request) {
     if (request.questionCount < AppConstants.aiMinQuestionCount ||
         request.questionCount > AppConstants.aiMaxQuestionCount) {
@@ -2260,5 +2910,49 @@ class _AdaptiveGate {
     for (final Completer<void> waiter in wake) {
       if (!waiter.isCompleted) waiter.complete();
     }
+  }
+}
+
+class _FastSectionState {
+  _FastSectionState({required this.index, required this.text});
+
+  final int index;
+  final String text;
+  bool exhausted = false;
+  bool active = false;
+  int attempts = 0;
+  int noProgressAttempts = 0;
+}
+
+class _FastRequestState {
+  _FastRequestState(this.localReserved);
+
+  int localReserved;
+  int accepted = 0;
+  int rowsSeen = 0;
+  bool exhausted = false;
+}
+
+class _FastActiveRun {
+  _FastActiveRun(this.section);
+
+  final _FastSectionState section;
+  late Future<void> future;
+  bool done = false;
+}
+
+class _AsyncMutex {
+  Future<void> _tail = Future<void>.value();
+
+  Future<T> run<T>(Future<T> Function() action) {
+    final Completer<T> completer = Completer<T>();
+    _tail = _tail.then((_) async {
+      try {
+        completer.complete(await action());
+      } catch (error, stack) {
+        completer.completeError(error, stack);
+      }
+    });
+    return completer.future;
   }
 }

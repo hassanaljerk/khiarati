@@ -1116,6 +1116,93 @@ Rules:
     return buffer.toString();
   }
 
+  /// Builds one Fast-mode streaming prompt for a single natural-boundary
+  /// source section. Fast mode skips knowledge-map extraction and verification;
+  /// the caller supplies only this section's text and the global tested list.
+  String buildFastSectionPrompt({
+    required AiGenerationRequest request,
+    required int batchNumber,
+    required int batchCount,
+    required int batchSize,
+    required List<String> alreadyTested,
+  }) {
+    final PromptContentType type = contentTypeForRequest(request);
+    final bool cards = type == PromptContentType.flashcards;
+    final String arrayKey = cards ? 'cards' : 'questions';
+    final StringBuffer buffer = StringBuffer();
+    buffer.writeln(commonSystemPrompt);
+    buffer.writeln();
+    buffer.writeln(specializedInstructions[type]!);
+    buffer.writeln();
+    _writeSharedSettings(
+      buffer,
+      type: type,
+      internal: true,
+      cards: cards,
+      count: batchSize,
+      outputLanguage: request.outputLanguage,
+      difficulty: request.difficulty,
+      lectureTitle: request.lectureTitle,
+      questionTypeName: request.questionType.name,
+      batchNumber: batchNumber,
+      batchCount: batchCount,
+    );
+    _writeSharedSourceRequirements(
+      buffer,
+      type: type,
+      internal: true,
+      sourceKind: request.sourceKind,
+      sourceText: request.sourceText,
+    );
+    buffer.writeln('DIFFICULTY DEFINITION');
+    buffer.writeln(_difficultyDefinition(request.difficulty.name));
+    buffer.writeln();
+    buffer.writeln('OUTPUT CONTRACT');
+    buffer.writeln(outputContract(type, manualImportKq2: false));
+    buffer.writeln();
+    buffer.writeln('EXAMPLE OUTPUT');
+    buffer.writeln(exampleFor(type, manualImportKq2: false));
+    buffer.writeln();
+    buffer.writeln(_validationChecklist(type));
+    buffer.writeln();
+    buffer.writeln('FAST STREAMING RULES');
+    buffer.writeln(
+      '1. Generate up to $batchSize genuinely new items from this source '
+      'section only. Never invent facts or filler.',
+    );
+    buffer.writeln(
+      '2. Return one JSON object with the "$arrayKey" array. Items are streamed '
+      'as soon as each complete object is ready; never repeat an item.',
+    );
+    buffer.writeln(
+      '3. Every explanation must be exactly one concise sentence stating why '
+      'the correct answer is right (and, for multiple choice, why the strongest '
+      'distractor is wrong).',
+    );
+    buffer.writeln(
+      '4. If this section supports fewer items than requested, return only the '
+      'supported items. If it cannot support any further new item, return '
+      '{"$arrayKey":[]} with no filler.',
+    );
+    if (alreadyTested.isEmpty) {
+      buffer.writeln('Previously tested objectives: none.');
+    } else {
+      buffer.writeln(
+        cards
+            ? 'Previously tested objectives and cards (do not repeat):'
+            : 'Previously tested objectives and questions (do not repeat):',
+      );
+      for (final String item in alreadyTested) {
+        buffer.writeln('- $item');
+      }
+    }
+    buffer.writeln();
+    buffer.writeln(
+      'Return ONLY the JSON object. No Markdown, no code fences, no commentary.',
+    );
+    return buffer.toString();
+  }
+
   /// Builds one item-scoped Phase 4 streaming generation prompt. Only the
   /// allocated knowledge items are included (never the whole source file).
   String buildKnowledgeGenerationPrompt({

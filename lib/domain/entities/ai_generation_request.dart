@@ -23,7 +23,7 @@ class AiGenerationRequest {
     this.targetLanguage = 'en',
     this.resourceKind = 'questions',
     this.sourceQuotes = const <String>[],
-    this.pipelineMode = 'batch',
+    this.pipelineMode = 'fast',
   });
 
   /// Null when the material must be created with [materialTitle].

@@ -905,6 +905,12 @@ class _GenerationProgressScreenState
       case 'quota':
         base = l10n.aiErrorQuota;
         break;
+      case 'dailyQuota':
+        base = l10n.aiErrorDailyQuota;
+        break;
+      case 'perMinuteQuota':
+        base = l10n.aiErrorMinuteQuota;
+        break;
       case 'network':
         base = l10n.aiErrorNetwork;
         break;

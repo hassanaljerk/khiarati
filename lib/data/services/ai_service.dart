@@ -235,6 +235,65 @@ class AiService {
     }
   }
 
+  /// Resolves a requested thinking level to the nearest level actually
+  /// supported by [model]. Unsupported explicit choices are never silently
+  /// dropped; they map to the closest supported level (ties prefer the lower
+  /// level). Returns null only for an unknown/invalid requested value or an
+  /// unknown model.
+  static String? resolveNearestThinkingLevelForModel(
+    String model,
+    String? requestedLevel,
+  ) {
+    final String requested = (requestedLevel ?? '').trim().toLowerCase();
+    const Map<String, int> order = <String, int>{
+      'minimal': 0,
+      'low': 1,
+      'medium': 2,
+      'high': 3,
+      'xhigh': 4,
+    };
+    final int? wantedRank = order[requested];
+    if (wantedRank == null) return null;
+    final GeminiModelSpec? spec = geminiModelSpec(model);
+    if (spec == null || spec.thinkingLevels.isEmpty) return null;
+    if (spec.thinkingLevels.contains(requested)) return requested;
+    String? best;
+    int bestDistance = 999;
+    int bestRank = 999;
+    for (final String candidate in spec.thinkingLevels) {
+      final int? rank = order[candidate];
+      if (rank == null) continue;
+      final int distance = (rank - wantedRank).abs();
+      if (distance < bestDistance ||
+          (distance == bestDistance && rank < bestRank)) {
+        best = candidate;
+        bestDistance = distance;
+        bestRank = rank;
+      }
+    }
+    return best;
+  }
+
+  /// Resolves the persisted thinking-level setting for one request.
+  ///
+  /// `auto` uses the lowest level in Fast mode and the existing task mapping
+  /// elsewhere. Explicit levels are resolved to the nearest level supported by
+  /// the selected model so an unsupported value is never sent to the API.
+  static String? resolveConfiguredThinkingLevel({
+    required AiConfig config,
+    required AiQuestionType type,
+    bool flashcards = false,
+    bool fast = false,
+  }) {
+    final String configured = normalizeThinkingLevel(config.thinkingLevel);
+    final String requested = configured == 'auto'
+        ? (fast
+            ? 'minimal'
+            : thinkingLevelForTask(type, flashcards: flashcards))
+        : configured;
+    return resolveNearestThinkingLevelForModel(config.model, requested);
+  }
+
   /// Resolves a requested thinking level for a specific model. Returns null
   /// when the model does not support that level so unsupported values are
   /// never sent (including on fallback requests).
@@ -484,6 +543,7 @@ class AiService {
     Map<String, Object?>? responseJsonSchema,
     String? fileUri,
     String? fileMimeType,
+    String? thinkingLevel,
   }) async {
     final AiGenerationOutput output = await generateQuestionsDetailed(
       config: config,
@@ -494,6 +554,7 @@ class AiService {
       responseJsonSchema: responseJsonSchema,
       fileUri: fileUri,
       fileMimeType: fileMimeType,
+      thinkingLevel: thinkingLevel,
     );
     return output.text;
   }
@@ -537,6 +598,9 @@ class AiService {
       final bool available = await _isModelAvailable(
           config: config, apiKey: apiKey, model: fallback);
       if (!available) rethrow;
+      final String? fallbackThinking = thinkingLevel == null
+          ? null
+          : resolveNearestThinkingLevelForModel(fallback, thinkingLevel);
       final AiGenerationOutput output = await _sendDetailed(
         config: config.copyWith(model: fallback),
         apiKey: apiKey,
@@ -547,7 +611,7 @@ class AiService {
         responseJsonSchema: responseJsonSchema,
         fileUri: fileUri,
         fileMimeType: fileMimeType,
-        thinkingLevel: thinkingLevel,
+        thinkingLevel: fallbackThinking,
       );
       return AiGenerationOutput(
         text: output.text,
@@ -570,7 +634,88 @@ class AiService {
   /// Retry-After itself. Truncated streams (`MAX_TOKENS`/`CONTINUATION`) throw
   /// `incomplete` after already-delivered text was emitted; callers keep the
   /// complete items parsed from that text.
+  ///
+  /// Server/model availability failures retry once on the configured verified
+  /// fallback model, mirroring the non-streaming path. Quota failures never
+  /// fall back silently.
   Future<AiStreamOutput> generateQuestionsStreaming({
+    required AiConfig config,
+    required String apiKey,
+    required String prompt,
+    required FutureOr<void> Function(String textDelta) onText,
+    Uint8List? pdfBytes,
+    String? pdfFilename,
+    Map<String, Object?>? responseJsonSchema,
+    String? fileUri,
+    String? fileMimeType,
+    String? thinkingLevel,
+    bool Function()? isCancelled,
+  }) async {
+    final String primary = config.model.trim();
+    bool deliveredText = false;
+    FutureOr<void> trackedText(String delta) {
+      if (delta.isNotEmpty) deliveredText = true;
+      return onText(delta);
+    }
+
+    try {
+      return await _generateQuestionsStreamingOnce(
+        config: config,
+        apiKey: apiKey,
+        prompt: prompt,
+        onText: trackedText,
+        pdfBytes: pdfBytes,
+        pdfFilename: pdfFilename,
+        responseJsonSchema: responseJsonSchema,
+        fileUri: fileUri,
+        fileMimeType: fileMimeType,
+        thinkingLevel: thinkingLevel,
+        isCancelled: isCancelled,
+      );
+    } on AiException catch (error) {
+      if (isCancelled?.call() == true || deliveredText) rethrow;
+      final String fallback = config.fallbackModel.trim();
+      final bool eligible = fallback.isNotEmpty &&
+          fallback != primary &&
+          geminiModelSpec(fallback) != null &&
+          (error.code == 'server' || error.code == 'modelNotFound');
+      if (!eligible) rethrow;
+      final bool available = await _isModelAvailable(
+        config: config,
+        apiKey: apiKey,
+        model: fallback,
+      );
+      if (!available || isCancelled?.call() == true) rethrow;
+      final String? fallbackThinking = thinkingLevel == null
+          ? null
+          : resolveNearestThinkingLevelForModel(fallback, thinkingLevel);
+      final AiStreamOutput output = await _generateQuestionsStreamingOnce(
+        config: config.copyWith(model: fallback),
+        apiKey: apiKey,
+        prompt: prompt,
+        onText: onText,
+        pdfBytes: pdfBytes,
+        pdfFilename: pdfFilename,
+        responseJsonSchema: responseJsonSchema,
+        fileUri: fileUri,
+        fileMimeType: fileMimeType,
+        thinkingLevel: fallbackThinking,
+        isCancelled: isCancelled,
+      );
+      return AiStreamOutput(
+        model: fallback,
+        inputTokens: output.inputTokens,
+        outputTokens: output.outputTokens,
+        thinkingTokens: output.thinkingTokens,
+        cachedTokens: output.cachedTokens,
+        requestCount: output.requestCount + 1,
+        cancelled: output.cancelled,
+        finishReason: output.finishReason,
+      );
+    }
+  }
+
+  Future<AiStreamOutput> _generateQuestionsStreamingOnce({
     required AiConfig config,
     required String apiKey,
     required String prompt,
@@ -638,6 +783,10 @@ class AiService {
       bool cancelled = false;
 
       Future<void> applyInfo(AiResponseInfo info) async {
+        if (cancelled || isCancelled?.call() == true) {
+          cancelled = true;
+          return;
+        }
         if (info.blockReason != null) {
           throw AiException('blocked', detail: info.blockReason);
         }
@@ -670,6 +819,10 @@ class AiService {
         final StringBuffer lineBuffer = StringBuffer();
         final StringBuffer eventData = StringBuffer();
         Future<void> handleEvent() async {
+          if (cancelled || isCancelled?.call() == true) {
+            cancelled = true;
+            return;
+          }
           final String raw = eventData.toString().trim();
           eventData.clear();
           if (raw.isEmpty || raw == '[DONE]') return;
@@ -685,12 +838,8 @@ class AiService {
           await applyInfo(parseResponse(decoded));
         }
 
-        await for (final String chunk
-            in response.stream.timeout(_timeout).transform(utf8.decoder)) {
-          if (isCancelled?.call() == true) {
-            cancelled = true;
-            break;
-          }
+        Future<void> processChunk(String chunk) async {
+          if (cancelled) return;
           lineBuffer.write(chunk);
           while (true) {
             final String buffered = lineBuffer.toString();
@@ -710,14 +859,90 @@ class AiService {
             }
           }
         }
-        if (!cancelled && lineBuffer.isNotEmpty) {
-          final String remaining = lineBuffer.toString().trim();
-          if (remaining.startsWith('data:')) {
-            if (eventData.isNotEmpty) eventData.write('\n');
-            eventData.write(remaining.substring(5).trimLeft());
-          }
+
+        final Completer<void> consumed = Completer<void>();
+        Future<void> chain = Future<void>.value();
+        bool failed = false;
+        Object? streamFailure;
+        StackTrace? streamTrace;
+        late StreamSubscription<String> subscription;
+
+        void failStream(Object error, StackTrace stack) {
+          if (failed || cancelled) return;
+          failed = true;
+          streamFailure = error;
+          streamTrace = stack;
+          unawaited(subscription.cancel());
+          if (!consumed.isCompleted) consumed.complete();
         }
-        if (!cancelled) await handleEvent();
+
+        void enqueue(Future<void> Function() action) {
+          chain = chain.then((_) async {
+            if (cancelled || failed) return;
+            try {
+              await action();
+            } catch (error, stack) {
+              failStream(error, stack);
+            }
+          });
+        }
+
+        void cancelNow() {
+          if (cancelled) return;
+          cancelled = true;
+          unawaited(subscription.cancel());
+          if (!consumed.isCompleted) consumed.complete();
+        }
+
+        subscription =
+            response.stream.timeout(_timeout).transform(utf8.decoder).listen(
+          (String chunk) {
+            if (cancelled || failed) return;
+            if (isCancelled?.call() == true) {
+              cancelNow();
+              return;
+            }
+            enqueue(() => processChunk(chunk));
+          },
+          onError: (Object error, StackTrace stack) {
+            failStream(error, stack);
+          },
+          onDone: () {
+            enqueue(() async {
+              if (cancelled || failed) return;
+              if (lineBuffer.isNotEmpty) {
+                final String remaining = lineBuffer.toString().trim();
+                if (remaining.startsWith('data:')) {
+                  if (eventData.isNotEmpty) eventData.write('\n');
+                  eventData.write(remaining.substring(5).trimLeft());
+                }
+              }
+              await handleEvent();
+            });
+            chain.whenComplete(() {
+              if (!consumed.isCompleted) consumed.complete();
+            });
+          },
+          cancelOnError: true,
+        );
+        Timer? cancelPoll;
+        if (isCancelled != null) {
+          cancelPoll = Timer.periodic(const Duration(milliseconds: 25), (_) {
+            if (!cancelled && !failed && isCancelled() == true) {
+              cancelNow();
+            }
+          });
+        }
+        await consumed.future;
+        cancelPoll?.cancel();
+        if (failed) {
+          await subscription.cancel();
+          Error.throwWithStackTrace(streamFailure!, streamTrace!);
+        }
+        if (!cancelled) {
+          await chain;
+        }
+        await subscription.cancel();
       }
 
       if (cancelled) {
@@ -992,17 +1217,20 @@ class AiService {
         try {
           return await _requestOnce(client, spec, apiKey);
         } on AiException catch (error) {
-          // 429 is handled separately: retry only when the server supplied a
-          // short Retry-After; authentication/request errors never retry.
+          // Daily quota failures are never retried. Per-minute quota waits
+          // for the server delay (or a short default) before a bounded retry.
+          final Duration? rateDelay = error.isRateLimited && !error.dailyQuota
+              ? (error.retryAfter ??
+                  (error.perMinuteQuota ? const Duration(seconds: 5) : null))
+              : null;
           final bool retryable = error.isTransient ||
               (error.isRateLimited &&
-                  !error.dailyQuota &&
-                  error.retryAfter != null &&
-                  error.retryAfter! <= maxBackoff);
+                  rateDelay != null &&
+                  rateDelay <= maxBackoff);
           if (!retryable || attempt >= _maxAttempts) rethrow;
           Duration wait;
-          if (error.isRateLimited && error.retryAfter != null) {
-            wait = error.retryAfter!;
+          if (error.isRateLimited && rateDelay != null) {
+            wait = rateDelay;
           } else {
             final int baseMs =
                 _retryDelay.inMilliseconds * (1 << (attempt - 1));

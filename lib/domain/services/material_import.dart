@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import '../entities/ai_generated_question.dart';
@@ -47,11 +48,53 @@ class MaterialImportPageResult {
   final String reason;
 }
 
+/// Cooperative cancellation token for an in-flight material import. Calling
+/// [cancel] immediately rejects the active page wait so the UI returns with
+/// all already-generated results intact.
+class MaterialImportCancellation {
+  bool _cancelled = false;
+  final List<Completer<void>> _listeners = <Completer<void>>[];
+
+  bool get isCancelled => _cancelled;
+
+  Future<void> get whenCancelled {
+    if (_cancelled) return Future<void>.value();
+    final Completer<void> completer = Completer<void>();
+    _listeners.add(completer);
+    return completer.future;
+  }
+
+  void cancel() {
+    if (_cancelled) return;
+    _cancelled = true;
+    final List<Completer<void>> listeners =
+        List<Completer<void>>.of(_listeners);
+    _listeners.clear();
+    for (final Completer<void> listener in listeners) {
+      if (!listener.isCompleted) listener.complete();
+    }
+  }
+}
+
 /// Result of the complete page-by-page material import pass.
 class MaterialImportResult {
-  const MaterialImportResult({required this.pages});
+  const MaterialImportResult({
+    required this.pages,
+    this.cancelled = false,
+    this.fatalErrorCode = '',
+    this.questionType,
+  });
 
   final List<MaterialImportPageResult> pages;
+
+  /// True when the student stopped the run; completed pages remain in [pages].
+  final bool cancelled;
+
+  /// Coded fatal provider error that stopped the run early, if any.
+  final String fatalErrorCode;
+
+  /// The question type used for generation, when produced by the service.
+  final AiQuestionType? questionType;
 
   List<MaterialImportQuestion> get questions => <MaterialImportQuestion>[
         for (final MaterialImportPageResult page in pages)
@@ -126,12 +169,56 @@ Never invent or paraphrase source_quote. If the answer is not supported by this 
         '$traceabilityAddendum';
   }
 
+  static const String directPdfTraceabilityAddendum =
+      r'''MATERIAL IMPORT TRACEABILITY ADDENDUM (ATTACHED PDF):
+Every generated question object in the "questions" array must also include these item fields in addition to the selected content-type contract:
+- "source_page": the exact 1-based page number in the attached PDF where the answer is supported.
+- "source_quote": a short exact verbatim quote copied from that PDF page supporting the answer.
+- "uncertain": true when the answer cannot be fully verified from the attached PDF alone, otherwise false.
+- "uncertainty_reason": a short explanation when "uncertain" is true, otherwise an empty string.
+Never invent or paraphrase source_quote. If the answer is not supported by the attached PDF, omit the item or mark uncertain=true with the reason. Do not mix content from unrelated pages.''';
+
+  static String buildDirectPdf({
+    required AiGenerationRequest baseRequest,
+    required String fileName,
+    required int detectedPageCount,
+  }) {
+    const PromptTemplateLibrary library = PromptTemplateLibrary();
+    final AiGenerationRequest pdfRequest = AiGenerationRequest(
+      materialId: baseRequest.materialId,
+      materialTitle: baseRequest.materialTitle,
+      questionType: baseRequest.questionType,
+      questionCount: baseRequest.questionCount,
+      difficulty: baseRequest.difficulty,
+      outputLanguage: baseRequest.outputLanguage,
+      lectureTitle: baseRequest.lectureTitle,
+      sourceKind: 'pdf',
+      sourceText: '',
+      sourceLanguage: baseRequest.sourceLanguage,
+      targetLanguage: baseRequest.targetLanguage,
+      resourceKind: baseRequest.resourceKind,
+      pipelineMode: baseRequest.pipelineMode,
+    );
+    final String core = library.buildInternalPrompt(
+      request: pdfRequest,
+      batchNumber: 1,
+      batchCount: 1,
+      batchSize: pdfRequest.questionCount,
+      alreadyTested: const <String>[],
+    );
+    return '$core\n\nATTACHED PDF CONTEXT\nFile: $fileName\n'
+        'Detected page count: $detectedPageCount\n\n'
+        '$directPdfTraceabilityAddendum';
+  }
+
   static AiGenerationRequest perPageRequest({
     required int? materialId,
     required String materialTitle,
     required String questionTypeName,
     required int perPageCount,
     required String outputLanguage,
+    String sourceKind = 'text',
+    String sourceText = '',
   }) {
     return AiGenerationRequest(
       materialId: materialId,
@@ -144,7 +231,8 @@ Never invent or paraphrase source_quote. If the answer is not supported by this 
       difficulty: QuestionDifficulty.medium,
       outputLanguage: outputLanguage,
       lectureTitle: materialTitle,
-      sourceKind: 'text',
+      sourceKind: sourceKind,
+      sourceText: sourceText,
     );
   }
 }
@@ -221,7 +309,10 @@ class MaterialImportParser {
         continue;
       }
       final Object? rawPage = row['source_page'];
-      if (rawPage is! int || rawPage != pageNumber) {
+      final bool validPage = rawPage is int &&
+          rawPage >= 1 &&
+          (pageNumber <= 0 || rawPage == pageNumber);
+      if (!validPage) {
         issues.add(
           'Question $number must include source_page $pageNumber for this '
           'page.',
@@ -234,7 +325,8 @@ class MaterialImportParser {
         issues.add('Question $number must include a non-empty source_quote.');
         continue;
       }
-      if (!normalizedPage.contains(_normalize(quote))) {
+      if (pageText.trim().isNotEmpty &&
+          !normalizedPage.contains(_normalize(quote))) {
         issues.add(
           'Question $number source_quote was not found on page $pageNumber.',
         );
@@ -257,7 +349,7 @@ class MaterialImportParser {
       accepted.add(
         MaterialImportQuestion(
           question: parsed.questions.single,
-          sourcePage: pageNumber,
+          sourcePage: rawPage,
           sourceQuote: quote,
           uncertain: rawUncertain,
           uncertaintyReason: rawUncertain ? reason : '',

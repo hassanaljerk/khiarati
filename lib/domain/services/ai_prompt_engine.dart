@@ -60,6 +60,23 @@ class AiPromptEngine {
   Map<String, Object?> flashcardResponseSchema() =>
       PromptTemplateLibrary.flashcardResponseSchema();
 
+  /// Builds one Fast-mode streaming prompt for a source section.
+  String buildFastSectionPrompt({
+    required AiGenerationRequest request,
+    required int batchNumber,
+    required int batchCount,
+    required int batchSize,
+    required List<String> alreadyTested,
+  }) {
+    return const PromptTemplateLibrary().buildFastSectionPrompt(
+      request: request,
+      batchNumber: batchNumber,
+      batchCount: batchCount,
+      batchSize: batchSize,
+      alreadyTested: alreadyTested,
+    );
+  }
+
   /// Builds one Phase 4 item-scoped streaming prompt.
   String buildKnowledgeGenerationPrompt({
     required AiGenerationRequest request,

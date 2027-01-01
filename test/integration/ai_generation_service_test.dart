@@ -192,6 +192,7 @@ void main() {
       lectureTitle: 'Lecture 1',
       sourceKind: 'text',
       sourceText: source,
+      pipelineMode: 'batch',
     );
   }
 
@@ -289,12 +290,12 @@ void main() {
     );
     expect(done.status, AiGenerationStatus.completed);
     expect(done.generatedCount, 25);
-    expect(done.completedBatches, 9);
+    expect(done.completedBatches, 3);
     expect(done.requestedCount, 25);
     expect(done.model, config.model);
-    expect(prompts.length, 9);
-    expect(prompts.first, contains('Questions requested in this batch: 3'));
-    expect(prompts.last, contains('Questions requested in this batch: 1'));
+    expect(prompts.length, 3);
+    expect(prompts.first, contains('Questions requested in this batch: 10'));
+    expect(prompts.last, contains('Questions requested in this batch: 5'));
     expect(stages, contains(AiGenerationStage.generatingQuestions));
     expect(stages, contains(AiGenerationStage.validatingQuestions));
     expect(stages, contains(AiGenerationStage.savingBank));
@@ -302,7 +303,7 @@ void main() {
     expect((await questions.getByBank(done.bankId!)).length, 25);
     final AiGenerationOperation? stored = await operations.byId(done.id);
     expect(stored!.generatedCount, 25);
-    expect(stored.completedBatches, 9);
+    expect(stored.completedBatches, 3);
   });
 
   test('duplicate prevention works within a batch, across sessions and banks',
@@ -475,7 +476,7 @@ void main() {
       MockClient((http.Request req) async {
         final String prompt = _promptOf(req);
         final int size = _batchSizeOf(prompt);
-        if (failSecond && counter >= 6) {
+        if (failSecond && counter >= 10) {
           return http.Response('server unavailable', 503);
         }
         return _gemini(
@@ -494,9 +495,9 @@ void main() {
     );
     expect(failed.status, AiGenerationStatus.failed);
     expect(failed.errorCode, 'server');
-    expect(failed.generatedCount, 6);
-    expect(failed.completedBatches, 2);
-    expect((await questions.getByBank(failed.bankId!)).length, 6);
+    expect(failed.generatedCount, 10);
+    expect(failed.completedBatches, 1);
+    expect((await questions.getByBank(failed.bankId!)).length, 10);
 
     failSecond = false;
     final AiGenerationOperation resumed = await service.resume(
@@ -535,7 +536,7 @@ void main() {
       }),
     );
     final AiGenerationOperation prepared =
-        await service.prepare(request(count: 10), config: config);
+        await service.prepare(request(count: 25), config: config);
     final AiGenerationOperation paused = await service.run(
       operation: prepared,
       config: config,
@@ -548,10 +549,10 @@ void main() {
       },
     );
     expect(paused.status, AiGenerationStatus.paused);
-    expect(paused.generatedCount, 3);
+    expect(paused.generatedCount, 10);
     expect(paused.completedBatches, 1);
-    expect((await questions.getByBank(paused.bankId!)).length, 3);
-    expect(prompts.first, contains('Questions requested in this batch: 3'));
+    expect((await questions.getByBank(paused.bankId!)).length, 10);
+    expect(prompts.first, contains('Questions requested in this batch: 10'));
 
     final AiGenerationOperation resumed = await service.resume(
       operationId: paused.id,
@@ -559,11 +560,11 @@ void main() {
       apiKey: 'test-key',
     );
     expect(resumed.status, AiGenerationStatus.completed);
-    expect(resumed.generatedCount, 10);
-    expect((await questions.getByBank(resumed.bankId!)).length, 10);
+    expect(resumed.generatedCount, 25);
+    expect((await questions.getByBank(resumed.bankId!)).length, 25);
     final List<int> batchSizes = prompts.map(_batchSizeOf).toList();
-    expect(batchSizes.every((int size) => size <= 3), isTrue);
-    expect(batchSizes.fold<int>(0, (int sum, int size) => sum + size), 10);
+    expect(batchSizes.every((int size) => size <= 10), isTrue);
+    expect(batchSizes.fold<int>(0, (int sum, int size) => sum + size), 25);
   });
 
   test('network timeout is reported as a failed operation, not endless loading',
@@ -632,6 +633,7 @@ void main() {
       sourceKind: 'text',
       sourceText: 'The cell is the basic unit of life.',
       resourceKind: 'flashcards',
+      pipelineMode: 'batch',
     );
     final AiGenerationOperation first =
         await service.prepare(flashRequest, config: config);
@@ -665,6 +667,7 @@ void main() {
         sourceKind: 'text',
         sourceText: 'The cell is the basic unit of life.',
         resourceKind: 'flashcards',
+        pipelineMode: 'batch',
       ),
       config: config,
     );
@@ -794,6 +797,7 @@ void main() {
         sourceText: '',
         pdfBytes: arabicPdf,
         pdfFilename: 'الخلية.pdf',
+        pipelineMode: 'batch',
       ),
       config: config,
     );

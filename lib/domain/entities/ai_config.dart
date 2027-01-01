@@ -65,6 +65,24 @@ const List<GeminiModelSpec> kGeminiModels = <GeminiModelSpec>[
 const String kDefaultGeminiModel = 'gemini-3.8-flash';
 const String kDefaultFallbackGeminiModel = 'gemini-3.6-flash';
 
+/// Persisted thinking-level choices shown in the UI. `auto` resolves to the
+/// lowest supported level in Fast mode and to the task mapping elsewhere.
+const List<String> kThinkingLevelChoices = <String>[
+  'auto',
+  'minimal',
+  'low',
+  'medium',
+  'high',
+];
+const String kDefaultThinkingLevel = 'auto';
+
+String normalizeThinkingLevel(String? value) {
+  final String normalized = (value ?? '').trim().toLowerCase();
+  return kThinkingLevelChoices.contains(normalized)
+      ? normalized
+      : kDefaultThinkingLevel;
+}
+
 const List<String> kSupportedGeminiModels = <String>[
   'gemini-3.8-flash',
   'gemini-3.6-flash',
@@ -90,6 +108,7 @@ class AiConfig {
     required this.model,
     required this.baseUrl,
     this.fallbackModel = '',
+    this.thinkingLevel = kDefaultThinkingLevel,
   });
 
   /// Direct mobile-to-Gemini endpoint. There is no proxy or intermediate
@@ -97,6 +116,7 @@ class AiConfig {
   const AiConfig.gemini({
     this.model = kDefaultGeminiModel,
     this.fallbackModel = kDefaultFallbackGeminiModel,
+    this.thinkingLevel = kDefaultThinkingLevel,
   })  : provider = AiProviderKind.gemini,
         baseUrl = 'https://generativelanguage.googleapis.com/v1beta';
 
@@ -115,17 +135,23 @@ class AiConfig {
   /// failures of the primary model, after checking GET /models.
   final String fallbackModel;
 
+  /// Persisted thinking level choice (`auto`, `minimal`, `low`, `medium`,
+  /// `high`). Unsupported choices are normalized and resolved per model.
+  final String thinkingLevel;
+
   AiConfig copyWith({
     AiProviderKind? provider,
     String? model,
     String? baseUrl,
     String? fallbackModel,
+    String? thinkingLevel,
   }) {
     return AiConfig(
       provider: provider ?? this.provider,
       model: model ?? this.model,
       baseUrl: baseUrl ?? this.baseUrl,
       fallbackModel: fallbackModel ?? this.fallbackModel,
+      thinkingLevel: thinkingLevel ?? this.thinkingLevel,
     );
   }
 }

@@ -136,18 +136,63 @@ class MaterialImportService {
     required int totalCount,
     String outputLanguage = 'source',
     void Function(int current, int total)? onProgress,
+    MaterialImportCancellation? cancellation,
   }) async {
     final PageExtractionResult extraction = await extractPages(
       material: material,
       source: source,
     );
+    if (cancellation?.isCancelled == true) {
+      return MaterialImportResult(
+        pages: const <MaterialImportPageResult>[],
+        cancelled: true,
+        questionType: questionType,
+      );
+    }
+    final bool pdfInput = source?.isPdf == true ||
+        (source == null && material.sourceKind == 'pdf');
+    final bool readyPdf =
+        extraction.extractionVersion == SourceTextDocument.markerVersion;
+    if (pdfInput && !readyPdf) {
+      return _generateFromDirectPdf(
+        material: material,
+        source: source,
+        config: config,
+        apiKey: apiKey,
+        questionType: questionType,
+        totalCount: totalCount,
+        outputLanguage: outputLanguage,
+        detectedPageCount: extraction.pages.length,
+        cancellation: cancellation,
+        onProgress: onProgress,
+      );
+    }
     final int pageCount = extraction.pages.length;
-    final int perPage = (totalCount / pageCount).ceil().clamp(1, 20);
     final String language = outputLanguage == 'source'
         ? _detectLanguage(source?.text ?? material.sourceText)
         : outputLanguage;
     final List<MaterialImportPageResult> results = <MaterialImportPageResult>[];
+    int remaining = totalCount < 0 ? 0 : totalCount;
+    bool pageUsable(SourcePage page) =>
+        page.extractionError.isEmpty && !page.isBlank;
+
+    MaterialImportResult resultWith({
+      bool cancelled = false,
+      String fatalErrorCode = '',
+    }) {
+      return MaterialImportResult(
+        pages: results,
+        cancelled: cancelled,
+        fatalErrorCode: fatalErrorCode,
+        questionType: questionType,
+      );
+    }
+
     for (int i = 0; i < extraction.pages.length; i++) {
+      if (remaining <= 0) break;
+      if (cancellation?.isCancelled == true) {
+        return resultWith(cancelled: true);
+      }
       final SourcePage page = extraction.pages[i];
       if (page.extractionError.isNotEmpty) {
         results.add(
@@ -171,12 +216,21 @@ class MaterialImportService {
         onProgress?.call(i + 1, pageCount);
         continue;
       }
+      int usablePagesLeft = 0;
+      for (int j = i; j < extraction.pages.length; j++) {
+        if (pageUsable(extraction.pages[j])) usablePagesLeft++;
+      }
+      if (usablePagesLeft < 1) usablePagesLeft = 1;
+      int pageTarget = (remaining / usablePagesLeft).ceil();
+      if (pageTarget < 1) pageTarget = 1;
+      if (pageTarget > remaining) pageTarget = remaining;
       final AiGenerationRequest request = MaterialImportPrompt.perPageRequest(
         materialId: material.id,
         materialTitle: material.title,
         questionTypeName: questionType.name,
-        perPageCount: perPage,
+        perPageCount: pageTarget,
         outputLanguage: language,
+        sourceText: page.text,
       );
       final String prompt = MaterialImportPrompt.build(
         baseRequest: request,
@@ -184,12 +238,28 @@ class MaterialImportService {
         pageCount: pageCount,
         pageText: page.text,
       );
+      final String? thinkingLevel = AiService.resolveConfiguredThinkingLevel(
+        config: config,
+        type: questionType,
+      );
       try {
-        final String raw = await _ai.generateQuestions(
+        final Future<String> requestFuture = _ai.generateQuestions(
           config: config,
           apiKey: apiKey,
           prompt: prompt,
+          thinkingLevel: thinkingLevel,
         );
+        final String raw;
+        if (cancellation == null) {
+          raw = await requestFuture;
+        } else {
+          raw = await Future<String>.any(<Future<String>>[
+            requestFuture,
+            cancellation.whenCancelled.then<String>(
+              (_) => throw const _MaterialImportCancelled(),
+            ),
+          ]);
+        }
         final MaterialPageParseResult parsed = _parser.parsePage(
           raw: raw,
           request: request,
@@ -208,15 +278,21 @@ class MaterialImportService {
             ),
           );
         } else {
+          final List<MaterialImportQuestion> accepted =
+              parsed.questions.take(remaining).toList(growable: false);
           results.add(
             MaterialImportPageResult(
               pageNumber: page.pageNumber,
               status: MaterialImportPageStatus.completed,
-              questions: parsed.questions,
+              questions: accepted,
               issues: parsed.issues,
             ),
           );
+          remaining -= accepted.length;
+          if (remaining < 0) remaining = 0;
         }
+      } on _MaterialImportCancelled {
+        return resultWith(cancelled: true);
       } on AiException catch (error) {
         results.add(
           MaterialImportPageResult(
@@ -225,6 +301,11 @@ class MaterialImportService {
             reason: error.code,
           ),
         );
+        if (_isFatalError(error)) {
+          return resultWith(
+            fatalErrorCode: error.dailyQuota ? 'dailyQuota' : error.code,
+          );
+        }
       } catch (_) {
         results.add(
           MaterialImportPageResult(
@@ -236,7 +317,161 @@ class MaterialImportService {
       }
       onProgress?.call(i + 1, pageCount);
     }
-    return MaterialImportResult(pages: results);
+    return resultWith();
+  }
+
+  Future<MaterialImportResult> _generateFromDirectPdf({
+    required StudyMaterial material,
+    required SubjectSource? source,
+    required AiConfig config,
+    required String apiKey,
+    required AiQuestionType questionType,
+    required int totalCount,
+    required String outputLanguage,
+    required int detectedPageCount,
+    MaterialImportCancellation? cancellation,
+    void Function(int current, int total)? onProgress,
+  }) async {
+    final List<MaterialImportPageResult> results = <MaterialImportPageResult>[];
+    MaterialImportResult resultWith({
+      bool cancelled = false,
+      String fatalErrorCode = '',
+    }) {
+      return MaterialImportResult(
+        pages: results,
+        cancelled: cancelled,
+        fatalErrorCode: fatalErrorCode,
+        questionType: questionType,
+      );
+    }
+
+    final int remaining = totalCount < 0 ? 0 : totalCount;
+    if (remaining <= 0 || cancellation?.isCancelled == true) {
+      return resultWith(cancelled: cancellation?.isCancelled == true);
+    }
+    final String path = (source?.filePath ?? material.sourceFilePath).trim();
+    if (path.isEmpty || !await File(path).exists()) {
+      throw const MaterialImportException('sourceFileMissing');
+    }
+    final Uint8List bytes = await File(path).readAsBytes();
+    if (bytes.isEmpty) {
+      throw const MaterialImportException('missingSource');
+    }
+    final String fileName = source?.fileName.trim().isNotEmpty == true
+        ? source!.fileName.trim()
+        : (source?.title.trim().isNotEmpty == true
+            ? source!.title.trim()
+            : (material.sourceFileName.trim().isNotEmpty
+                ? material.sourceFileName.trim()
+                : 'source.pdf'));
+    final AiGenerationRequest request = MaterialImportPrompt.perPageRequest(
+      materialId: material.id,
+      materialTitle: material.title,
+      questionTypeName: questionType.name,
+      perPageCount: remaining,
+      outputLanguage: outputLanguage,
+      sourceKind: 'pdf',
+    );
+    final String prompt = MaterialImportPrompt.buildDirectPdf(
+      baseRequest: request,
+      fileName: fileName,
+      detectedPageCount: detectedPageCount < 1 ? 1 : detectedPageCount,
+    );
+    try {
+      final Future<String> requestFuture = _ai.generateQuestions(
+        config: config,
+        apiKey: apiKey,
+        prompt: prompt,
+        pdfBytes: bytes,
+        pdfFilename: fileName,
+        thinkingLevel: AiService.resolveConfiguredThinkingLevel(
+          config: config,
+          type: questionType,
+        ),
+      );
+      final String raw;
+      if (cancellation == null) {
+        raw = await requestFuture;
+      } else {
+        raw = await Future<String>.any(<Future<String>>[
+          requestFuture,
+          cancellation.whenCancelled.then<String>(
+            (_) => throw const _MaterialImportCancelled(),
+          ),
+        ]);
+      }
+      final MaterialPageParseResult parsed = _parser.parsePage(
+        raw: raw,
+        request: request,
+        pageNumber: 0,
+        pageText: '',
+      );
+      if (parsed.questions.isEmpty) {
+        results.add(
+          MaterialImportPageResult(
+            pageNumber: 1,
+            status: MaterialImportPageStatus.failed,
+            issues: parsed.issues,
+            reason: parsed.issues.isEmpty
+                ? 'noValidQuestions'
+                : parsed.issues.join(' '),
+          ),
+        );
+      } else {
+        results.add(
+          MaterialImportPageResult(
+            pageNumber: 1,
+            status: MaterialImportPageStatus.completed,
+            questions: parsed.questions.take(remaining).toList(growable: false),
+            issues: parsed.issues,
+          ),
+        );
+      }
+      onProgress?.call(1, 1);
+      return resultWith();
+    } on _MaterialImportCancelled {
+      return resultWith(cancelled: true);
+    } on AiException catch (error) {
+      results.add(
+        MaterialImportPageResult(
+          pageNumber: 1,
+          status: MaterialImportPageStatus.failed,
+          reason: error.code,
+        ),
+      );
+      onProgress?.call(1, 1);
+      if (_isFatalError(error)) {
+        return resultWith(
+          fatalErrorCode: error.dailyQuota ? 'dailyQuota' : error.code,
+        );
+      }
+      return resultWith();
+    } catch (_) {
+      results.add(
+        const MaterialImportPageResult(
+          pageNumber: 1,
+          status: MaterialImportPageStatus.failed,
+          reason: 'request',
+        ),
+      );
+      onProgress?.call(1, 1);
+      return resultWith();
+    }
+  }
+
+  bool _isFatalError(AiException error) {
+    switch (error.code) {
+      case 'missingKey':
+      case 'invalidKey':
+      case 'permissionDenied':
+      case 'unsupportedModel':
+      case 'modelNotFound':
+      case 'blocked':
+      case 'quota':
+        return true;
+      default:
+        return false;
+    }
   }
 
   String buildPortableJson({
@@ -299,6 +534,9 @@ class MaterialImportService {
     required String language,
     required MaterialImportResult result,
   }) async {
+    if (result.questionType != null && result.questionType != questionType) {
+      throw const MaterialImportException('typeLocked');
+    }
     final String json = buildPortableJson(
       materialId: materialId,
       bankTitle: bankTitle,
@@ -328,4 +566,8 @@ class MaterialImportService {
     }
     return hash.toRadixString(16).padLeft(8, '0');
   }
+}
+
+class _MaterialImportCancelled implements Exception {
+  const _MaterialImportCancelled();
 }

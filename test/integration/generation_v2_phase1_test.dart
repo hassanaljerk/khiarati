@@ -141,6 +141,7 @@ void main() {
       sourceText: source,
       pdfBytes: pdfBytes,
       pdfFilename: pdfFilename,
+      pipelineMode: 'batch',
     );
   }
 
@@ -444,6 +445,7 @@ endstream endobj
         lectureTitle: 'Lecture 2',
         sourceKind: 'text',
         sourceText: source,
+        pipelineMode: 'batch',
       ),
       config: config,
     );
@@ -498,6 +500,7 @@ endstream endobj
         lectureTitle: 'Lecture 2',
         sourceKind: 'text',
         sourceText: source,
+        pipelineMode: 'batch',
       ),
       config: config,
     );

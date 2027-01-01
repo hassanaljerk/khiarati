@@ -1206,5 +1206,17 @@
   "sourceExtractionPending": "Text has not been extracted yet. Extraction runs in the background and can be resumed.",
   "sourceExtractionFailed": "Text extraction failed ({code}). You can retry.",
   "sourceExtractionReady": "Text is ready and tied to this PDF.",
-  "sourcePdfFallback": "PDF is used directly until extracted text is ready."
+  "sourcePdfFallback": "PDF is used directly until extracted text is ready.",
+  "aiThinkingLevel": "Thinking level",
+  "aiThinkingLevelDesc": "Auto uses the lowest level for Fast mode and the standard task mapping for other modes. Unsupported levels fall back to the nearest supported level for the selected model.",
+  "aiThinkingLevelAuto": "Auto",
+  "aiThinkingLevelMinimal": "Minimal",
+  "aiThinkingLevelLow": "Low",
+  "aiThinkingLevelMedium": "Medium",
+  "aiThinkingLevelHigh": "High",
+  "aiErrorDailyQuota": "The provider's daily quota was reached. Already saved questions were kept; try again tomorrow or use another key.",
+  "aiErrorMinuteQuota": "The provider's per-minute quota was reached. Wait for the requested delay and resume.",
+  "materialAiStop": "Stop",
+  "materialAiStopped": "Generation stopped. The questions already generated were kept.",
+  "materialAiTypeLocked": "Question type is locked after generation starts."
 }

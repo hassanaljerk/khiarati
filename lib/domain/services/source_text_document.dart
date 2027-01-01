@@ -102,10 +102,11 @@ class SourceTextDocument {
     if (inPage) pages.add(_cleanPage(current.toString()));
     if (pages.length != expectedPages) return null;
     if (pages.any((String page) => page.trim().isEmpty)) return null;
-    final String rendered = encode(fingerprint: fingerprint, pages: pages);
+    final List<String> immutablePages = List<String>.unmodifiable(pages);
+    final String rendered = _renderPages(immutablePages);
     return SourceTextDocument._(
       fingerprint: fingerprint,
-      pages: List<String>.unmodifiable(pages),
+      pages: immutablePages,
       sourceText: rendered,
     );
   }
@@ -114,6 +115,10 @@ class SourceTextDocument {
   String get renderedText {
     final String? existing = _sourceText;
     if (existing != null) return existing;
+    return _renderPages(pages);
+  }
+
+  static String _renderPages(List<String> pages) {
     final StringBuffer out = StringBuffer();
     for (int i = 0; i < pages.length; i++) {
       if (i > 0) out.writeln();

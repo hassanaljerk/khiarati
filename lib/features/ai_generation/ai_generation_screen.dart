@@ -24,6 +24,7 @@ import '../../domain/entities/ai_generation_request.dart';
 import '../../domain/entities/ai_question_type.dart';
 import '../../domain/entities/material.dart';
 import '../../domain/entities/question_difficulty.dart';
+import '../../domain/services/source_text_document.dart';
 import '../../l10n/app_localizations.dart';
 import '../quiz/study_mode_text.dart';
 import '../subjects/subject_source_actions.dart';
@@ -66,6 +67,7 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
   QuestionDifficulty _difficulty = QuestionDifficulty.medium;
   String _outputLanguage = 'source';
   String _pipelineMode = 'fast';
+  String? _thinkingLevel;
   String _sourceLanguage = 'ar';
   String _targetLanguage = 'en';
   bool _pdfMode = false;
@@ -438,6 +440,61 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
             ],
           ),
         ),
+        Builder(
+          builder: (BuildContext context) {
+            final AiConfig? config = ref.watch(aiConfigProvider).value;
+            final String selectedThinking =
+                _thinkingLevel ?? normalizeThinkingLevel(config?.thinkingLevel);
+            String label(String level) {
+              switch (level) {
+                case 'minimal':
+                  return l10n.aiThinkingLevelMinimal;
+                case 'low':
+                  return l10n.aiThinkingLevelLow;
+                case 'medium':
+                  return l10n.aiThinkingLevelMedium;
+                case 'high':
+                  return l10n.aiThinkingLevelHigh;
+                default:
+                  return l10n.aiThinkingLevelAuto;
+              }
+            }
+
+            return _Section(
+              title: l10n.aiThinkingLevel,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    l10n.aiThinkingLevelDesc,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: palette.sub,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: <Widget>[
+                      for (final String level in kThinkingLevelChoices)
+                        KeyedSubtree(
+                          key: ValueKey<String>('ai-thinking-$level'),
+                          child: _ChoiceButton(
+                            label: label(level),
+                            selected: selectedThinking == level,
+                            onTap:
+                                _busy ? null : () => _setThinkingLevel(level),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
         _Section(
           title: l10n.aiStudySource,
           child: Column(
@@ -639,6 +696,20 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
     }
   }
 
+  Future<void> _setThinkingLevel(String level) async {
+    final String normalized = normalizeThinkingLevel(level);
+    setState(() => _thinkingLevel = normalized);
+    try {
+      final AiConfig current = await ref.read(aiConfigProvider.future);
+      await ref
+          .read(aiSettingsRepositoryProvider)
+          .saveConfig(current.copyWith(thinkingLevel: normalized));
+      ref.invalidate(aiConfigProvider);
+    } catch (_) {
+      // Keep the in-memory selection; the next start also applies it.
+    }
+  }
+
   Future<void> _pickPdf() async {
     final AppLocalizations l10n = AppLocalizations.of(context);
     try {
@@ -707,7 +778,10 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
       _error = null;
     });
     try {
-      final AiConfig config = await ref.read(aiConfigProvider.future);
+      final AiConfig loadedConfig = await ref.read(aiConfigProvider.future);
+      final AiConfig config = _thinkingLevel == null
+          ? loadedConfig
+          : loadedConfig.copyWith(thinkingLevel: _thinkingLevel);
       final String? key = await ref
           .read(aiSettingsRepositoryProvider)
           .readApiKey(config.provider);
@@ -720,6 +794,22 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
         return;
       }
       await _saveGenerationSource(_materialId!);
+      if (!mounted) return;
+      String sourceKind = _pdfMode ? 'pdf' : 'text';
+      String sourceText = _pdfMode ? '' : _sourceText.text;
+      Uint8List? requestPdfBytes = _pdfMode ? _pdfBytes : null;
+      if (_pdfMode && _pdfBytes != null) {
+        final String? readyText = await _readyPdfText(
+          _materialId!,
+          _pdfBytes!,
+          _pdfName ?? 'study.pdf',
+        );
+        if (readyText != null) {
+          sourceKind = 'text';
+          sourceText = readyText;
+          requestPdfBytes = null;
+        }
+      }
       if (!mounted) return;
       final AiGenerationOperation operation = await ref
           .read(aiGenerationServiceProvider)
@@ -736,10 +826,10 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
               difficulty: _difficulty,
               outputLanguage: _outputLanguage,
               lectureTitle: _lectureTitle.text.trim(),
-              sourceKind: _pdfMode ? 'pdf' : 'text',
-              sourceText: _pdfMode ? '' : _sourceText.text,
-              pdfBytes: _pdfMode ? _pdfBytes : null,
-              pdfFilename: _pdfName ?? '',
+              sourceKind: sourceKind,
+              sourceText: sourceText,
+              pdfBytes: requestPdfBytes,
+              pdfFilename: sourceKind == 'pdf' ? (_pdfName ?? '') : '',
               sourceLanguage: _sourceLanguage,
               targetLanguage: _targetLanguage,
               pipelineMode: _pipelineMode,
@@ -765,6 +855,32 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
         _error = l10n.errorUnexpected;
       });
     }
+  }
+
+  Future<String?> _readyPdfText(
+    int materialId,
+    Uint8List bytes,
+    String name,
+  ) async {
+    try {
+      final BankRepository banks = ref.read(bankRepositoryProvider);
+      final List<SubjectSource> existing =
+          await banks.sourcesForMaterial(materialId);
+      for (final SubjectSource source in existing) {
+        if (!source.isPdf || source.fileName != name) continue;
+        final String path = source.filePath.trim();
+        if (path.isEmpty || !File(path).existsSync()) continue;
+        final Uint8List saved = await File(path).readAsBytes();
+        if (saved.length != bytes.length) continue;
+        final SourceTextDocument? ready = ref
+            .read(sourceTextExtractionServiceProvider)
+            .readyDocument(source, saved);
+        if (ready != null) return ready.renderedText;
+      }
+    } catch (_) {
+      // Fall back to the PDF itself when ready text cannot be read.
+    }
+    return null;
   }
 
   Future<void> _saveGenerationSource(int materialId) async {

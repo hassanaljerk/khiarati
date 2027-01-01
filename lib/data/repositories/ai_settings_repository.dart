@@ -37,11 +37,15 @@ class AiSettingsRepository {
         : storedFallback == 'none'
             ? ''
             : storedFallback;
+    final String thinkingLevel = normalizeThinkingLevel(
+      prefs.getString(AppConstants.prefAiThinkingLevel),
+    );
     return AiConfig(
       provider: provider,
       model: resolvedModel,
       baseUrl: defaults.baseUrl,
       fallbackModel: fallback,
+      thinkingLevel: thinkingLevel,
     );
   }
 
@@ -54,6 +58,10 @@ class AiSettingsRepository {
       config.fallbackModel.trim().isEmpty
           ? 'none'
           : config.fallbackModel.trim(),
+    );
+    await prefs.setString(
+      AppConstants.prefAiThinkingLevel,
+      normalizeThinkingLevel(config.thinkingLevel),
     );
   }
 
