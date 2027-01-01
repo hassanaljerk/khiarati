@@ -283,3 +283,146 @@ so it was **not modified or redesigned**.
   <https://ai.google.dev/gemini-api/docs/text-generation#streaming-responses>
 - Code execution tool (not enabled for calculations):
   <https://ai.google.dev/gemini-api/docs/code-execution>
+
+## Part G — Stage A source preparation, Stage B Fast streaming and Stage C controls
+
+Date: 2027-01-01. Work was done directly on `main`; no branches, tags,
+releases, dependencies or database migrations were added. Existing banks,
+history, imports, resume behavior and tests were preserved.
+
+### Stage A — PDF source text preparation
+
+- `lib/data/services/source_text_extraction_service.dart` extracts PDFs once
+  with Gemini in **10-page ranges**, persists completed ranges in a sidecar
+  cache under `ai_source_text` and stores the ready text in the existing
+  `sources.text` column with a PDF fingerprint header. The PDF file itself is
+  never replaced or removed.
+- `lib/domain/services/source_text_document.dart` validates that every page
+  exists **once, in order**, with a matching fingerprint. Stale text from a
+  replaced PDF is rejected; blank pages become an explicit `[unreadable]`
+  marker. Truncated (`MAX_TOKENS`/`CONTINUATION`) ranges are halved; invalid
+  responses fail honestly without saving partial text.
+- Concurrent extraction calls share one in-flight future. Add/replace/first-use
+  triggers invalidate stale text. Pasted text is used directly.
+- Material import, the source viewer and AI generation use Ready extracted text
+  when present; otherwise material import attaches the PDF directly and AI
+  generation sends the PDF directly (and still starts background extraction).
+
+### Stage B — Fast streaming generation
+
+- `AiGenerationRequest.pipelineMode` now defaults to `fast`; the generation
+  screen and subject setup screen pass `fast` explicitly. Legacy batch remains
+  selectable and Accurate remains unchanged in its analysis/verification flow.
+- Fast mode skips the knowledge map and verifier, splits text on page,
+  paragraph or sentence boundaries (`FastSourceSectionSplitter`), and runs up
+  to **3 parallel** streaming requests of up to **10** questions on
+  natural-boundary sections. PDF sources are one section.
+- Each complete question is validated, deduplicated against existing bank
+  material and other in-flight requests, and saved/reported immediately.
+- `GenerationSlotLedger` atomically reserves, consumes and releases question
+  slots so parallel streams never save beyond the requested count. Shortfalls
+  top up the same/other sections; repeated empty or non-progressing sections
+  mark the source exhausted and stop with an honest shortfall message.
+- Stop cancels active streams through the existing streaming cancellation
+  path, releases reservations, keeps already-saved rows and ignores late
+  stream events. Resume reloads existing questions/tested labels, requests
+  only remaining slots and continues without duplicates or loss.
+- A non-daily 429 lowers concurrency to 1 and honours `Retry-After` (or the
+  fallback delay) before retrying; a daily quota stops immediately and keeps
+  saved questions. Streaming server/model errors use the existing verified
+  fallback model through `GET /models`, with the fallback model's nearest
+  supported thinking level.
+- Fast explanations are required to be one sentence; multi-sentence
+  explanations are rejected and topped up with another request. Legacy batch
+  now uses 10 questions per sequential request.
+
+### Stage C — thinking, quota, material import and verifier controls
+
+- Thinking level choices **Auto, Minimal, Low, Medium, High** are persisted in
+  `SharedPreferences` (`khiarati.ai.thinking_level`) and shown on the
+  generation screen. Invalid values normalize to Auto. Unsupported explicit
+  levels never go to the API: `resolveNearestThinkingLevelForModel` maps them
+  to the nearest supported level (lower level wins ties). Auto is the lowest
+  supported level in Fast mode (Minimal where supported, Low on 3.8 Flash) and
+  the existing task mapping (Low/Medium) elsewhere; verifier, knowledge map
+  and source extraction remain pinned to Low.
+- Provider errors distinguish daily quota (`quotaId` contains `PerDay`, never
+  retried, saved questions kept) from per-minute quota (waits for
+  `Retry-After` or a 5-second default and retries within attempts). The UI
+  maps both to localized messages.
+- Material import now uses a cancellation token and Stop button, distributes
+  requested total count across usable pages, truncates acceptance to the
+  requested total, and stops on fatal provider errors while retaining results
+  already produced. Question type is locked once generation starts/returns
+  and `save` rejects a mismatched type with `typeLocked`. Ready PDF text is
+  used when available; otherwise the PDF is attached directly for generation
+  while traceability fields are still validated.
+- Accurate open-answer verification keeps the blind first check. Only a
+  textual mismatch on a free-text answer triggers a second check that
+  evaluates both original and independent answers against the source only.
+  The original answer is kept only when it is correct, or equivalent to a
+  correct independent answer; otherwise the item is rejected. The verifier
+  never replaces an answer. MCQ and True/False follow the unchanged first-check
+  path without the second check.
+
+### Tests, format, analysis and CI
+
+- Added/updated tests:
+  - `test/integration/streaming_generation_test.dart` (PDF direct streaming
+    and immediate saving, max 3 parallel, out-of-order saves with cross-request
+    dedupe/top-up, stop/late-response/resume, 429 delay/concurrency drop, daily
+    quota retention, verified fallback, exhaustion, one-sentence rejection).
+  - `test/unit/fast_pipeline_test.dart` (natural-boundary splitter, slot
+    ledger atomicity/limits, direct-PDF material prompt/parser traceability,
+    existing fail-closed definitions contract, thinking normalization/fallback).
+  - `test/unit/stage_c_controls_test.dart` (Auto Fast vs task mapping, nearest
+    supported fallback, daily no-retry, per-minute delays).
+  - `test/unit/open_answer_second_check_test.dart` (prompt, strict parser,
+    keep-only-correct/equivalent evaluation).
+  - `test/integration/material_import_stage_c_test.dart` (count distribution,
+    Stop keeps pages, fatal daily quota stops/keeps results, Ready PDF path,
+    type lock and save, non-ready PDF direct attachment).
+  - Updated existing batch/legacy tests for explicit `batch` mode and batch
+    size 10, and the Stage A widgets/source tests for default Fast and ready
+    text rendering.
+- Local check available in Termux: standalone Dart formatting and pure-domain
+  analysis; Flutter analyzer/tests run only in GitHub Actions.
+- **Verify Tests run `53138353792` on `d836db0`: success** (format,
+  localization sync, analyze with info-as-fatal, full test suite).
+
+### Real timing measurement (Generate → 50th saved question per model)
+
+No live Gemini credentials or Android device were available in this
+environment, so **real 50-question timing was not measured**. The 60–90 second
+target is therefore **not claimed or verified**; all automated pipeline tests
+use mocked HTTP/SSE responses and are behavior tests, not performance
+evidence.
+
+| Model | Measured Generate → 50th saved (Fast, real API) | Status |
+| --- | --- | --- |
+| `gemini-3.8-flash` | Not measured | Needs owner run with real key/device |
+| `gemini-3.6-flash` | Not measured | Needs owner run with real key/device |
+| `gemini-3.5-flash-lite` | Not measured | Needs owner run with real key/device |
+
+To obtain the required numbers on the phone: use a fresh bank/material, a
+prepared source (Ready PDF text or pasted text), 50 MCQs, Fast mode, and record
+the real time from tapping Generate until the progress screen reports the 50th
+saved question for each model. Report the actual wall-clock values; do not
+substitute mocked test timings.
+
+### Limits and untested items
+
+- Live Gemini behavior was not exercised: real streaming latency, token
+  counts, rate limits, fallback availability and PDF visual reading remain
+  unverified. Real per-model 50-question timing is still pending as above.
+- Physical Android UI checks were not run: the material-import Stop button,
+  locked type dropdown, persisted thinking selector across app restarts,
+  progress screen pacing and daily/per-minute quota messages need owner
+  verification on a device.
+- Existing fail-closed parser contract is preserved: Definitions and English
+  terminology still require source text or source quotes, so direct-PDF
+  generation of those two types without Ready extracted text is rejected
+  rather than inventing verification data. Ready PDF text, pasted text and
+  source-quoted Accurate/Batch paths work as before.
+- No schema migration was added; the source text uses the existing column and
+  sidecar cache, and all history tables are untouched.
