@@ -706,7 +706,7 @@ void main() {
     });
     final AiGenerationService service = serviceWith(client);
     final AiGenerationOperation prepared = await service.prepare(
-      AiGenerationRequest(
+      const AiGenerationRequest(
         materialId: null,
         materialTitle: 'Biology',
         questionType: AiQuestionType.trueFalse,

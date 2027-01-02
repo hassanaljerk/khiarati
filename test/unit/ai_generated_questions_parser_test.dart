@@ -255,7 +255,7 @@ void main() {
           'learning_objective': 'Term extraction',
         },
       ]),
-      request: AiGenerationRequest(
+      request: const AiGenerationRequest(
         materialId: 1,
         materialTitle: 'Biology',
         questionType: AiQuestionType.translationWriting,
