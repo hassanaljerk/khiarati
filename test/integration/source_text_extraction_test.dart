@@ -114,15 +114,21 @@ void main() {
     if (dir.existsSync()) await dir.delete(recursive: true);
   });
 
-  SourceTextExtractionService serviceWith(http.Client client) {
+  SourceTextExtractionService serviceWith(
+    http.Client client, {
+    Future<void> Function()? beforeFinalizeWrite,
+    SourceTextStore? store,
+  }) {
     return SourceTextExtractionService(
       ai: AiService(
         client: client,
         retryDelay: Duration.zero,
         maxAttempts: 1,
       ),
-      store: SourceTextStore(directory: p.join(dir.path, 'text_store')),
+      store:
+          store ?? SourceTextStore(directory: p.join(dir.path, 'text_store')),
       banks: banks,
+      beforeFinalizeWrite: beforeFinalizeWrite,
     );
   }
 
@@ -303,12 +309,20 @@ void main() {
       ContentFingerprint.sha256Hex(first),
       hasLength(64),
     );
+    final File firstFile = File(p.join(dir.path, 'compare-first.pdf'));
+    await firstFile.writeAsBytes(first, flush: true);
     expect(
-      SourceTextExtractionService.hasIdenticalContent(first, first),
+      await SourceTextExtractionService.hasIdenticalContent(
+        firstFile.path,
+        Uint8List.fromList(first),
+      ),
       isTrue,
     );
     expect(
-      SourceTextExtractionService.hasIdenticalContent(first, second),
+      await SourceTextExtractionService.hasIdenticalContent(
+        firstFile.path,
+        Uint8List.fromList(second),
+      ),
       isFalse,
     );
 
@@ -640,9 +654,11 @@ void main() {
       calls++;
       return _gemini(_rangeJson(1, 1, 1));
     }));
+    final File contentFile = File(p.join(dir.path, 'identical-content.pdf'));
+    await contentFile.writeAsBytes(content, flush: true);
     expect(
-      SourceTextExtractionService.hasIdenticalContent(
-        content,
+      await SourceTextExtractionService.hasIdenticalContent(
+        contentFile.path,
         Uint8List.fromList(content),
       ),
       isTrue,
@@ -657,5 +673,131 @@ void main() {
     expect(document, isNotNull);
     expect(document!.pages.single, 'Cached extraction page.');
     expect(calls, 0);
+  });
+
+  test(
+      'finalize race hook proves conditional update is stale after PDF '
+      'replacement', () async {
+    await File(source.filePath).writeAsBytes(pdfBytes, flush: true);
+    final Uint8List replacementBytes =
+        Uint8List.fromList(utf8.encode('%PDF-1.4 different replacement'));
+    final String replacementPath =
+        p.join(dir.path, 'material_replacement_timestamp.pdf');
+    await File(replacementPath).writeAsBytes(replacementBytes, flush: true);
+    final DateTime replacementTime = DateTime(2027, 1, 2, 3, 4, 5, 678);
+    final SourceTextStore store =
+        SourceTextStore(directory: p.join(dir.path, 'text_store'));
+    bool hookCalled = false;
+    late DateTime materialUpdatedAfterReplacement;
+    final SourceTextExtractionService service = serviceWith(
+      MockClient((http.Request request) async {
+        return _gemini(_rangeJson(1, 1, 1));
+      }),
+      store: store,
+      beforeFinalizeWrite: () async {
+        hookCalled = true;
+        final SubjectSource replacement = source.copyWith(
+          text: 'replacement row text must remain unchanged',
+          fileName: 'material_replacement_timestamp.pdf',
+          filePath: replacementPath,
+        );
+        await banks.updateSource(replacement, now: replacementTime);
+        materialUpdatedAfterReplacement =
+            (await banks.materialById(source.materialId))!.updatedAt!;
+      },
+    );
+
+    await expectLater(
+      service.ensureExtracted(
+        source: source,
+        pdfBytes: pdfBytes,
+        config: _config,
+        apiKey: 'key',
+      ),
+      throwsA(isA<SourceTextExtractionException>().having(
+        (SourceTextExtractionException e) => e.code,
+        'code',
+        'cancelled',
+      )),
+    );
+    expect(hookCalled, isTrue);
+    final SubjectSource stored = (await banks.sourceById(source.id!))!;
+    expect(stored.filePath, replacementPath);
+    expect(stored.filePath, isNot(source.filePath));
+    expect(stored.fileName, 'material_replacement_timestamp.pdf');
+    expect(stored.text, 'replacement row text must remain unchanged');
+    expect(
+      stored.updatedAt!.millisecondsSinceEpoch,
+      replacementTime.millisecondsSinceEpoch,
+    );
+    final StudyMaterial material =
+        (await banks.materialById(source.materialId))!;
+    expect(
+      material.updatedAt!.millisecondsSinceEpoch,
+      materialUpdatedAfterReplacement.millisecondsSinceEpoch,
+    );
+    final SourceTextCacheEntry? cached = await store.load(
+      ownerId: source.materialId,
+      fingerprint: SourceTextExtractionService.fingerprintFor(pdfBytes),
+      promptVersion: SourceTextPrompt.version,
+    );
+    expect(cached, isNull);
+    expect(
+      service.progressFor(source.materialId, pdfBytes)?.isComplete ?? false,
+      isFalse,
+    );
+  });
+
+  test(
+      'conditional source text update writes only on original path and touches '
+      'material only when changed', () async {
+    final DateTime initialTime = DateTime(2027, 1, 2, 4, 5, 6, 700);
+    await banks.updateSource(source, now: initialTime);
+    final SubjectSource before = (await banks.sourceById(source.id!))!;
+    final StudyMaterial materialBefore =
+        (await banks.materialById(source.materialId))!;
+    final int stale = await banks.updateSourceTextIfPath(
+      id: source.id!,
+      expectedFilePath: '${source.filePath}.different-path',
+      text: 'stale text should not be written',
+      now: DateTime(2027, 2, 1),
+    );
+    expect(stale, 0);
+    final SubjectSource afterStale = (await banks.sourceById(source.id!))!;
+    expect(afterStale.text, before.text);
+    expect(
+      afterStale.updatedAt!.millisecondsSinceEpoch,
+      before.updatedAt!.millisecondsSinceEpoch,
+    );
+    final StudyMaterial materialAfterStale =
+        (await banks.materialById(source.materialId))!;
+    expect(
+      materialAfterStale.updatedAt!.millisecondsSinceEpoch,
+      materialBefore.updatedAt!.millisecondsSinceEpoch,
+    );
+
+    final int updated = await banks.updateSourceTextIfPath(
+      id: source.id!,
+      expectedFilePath: source.filePath,
+      text: 'new valid extracted text',
+      now: DateTime(2027, 3, 1),
+    );
+    expect(updated, 1);
+    final SubjectSource afterUpdate = (await banks.sourceById(source.id!))!;
+    expect(afterUpdate.text, 'new valid extracted text');
+    expect(afterUpdate.title, before.title);
+    expect(afterUpdate.fileName, before.fileName);
+    expect(afterUpdate.filePath, before.filePath);
+    expect(afterUpdate.kind, before.kind);
+    expect(
+      afterUpdate.updatedAt!.millisecondsSinceEpoch,
+      DateTime(2027, 3, 1).millisecondsSinceEpoch,
+    );
+    final StudyMaterial materialAfterUpdate =
+        (await banks.materialById(source.materialId))!;
+    expect(
+      materialAfterUpdate.updatedAt!.millisecondsSinceEpoch,
+      DateTime(2027, 3, 1).millisecondsSinceEpoch,
+    );
   });
 }

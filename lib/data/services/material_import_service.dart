@@ -12,7 +12,6 @@ import '../../domain/services/page_processing.dart';
 import '../../domain/services/source_text_document.dart';
 import 'ai_service.dart';
 import 'bank_transfer_service.dart';
-import 'source_text_extraction_service.dart';
 
 /// Raised when material extraction cannot start because no usable source is
 /// configured or a selected PDF file is missing.
@@ -54,30 +53,33 @@ class MaterialImportService {
       text = source.text;
       title = source.title;
       if (source.isPdf) {
-        if (source.filePath.trim().isEmpty ||
-            !await File(source.filePath).exists()) {
+        final String path = source.filePath.trim();
+        if (path.isEmpty || !await File(path).exists()) {
           throw const MaterialImportException('sourceFileMissing');
         }
-        pdfBytes = await File(source.filePath).readAsBytes();
-        final SourceTextDocument? ready = SourceTextDocument.decodeReady(
-          source.text,
-          fingerprint: SourceTextExtractionService.fingerprintFor(pdfBytes),
-        );
-        if (ready != null) {
-          return PageExtractionResult(
-            sourceFingerprint: ready.fingerprint,
-            pages: <SourcePage>[
-              for (int i = 0; i < ready.pages.length; i++)
-                SourcePage(
-                  pageNumber: i + 1,
-                  text: ready.pages[i],
-                  sourceId: ready.fingerprint,
-                  sourceTitle: title,
-                ),
-            ],
-            extractionVersion: SourceTextDocument.markerVersion,
+        if (source.text.trim().isNotEmpty) {
+          final String fingerprint = await ContentFingerprint.forPdfFile(path);
+          final SourceTextDocument? ready = SourceTextDocument.decodeReady(
+            source.text,
+            fingerprint: fingerprint,
           );
+          if (ready != null) {
+            return PageExtractionResult(
+              sourceFingerprint: ready.fingerprint,
+              pages: <SourcePage>[
+                for (int i = 0; i < ready.pages.length; i++)
+                  SourcePage(
+                    pageNumber: i + 1,
+                    text: ready.pages[i],
+                    sourceId: ready.fingerprint,
+                    sourceTitle: title,
+                  ),
+              ],
+              extractionVersion: SourceTextDocument.markerVersion,
+            );
+          }
         }
+        pdfBytes = await File(path).readAsBytes();
       }
     } else if (material.sourceKind == 'pdf') {
       kind = 'pdf';
@@ -85,15 +87,15 @@ class MaterialImportService {
       title = material.sourceFileName.trim().isEmpty
           ? material.title
           : material.sourceFileName;
-      if (material.sourceFilePath.trim().isEmpty ||
-          !await File(material.sourceFilePath).exists()) {
+      final String path = material.sourceFilePath.trim();
+      if (path.isEmpty || !await File(path).exists()) {
         throw const MaterialImportException('sourceFileMissing');
       }
-      pdfBytes = await File(material.sourceFilePath).readAsBytes();
       if (material.sourceText.trim().isNotEmpty) {
+        final String fingerprint = await ContentFingerprint.forPdfFile(path);
         final SourceTextDocument? ready = SourceTextDocument.decodeReady(
           material.sourceText,
-          fingerprint: SourceTextExtractionService.fingerprintFor(pdfBytes),
+          fingerprint: fingerprint,
         );
         if (ready != null) {
           return PageExtractionResult(
@@ -111,6 +113,7 @@ class MaterialImportService {
           );
         }
       }
+      pdfBytes = await File(path).readAsBytes();
     } else {
       kind = 'text';
       text = material.sourceText;

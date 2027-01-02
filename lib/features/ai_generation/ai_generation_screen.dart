@@ -868,9 +868,10 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
       for (final SubjectSource source in existing) {
         if (!source.isPdf) continue;
         final String path = source.filePath.trim();
-        if (path.isEmpty || !File(path).existsSync()) continue;
-        final Uint8List saved = await File(path).readAsBytes();
-        if (!SourceTextExtractionService.hasIdenticalContent(saved, bytes)) {
+        if (path.isEmpty) continue;
+        final bool identical =
+            await SourceTextExtractionService.hasIdenticalContent(path, bytes);
+        if (!identical) {
           continue;
         }
         final SourceTextDocument? ready = ref
@@ -900,10 +901,12 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
       for (final SubjectSource source in existing) {
         if (!source.isPdf) continue;
         final String path = source.filePath.trim();
-        if (path.isNotEmpty && File(path).existsSync()) {
+        if (path.isNotEmpty) {
           try {
-            final Uint8List saved = File(path).readAsBytesSync();
-            if (SourceTextExtractionService.hasIdenticalContent(saved, bytes)) {
+            if (await SourceTextExtractionService.hasIdenticalContent(
+              path,
+              bytes,
+            )) {
               return;
             }
           } catch (_) {

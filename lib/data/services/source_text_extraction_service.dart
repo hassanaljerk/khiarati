@@ -7,6 +7,7 @@ import '../../core/constants/app_constants.dart';
 import '../../domain/entities/ai_config.dart';
 import '../../domain/entities/material.dart';
 import '../../domain/services/content_fingerprint.dart';
+import '../../domain/services/file_content_comparator.dart';
 import '../../domain/services/source_text_document.dart';
 import '../../domain/services/source_text_prompt.dart';
 import '../repositories/bank_repository.dart';
@@ -53,6 +54,7 @@ class SourceTextExtractionService {
     required SourceTextStore store,
     required BankRepository banks,
     this.rangeSize = 10,
+    this.beforeFinalizeWrite,
   })  : _ai = ai,
         _store = store,
         _banks = banks;
@@ -61,6 +63,11 @@ class SourceTextExtractionService {
   final SourceTextStore _store;
   final BankRepository _banks;
   final int rangeSize;
+
+  /// Internal deterministic test hook invoked after the initial source-row
+  /// read and before the conditional finalize UPDATE. Null in production.
+  @visibleForTesting
+  final Future<void> Function()? beforeFinalizeWrite;
 
   static const SourceTextParser _parser = SourceTextParser();
   final ValueNotifier<Map<String, SourceTextProgress>> progressNotifier =
@@ -73,10 +80,22 @@ class SourceTextExtractionService {
   static String fingerprintFor(Uint8List pdfBytes) =>
       ContentFingerprint.forPdfBytes(pdfBytes);
 
-  /// True only when two PDF byte arrays have identical SHA-256 content
-  /// fingerprints. Filename and byte length alone are never treated as proof.
-  static bool hasIdenticalContent(Uint8List first, Uint8List second) =>
-      fingerprintFor(first) == fingerprintFor(second);
+  /// Plain content equality between a saved file path and the selected PDF
+  /// bytes already held in memory. Length is checked first, then bytes are
+  /// compared in chunks with early stop; no hashing, full-file read or temp
+  /// file is used. Filename and length alone are never treated as proof.
+  static Future<bool> hasIdenticalContent(
+    String savedFilePath,
+    Uint8List bytes, {
+    int chunkSize = FileContentComparator.defaultChunkBytes,
+    void Function(int chunkIndex, int bytesRead)? onChunkRead,
+  }) =>
+      FileContentComparator.equalsFileBytes(
+        savedFilePath,
+        bytes,
+        chunkSize: chunkSize,
+        onChunkRead: onChunkRead,
+      );
 
   static String progressKey(int ownerId, Uint8List pdfBytes) =>
       '$ownerId:${fingerprintFor(pdfBytes)}';
@@ -175,6 +194,7 @@ class SourceTextExtractionService {
           fingerprint: fingerprint,
           totalPages: totalPages,
           pages: collected,
+          pdfBytes: pdfBytes,
         );
       }
       _emit(
@@ -308,33 +328,35 @@ class SourceTextExtractionService {
         }
         collected.addAll(parsed.pages);
         final bool complete = isCompleteSourceTextPages(totalPages, collected);
+        if (complete) {
+          // Complete cache entries and Ready state are written only after
+          // _finalize succeeds in conditionally updating the still-current
+          // source row.
+          return await _finalize(
+            source: source,
+            fingerprint: fingerprint,
+            totalPages: totalPages,
+            pages: collected,
+            pdfBytes: pdfBytes,
+          );
+        }
         await _store.save(
           ownerId: ownerId,
           fingerprint: fingerprint,
           promptVersion: SourceTextPrompt.version,
           totalPages: totalPages,
           pages: collected,
-          complete: complete,
+          complete: false,
         );
         _emit(
           ownerId,
           fingerprint,
           SourceTextProgress(
-            state: complete
-                ? SourceTextExtractionState.ready
-                : SourceTextExtractionState.extracting,
+            state: SourceTextExtractionState.extracting,
             totalPages: totalPages,
             completedPages: collected.length,
           ),
         );
-        if (complete) {
-          return await _finalize(
-            source: source,
-            fingerprint: fingerprint,
-            totalPages: totalPages,
-            pages: collected,
-          );
-        }
       }
       throw const SourceTextExtractionException(
         'sourceTextFailed',
@@ -374,6 +396,7 @@ class SourceTextExtractionService {
     required String fingerprint,
     required int totalPages,
     required Map<int, String> pages,
+    required Uint8List pdfBytes,
   }) async {
     final List<String> ordered = <String>[
       for (int page = 1; page <= totalPages; page++)
@@ -390,23 +413,29 @@ class SourceTextExtractionService {
     if (document == null || !document.isReady) {
       throw const SourceTextExtractionException('sourceTextFailed');
     }
-    if (source.id != null) {
-      final SubjectSource? current = await _banks.sourceById(source.id!);
-      if (current == null ||
-          !current.isPdf ||
-          current.filePath.trim() != source.filePath.trim() ||
-          current.fileName.trim() != source.fileName.trim()) {
+    final int? sourceId = source.id;
+    if (sourceId == null) {
+      throw const SourceTextExtractionException('cancelled');
+    }
+    final SubjectSource? initial = await _banks.sourceById(sourceId);
+    if (initial == null || !initial.isPdf) {
+      throw const SourceTextExtractionException('cancelled');
+    }
+    final String originalFilePath = source.filePath;
+    await beforeFinalizeWrite?.call();
+    final String checkPath = originalFilePath.trim();
+    if (checkPath.isNotEmpty && await File(checkPath).exists()) {
+      if (!await hasIdenticalContent(checkPath, pdfBytes)) {
         throw const SourceTextExtractionException('cancelled');
       }
-      final String currentPath = current.filePath.trim();
-      if (currentPath.isNotEmpty && await File(currentPath).exists()) {
-        final Uint8List currentBytes = await File(currentPath).readAsBytes();
-        if (fingerprintFor(currentBytes) != fingerprint) {
-          throw const SourceTextExtractionException('cancelled');
-        }
-      }
-      // Preserve any concurrent title/name edits while writing only text.
-      await _banks.updateSource(current.copyWith(text: encoded));
+    }
+    final int changed = await _banks.updateSourceTextIfPath(
+      id: sourceId,
+      expectedFilePath: originalFilePath,
+      text: encoded,
+    );
+    if (changed == 0) {
+      throw const SourceTextExtractionException('cancelled');
     }
     await _store.save(
       ownerId: source.materialId,

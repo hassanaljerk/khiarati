@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:khiarati/domain/services/content_fingerprint.dart';
@@ -52,6 +54,71 @@ void main() {
     expect(
       ContentFingerprint.cacheKeyHash('key'),
       ContentFingerprint.cacheKeyHash('key'),
+    );
+  });
+
+  test('saved-file SHA-256 is chunked and matches in-memory fingerprints',
+      () async {
+    final Directory dir =
+        await Directory.systemTemp.createTemp('khiarati_hash_file');
+    addTearDown(() async {
+      if (dir.existsSync()) await dir.delete(recursive: true);
+    });
+    final List<int> small = List<int>.generate(257, (int i) => i & 0xff);
+    final File smallFile = File('${dir.path}/small.pdf');
+    await smallFile.writeAsBytes(small, flush: true);
+    expect(
+      await ContentFingerprint.sha256FileHex(smallFile.path),
+      ContentFingerprint.sha256Hex(small),
+    );
+    expect(
+      await ContentFingerprint.forPdfFile(smallFile.path),
+      ContentFingerprint.forPdfBytes(small),
+    );
+
+    final Uint8List large = Uint8List(
+      ContentFingerprint.fileHashIsolateThresholdBytes + 17,
+    );
+    for (int i = 0; i < large.length; i++) {
+      large[i] = i & 0xff;
+    }
+    final File largeFile = File('${dir.path}/large.pdf');
+    await largeFile.writeAsBytes(large, flush: true);
+    expect(
+      await ContentFingerprint.sha256FileHex(largeFile.path),
+      ContentFingerprint.sha256Hex(large),
+    );
+    expect(
+      await ContentFingerprint.forPdfFile(largeFile.path),
+      ContentFingerprint.forPdfBytes(large),
+    );
+
+    final List<int> changed = List<int>.of(small);
+    changed[0] = changed[0] ^ 0xff;
+    await smallFile.writeAsBytes(changed, flush: true);
+    expect(
+      await ContentFingerprint.forPdfFile(smallFile.path),
+      isNot(ContentFingerprint.forPdfBytes(small)),
+    );
+    expect(
+      await ContentFingerprint.forPdfFile(smallFile.path),
+      ContentFingerprint.forPdfBytes(changed),
+    );
+  });
+
+  test('saved-file hashing rejects missing files and directories', () async {
+    final Directory dir =
+        await Directory.systemTemp.createTemp('khiarati_hash_errors');
+    addTearDown(() async {
+      if (dir.existsSync()) await dir.delete(recursive: true);
+    });
+    await expectLater(
+      ContentFingerprint.sha256FileHex('${dir.path}/missing.pdf'),
+      throwsA(isA<FileSystemException>()),
+    );
+    await expectLater(
+      ContentFingerprint.forPdfFile(dir.path),
+      throwsA(isA<FileSystemException>()),
     );
   });
 }

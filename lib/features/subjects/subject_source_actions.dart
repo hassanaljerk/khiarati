@@ -575,11 +575,10 @@ Future<void> _replacePdfContent(
       return;
     }
     final String existingPath = source.filePath.trim();
-    if (existingPath.isNotEmpty && File(existingPath).existsSync()) {
+    if (existingPath.isNotEmpty) {
       try {
-        final Uint8List existingBytes = await File(existingPath).readAsBytes();
-        if (SourceTextExtractionService.hasIdenticalContent(
-          existingBytes,
+        if (await SourceTextExtractionService.hasIdenticalContent(
+          existingPath,
           bytes,
         )) {
           if (context.mounted) {

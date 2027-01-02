@@ -48,6 +48,8 @@ dependencies:
   # HTTP client for AI provider requests.
   http: ^1.2.2
   http_parser: ^4.0.2
+  # SHA-256 content identities for PDF/source caching and replacement checks.
+  crypto: ^3.0.8
   # Per-student AI API keys, kept out of plain shared preferences.
   flutter_secure_storage: ^10.3.4
   # Picking PDF lecture material and backup JSON files on device.

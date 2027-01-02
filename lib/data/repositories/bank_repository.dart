@@ -257,6 +257,46 @@ class BankRepository {
     });
   }
 
+  /// Atomically updates only the extracted `text` and `updated_at` of a PDF
+  /// source row when it still has [expectedFilePath]. Returns the number of
+  /// rows updated (0 means the source was replaced/moved and the write is
+  /// stale). The material timestamp is touched only when a row changed.
+  Future<int> updateSourceTextIfPath({
+    required int id,
+    required String expectedFilePath,
+    required String text,
+    DateTime? now,
+  }) {
+    final DateTime stamp = now ?? DateTime.now();
+    return _db.transaction<int>((Transaction txn) async {
+      final int changed = await txn.update(
+        'sources',
+        <String, Object?>{
+          'text': text,
+          'updated_at': stamp.millisecondsSinceEpoch,
+        },
+        where: 'id = ? AND file_path = ?',
+        whereArgs: <Object?>[id, expectedFilePath],
+      );
+      if (changed > 0) {
+        final List<Map<String, Object?>> rows = await txn.query(
+          'sources',
+          columns: <String>['material_id'],
+          where: 'id = ?',
+          whereArgs: <Object?>[id],
+          limit: 1,
+        );
+        if (rows.isNotEmpty) {
+          final int? materialId = rows.first['material_id'] as int?;
+          if (materialId != null) {
+            await touchMaterial(materialId, now: stamp, executor: txn);
+          }
+        }
+      }
+      return changed;
+    });
+  }
+
   Future<void> deleteSource(int id) async {
     final List<Map<String, Object?>> rows = await _db.query(
       'sources',
