@@ -364,7 +364,6 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
 
   Future<void> _start() async {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    if (_busy) return;
     final int? materialId = widget.material.id;
     final String name = _name.text.trim();
     if (name.isEmpty) {
@@ -386,70 +385,70 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
       setState(() => _error = l10n.aiSourceMissing);
       return;
     }
-
-    String sourceKind = 'text';
-    String sourceText = '';
-    Uint8List? pdfBytes;
-    String pdfFilename = '';
-    final List<SubjectSource> pdfSources = _sources
-        .where((SubjectSource source) => source.isPdf)
-        .toList(growable: false);
-    if (pdfSources.isNotEmpty) {
-      if (_sources.length != 1 || pdfSources.length != 1) {
-        setState(() => _error = l10n.v2SourcePdfOnlyOne);
-        return;
-      }
-      final SubjectSource pdf = pdfSources.first;
-      final File file = File(pdf.filePath);
-      if (pdf.filePath.trim().isEmpty || !file.existsSync()) {
-        setState(() => _error = l10n.v2SourceFileMissing);
-        return;
-      }
-      final Uint8List loadedBytes = await file.readAsBytes();
-      if (!mounted) return;
-      if (loadedBytes.isEmpty) {
-        setState(() => _error = l10n.v2SourceFileMissing);
-        return;
-      }
-      pdfBytes = loadedBytes;
-      pdfFilename =
-          pdf.fileName.trim().isEmpty ? pdf.title : pdf.fileName.trim();
-      final String fingerprint =
-          await SourceTextExtractionService.fingerprintForAsync(loadedBytes);
-      if (!mounted) return;
-      final SourceTextDocument? ready = ref
-          .read(sourceTextExtractionServiceProvider)
-          .readyDocumentForFingerprint(pdf, fingerprint);
-      if (ready != null) {
-        sourceKind = 'text';
-        sourceText = ready.renderedText;
-        pdfBytes = null;
-      } else {
-        sourceKind = 'pdf';
-        triggerSourceTextExtraction(context, pdf, loadedBytes);
-      }
-    } else {
-      final StringBuffer buffer = StringBuffer();
-      for (final SubjectSource source in _sources) {
-        final String text = source.text.trim();
-        if (text.isEmpty) continue;
-        if (buffer.isNotEmpty) buffer.writeln();
-        buffer.writeln('## ${source.title}');
-        buffer.writeln(text);
-      }
-      sourceText = buffer.toString().trim();
-      if (sourceText.isEmpty) {
-        if (!mounted) return;
-        setState(() => _error = l10n.aiSourceMissing);
-        return;
-      }
-    }
-
+    if (_busy) return;
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
+      String sourceKind = 'text';
+      String sourceText = '';
+      Uint8List? pdfBytes;
+      String pdfFilename = '';
+      final List<SubjectSource> pdfSources = _sources
+          .where((SubjectSource source) => source.isPdf)
+          .toList(growable: false);
+      if (pdfSources.isNotEmpty) {
+        if (_sources.length != 1 || pdfSources.length != 1) {
+          setState(() => _error = l10n.v2SourcePdfOnlyOne);
+          return;
+        }
+        final SubjectSource pdf = pdfSources.first;
+        final File file = File(pdf.filePath);
+        if (pdf.filePath.trim().isEmpty || !file.existsSync()) {
+          setState(() => _error = l10n.v2SourceFileMissing);
+          return;
+        }
+        final Uint8List loadedBytes = await file.readAsBytes();
+        if (!mounted) return;
+        if (loadedBytes.isEmpty) {
+          setState(() => _error = l10n.v2SourceFileMissing);
+          return;
+        }
+        pdfBytes = loadedBytes;
+        pdfFilename =
+            pdf.fileName.trim().isEmpty ? pdf.title : pdf.fileName.trim();
+        final String fingerprint =
+            await SourceTextExtractionService.fingerprintForAsync(loadedBytes);
+        if (!mounted) return;
+        final SourceTextDocument? ready = ref
+            .read(sourceTextExtractionServiceProvider)
+            .readyDocumentForFingerprint(pdf, fingerprint);
+        if (ready != null) {
+          sourceKind = 'text';
+          sourceText = ready.renderedText;
+          pdfBytes = null;
+        } else {
+          sourceKind = 'pdf';
+          triggerSourceTextExtraction(context, pdf, loadedBytes);
+        }
+      } else {
+        final StringBuffer buffer = StringBuffer();
+        for (final SubjectSource source in _sources) {
+          final String text = source.text.trim();
+          if (text.isEmpty) continue;
+          if (buffer.isNotEmpty) buffer.writeln();
+          buffer.writeln('## ${source.title}');
+          buffer.writeln(text);
+        }
+        sourceText = buffer.toString().trim();
+        if (sourceText.isEmpty) {
+          if (!mounted) return;
+          setState(() => _error = l10n.aiSourceMissing);
+          return;
+        }
+      }
+
       final AiConfig config = await ref.read(aiConfigProvider.future);
       final String? key = await ref
           .read(aiSettingsRepositoryProvider)
@@ -532,6 +531,10 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
         _busy = false;
         _error = l10n.errorUnexpected;
       });
+    } finally {
+      if (mounted && _busy) {
+        setState(() => _busy = false);
+      }
     }
   }
 
