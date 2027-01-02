@@ -688,6 +688,57 @@ void main() {
     expect(stored, hasLength(1));
     expect(stored.single.explanation, 'Explanation for valid-1.');
   });
+  test('Fast term generation saves fewer available terms with a partial note',
+      () async {
+    int calls = 0;
+    final _StreamingClient client =
+        _StreamingClient((http.BaseRequest req) async {
+      calls++;
+      if (calls == 1) {
+        return _sseResponse(_sseForRows(<Map<String, Object?>>[
+          <String, Object?>{
+            'question': 'ما المصطلح الإنجليزي للغشاء الخلوي؟',
+            'source_language': 'ar',
+            'target_language': 'en',
+            'correct_answer': 'Cell Membrane',
+            'accepted_answers': <String>['Cell Membrane'],
+            'learning_objective': 'Extract cell membrane',
+          },
+        ]));
+      }
+      return _sseResponse(_sseForRows(const <Map<String, Object?>>[]));
+    });
+    final AiGenerationService service = serviceWith(client);
+    final AiGenerationOperation prepared = await service.prepare(
+      const AiGenerationRequest(
+        materialId: null,
+        materialTitle: 'Biology',
+        questionType: AiQuestionType.translationWriting,
+        questionCount: 3,
+        difficulty: QuestionDifficulty.medium,
+        outputLanguage: 'ar',
+        lectureTitle: 'Cells',
+        sourceKind: 'text',
+        sourceText: 'تستخدم الخلية Cell Membrane في تنظيم الدخول.',
+        sourceLanguage: 'ar',
+        targetLanguage: 'en',
+        pipelineMode: 'fast',
+      ),
+      config: config,
+    );
+    final AiGenerationOperation done = await service.run(
+      operation: prepared,
+      config: config,
+      apiKey: 'test-key',
+    );
+    expect(done.status, AiGenerationStatus.completed);
+    expect(done.errorCode, isEmpty);
+    expect(done.generatedCount, 1);
+    expect(done.errorDetail, contains('supported 1 of 3'));
+    expect(calls, 2);
+    expect(await questions.getByBank(prepared.bankId!), hasLength(1));
+  });
+
   test(
       'Fast accepts True/False items with a concise multi-sentence explanation',
       () async {

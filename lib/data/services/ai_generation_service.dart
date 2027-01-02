@@ -2142,6 +2142,10 @@ class AiGenerationService {
                 if (parsedCandidates.isEmpty) {
                   if (sourceExhausted) break;
                   if (issues.isNotEmpty) {
+                    // Valid candidates already accepted for this page are
+                    // preserved; a later malformed batch cannot make them
+                    // disappear.
+                    if (candidates.isNotEmpty) break;
                     throw AiGenerationException(
                       'invalidResponse',
                       detail: issues.take(3).join(' '),
@@ -2417,8 +2421,6 @@ class AiGenerationService {
         if (issues.isNotEmpty) {
           addRejection('invalid', issues.length);
         }
-        final bool mcqQuestions = !current.isFlashcards &&
-            current.questionType == AiQuestionType.multipleChoice;
         if (candidates.isEmpty) {
           if (issues.isNotEmpty) {
             // One malformed batch does not destroy already saved batches.
@@ -2426,13 +2428,15 @@ class AiGenerationService {
               errorDetail: issues.take(3).join(' '),
             );
           }
-          // For MCQ, an explicit empty questions array means the source cannot
-          // support more items. Preserve any already-saved partial results
-          // instead of treating source exhaustion as a malformed response.
-          // Other content types keep their pre-TASK-02 behavior.
-          if (mcqQuestions && sourceExhausted) break;
+          // An explicit valid empty questions array means the source cannot
+          // support more items. This applies to every content type (for
+          // example a source with fewer English terms than requested); keep
+          // every valid item already saved and finish with the partial note.
+          if (sourceExhausted) break;
           if (attempts >= maxBatches) {
-            if (mcqQuestions && generated > 0) break;
+            // Already-saved valid items are never discarded because a later
+            // malformed batch failed.
+            if (generated > 0) break;
             await fail(
               'invalidResponse',
               issues.take(3).join(' '),
@@ -2450,7 +2454,7 @@ class AiGenerationService {
         if (accepted.isEmpty) {
           current = current.copyWith(rejectedDuplicates: rejected);
           if (attempts >= maxBatches) {
-            if (mcqQuestions && generated > 0) break;
+            if (generated > 0) break;
             await fail(
               'duplicatesOnly',
               'No new, non-duplicate items could be generated.',

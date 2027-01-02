@@ -1,7 +1,7 @@
 # TASK_01 — Invalid generation errors
 
 ## Status
-IN_PROGRESS — implementation and local formatting complete; awaiting CI verification.
+COMPLETED — CI Verify Tests run 53359740957 passed (format, l10n sync, analyze, full tests).
 
 ## Specific problem and observed behavior
 AI generation intermittently reports invalid generation errors for English terminology (translationWriting) and True/False questions, although retrying may succeed.
@@ -30,3 +30,5 @@ AI generation intermittently reports invalid generation errors for English termi
   3. Fast streaming applied the MCQ one-sentence explanation rule to every type, rejecting valid True/False explanations with two short source-grounded sentences. Scoped that rule to MCQ and aligned fast prompt guidance by type.
   4. A malformed/truncated stream tail was treated as fatal `invalidResponse` even after complete valid rows had been saved. It is now handled as a section attempt failure/top-up without losing saved rows.
 - Regression tests added in `test/unit/ai_generated_questions_parser_test.dart` and `test/integration/streaming_generation_test.dart`.
+
+- Verification: GitHub Actions Verify Tests run 53359740957 passed on commit ad0b87d (format, l10n sync, analyze, full Flutter test suite). Physical-device verification of generation validation is still pending; this task is deterministic validation/parser/service logic covered by unit/integration tests.

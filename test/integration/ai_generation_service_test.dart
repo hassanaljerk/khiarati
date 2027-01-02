@@ -770,6 +770,59 @@ void main() {
     expect(stored.single.text, contains('concept1'));
   });
 
+  test(
+      'fewer available English terms than requested save all valid terms and complete',
+      () async {
+    int calls = 0;
+    Map<String, Object?> termRow(String term, String objective) =>
+        <String, Object?>{
+          'question': 'What is the English term for $objective?',
+          'source_language': 'ar',
+          'target_language': 'en',
+          'correct_answer': term,
+          'accepted_answers': <String>[term],
+          'learning_objective': objective,
+        };
+    final AiGenerationService service = serviceWith(
+      MockClient((http.Request req) async {
+        calls++;
+        if (calls == 1) {
+          return _gemini(
+            _batchJson(<Map<String, Object?>>[
+              termRow('Cell Membrane', 'membrane term'),
+              termRow('DNA Replication', 'replication term'),
+            ]),
+          );
+        }
+        return _gemini(_batchJson(const <Map<String, Object?>>[]));
+      }),
+    );
+    final AiGenerationOperation prepared = await service.prepare(
+      request(
+        type: AiQuestionType.translationWriting,
+        count: 5,
+        source: 'تستخدم الخلية Cell Membrane و DNA Replication في الحياة.',
+      ),
+      config: config,
+    );
+    final AiGenerationOperation done = await service.run(
+      operation: prepared,
+      config: config,
+      apiKey: 'test-key',
+    );
+    expect(done.status, AiGenerationStatus.completed);
+    expect(done.errorCode, isEmpty);
+    expect(done.generatedCount, 2);
+    expect(done.errorDetail, contains('source supported 2 of 5'));
+    expect(calls, 2);
+    final List<Question> stored = await questions.getByBank(done.bankId!);
+    expect(stored, hasLength(2));
+    expect(
+      stored.map((Question q) => q.answerText).toSet(),
+      <String>{'Cell Membrane', 'DNA Replication'},
+    );
+  });
+
   test('Arabic PDF source keeps source language and unknown bank metadata',
       () async {
     final List<String> prompts = <String>[];
