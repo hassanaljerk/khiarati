@@ -75,6 +75,8 @@ void main() {
   late Directory dir;
   late AppDatabase database;
   late BankRepository banks;
+  late int materialId;
+  late File pdfFile;
 
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('khiarati_preview_pdf');
@@ -83,6 +85,22 @@ void main() {
       path: p.join(dir.path, 'preview.db'),
     );
     banks = BankRepository(database);
+    materialId =
+        await banks.createMaterial(const StudyMaterial(title: 'Biology'));
+    pdfFile = File(p.join(dir.path, 'preview-source.pdf'));
+    await pdfFile.writeAsBytes(
+      Uint8List.fromList(utf8.encode('%PDF-1.4 preview extraction test')),
+      flush: true,
+    );
+    await banks.addSource(
+      SubjectSource(
+        materialId: materialId,
+        title: 'Preview PDF',
+        kind: 'pdf',
+        fileName: 'preview-source.pdf',
+        filePath: pdfFile.path,
+      ),
+    );
   });
 
   tearDown(() async {
@@ -105,25 +123,9 @@ void main() {
   testWidgets(
       'preview of unextracted PDF shows extracted text after extraction '
       'completes without reopening', (WidgetTester tester) async {
-    debugPrint('STAGE start');
     await tester.binding.setSurfaceSize(const Size(900, 2400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    final int materialId =
-        await banks.createMaterial(const StudyMaterial(title: 'Biology'));
-    final Uint8List pdfBytes =
-        Uint8List.fromList(utf8.encode('%PDF-1.4 preview extraction test'));
-    final File pdfFile = File(p.join(dir.path, 'preview-source.pdf'));
-    await pdfFile.writeAsBytes(pdfBytes, flush: true);
-    await banks.addSource(
-      SubjectSource(
-        materialId: materialId,
-        title: 'Preview PDF',
-        kind: 'pdf',
-        fileName: 'preview-source.pdf',
-        filePath: pdfFile.path,
-      ),
-    );
     final AiService fakeAi = AiService(
       client: MockClient((http.Request request) async {
         return _extractionResponse('Extracted preview text.');
@@ -150,27 +152,20 @@ void main() {
       ),
     );
     await tester.pump();
-    debugPrint('STAGE after pumpWidget');
     await _pumpUntilFinder(tester, find.text('Preview PDF'));
-    debugPrint('STAGE after initial finder');
     expect(find.text('Preview PDF'), findsOneWidget);
 
     await tester.tap(find.byIcon(LucideIcons.moreVertical).first);
-    debugPrint('STAGE tapped menu');
     await tester.pumpAndSettle();
-    debugPrint('STAGE settled menu');
     await tester.tap(find.text('Preview source'));
-    debugPrint('STAGE tapped preview');
     await tester.pump();
-    debugPrint('STAGE pumped preview');
 
     // Wait (bounded) for the extracted text to appear while the same dialog
     // stays mounted, using real async gaps plus widget pumps.
     final Finder extracted =
         find.byKey(const ValueKey<String>('source-extracted-text'));
     await _pumpUntilFinder(tester, extracted, maxCycles: 300);
-    debugPrint('STAGE after preview finder');
     expect(extracted, findsOneWidget);
     expect(find.textContaining('Extracted preview text.'), findsOneWidget);
-  }, timeout: const Timeout(Duration(seconds: 45)));
+  });
 }
