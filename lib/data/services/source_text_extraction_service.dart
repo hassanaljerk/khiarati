@@ -58,6 +58,7 @@ class SourceTextExtractionService {
     this.beforeFinalizeWrite,
     this.afterFinalizeUpdate,
     this.afterInMemoryFingerprint,
+    this.afterSourceStillCurrent,
   })  : _ai = ai,
         _store = store,
         _banks = banks;
@@ -81,6 +82,12 @@ class SourceTextExtractionService {
   /// in-memory fingerprint completes and before cancellation/staleness checks.
   @visibleForTesting
   final Future<void> Function()? afterInMemoryFingerprint;
+
+  /// Internal deterministic test hook invoked immediately after
+  /// [_sourceStillCurrent] returns true and before any post-gap staleness or
+  /// Ready handling. Null in production.
+  @visibleForTesting
+  final Future<void> Function()? afterSourceStillCurrent;
 
   static const SourceTextParser _parser = SourceTextParser();
   final ValueNotifier<Map<String, SourceTextProgress>> progressNotifier =
@@ -126,11 +133,35 @@ class SourceTextExtractionService {
         onChunkRead: onChunkRead,
       );
 
+  static String progressKeyForFingerprint(int ownerId, String fingerprint) =>
+      '$ownerId:$fingerprint';
+
   static String progressKey(int ownerId, Uint8List pdfBytes) =>
-      '$ownerId:${fingerprintFor(pdfBytes)}';
+      progressKeyForFingerprint(ownerId, fingerprintFor(pdfBytes));
+
+  /// Progress lookup for callers that already computed the async fingerprint.
+  /// UI paths must use this instead of synchronously hashing PDF bytes.
+  SourceTextProgress? progressForFingerprint(
+    int ownerId,
+    String fingerprint,
+  ) =>
+      progressNotifier.value[progressKeyForFingerprint(ownerId, fingerprint)];
 
   SourceTextProgress? progressFor(int ownerId, Uint8List pdfBytes) =>
-      progressNotifier.value[progressKey(ownerId, pdfBytes)];
+      progressForFingerprint(ownerId, fingerprintFor(pdfBytes));
+
+  /// Returns the ready extracted document for a previously computed
+  /// fingerprint without hashing PDF bytes synchronously.
+  SourceTextDocument? readyDocumentForFingerprint(
+    SubjectSource source,
+    String fingerprint,
+  ) {
+    if (!source.isPdf || fingerprint.isEmpty) return null;
+    return SourceTextDocument.decodeReady(
+      source.text,
+      fingerprint: fingerprint,
+    );
+  }
 
   /// Returns the ready extracted document only when its fingerprint matches
   /// the supplied PDF bytes and every page exists exactly once in order.
@@ -139,10 +170,7 @@ class SourceTextExtractionService {
     Uint8List pdfBytes,
   ) {
     if (!source.isPdf || pdfBytes.isEmpty) return null;
-    return SourceTextDocument.decodeReady(
-      source.text,
-      fingerprint: fingerprintFor(pdfBytes),
-    );
+    return readyDocumentForFingerprint(source, fingerprintFor(pdfBytes));
   }
 
   Future<SourceTextDocument?> ensureExtracted({
@@ -201,7 +229,14 @@ class SourceTextExtractionService {
     if (!await _sourceStillCurrent(source)) {
       throw const SourceTextExtractionException('cancelled');
     }
+    await afterSourceStillCurrent?.call();
     if (isCancelled?.call() == true) {
+      throw const SourceTextExtractionException('cancelled');
+    }
+    // Re-check source-row revision after the deterministic gap and before
+    // returning a cached Ready document or emitting Ready progress.
+    if (sourceId != null &&
+        SourceRevisionTracker.revisionOf(sourceId) != observedRevision) {
       throw const SourceTextExtractionException('cancelled');
     }
     final SourceTextDocument? ready =

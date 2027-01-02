@@ -346,48 +346,164 @@ class _SourcePreviewDialog extends ConsumerStatefulWidget {
 }
 
 class _SourcePreviewDialogState extends ConsumerState<_SourcePreviewDialog> {
+  late SubjectSource _source;
   Uint8List? _bytes;
+  String? _fingerprint;
+  bool _loading = false;
   bool _missing = false;
+  bool _refreshingSource = false;
+  int _loadGeneration = 0;
+  SourceTextExtractionService? _service;
 
   @override
   void initState() {
     super.initState();
-    if (widget.source.isPdf) {
-      _loadBytes();
+    _source = widget.source;
+    if (_source.isPdf) {
+      final SourceTextExtractionService service =
+          ref.read(sourceTextExtractionServiceProvider);
+      _service = service;
+      service.progressNotifier.addListener(_handleProgressChanged);
+      unawaited(_loadBytes(initial: true));
     }
   }
 
-  void _loadBytes() {
-    final String path = widget.source.filePath.trim();
-    if (path.isEmpty || !File(path).existsSync()) {
-      _missing = true;
+  @override
+  void dispose() {
+    _loadGeneration++;
+    _service?.progressNotifier.removeListener(_handleProgressChanged);
+    super.dispose();
+  }
+
+  void _handleProgressChanged() {
+    if (!mounted) return;
+    final String? fingerprint = _fingerprint;
+    if (fingerprint == null) return;
+    final SourceTextProgress? progress =
+        _service?.progressForFingerprint(_source.materialId, fingerprint);
+    if (progress?.state == SourceTextExtractionState.ready) {
+      unawaited(_refreshSource());
+    }
+  }
+
+  Future<void> _refreshSource() async {
+    final int? id = _source.id;
+    if (id == null || _refreshingSource) return;
+    _refreshingSource = true;
+    try {
+      final SubjectSource? current =
+          await ref.read(bankRepositoryProvider).sourceById(id);
+      if (!mounted || current == null) return;
+      final bool pathChanged =
+          current.filePath.trim() != _source.filePath.trim();
+      if (current.text != _source.text ||
+          current.title != _source.title ||
+          current.fileName != _source.fileName ||
+          current.kind != _source.kind ||
+          pathChanged) {
+        setState(() => _source = current);
+        if (pathChanged && current.isPdf) {
+          unawaited(_loadBytes());
+        }
+      }
+    } catch (_) {
+      // Keep the last loaded snapshot if the refresh read fails.
+    } finally {
+      _refreshingSource = false;
+    }
+  }
+
+  Future<void> _loadBytes({bool initial = false}) async {
+    final int generation = ++_loadGeneration;
+    final String path = _source.filePath.trim();
+    if (path.isEmpty) {
+      if (!mounted || generation != _loadGeneration) return;
+      if (initial) {
+        _loading = false;
+        _missing = true;
+        _bytes = null;
+        _fingerprint = null;
+      } else {
+        setState(() {
+          _loading = false;
+          _missing = true;
+          _bytes = null;
+          _fingerprint = null;
+        });
+      }
       return;
     }
+    if (initial) {
+      _loading = true;
+      _missing = false;
+      _bytes = null;
+      _fingerprint = null;
+    } else {
+      setState(() {
+        _loading = true;
+        _missing = false;
+        _bytes = null;
+        _fingerprint = null;
+      });
+    }
     try {
-      final Uint8List bytes = File(path).readAsBytesSync();
-      if (bytes.isEmpty) {
-        _missing = true;
+      final File file = File(path);
+      final bool exists = await file.exists();
+      if (!mounted || generation != _loadGeneration) return;
+      if (!exists) {
+        setState(() {
+          _loading = false;
+          _missing = true;
+        });
         return;
       }
-      _bytes = bytes;
+      final Uint8List bytes = await file.readAsBytes();
+      if (!mounted || generation != _loadGeneration) return;
+      if (bytes.isEmpty) {
+        setState(() {
+          _loading = false;
+          _missing = true;
+        });
+        return;
+      }
+      final String fingerprint =
+          await SourceTextExtractionService.fingerprintForAsync(bytes);
+      if (!mounted || generation != _loadGeneration) return;
+      setState(() {
+        _bytes = bytes;
+        _fingerprint = fingerprint;
+        _loading = false;
+        _missing = false;
+      });
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
+        if (!mounted || generation != _loadGeneration) return;
+        final Uint8List? loaded = _bytes;
+        final String? loadedFingerprint = _fingerprint;
+        if (loaded == null || loadedFingerprint == null) return;
         final SourceTextExtractionService service =
             ref.read(sourceTextExtractionServiceProvider);
-        final SourceTextDocument? ready =
-            service.readyDocument(widget.source, bytes);
+        final SourceTextDocument? ready = service.readyDocumentForFingerprint(
+          _source,
+          loadedFingerprint,
+        );
         if (ready != null) return;
-        triggerSourceTextExtraction(context, widget.source, bytes);
+        triggerSourceTextExtraction(context, _source, loaded);
       });
     } catch (_) {
-      _missing = true;
+      if (!mounted || generation != _loadGeneration) return;
+      setState(() {
+        _loading = false;
+        _missing = true;
+        _bytes = null;
+        _fingerprint = null;
+      });
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final SubjectSource source = widget.source;
+    final SubjectSource source = _source;
     final Widget content;
     if (!source.isPdf) {
       content = SelectableText(
@@ -395,7 +511,12 @@ class _SourcePreviewDialogState extends ConsumerState<_SourcePreviewDialog> {
             ? l10n.sourcePreviewEmpty
             : source.text.trim(),
       );
-    } else if (_missing || _bytes == null) {
+    } else if (_loading) {
+      content = const Padding(
+        padding: EdgeInsets.symmetric(vertical: 24),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    } else if (_missing || _bytes == null || _fingerprint == null) {
       content = Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -412,6 +533,7 @@ class _SourcePreviewDialogState extends ConsumerState<_SourcePreviewDialog> {
       );
     } else {
       final Uint8List bytes = _bytes!;
+      final String fingerprint = _fingerprint!;
       final SourceTextExtractionService service =
           ref.watch(sourceTextExtractionServiceProvider);
       content = ValueListenableBuilder<Map<String, SourceTextProgress>>(
@@ -422,7 +544,7 @@ class _SourcePreviewDialogState extends ConsumerState<_SourcePreviewDialog> {
           Widget? child,
         ) {
           final SourceTextDocument? ready =
-              service.readyDocument(source, bytes);
+              service.readyDocumentForFingerprint(source, fingerprint);
           if (ready != null) {
             return Column(
               mainAxisSize: MainAxisSize.min,
@@ -438,7 +560,7 @@ class _SourcePreviewDialogState extends ConsumerState<_SourcePreviewDialog> {
             );
           }
           final SourceTextProgress? progress =
-              service.progressFor(source.materialId, bytes);
+              service.progressForFingerprint(source.materialId, fingerprint);
           return Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,

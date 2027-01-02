@@ -120,6 +120,7 @@ void main() {
     Future<void> Function()? beforeFinalizeWrite,
     Future<void> Function()? afterFinalizeUpdate,
     Future<void> Function()? afterInMemoryFingerprint,
+    Future<void> Function()? afterSourceStillCurrent,
     SourceTextStore? store,
   }) {
     return SourceTextExtractionService(
@@ -134,6 +135,7 @@ void main() {
       beforeFinalizeWrite: beforeFinalizeWrite,
       afterFinalizeUpdate: afterFinalizeUpdate,
       afterInMemoryFingerprint: afterInMemoryFingerprint,
+      afterSourceStillCurrent: afterSourceStillCurrent,
     );
   }
 
@@ -994,5 +996,69 @@ void main() {
       ),
     );
     expect(SourceRevisionTracker.revisionOf(addedId), greaterThan(0));
+  });
+
+  test(
+      'source replacement after _sourceStillCurrent is rejected before Ready '
+      'emission for ready cached text', () async {
+    final Uint8List bytes =
+        Uint8List.fromList(utf8.encode('%PDF-1.4 ready cached content'));
+    final String encodedReady = SourceTextDocument.encode(
+      fingerprint: SourceTextExtractionService.fingerprintFor(bytes),
+      pages: const <String>['Cached ready preview text'],
+    );
+    final String originalPath = p.join(dir.path, 'ready_original.pdf');
+    await File(originalPath).writeAsBytes(bytes, flush: true);
+    await banks.updateSource(
+      source.copyWith(
+        text: encodedReady,
+        fileName: 'ready_original.pdf',
+        filePath: originalPath,
+      ),
+    );
+    final SubjectSource readySource = (await banks.sourceById(source.id!))!;
+    final String replacementPath =
+        p.join(dir.path, 'replacement_after_source_current.pdf');
+    bool hookCalled = false;
+    int aiCalls = 0;
+    final SourceTextExtractionService service = serviceWith(
+      MockClient((http.Request request) async {
+        aiCalls++;
+        return _gemini(_rangeJson(1, 1, 1));
+      }),
+      afterSourceStillCurrent: () async {
+        hookCalled = true;
+        await banks.updateSource(
+          readySource.copyWith(
+            text: 'replacement after source-current text must stay',
+            fileName: 'replacement_after_source_current.pdf',
+            filePath: replacementPath,
+          ),
+          now: DateTime(2027, 1, 5),
+        );
+      },
+    );
+    await expectLater(
+      service.ensureExtracted(
+        source: readySource,
+        pdfBytes: bytes,
+        config: _config,
+        apiKey: 'key',
+      ),
+      throwsA(isA<SourceTextExtractionException>().having(
+        (SourceTextExtractionException e) => e.code,
+        'code',
+        'cancelled',
+      )),
+    );
+    expect(hookCalled, isTrue);
+    expect(aiCalls, 0);
+    final SubjectSource stored = (await banks.sourceById(source.id!))!;
+    expect(stored.filePath, replacementPath);
+    expect(stored.text, 'replacement after source-current text must stay');
+    expect(
+      service.progressFor(source.materialId, bytes)?.isComplete ?? false,
+      isFalse,
+    );
   });
 }

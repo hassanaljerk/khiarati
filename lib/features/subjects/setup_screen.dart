@@ -14,6 +14,7 @@ import '../../core/widgets/app_page.dart';
 import '../../core/widgets/app_section.dart';
 import '../../core/widgets/app_text_field.dart';
 import '../../data/services/ai_generation_service.dart';
+import '../../data/services/source_text_extraction_service.dart';
 import '../../domain/entities/ai_config.dart';
 import '../../domain/entities/ai_generation_operation.dart';
 import '../../domain/entities/ai_generation_request.dart';
@@ -404,24 +405,28 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
         setState(() => _error = l10n.v2SourceFileMissing);
         return;
       }
-      pdfBytes = await file.readAsBytes();
+      final Uint8List loadedBytes = await file.readAsBytes();
       if (!mounted) return;
-      if (pdfBytes.isEmpty) {
+      if (loadedBytes.isEmpty) {
         setState(() => _error = l10n.v2SourceFileMissing);
         return;
       }
+      pdfBytes = loadedBytes;
       pdfFilename =
           pdf.fileName.trim().isEmpty ? pdf.title : pdf.fileName.trim();
+      final String fingerprint =
+          await SourceTextExtractionService.fingerprintForAsync(loadedBytes);
+      if (!mounted) return;
       final SourceTextDocument? ready = ref
           .read(sourceTextExtractionServiceProvider)
-          .readyDocument(pdf, pdfBytes);
+          .readyDocumentForFingerprint(pdf, fingerprint);
       if (ready != null) {
         sourceKind = 'text';
         sourceText = ready.renderedText;
         pdfBytes = null;
       } else {
         sourceKind = 'pdf';
-        triggerSourceTextExtraction(context, pdf, pdfBytes);
+        triggerSourceTextExtraction(context, pdf, loadedBytes);
       }
     } else {
       final StringBuffer buffer = StringBuffer();

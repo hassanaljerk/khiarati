@@ -74,6 +74,7 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
   bool _pdfMode = false;
   bool _flashcards = false;
   Uint8List? _pdfBytes;
+  Future<String>? _pdfFingerprintFuture;
   String? _pdfName;
   String? _error;
   bool _busy = false;
@@ -92,6 +93,8 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
         final Uint8List bytes = file.readAsBytesSync();
         if (bytes.isNotEmpty && bytes.length <= AppConstants.aiMaxPdfBytes) {
           _pdfBytes = bytes;
+          _pdfFingerprintFuture =
+              SourceTextExtractionService.fingerprintForAsync(bytes);
           _pdfName = file.uri.pathSegments.isEmpty
               ? 'study.pdf'
               : file.uri.pathSegments.last;
@@ -733,8 +736,11 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
         setState(() => _error = l10n.aiSourceTooLarge);
         return;
       }
+      final Future<String> fingerprintFuture =
+          SourceTextExtractionService.fingerprintForAsync(bytes);
       setState(() {
         _pdfBytes = bytes;
+        _pdfFingerprintFuture = fingerprintFuture;
         _pdfName = file.name;
         _error = null;
         if (_lectureTitle.text.trim().isEmpty) {
@@ -862,6 +868,9 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
     Uint8List bytes,
   ) async {
     try {
+      if (bytes.isEmpty) return null;
+      final String fingerprint = await (_pdfFingerprintFuture ??
+          SourceTextExtractionService.fingerprintForAsync(bytes));
       final BankRepository banks = ref.read(bankRepositoryProvider);
       final List<SubjectSource> existing =
           await banks.sourcesForMaterial(materialId);
@@ -876,7 +885,7 @@ class _AiGenerationScreenState extends ConsumerState<AiGenerationScreen> {
         }
         final SourceTextDocument? ready = ref
             .read(sourceTextExtractionServiceProvider)
-            .readyDocument(source, bytes);
+            .readyDocumentForFingerprint(source, fingerprint);
         if (ready != null) return ready.renderedText;
       }
     } catch (_) {
