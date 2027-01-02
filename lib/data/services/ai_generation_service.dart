@@ -184,8 +184,15 @@ class AiGenerationService {
   Future<AiGenerationOperation> cancel(
     AiGenerationOperation operation,
   ) async {
-    _stopRequests.remove(operation.id);
-    _cancelRequests.remove(operation.id);
+    if (_activeRunTokens.containsKey(operation.id)) {
+      // Abort in-flight work if the caller cancels an active run. Already
+      // saved questions stay untouched and the run finalizes as cancelled.
+      _cancelRequests.add(operation.id);
+      _stopRequests.add(operation.id);
+    } else {
+      _stopRequests.remove(operation.id);
+      _cancelRequests.remove(operation.id);
+    }
     final DateTime now = _clock();
     final AiGenerationOperation updated = operation.copyWith(
       status: AiGenerationStatus.cancelled,
@@ -573,10 +580,9 @@ class AiGenerationService {
           bool isRunActive() =>
               identical(_activeRunTokens[current.id], runToken);
           bool shouldCancelStreams() =>
-              stopRequested ||
               fatalCode != null ||
               !isRunActive() ||
-              _stopRequests.contains(current.id);
+              _cancelRequests.contains(current.id);
 
           if (targetReached) {
             applyMetrics();
@@ -604,13 +610,9 @@ class AiGenerationService {
           ) async {
             await stateMutex.run(() async {
               if (!isRunActive() ||
-                  stopRequested ||
                   fatalCode != null ||
                   targetReached ||
-                  _stopRequests.contains(current.id)) {
-                if (isRunActive() && _stopRequests.contains(current.id)) {
-                  stopRequested = true;
-                }
+                  _cancelRequests.contains(current.id)) {
                 return;
               }
               if (requestState.localReserved <= 0) return;
@@ -774,9 +776,6 @@ class AiGenerationService {
               );
               await _operations.persistPageProgress(current);
               onUpdate?.call(current);
-              if (_stopRequests.contains(current.id)) {
-                stopRequested = true;
-              }
               if (ledger.saved >= ledger.requested) {
                 targetReached = true;
               }
@@ -872,14 +871,9 @@ class AiGenerationService {
                             streamParser.feed(delta);
                         for (final Map<String, Object?> row in rows) {
                           if (!isRunActive() ||
-                              stopRequested ||
                               fatalCode != null ||
                               targetReached ||
-                              _stopRequests.contains(current.id)) {
-                            if (isRunActive() &&
-                                _stopRequests.contains(current.id)) {
-                              stopRequested = true;
-                            }
+                              _cancelRequests.contains(current.id)) {
                             break;
                           }
                           requestState.rowsSeen++;
@@ -889,9 +883,7 @@ class AiGenerationService {
                             sectionRequest,
                             requestState,
                           );
-                          if (targetReached ||
-                              stopRequested ||
-                              fatalCode != null) {
+                          if (targetReached || fatalCode != null) {
                             break;
                           }
                         }
@@ -903,12 +895,8 @@ class AiGenerationService {
                   addStream(output);
                   if (output.cancelled ||
                       !isRunActive() ||
-                      stopRequested ||
                       fatalCode != null ||
-                      _stopRequests.contains(current.id)) {
-                    if (isRunActive() && _stopRequests.contains(current.id)) {
-                      stopRequested = true;
-                    }
+                      _cancelRequests.contains(current.id)) {
                     break;
                   }
                   if (output.model.isNotEmpty &&
@@ -1100,9 +1088,13 @@ class AiGenerationService {
             await fail(fatalCode!, fatalDetail);
             return current;
           }
-          if (stopRequested || _stopRequests.contains(current.id)) {
+          if ((stopRequested || _stopRequests.contains(current.id)) &&
+              streamGenerated < current.requestedCount) {
             _consumeStop(current.id);
             return await pause();
+          }
+          if (_stopRequests.contains(current.id)) {
+            _consumeStop(current.id);
           }
           applyMetrics();
           current = current.copyWith(
@@ -1564,14 +1556,14 @@ class AiGenerationService {
                   type: current.questionType,
                   flashcards: current.isFlashcards,
                 ),
-                isCancelled: () =>
-                    stopRequested || _stopRequests.contains(current.id),
+                isCancelled: () => _cancelRequests.contains(current.id),
                 onText: (String delta) async {
                   final List<Map<String, Object?>> rows =
                       streamParser.feed(delta);
                   for (final Map<String, Object?> row in rows) {
-                    if (stopRequested || _stopRequests.contains(current.id)) {
-                      stopRequested = true;
+                    if (fatalCode != null ||
+                        !isRunActive() ||
+                        _cancelRequests.contains(current.id)) {
                       break;
                     }
                     await onRow(row, itemsById, request);
@@ -1580,9 +1572,8 @@ class AiGenerationService {
               );
               addStream(output);
               if (output.cancelled ||
-                  stopRequested ||
-                  _stopRequests.contains(current.id)) {
-                stopRequested = true;
+                  !isRunActive() ||
+                  _cancelRequests.contains(current.id)) {
                 return false;
               }
               if (streamParser.error != null) {
@@ -1851,9 +1842,13 @@ class AiGenerationService {
           await fail(fatalCode!, fatalDetail);
           return current;
         }
-        if (stopRequested || _stopRequests.contains(current.id)) {
+        if ((stopRequested || _stopRequests.contains(current.id)) &&
+            streamGenerated < current.requestedCount) {
           _consumeStop(current.id);
           return await pause();
+        }
+        if (_stopRequests.contains(current.id)) {
+          _consumeStop(current.id);
         }
         applyMetrics();
         current = current.copyWith(
@@ -2265,7 +2260,10 @@ class AiGenerationService {
         await updatePageProgress(result.pages);
         await _operations.update(current);
         onUpdate?.call(current);
-        if (_consumeStop(current.id) || result.cancelled) return await pause();
+        if ((_consumeStop(current.id) || result.cancelled) &&
+            current.generatedCount < current.requestedCount) {
+          return await pause();
+        }
         if (result.hasFailedPages || result.hasPendingPages) {
           final List<String> failed = result.pages
               .where((SourcePage p) => p.status == SourcePageStatus.failed)
@@ -2384,7 +2382,6 @@ class AiGenerationService {
           await fail(_quotaAwareCode(error), error.detail ?? '');
           return current;
         }
-        if (_consumeStop(current.id)) return await pause();
         if (usedModel != current.model) {
           current = current.copyWith(model: usedModel);
           await _operations.update(current);
@@ -2464,7 +2461,6 @@ class AiGenerationService {
           continue;
         }
 
-        if (_consumeStop(current.id)) return await pause();
         await stage(AiGenerationStage.savingBank);
         final int toSave = min(accepted.length, remaining);
         final List<AiGeneratedQuestion> saving =

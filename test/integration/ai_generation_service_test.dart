@@ -823,6 +823,54 @@ void main() {
     );
   });
 
+  test(
+      'pause during an in-flight batch request saves its rows and resume finishes remaining',
+      () async {
+    int calls = 0;
+    int counter = 0;
+    String? operationId;
+    late AiGenerationService service;
+    final MockClient client = MockClient((http.Request req) async {
+      calls++;
+      final int size = _batchSizeOf(_promptOf(req));
+      if (calls == 1) {
+        service.requestStop(operationId!);
+        return _gemini(_batchJson(<Map<String, Object?>>[
+          _mcq(++counter),
+          _mcq(++counter),
+        ]));
+      }
+      return _gemini(_batchJson(<Map<String, Object?>>[
+        for (int i = 0; i < size; i++) _mcq(++counter),
+      ]));
+    });
+    service = serviceWith(client);
+    final AiGenerationOperation prepared =
+        await service.prepare(request(count: 5), config: config);
+    operationId = prepared.id;
+    final AiGenerationOperation paused = await service.run(
+      operation: prepared,
+      config: config,
+      apiKey: 'test-key',
+    );
+    expect(paused.status, AiGenerationStatus.paused);
+    expect(paused.generatedCount, 2);
+    expect(calls, 1);
+    expect(await questions.getByBank(prepared.bankId!), hasLength(2));
+
+    final AiGenerationOperation resumed = await service.resume(
+      operationId: paused.id,
+      config: config,
+      apiKey: 'test-key',
+    );
+    expect(resumed.status, AiGenerationStatus.completed);
+    expect(resumed.generatedCount, 5);
+    expect(calls, 2);
+    final List<Question> stored = await questions.getByBank(prepared.bankId!);
+    expect(stored, hasLength(5));
+    expect(stored.map((Question q) => q.text).toSet(), hasLength(5));
+  });
+
   test('Arabic PDF source keeps source language and unknown bank metadata',
       () async {
     final List<String> prompts = <String>[];

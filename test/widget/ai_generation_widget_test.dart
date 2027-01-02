@@ -41,9 +41,9 @@ class _StaticOperationRepository extends AiGenerationOperationRepository {
   Future<AiGenerationOperation?> byId(String id) async => operation;
 }
 
-Widget localized(Widget home) {
+Widget localized(Widget home, {Locale locale = const Locale('en')}) {
   return MaterialApp(
-    locale: const Locale('en'),
+    locale: locale,
     supportedLocales: AppLocalizations.supportedLocales,
     localizationsDelegates: const <LocalizationsDelegate<Object>>[
       AppLocalizations.delegate,
@@ -236,6 +236,142 @@ void main() {
       find.byKey(const ValueKey<String>('generation-export-sample')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('paused generation shows Resume and Cancel-and-save actions',
+      (WidgetTester tester) async {
+    final BankRepository banks = BankRepository(database);
+    final int materialId =
+        await banks.createMaterial(const StudyMaterial(title: 'Biology'));
+    final int bankId = await banks.create(
+      QuestionBank(
+        title: 'Biology — Multiple Choice',
+        materialId: materialId,
+        questionType: AiQuestionType.multipleChoice,
+      ),
+    );
+    final DateTime now = DateTime(2026, 12, 22, 10);
+    final AiGenerationOperation operation = AiGenerationOperation(
+      id: 'op-widget-paused',
+      materialId: materialId,
+      materialTitle: 'Biology',
+      bankId: bankId,
+      bankTitle: 'Biology — Multiple Choice',
+      questionType: AiQuestionType.multipleChoice,
+      difficulty: QuestionDifficulty.medium,
+      outputLanguage: 'en',
+      requestedCount: 10,
+      generatedCount: 3,
+      completedBatches: 1,
+      rejectedDuplicates: 0,
+      status: AiGenerationStatus.paused,
+      stage: AiGenerationStage.generatingQuestions,
+      model: 'gemini-3.8-flash',
+      sourceKind: 'text',
+      sourceTitle: 'Lecture 1',
+      sourceText: 'The cell is the basic unit of life.',
+      sourceFilePath: '',
+      sourceLanguage: 'ar',
+      targetLanguage: 'en',
+      errorCode: '',
+      errorDetail: '',
+      createdAt: now,
+      updatedAt: now,
+    );
+    await tester.binding.setSurfaceSize(const Size(800, 2400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(database),
+          aiGenerationOperationRepositoryProvider.overrideWithValue(
+            _StaticOperationRepository(operation, database),
+          ),
+        ],
+        child: localized(
+          const GenerationProgressScreen(
+            operationId: 'op-widget-paused',
+            autoStart: false,
+          ),
+          locale: const Locale('ar'),
+        ),
+      ),
+    );
+    await pumpUntil(tester, find.text('متابعة'));
+    expect(find.text('متابعة'), findsOneWidget);
+    expect(find.text('إلغاء وحفظ'), findsOneWidget);
+    expect(find.text('إعادة المحاولة'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey<String>('generation-cancel')));
+    await tester.pump();
+    await pumpUntil(tester, find.text('تم الإلغاء والحفظ'));
+    expect(find.text('تم الإلغاء والحفظ'), findsOneWidget);
+    expect(
+        find.byKey(const ValueKey<String>('generation-resume')), findsNothing);
+  });
+
+  testWidgets('failed generation shows Resume instead of Retry', (
+    WidgetTester tester,
+  ) async {
+    final BankRepository banks = BankRepository(database);
+    final int materialId =
+        await banks.createMaterial(const StudyMaterial(title: 'Biology'));
+    final int bankId = await banks.create(
+      QuestionBank(
+        title: 'Biology — Multiple Choice',
+        materialId: materialId,
+        questionType: AiQuestionType.multipleChoice,
+      ),
+    );
+    final DateTime now = DateTime(2026, 12, 22, 10);
+    final AiGenerationOperation operation = AiGenerationOperation(
+      id: 'op-widget-failed',
+      materialId: materialId,
+      materialTitle: 'Biology',
+      bankId: bankId,
+      bankTitle: 'Biology — Multiple Choice',
+      questionType: AiQuestionType.multipleChoice,
+      difficulty: QuestionDifficulty.medium,
+      outputLanguage: 'en',
+      requestedCount: 10,
+      generatedCount: 2,
+      completedBatches: 1,
+      rejectedDuplicates: 0,
+      status: AiGenerationStatus.failed,
+      stage: AiGenerationStage.generatingQuestions,
+      model: 'gemini-3.8-flash',
+      sourceKind: 'text',
+      sourceTitle: 'Lecture 1',
+      sourceText: 'The cell is the basic unit of life.',
+      sourceFilePath: '',
+      sourceLanguage: 'ar',
+      targetLanguage: 'en',
+      errorCode: 'network',
+      errorDetail: 'offline',
+      createdAt: now,
+      updatedAt: now,
+    );
+    await tester.binding.setSurfaceSize(const Size(800, 2400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(database),
+          aiGenerationOperationRepositoryProvider.overrideWithValue(
+            _StaticOperationRepository(operation, database),
+          ),
+        ],
+        child: localized(
+          const GenerationProgressScreen(
+            operationId: 'op-widget-failed',
+            autoStart: false,
+          ),
+        ),
+      ),
+    );
+    await pumpUntil(tester, find.text('Resume'));
+    expect(find.text('Resume'), findsOneWidget);
+    expect(find.text('Retry / resume'), findsNothing);
   });
 
   testWidgets('progress screen shows pending drafts as checking', (

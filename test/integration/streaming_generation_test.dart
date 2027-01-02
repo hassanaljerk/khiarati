@@ -426,35 +426,20 @@ void main() {
   });
 
   test(
-      'Fast stop cancels active streams, ignores late rows and resumes cleanly',
+      'Fast pause lets in-flight rows finish, saves them and resumes remaining count',
       () async {
     int calls = 0;
-    final List<Question> savedRows = <Question>[];
-    StreamController<List<int>>? firstController;
     final _StreamingClient client =
         _StreamingClient((http.BaseRequest req) async {
       final int call = ++calls;
       final int size = _batchSizeOf(_promptOf(req));
-      if (call > 1) {
-        return _sseResponse(_sseForRows(_rowsForCount(size, 'resume$call')));
+      if (call == 1) {
+        return _sseResponse(_sseForRows(<Map<String, Object?>>[
+          _mcq('inflight-1'),
+          _mcq('inflight-2'),
+        ]));
       }
-      final StreamController<List<int>> controller =
-          StreamController<List<int>>();
-      Future<void>.microtask(() async {
-        controller.add(utf8.encode(_sseBody(<Map<String, Object?>>[
-          _sseEvent('{"questions":[${jsonEncode(_mcq('stop-1'))},'),
-        ])));
-        await Future<void>.delayed(const Duration(milliseconds: 20));
-        controller.add(utf8.encode(_sseBody(<Map<String, Object?>>[
-          _sseEvent('${jsonEncode(_mcq('stop-2'))},'),
-        ])));
-      });
-      firstController = controller;
-      return http.StreamedResponse(
-        controller.stream,
-        200,
-        headers: <String, String>{'content-type': 'text/event-stream'},
-      );
+      return _sseResponse(_sseForRows(_rowsForCount(size, 'resume$call')));
     });
     final AiGenerationService service = serviceWith(client);
     final AiGenerationOperation prepared = await service.prepare(
@@ -466,23 +451,18 @@ void main() {
       config: config,
       apiKey: 'test-key',
       onUpdate: (AiGenerationOperation op) {
-        if (op.generatedCount >= 2 && op.status == AiGenerationStatus.running) {
+        if (op.generatedCount >= 1 && op.status == AiGenerationStatus.running) {
           service.requestStop(op.id);
         }
       },
     );
     expect(paused.status, AiGenerationStatus.paused);
     expect(paused.generatedCount, 2);
-    savedRows.addAll(await questions.getByBank(prepared.bankId!));
-    expect(savedRows, hasLength(2));
-    firstController!.add(utf8.encode(_sseBody(<Map<String, Object?>>[
-      _sseEvent(
-        '${jsonEncode(_mcq('late-ignored'))}]}',
-        finishReason: 'STOP',
-      ),
-    ])));
-    await Future<void>.delayed(const Duration(milliseconds: 80));
-    expect(await questions.getByBank(prepared.bankId!), hasLength(2));
+    expect(calls, 1);
+    final List<Question> saved = await questions.getByBank(prepared.bankId!);
+    expect(saved, hasLength(2));
+    expect(saved.map((Question q) => q.text).toSet(),
+        <String>{'Question inflight-1?', 'Question inflight-2?'});
 
     final AiGenerationOperation resumed = await service.resume(
       operationId: paused.id,
@@ -495,7 +475,6 @@ void main() {
     expect(after, hasLength(5));
     expect(after.map((Question q) => q.text).toSet(), hasLength(5));
     expect(calls, 2);
-    await firstController!.close();
   });
 
   test('Fast 429 drops concurrency to one and honours Retry-After', () async {
