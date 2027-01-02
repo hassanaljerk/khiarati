@@ -55,6 +55,7 @@ class SourceTextExtractionService {
     required BankRepository banks,
     this.rangeSize = 10,
     this.beforeFinalizeWrite,
+    this.afterFinalizeUpdate,
   })  : _ai = ai,
         _store = store,
         _banks = banks;
@@ -68,6 +69,11 @@ class SourceTextExtractionService {
   /// read and before the conditional finalize UPDATE. Null in production.
   @visibleForTesting
   final Future<void> Function()? beforeFinalizeWrite;
+
+  /// Internal deterministic test hook invoked immediately after the
+  /// conditional finalize UPDATE succeeds. Null in production.
+  @visibleForTesting
+  final Future<void> Function()? afterFinalizeUpdate;
 
   static const SourceTextParser _parser = SourceTextParser();
   final ValueNotifier<Map<String, SourceTextProgress>> progressNotifier =
@@ -437,6 +443,7 @@ class SourceTextExtractionService {
     if (changed == 0) {
       throw const SourceTextExtractionException('cancelled');
     }
+    await afterFinalizeUpdate?.call();
     await _store.save(
       ownerId: source.materialId,
       fingerprint: fingerprint,

@@ -800,4 +800,75 @@ void main() {
       DateTime(2027, 3, 1).millisecondsSinceEpoch,
     );
   });
+
+  test(
+      'replacement immediately after conditional update cannot save complete '
+      'cache or emit Ready', () async {
+    await File(source.filePath).writeAsBytes(pdfBytes, flush: true);
+    final Uint8List replacementBytes =
+        Uint8List.fromList(utf8.encode('%PDF-1.4 replacement after update'));
+    final String replacementPath =
+        p.join(dir.path, 'material_after_update_timestamp.pdf');
+    await File(replacementPath).writeAsBytes(replacementBytes, flush: true);
+    final DateTime replacementTime = DateTime(2027, 1, 3, 4, 5, 6, 789);
+    final SourceTextStore store =
+        SourceTextStore(directory: p.join(dir.path, 'text_store'));
+    bool hookCalled = false;
+    late DateTime materialUpdatedAfterReplacement;
+    final SourceTextExtractionService service = serviceWith(
+      MockClient((http.Request request) async {
+        return _gemini(_rangeJson(1, 1, 1));
+      }),
+      store: store,
+      afterFinalizeUpdate: () async {
+        hookCalled = true;
+        final SubjectSource replacement = source.copyWith(
+          text: 'replacement after update text must remain',
+          fileName: 'material_after_update_timestamp.pdf',
+          filePath: replacementPath,
+        );
+        await banks.updateSource(replacement, now: replacementTime);
+        materialUpdatedAfterReplacement =
+            (await banks.materialById(source.materialId))!.updatedAt!;
+      },
+    );
+    await expectLater(
+      service.ensureExtracted(
+        source: source,
+        pdfBytes: pdfBytes,
+        config: _config,
+        apiKey: 'key',
+      ),
+      throwsA(isA<SourceTextExtractionException>().having(
+        (SourceTextExtractionException e) => e.code,
+        'code',
+        'cancelled',
+      )),
+    );
+    expect(hookCalled, isTrue);
+    final SubjectSource stored = (await banks.sourceById(source.id!))!;
+    expect(stored.filePath, replacementPath);
+    expect(stored.fileName, 'material_after_update_timestamp.pdf');
+    expect(stored.text, 'replacement after update text must remain');
+    expect(
+      stored.updatedAt!.millisecondsSinceEpoch,
+      replacementTime.millisecondsSinceEpoch,
+    );
+    final StudyMaterial material =
+        (await banks.materialById(source.materialId))!;
+    expect(
+      material.updatedAt!.millisecondsSinceEpoch,
+      materialUpdatedAfterReplacement.millisecondsSinceEpoch,
+    );
+    final SourceTextCacheEntry? cached = await store.load(
+      ownerId: source.materialId,
+      fingerprint: SourceTextExtractionService.fingerprintFor(pdfBytes),
+      promptVersion: SourceTextPrompt.version,
+    );
+    expect(cached?.complete ?? false, isFalse);
+    expect(
+      service.progressFor(source.materialId, pdfBytes)?.isComplete ?? false,
+      isFalse,
+    );
+  });
 }
