@@ -159,38 +159,29 @@ void main() {
     await tester.tap(find.text('Preview source'));
     await tester.pump();
 
-    // Verify extraction actually completes in the background while the open
-    // dialog stays mounted, then wait (bounded) for its extracted text to show.
-    bool extractionCompleted = false;
+    // Wait (bounded) for the extracted text to appear while the same dialog
+    // stays mounted, using real async gaps plus widget pumps.
+    final Finder extracted =
+        find.byKey(const ValueKey<String>('source-extracted-text'));
+    await _pumpUntilFinder(tester, extracted, maxCycles: 400);
+
+    // Confirm the background fake-AI extraction really completed while the
+    // dialog was open (independent of whether the dialog refreshed its row).
     final String expectedFingerprint =
         SourceTextExtractionService.fingerprintFor(pdfBytes);
-    for (int i = 0; i < 400; i++) {
-      final SubjectSource? current = await tester.runAsync<SubjectSource?>(
-        () async => await banks.sourceById(sourceId),
-      );
-      if (current != null &&
-          SourceTextDocument.decodeReady(
-                current.text,
-                fingerprint: expectedFingerprint,
-              ) !=
-              null) {
-        extractionCompleted = true;
-        break;
-      }
-      await tester.runAsync(() async {
-        await Future<void>.delayed(const Duration(milliseconds: 5));
-      });
-      await tester.pump(const Duration(milliseconds: 16));
-    }
+    final SubjectSource? current = await tester.runAsync<SubjectSource?>(
+      () async => await banks.sourceById(sourceId),
+    );
+    expect(current, isNotNull);
     expect(
-      extractionCompleted,
-      isTrue,
+      SourceTextDocument.decodeReady(
+        current!.text,
+        fingerprint: expectedFingerprint,
+      ),
+      isNotNull,
       reason: 'fake AI extraction should finish while preview remains open',
     );
 
-    final Finder extracted =
-        find.byKey(const ValueKey<String>('source-extracted-text'));
-    await _pumpUntilFinder(tester, extracted, maxCycles: 100);
     expect(extracted, findsOneWidget);
     expect(find.textContaining('Extracted preview text.'), findsOneWidget);
   });
