@@ -4,6 +4,24 @@ All notable changes to Khiarati are documented here. The format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); versions match the Android
 release tags (`vMAJOR.MINOR.PATCH`).
 
+## [1.0.4] - 2027-01-02
+
+### Added
+- **UI/UX reorganization:** reorganized Home, Subjects, Workspace, Study Tools and central AI generation entry, with consistent routing, dialogs, RTL/LTR layouts, daily due review, mistakes notebook, statistics and bank-aware study tools.
+- **Question-type prompt library:** added prompt rules and validation for multiple choice, true/false, fill-in-the-blank, open-ended Q&A, terminology, definitions, understanding/analysis and flashcards, shared global rules, output settings and review-sample export.
+- **Generation pipeline:** added knowledge-map extraction and caching, persisted generation plans and drafts, streaming and parallel generation pipelines, accurate/fast modes, verification, operation metrics, pipeline controls and stop/retry handling.
+- **PDF and material sources:** added PDF source text extraction, persisted material sources and page-extraction storage/reuse, bounded page concurrency, deterministic cache keys and truthful page-progress recovery and accounting.
+
+### Changed
+- **Study modes and progress:** made study modes work across all question types and added overall progress displays.
+- **Import/export and routing:** expanded AI and material import/export workflows and fixed bank-type routing, source association and navigation consistency.
+- **Testing:** expanded automated coverage across prompt validation, generation pipelines, PDF extraction, navigation, import/export and release checks.
+
+### Fixed
+- **Generation reliability:** fixed native PDF definition/terminology handling, content/progress separation, allocation and stop/fatal-error paths, quote handling, asynchronous progress updates and duplicate-draft accounting.
+- **PDF fingerprints and previews:** moved to SHA-256 fingerprints with asynchronous hashing, refreshed previews after extraction, removed synchronous UI fingerprinting, and guarded ready-cache replacement and duplicate Start operations.
+- **Verification:** formatting, generated localization synchronization, Flutter Analyze and the full 731-test suite pass in CI.
+
 ## [1.0.3] - 2026-12-27
 
 ### Fixed

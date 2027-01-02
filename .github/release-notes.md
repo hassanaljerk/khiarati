@@ -15,28 +15,30 @@ No internet connection is needed after installation.
 
 ## What's new in v{{VERSION}}
 
-- Hardened SQLite compatibility and migrations: schema preflight and fingerprint
-  validation protect existing v1–v9 data, reject unsafe or unknown schemas
-  before writing, and safely repair complete v9 databases with a lowered
-  `user_version`.
-- Improved backup and restore merge behavior: mastery calculations use the
-  effective restored/current threshold, malformed metadata and preferences are
-  rejected safely, and all 18 backed-up tables are covered by ID-remapping and
-  repeat-restore tests.
-- Tightened KQ2 and legacy import validation with strict format, language and
-  field checks, shared persistence validation, enforced payload limits and
-  transactional import/group/generated-lecture saving.
-- Centralized mastery thresholds to the supported 1–5 range (default 2), added
-  two-way mastery reevaluation and made saved default study modes consistent.
-- Strengthened Riverpod cache invalidation, serialized settings saves and
-  protected quiz, exam and import flows from stale asynchronous results.
-- Made release signing fail closed, validated version/release metadata,
-  generated exact-APK SHA-256 checksums, rejected debug-signed APKs and verified
-  artifact and published-release round-trips.
-- Corrected documentation to match schema version 9, all database tables and
-  migrations, the backup table inventory and mandatory release signing.
-- Verified with the full Flutter test suite, Flutter Analyze, formatting,
-  localization synchronization and migration/release-integrity checks in CI.
+- Reorganized Home, Subjects, Workspace, Study Tools and the central AI
+  generation entry, with consistent routing, dialogs, RTL/LTR layouts, daily
+  review, mistakes notebook, statistics and bank-aware study tools.
+- Added question-type-specific prompt rules and validation for multiple choice,
+  true/false, fill-in-the-blank, open-ended Q&A, terminology, definitions,
+  understanding/analysis and flashcards, plus shared rules and review-sample
+  export.
+- Expanded AI generation with knowledge maps, persisted plans and drafts,
+  streaming and parallel pipelines, accurate/fast modes, verification,
+  operation metrics, pipeline controls and safer stop/retry handling.
+- Added PDF source text extraction and persisted material sources, page
+  extraction storage and reuse, bounded page concurrency, deterministic cache
+  keys, truthful page-progress recovery and asynchronous SHA-256 fingerprinting.
+- Improved PDF previews to refresh after extraction, load files and fingerprints
+  asynchronously, avoid UI-thread hashing, and guard ready-cache replacement and
+  duplicate Start operations.
+- Fixed generation and source pipeline defects including PDF definitions and
+  terminology handling, content/progress separation, allocation and stop/fatal
+  error paths, quote handling, asynchronous progress and duplicate-draft
+  accounting.
+- Expanded AI and material import/export workflows, repaired bank-routing and
+  navigation edge cases, and broadened automated regression coverage.
+- Verified with Flutter formatting, generated localization synchronization,
+  Flutter Analyze and the full 731-test suite in CI.
 
 ## What is inside
 
