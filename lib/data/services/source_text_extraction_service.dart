@@ -58,6 +58,7 @@ class SourceTextExtractionService {
     this.beforeFinalizeWrite,
     this.afterFinalizeUpdate,
     this.afterInMemoryFingerprint,
+    this.afterSourceStillCurrent,
   })  : _ai = ai,
         _store = store,
         _banks = banks;
@@ -81,6 +82,12 @@ class SourceTextExtractionService {
   /// in-memory fingerprint completes and before cancellation/staleness checks.
   @visibleForTesting
   final Future<void> Function()? afterInMemoryFingerprint;
+
+  /// Internal deterministic test hook invoked immediately after
+  /// [_sourceStillCurrent] returns true and before any post-gap staleness or
+  /// Ready handling. Null in production.
+  @visibleForTesting
+  final Future<void> Function()? afterSourceStillCurrent;
 
   static const SourceTextParser _parser = SourceTextParser();
   final ValueNotifier<Map<String, SourceTextProgress>> progressNotifier =
@@ -201,6 +208,7 @@ class SourceTextExtractionService {
     if (!await _sourceStillCurrent(source)) {
       throw const SourceTextExtractionException('cancelled');
     }
+    await afterSourceStillCurrent?.call();
     if (isCancelled?.call() == true) {
       throw const SourceTextExtractionException('cancelled');
     }
