@@ -117,6 +117,7 @@ void main() {
   SourceTextExtractionService serviceWith(
     http.Client client, {
     Future<void> Function()? beforeFinalizeWrite,
+    Future<void> Function()? afterFinalizeUpdate,
     SourceTextStore? store,
   }) {
     return SourceTextExtractionService(
@@ -129,6 +130,7 @@ void main() {
           store ?? SourceTextStore(directory: p.join(dir.path, 'text_store')),
       banks: banks,
       beforeFinalizeWrite: beforeFinalizeWrite,
+      afterFinalizeUpdate: afterFinalizeUpdate,
     );
   }
 
