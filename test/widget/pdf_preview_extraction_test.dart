@@ -157,7 +157,7 @@ void main() {
 
     await tester.tap(find.byIcon(LucideIcons.moreVertical).first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Preview source'));
+    await tester.tap(find.text('View text'));
     await tester.pump();
 
     // Wait (bounded) for the extracted text to appear while the same dialog
