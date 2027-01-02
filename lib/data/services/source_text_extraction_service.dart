@@ -172,6 +172,9 @@ class SourceTextExtractionService {
       }
     });
     _pendingByBytes[pdfBytes] = tracked;
+    // Allow callers/tests to attach their error handler after an async update;
+    // awaiting the returned future still observes the error normally.
+    tracked.ignore();
     return tracked;
   }
 
