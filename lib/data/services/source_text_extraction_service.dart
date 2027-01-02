@@ -11,6 +11,7 @@ import '../../domain/services/file_content_comparator.dart';
 import '../../domain/services/source_text_document.dart';
 import '../../domain/services/source_text_prompt.dart';
 import '../repositories/bank_repository.dart';
+import 'source_revision_tracker.dart';
 import 'ai_service.dart';
 import 'source_text_store.dart';
 
@@ -56,6 +57,7 @@ class SourceTextExtractionService {
     this.rangeSize = 10,
     this.beforeFinalizeWrite,
     this.afterFinalizeUpdate,
+    this.afterInMemoryFingerprint,
   })  : _ai = ai,
         _store = store,
         _banks = banks;
@@ -75,6 +77,11 @@ class SourceTextExtractionService {
   @visibleForTesting
   final Future<void> Function()? afterFinalizeUpdate;
 
+  /// Internal deterministic test hook invoked immediately after the async
+  /// in-memory fingerprint completes and before cancellation/staleness checks.
+  @visibleForTesting
+  final Future<void> Function()? afterInMemoryFingerprint;
+
   static const SourceTextParser _parser = SourceTextParser();
   final ValueNotifier<Map<String, SourceTextProgress>> progressNotifier =
       ValueNotifier<Map<String, SourceTextProgress>>(
@@ -82,9 +89,25 @@ class SourceTextExtractionService {
   );
   final Map<String, Future<SourceTextDocument?>> _active =
       <String, Future<SourceTextDocument?>>{};
+  final Map<Uint8List, Future<SourceTextDocument?>> _pendingByBytes =
+      Map<Uint8List, Future<SourceTextDocument?>>.identity();
 
   static String fingerprintFor(Uint8List pdfBytes) =>
       ContentFingerprint.forPdfBytes(pdfBytes);
+
+  /// Async bounded-chunk in-memory PDF fingerprinting. Yields to the event
+  /// loop between `Uint8List.sublistView` chunks; output format is identical to
+  /// [fingerprintFor].
+  static Future<String> fingerprintForAsync(
+    Uint8List pdfBytes, {
+    int chunkSize = ContentFingerprint.inMemoryHashChunkBytes,
+    void Function(int chunkIndex, int chunkLength)? onChunkHashed,
+  }) =>
+      ContentFingerprint.forPdfBytesAsync(
+        pdfBytes,
+        chunkSize: chunkSize,
+        onChunkHashed: onChunkHashed,
+      );
 
   /// Plain content equality between a saved file path and the selected PDF
   /// bytes already held in memory. Length is checked first, then bytes are
@@ -132,7 +155,52 @@ class SourceTextExtractionService {
     if (!source.isPdf || pdfBytes.isEmpty) {
       return Future<SourceTextDocument?>.value(null);
     }
-    final String fingerprint = fingerprintFor(pdfBytes);
+    // Preserve identical-future deduplication for synchronous concurrent calls
+    // while the asynchronous chunked fingerprint is still being computed.
+    final Future<SourceTextDocument?>? pending = _pendingByBytes[pdfBytes];
+    if (pending != null) return pending;
+    late final Future<SourceTextDocument?> tracked;
+    tracked = _ensureExtractedAsync(
+      source: source,
+      pdfBytes: pdfBytes,
+      config: config,
+      apiKey: apiKey,
+      isCancelled: isCancelled,
+    ).whenComplete(() {
+      if (identical(_pendingByBytes[pdfBytes], tracked)) {
+        _pendingByBytes.remove(pdfBytes);
+      }
+    });
+    _pendingByBytes[pdfBytes] = tracked;
+    return tracked;
+  }
+
+  Future<SourceTextDocument?> _ensureExtractedAsync({
+    required SubjectSource source,
+    required Uint8List pdfBytes,
+    required AiConfig config,
+    required String apiKey,
+    bool Function()? isCancelled,
+  }) async {
+    final int? sourceId = source.id;
+    final int observedRevision =
+        sourceId == null ? 0 : SourceRevisionTracker.revisionOf(sourceId);
+    final String fingerprint = await fingerprintForAsync(pdfBytes);
+    await afterInMemoryFingerprint?.call();
+    if (isCancelled?.call() == true) {
+      throw const SourceTextExtractionException('cancelled');
+    }
+    // Re-check source-row staleness after the async hashing gap.
+    if (sourceId != null &&
+        SourceRevisionTracker.revisionOf(sourceId) != observedRevision) {
+      throw const SourceTextExtractionException('cancelled');
+    }
+    if (!await _sourceStillCurrent(source)) {
+      throw const SourceTextExtractionException('cancelled');
+    }
+    if (isCancelled?.call() == true) {
+      throw const SourceTextExtractionException('cancelled');
+    }
     final SourceTextDocument? ready =
         SourceTextDocument.decodeReady(source.text, fingerprint: fingerprint);
     if (ready != null) {
@@ -145,7 +213,7 @@ class SourceTextExtractionService {
           completedPages: ready.totalPages,
         ),
       );
-      return Future<SourceTextDocument?>.value(ready);
+      return ready;
     }
     final String key = '${source.materialId}:$fingerprint';
     final Future<SourceTextDocument?>? running = _active[key];
@@ -164,6 +232,16 @@ class SourceTextExtractionService {
     });
     _active[key] = tracked;
     return tracked;
+  }
+
+  Future<bool> _sourceStillCurrent(SubjectSource source) async {
+    final int? sourceId = source.id;
+    if (sourceId == null) return true;
+    final SubjectSource? current = await _banks.sourceById(sourceId);
+    return current != null &&
+        current.isPdf &&
+        current.filePath.trim() == source.filePath.trim() &&
+        current.fileName.trim() == source.fileName.trim();
   }
 
   Future<SourceTextDocument?> _extract({
@@ -423,6 +501,7 @@ class SourceTextExtractionService {
     if (sourceId == null) {
       throw const SourceTextExtractionException('cancelled');
     }
+    final int observedRevision = SourceRevisionTracker.revisionOf(sourceId);
     final SubjectSource? initial = await _banks.sourceById(sourceId);
     if (initial == null || !initial.isPdf) {
       throw const SourceTextExtractionException('cancelled');
@@ -443,7 +522,13 @@ class SourceTextExtractionService {
     if (changed == 0) {
       throw const SourceTextExtractionException('cancelled');
     }
+    if (SourceRevisionTracker.revisionOf(sourceId) != observedRevision) {
+      throw const SourceTextExtractionException('cancelled');
+    }
     await afterFinalizeUpdate?.call();
+    if (SourceRevisionTracker.revisionOf(sourceId) != observedRevision) {
+      throw const SourceTextExtractionException('cancelled');
+    }
     await _store.save(
       ownerId: source.materialId,
       fingerprint: fingerprint,
@@ -452,6 +537,19 @@ class SourceTextExtractionService {
       pages: pages,
       complete: true,
     );
+    if (SourceRevisionTracker.revisionOf(sourceId) != observedRevision) {
+      await _store.remove(
+        ownerId: source.materialId,
+        fingerprint: fingerprint,
+        promptVersion: SourceTextPrompt.version,
+      );
+      throw const SourceTextExtractionException('cancelled');
+    }
+    // Last validity check is synchronous immediately before Ready emit; there
+    // is no await between this check and _emit.
+    if (SourceRevisionTracker.revisionOf(sourceId) != observedRevision) {
+      throw const SourceTextExtractionException('cancelled');
+    }
     _emit(
       source.materialId,
       fingerprint,

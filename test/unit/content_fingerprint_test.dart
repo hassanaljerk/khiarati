@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -119,6 +120,55 @@ void main() {
     await expectLater(
       ContentFingerprint.forPdfFile(dir.path),
       throwsA(isA<FileSystemException>()),
+    );
+  });
+
+  test('in-memory chunked PDF hashing yields to the event loop', () async {
+    final List<int> backing = <int>[
+      99,
+      98,
+      97,
+      ...List<int>.generate(40, (int i) => i & 0xff),
+      1,
+      2,
+      3,
+    ];
+    final Uint8List bytes =
+        Uint8List.sublistView(Uint8List.fromList(backing), 3, 43);
+    final String expected = ContentFingerprint.forPdfBytes(bytes);
+    final List<String> events = <String>[];
+    final List<int> chunkLengths = <int>[];
+    Timer.run(() => events.add('event-loop'));
+    final Future<String> hashing = ContentFingerprint.forPdfBytesAsync(
+      bytes,
+      chunkSize: 8,
+      onChunkHashed: (int _, int length) => chunkLengths.add(length),
+    );
+    final Future<void> observer = hashing.then((String fingerprint) {
+      events.add('complete');
+      expect(fingerprint, expected);
+    });
+    final String actual = await hashing;
+    await observer;
+    expect(actual, expected);
+    expect(chunkLengths, <int>[8, 8, 8, 8, 8]);
+    // If hashing yielded only a microtask, completion would precede the
+    // event-loop timer.
+    expect(events, <String>['event-loop', 'complete']);
+  });
+
+  test('chunked in-memory PDF fingerprint is byte-identical to sync format',
+      () async {
+    final Uint8List bytes = Uint8List.fromList(
+      List<int>.generate(1000, (int i) => (i * 31) & 0xff),
+    );
+    expect(
+      await ContentFingerprint.forPdfBytesAsync(bytes, chunkSize: 64),
+      ContentFingerprint.forPdfBytes(bytes),
+    );
+    expect(
+      await ContentFingerprint.sha256HexChunked(bytes, chunkSize: 64),
+      ContentFingerprint.sha256Hex(bytes),
     );
   });
 }

@@ -95,11 +95,12 @@ class KnowledgeMapService {
     if (!isPdf && sourceText.trim().isEmpty) {
       throw const KnowledgeMapException('missingSource');
     }
-    final String fingerprint = sourceFingerprint(
-      sourceKind: sourceKind,
-      sourceText: sourceText,
-      pdfBytes: pdfBytes,
-    );
+    final String fingerprint = isPdf
+        ? await ContentFingerprint.forPdfBytesAsync(pdfBytes ?? Uint8List(0))
+        : ContentFingerprint.forText(sourceText);
+    if (isCancelled?.call() == true) {
+      throw const KnowledgeMapException('paused');
+    }
     final String modelKey = config.model.trim();
     final KnowledgeMapCacheEntry? cached = await _store.load(
       ownerId: ownerId,

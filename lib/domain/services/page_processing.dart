@@ -130,7 +130,14 @@ class SourcePageExtractor {
     String sourceTitle = '',
   }) async {
     if (sourceKind == 'pdf') {
-      return extractPdf(pdfBytes ?? Uint8List(0), sourceTitle: sourceTitle);
+      final Uint8List bytes = pdfBytes ?? Uint8List(0);
+      final String fingerprint =
+          await ContentFingerprint.forPdfBytesAsync(bytes);
+      return _extractPdfWithFingerprint(
+        bytes,
+        fingerprint: fingerprint,
+        sourceTitle: sourceTitle,
+      );
     }
     return extractText(sourceText, sourceTitle: sourceTitle);
   }
@@ -178,12 +185,24 @@ class SourcePageExtractor {
   }
 
   PageExtractionResult extractPdf(Uint8List bytes, {String sourceTitle = ''}) {
-    final String raw = latin1.decode(bytes, allowInvalid: true);
     final String fingerprint = fingerprintFor(
       sourceKind: 'pdf',
       sourceText: '',
       pdfBytes: bytes,
     );
+    return _extractPdfWithFingerprint(
+      bytes,
+      fingerprint: fingerprint,
+      sourceTitle: sourceTitle,
+    );
+  }
+
+  PageExtractionResult _extractPdfWithFingerprint(
+    Uint8List bytes, {
+    required String fingerprint,
+    String sourceTitle = '',
+  }) {
+    final String raw = latin1.decode(bytes, allowInvalid: true);
     if (bytes.isEmpty) {
       return PageExtractionResult(
         sourceFingerprint: fingerprint,

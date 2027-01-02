@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart' as crypto;
 
@@ -16,6 +17,10 @@ class ContentFingerprint {
   /// chunks on the current isolate.
   static const int fileHashIsolateThresholdBytes = 1024 * 1024;
 
+  /// Default bounded chunk size for in-memory PDF hashing. Each chunk is a
+  /// [Uint8List.sublistView] of the caller's bytes (no full copy).
+  static const int inMemoryHashChunkBytes = 64 * 1024;
+
   /// Lowercase hexadecimal SHA-256 digest of [bytes].
   static String sha256Hex(List<int> bytes) =>
       crypto.sha256.convert(bytes).toString();
@@ -23,6 +28,56 @@ class ContentFingerprint {
   /// Consistent PDF source fingerprint: `pdf:<byte length>:<sha256>`.
   static String forPdfBytes(List<int> bytes) =>
       'pdf:${bytes.length}:${sha256Hex(bytes)}';
+
+  /// Async in-memory SHA-256 over [bytes] in bounded views, yielding to the
+  /// event loop (`Future.delayed(Duration.zero)`) between chunks so hashing a
+  /// large in-memory PDF cannot monopolize the UI isolate. The digest is
+  /// identical to [sha256Hex].
+  static Future<String> sha256HexChunked(
+    Uint8List bytes, {
+    int chunkSize = inMemoryHashChunkBytes,
+    void Function(int chunkIndex, int chunkLength)? onChunkHashed,
+  }) async {
+    if (chunkSize < 1) {
+      throw ArgumentError.value(chunkSize, 'chunkSize', 'must be positive');
+    }
+    final _DigestSink sink = _DigestSink();
+    final ByteConversionSink input = crypto.sha256.startChunkedConversion(sink);
+    int chunkIndex = 0;
+    if (bytes.isEmpty) {
+      await Future<void>.delayed(Duration.zero);
+    }
+    for (int start = 0; start < bytes.length; start += chunkSize) {
+      final int end =
+          start + chunkSize < bytes.length ? start + chunkSize : bytes.length;
+      final Uint8List view = Uint8List.sublistView(bytes, start, end);
+      input.add(view);
+      onChunkHashed?.call(chunkIndex, view.length);
+      chunkIndex++;
+      await Future<void>.delayed(Duration.zero);
+    }
+    input.close();
+    final crypto.Digest? digest = sink.digest;
+    if (digest == null) {
+      throw StateError('SHA-256 digest was not produced');
+    }
+    return digest.toString();
+  }
+
+  /// Async version of [forPdfBytes] with identical `pdf:<length>:<digest>`
+  /// output, suitable for in-memory PDFs held on the UI isolate.
+  static Future<String> forPdfBytesAsync(
+    Uint8List bytes, {
+    int chunkSize = inMemoryHashChunkBytes,
+    void Function(int chunkIndex, int chunkLength)? onChunkHashed,
+  }) async {
+    final String digest = await sha256HexChunked(
+      bytes,
+      chunkSize: chunkSize,
+      onChunkHashed: onChunkHashed,
+    );
+    return 'pdf:${bytes.length}:$digest';
+  }
 
   /// Consistent text source fingerprint: `text:<utf8 byte length>:<sha256>`.
   static String forText(String text) {

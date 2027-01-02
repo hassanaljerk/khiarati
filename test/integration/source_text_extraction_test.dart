@@ -10,6 +10,7 @@ import 'package:khiarati/data/database/app_database.dart';
 import 'package:khiarati/data/repositories/bank_repository.dart';
 import 'package:khiarati/data/services/ai_service.dart';
 import 'package:khiarati/data/services/source_text_extraction_service.dart';
+import 'package:khiarati/data/services/source_revision_tracker.dart';
 import 'package:khiarati/data/services/source_text_store.dart';
 import 'package:khiarati/domain/entities/ai_config.dart';
 import 'package:khiarati/domain/entities/material.dart';
@@ -118,6 +119,7 @@ void main() {
     http.Client client, {
     Future<void> Function()? beforeFinalizeWrite,
     Future<void> Function()? afterFinalizeUpdate,
+    Future<void> Function()? afterInMemoryFingerprint,
     SourceTextStore? store,
   }) {
     return SourceTextExtractionService(
@@ -131,6 +133,7 @@ void main() {
       banks: banks,
       beforeFinalizeWrite: beforeFinalizeWrite,
       afterFinalizeUpdate: afterFinalizeUpdate,
+      afterInMemoryFingerprint: afterInMemoryFingerprint,
     );
   }
 
@@ -872,5 +875,124 @@ void main() {
       service.progressFor(source.materialId, pdfBytes)?.isComplete ?? false,
       isFalse,
     );
+  });
+
+  test('ensureExtracted yields to event-loop work during in-memory hashing',
+      () async {
+    final Uint8List bigBytes = Uint8List(256 * 1024);
+    for (int i = 0; i < bigBytes.length; i++) {
+      bigBytes[i] = i & 0xff;
+    }
+    bool timerRan = false;
+    bool timerRanWhenAiCalled = false;
+    final SourceTextExtractionService service =
+        serviceWith(MockClient((http.Request request) async {
+      timerRanWhenAiCalled = timerRan;
+      return _gemini(_rangeJson(1, 1, 1));
+    }));
+    final Future<SourceTextDocument?> future = service.ensureExtracted(
+      source: source,
+      pdfBytes: bigBytes,
+      config: _config,
+      apiKey: 'key',
+    );
+    Timer.run(() => timerRan = true);
+    final SourceTextDocument? document = await future;
+    expect(document, isNotNull);
+    expect(timerRan, isTrue);
+    expect(timerRanWhenAiCalled, isTrue);
+  });
+
+  test('cancellation after async in-memory hashing prevents extraction start',
+      () async {
+    bool cancelled = false;
+    int calls = 0;
+    final Uint8List bigBytes = Uint8List(256 * 1024);
+    final SourceTextExtractionService service = serviceWith(
+      MockClient((http.Request request) async {
+        calls++;
+        return _gemini(_rangeJson(1, 1, 1));
+      }),
+      afterInMemoryFingerprint: () async {
+        cancelled = true;
+      },
+    );
+    await expectLater(
+      service.ensureExtracted(
+        source: source,
+        pdfBytes: bigBytes,
+        config: _config,
+        apiKey: 'key',
+        isCancelled: () => cancelled,
+      ),
+      throwsA(isA<SourceTextExtractionException>().having(
+        (SourceTextExtractionException e) => e.code,
+        'code',
+        'cancelled',
+      )),
+    );
+    expect(calls, 0);
+  });
+
+  test('source replacement during async in-memory hashing is treated stale',
+      () async {
+    final Uint8List bigBytes = Uint8List(256 * 1024);
+    int calls = 0;
+    final String replacementPath =
+        p.join(dir.path, 'replaced_during_hash_timestamp.pdf');
+    final SourceTextExtractionService service = serviceWith(
+      MockClient((http.Request request) async {
+        calls++;
+        return _gemini(_rangeJson(1, 1, 1));
+      }),
+      afterInMemoryFingerprint: () async {
+        await banks.updateSource(
+          source.copyWith(
+            text: 'replacement during hash text',
+            fileName: 'replaced_during_hash_timestamp.pdf',
+            filePath: replacementPath,
+          ),
+          now: DateTime(2027, 1, 4),
+        );
+      },
+    );
+    await expectLater(
+      service.ensureExtracted(
+        source: source,
+        pdfBytes: bigBytes,
+        config: _config,
+        apiKey: 'key',
+      ),
+      throwsA(isA<SourceTextExtractionException>().having(
+        (SourceTextExtractionException e) => e.code,
+        'code',
+        'cancelled',
+      )),
+    );
+    expect(calls, 0);
+    final SubjectSource stored = (await banks.sourceById(source.id!))!;
+    expect(stored.filePath, replacementPath);
+    expect(stored.text, 'replacement during hash text');
+  });
+
+  test('repository source additions and replacements advance revision tracker',
+      () async {
+    final int originalRevision = SourceRevisionTracker.revisionOf(source.id!);
+    await banks.updateSource(
+      source.copyWith(
+          fileName: 'renamed-identity.pdf', filePath: '${source.filePath}.new'),
+    );
+    expect(SourceRevisionTracker.revisionOf(source.id!),
+        greaterThan(originalRevision));
+    final int addedId = await banks.addSource(
+      SubjectSource(
+        materialId: source.materialId,
+        title: 'Another PDF',
+        kind: 'pdf',
+        fileName: 'another.pdf',
+        filePath: p.join(dir.path, 'another.pdf'),
+      ),
+    );
+    expect(SourceRevisionTracker.revisionOf(addedId), greaterThan(0));
   });
 }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -7,6 +8,7 @@ import 'package:khiarati/domain/entities/ai_generation_request.dart';
 import 'package:khiarati/domain/entities/ai_question_type.dart';
 import 'package:khiarati/domain/entities/question_difficulty.dart';
 import 'package:khiarati/domain/services/ai_generated_questions_parser.dart';
+import 'package:khiarati/domain/services/content_fingerprint.dart';
 import 'package:khiarati/domain/services/page_processing.dart';
 import 'package:khiarati/domain/services/question_deduplicator.dart';
 
@@ -472,5 +474,28 @@ endstream endobj
         result.pages
             .every((SourcePage p) => p.status == SourcePageStatus.completed),
         isTrue);
+  });
+
+  test('async PDF extraction yields to event loop while fingerprinting',
+      () async {
+    final Uint8List bytes = Uint8List(256 * 1024);
+    for (int i = 0; i < bytes.length; i++) {
+      bytes[i] = i & 0xff;
+    }
+    bool timerRan = false;
+    final Future<PageExtractionResult> future = extractor.extract(
+      sourceKind: 'pdf',
+      sourceText: '',
+      pdfBytes: bytes,
+      sourceTitle: 'large.pdf',
+    );
+    Timer.run(() => timerRan = true);
+    final PageExtractionResult result = await future;
+    expect(timerRan, isTrue);
+    expect(
+      result.sourceFingerprint,
+      ContentFingerprint.forPdfBytes(bytes),
+    );
+    expect(result.pages, isNotEmpty);
   });
 }

@@ -68,6 +68,20 @@ class SourceTextStore {
     }
   }
 
+  Future<void> remove({
+    required int ownerId,
+    required String fingerprint,
+    required String promptVersion,
+  }) async {
+    final String key = _key(ownerId, fingerprint, promptVersion);
+    final File file = File(_path(key, ownerId));
+    try {
+      if (await file.exists()) await file.delete();
+    } catch (_) {
+      // Cache cleanup is best-effort; the source row remains authoritative.
+    }
+  }
+
   Future<void> save({
     required int ownerId,
     required String fingerprint,

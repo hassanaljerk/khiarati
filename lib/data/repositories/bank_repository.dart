@@ -5,6 +5,7 @@ import '../../domain/entities/bank_overview.dart';
 import '../../domain/entities/material.dart';
 import '../../domain/entities/question_bank.dart';
 import '../database/app_database.dart';
+import '../services/source_revision_tracker.dart';
 
 /// Reads and writes materials, question banks and their aggregate counters.
 ///
@@ -229,6 +230,7 @@ class BankRepository {
       'created_at': stamp.millisecondsSinceEpoch,
       'updated_at': stamp.millisecondsSinceEpoch,
     });
+    SourceRevisionTracker.markChanged(id);
     await touchMaterial(source.materialId, now: stamp, executor: ex);
     return id;
   }
@@ -236,6 +238,9 @@ class BankRepository {
   Future<void> updateSource(SubjectSource source, {DateTime? now}) async {
     final int? id = source.id;
     if (id == null) return;
+    // Bump before and after the write so an in-flight finalization cannot
+    // miss a replacement that is committing concurrently.
+    SourceRevisionTracker.markChanged(id);
     final DateTime stamp = now ?? DateTime.now();
     await _db.transaction((Transaction txn) async {
       await txn.update(
@@ -255,6 +260,7 @@ class BankRepository {
       );
       await touchMaterial(source.materialId, now: stamp, executor: txn);
     });
+    SourceRevisionTracker.markChanged(id);
   }
 
   /// Atomically updates only the extracted `text` and `updated_at` of a PDF
@@ -298,6 +304,7 @@ class BankRepository {
   }
 
   Future<void> deleteSource(int id) async {
+    SourceRevisionTracker.markChanged(id);
     final List<Map<String, Object?>> rows = await _db.query(
       'sources',
       columns: <String>['material_id'],
@@ -306,6 +313,7 @@ class BankRepository {
       limit: 1,
     );
     await _db.delete('sources', where: 'id = ?', whereArgs: <Object?>[id]);
+    SourceRevisionTracker.markChanged(id);
     if (rows.isNotEmpty) {
       final int? materialId = rows.first['material_id'] as int?;
       if (materialId != null) {
