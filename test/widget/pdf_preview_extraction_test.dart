@@ -165,8 +165,8 @@ void main() {
     final String expectedFingerprint =
         SourceTextExtractionService.fingerprintFor(pdfBytes);
     for (int i = 0; i < 400; i++) {
-      final SubjectSource? current = await tester.runAsync(
-        () => banks.sourceById(sourceId),
+      final SubjectSource? current = await tester.runAsync<SubjectSource?>(
+        () async => await banks.sourceById(sourceId),
       );
       if (current != null &&
           SourceTextDocument.decodeReady(
