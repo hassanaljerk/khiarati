@@ -13,7 +13,6 @@ import 'package:khiarati/data/database/app_database.dart';
 import 'package:khiarati/data/repositories/ai_settings_repository.dart';
 import 'package:khiarati/data/repositories/bank_repository.dart';
 import 'package:khiarati/data/services/ai_service.dart';
-import 'package:khiarati/data/services/source_text_extraction_service.dart';
 import 'package:khiarati/domain/entities/ai_config.dart';
 import 'package:khiarati/domain/entities/material.dart';
 import 'package:khiarati/features/workspace/workspace_screen.dart';
@@ -115,7 +114,7 @@ void main() {
         Uint8List.fromList(utf8.encode('%PDF-1.4 preview extraction test'));
     final File pdfFile = File(p.join(dir.path, 'preview-source.pdf'));
     await pdfFile.writeAsBytes(pdfBytes, flush: true);
-    final int sourceId = await banks.addSource(
+    await banks.addSource(
       SubjectSource(
         materialId: materialId,
         title: 'Preview PDF',
