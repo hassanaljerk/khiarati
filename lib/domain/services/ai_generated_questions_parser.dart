@@ -136,7 +136,13 @@ class AiGeneratedQuestionsParser {
     }
     final Object? rawAnswer = row['correct_answer'];
     final String answer = _text(rawAnswer);
-    if (rawAnswer == null || (rawAnswer is String && answer.isEmpty)) {
+    final bool? trueFalseAnswer =
+        type == AiQuestionType.trueFalse ? _parseTruthValue(rawAnswer) : null;
+    if (type == AiQuestionType.trueFalse && trueFalseAnswer != null) {
+      // Boolean and localized truth values are normalized below; accept them
+      // here as a single unambiguous answer instead of rejecting them as a
+      // non-string field.
+    } else if (rawAnswer == null || (rawAnswer is String && answer.isEmpty)) {
       issues.add('Question $number has no correct answer.');
     } else if (rawAnswer is! String) {
       issues.add(
@@ -231,15 +237,7 @@ class AiGeneratedQuestionsParser {
         }
       }
     } else if (type == AiQuestionType.trueFalse) {
-      final String normalized = answer.toLowerCase().trim();
-      final bool? truth =
-          normalized == 'true' || normalized == 'صحيح' || normalized == 'صح'
-              ? true
-              : (normalized == 'false' ||
-                      normalized == 'خطأ' ||
-                      normalized == 'خطا')
-                  ? false
-                  : null;
+      final bool? truth = trueFalseAnswer;
       if (truth == null) {
         issues.add('True/False $number correct_answer must be True or False.');
       } else {
@@ -265,7 +263,7 @@ class AiGeneratedQuestionsParser {
           'Definitions $number term cannot be verified without source text or source quotes.',
         );
       } else if (!verificationSources.any(
-        (String source) => source.toLowerCase().contains(term.toLowerCase()),
+        (String source) => _sourceContainsTerm(source, term),
       )) {
         issues.add(
           'Definitions $number term must be present in the supplied source.',
@@ -305,7 +303,7 @@ class AiGeneratedQuestionsParser {
             'text or source quotes.',
           );
         } else if (!verificationSources.any(
-          (String source) => source.contains(answer),
+          (String source) => _sourceContainsTerm(source, answer),
         )) {
           issues.add(
             'English terminology $number correct_answer must appear literally '
@@ -329,7 +327,7 @@ class AiGeneratedQuestionsParser {
             break;
           }
           if (!verificationSources.any(
-            (String source) => source.contains(alternative),
+            (String source) => _sourceContainsTerm(source, alternative),
           )) {
             issues.add(
               'English terminology $number accepted_answers must appear '
@@ -366,6 +364,66 @@ class AiGeneratedQuestionsParser {
       ),
       issues: issues,
     );
+  }
+
+  /// Normalizes typographic punctuation and whitespace for deterministic
+  /// literal-source containment checks. The generated term itself is never
+  /// rewritten; this only avoids false rejections when a PDF/text extraction
+  /// splits a term across line breaks or uses curly apostrophes.
+  String _normalizeLiteral(String value) => value
+      .replaceAll('\u00A0', ' ')
+      .replaceAll('\u200B', '')
+      .replaceAll('\u200C', '')
+      .replaceAll('\u200D', '')
+      .replaceAll('\uFEFF', '')
+      .replaceAll(RegExp('[\u2018\u2019\u02BC]'), "'")
+      .replaceAll(RegExp('[\u201C\u201D]'), '"')
+      .replaceAll(RegExp('[\u2010\u2011\u2012\u2013\u2014\u2212]'), '-')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim()
+      .toLowerCase();
+
+  bool _sourceContainsTerm(String source, String term) {
+    final String normalizedTerm = _normalizeLiteral(term);
+    if (normalizedTerm.isEmpty) return false;
+    return _normalizeLiteral(source).contains(normalizedTerm);
+  }
+
+  /// Parses canonical and common localized truth values. Only unambiguous
+  /// truth tokens are accepted; anything else remains invalid.
+  bool? _parseTruthValue(Object? raw) {
+    if (raw is bool) return raw;
+    if (raw is! String) return null;
+    String normalized = raw
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'[\u0610-\u061A\u064B-\u065F\u0670\u0640]'), '')
+        .replaceAll(RegExp(r'[.!?؟؛;:،,\s]+$'), '')
+        .replaceAll(RegExp(r'''^[\s"'“”‘’]+'''), '')
+        .replaceAll(RegExp(r'''[\s"'“”‘’]+$'''), '')
+        .trim();
+    normalized = normalized
+        .replaceAll('أ', 'ا')
+        .replaceAll('إ', 'ا')
+        .replaceAll('آ', 'ا')
+        .replaceAll('ى', 'ي')
+        .replaceAll('ة', 'ه');
+    if (normalized == 'true' ||
+        normalized == 'صح' ||
+        normalized == 'صحيح' ||
+        normalized == 'صحيحه' ||
+        normalized == 't') {
+      return true;
+    }
+    if (normalized == 'false' ||
+        normalized == 'خطا' ||
+        normalized == 'خطأ' ||
+        normalized == 'خاطئ' ||
+        normalized == 'خاطئه' ||
+        normalized == 'f') {
+      return false;
+    }
+    return null;
   }
 
   /// English terminology extraction must return one literal English term, not

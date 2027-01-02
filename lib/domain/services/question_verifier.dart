@@ -422,11 +422,31 @@ class QuestionVerifier {
   }
 
   static String? _normalizeBoolean(String value) {
-    final String normalized = value.trim().toLowerCase();
-    if (normalized == 'true' || normalized == 'صح' || normalized == 'صحيح') {
+    final String normalized = value
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'[\u0610-\u061A\u064B-\u065F\u0670\u0640]'), '')
+        .replaceAll(RegExp(r'[.!?؟؛;:،,\s]+$'), '')
+        .replaceAll(RegExp(r'''^[\s"'“”‘’]+'''), '')
+        .replaceAll(RegExp(r'''[\s"'“”‘’]+$'''), '')
+        .trim()
+        .replaceAll('أ', 'ا')
+        .replaceAll('إ', 'ا')
+        .replaceAll('آ', 'ا')
+        .replaceAll('ى', 'ي')
+        .replaceAll('ة', 'ه');
+    if (normalized == 'true' ||
+        normalized == 'صح' ||
+        normalized == 'صحيح' ||
+        normalized == 'صحيحه' ||
+        normalized == 't') {
       return 'true';
     }
-    if (normalized == 'false' || normalized == 'خطأ' || normalized == 'خطا') {
+    if (normalized == 'false' ||
+        normalized == 'خطا' ||
+        normalized == 'خاطئ' ||
+        normalized == 'خاطئه' ||
+        normalized == 'f') {
       return 'false';
     }
     return null;

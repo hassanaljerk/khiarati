@@ -650,7 +650,8 @@ class AiGenerationService {
                 }
               }
               if (candidate == null ||
-                  !_isSingleSentenceExplanation(candidate.explanation)) {
+                  (candidate.questionType == AiQuestionType.multipleChoice &&
+                      !_isSingleSentenceExplanation(candidate.explanation))) {
                 requestState.localReserved--;
                 ledger.release(1);
                 addRejection('invalid', 1);
@@ -918,8 +919,13 @@ class AiGenerationService {
                       ? output.model
                       : activeConfig.model;
                   if (streamParser.error != null) {
-                    fatalCode = 'invalidResponse';
-                    fatalDetail = streamParser.error!;
+                    // A malformed/truncated stream is handled like a failed
+                    // attempt for this section, never as a fatal operation
+                    // error that discards the whole run. Complete rows were
+                    // already validated and saved incrementally.
+                    if (requestState.accepted > 0) {
+                      streamCompleted = true;
+                    }
                     break;
                   }
                   if (streamParser.arrayFound &&
@@ -991,6 +997,31 @@ class AiGenerationService {
                   if (_stopRequests.contains(current.id)) {
                     stopRequested = true;
                   }
+                });
+              } else if (!streamCompleted &&
+                  fatalCode == null &&
+                  !stopRequested &&
+                  isRunActive()) {
+                await stateMutex.run(() async {
+                  if (!isRunActive()) return;
+                  section.attempts++;
+                  if (requestState.accepted == 0) {
+                    section.noProgressAttempts++;
+                    if (section.noProgressAttempts >= 3) {
+                      section.exhausted = true;
+                    }
+                  } else {
+                    section.noProgressAttempts = 0;
+                  }
+                  applyMetrics();
+                  current = current.copyWith(
+                    generatedCount: streamGenerated,
+                    completedBatches: streamBatches,
+                    rejectedDuplicates: streamRejected,
+                    updatedAt: _clock(),
+                  );
+                  await _operations.update(current);
+                  onUpdate?.call(current);
                 });
               }
             } catch (error) {

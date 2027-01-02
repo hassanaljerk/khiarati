@@ -1174,11 +1174,28 @@ Rules:
       '2. Return one JSON object with the "$arrayKey" array. Items are streamed '
       'as soon as each complete object is ready; never repeat an item.',
     );
-    buffer.writeln(
-      '3. Every explanation must be exactly one concise sentence stating why '
-      'the correct answer is right (and, for multiple choice, why the strongest '
-      'distractor is wrong).',
-    );
+    if (type == PromptContentType.multipleChoice) {
+      buffer.writeln(
+        '3. Every explanation must be exactly one concise sentence stating why '
+        'the correct answer is right and why the strongest distractor is wrong.',
+      );
+    } else if (type == PromptContentType.trueFalse) {
+      buffer.writeln(
+        '3. Keep each explanation concise and source-grounded: confirm a true '
+        'statement or identify and correct the false part.',
+      );
+    } else if (type == PromptContentType.definitions ||
+        type == PromptContentType.understandingAnalysis ||
+        type == PromptContentType.questionAnswer) {
+      buffer.writeln(
+        '3. Keep answers and any explanation concise and source-grounded.',
+      );
+    } else {
+      buffer.writeln(
+        '3. Include only the fields allowed by the output contract; do not add '
+        'an explanation field when the contract does not include one.',
+      );
+    }
     buffer.writeln(
       '4. If this section supports fewer items than requested, return only the '
       'supported items. If it cannot support any further new item, return '

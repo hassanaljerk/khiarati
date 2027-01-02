@@ -688,6 +688,79 @@ void main() {
     expect(stored, hasLength(1));
     expect(stored.single.explanation, 'Explanation for valid-1.');
   });
+  test(
+      'Fast accepts True/False items with a concise multi-sentence explanation',
+      () async {
+    int calls = 0;
+    final _StreamingClient client =
+        _StreamingClient((http.BaseRequest req) async {
+      calls++;
+      return _sseResponse(_sseForRows(<Map<String, Object?>>[
+        <String, Object?>{
+          'question': 'Plants have no cell wall.',
+          'correct_answer': 'False',
+          'explanation': 'The statement is false. Plants have cell walls.',
+          'learning_objective': 'Plant cell structure',
+        },
+      ]));
+    });
+    final AiGenerationService service = serviceWith(client);
+    final AiGenerationOperation prepared = await service.prepare(
+      AiGenerationRequest(
+        materialId: null,
+        materialTitle: 'Biology',
+        questionType: AiQuestionType.trueFalse,
+        questionCount: 1,
+        difficulty: QuestionDifficulty.medium,
+        outputLanguage: 'en',
+        lectureTitle: 'Plant cells',
+        sourceKind: 'text',
+        sourceText: 'Plants have cell walls and no statement should deny it.',
+        pipelineMode: 'fast',
+      ),
+      config: config,
+    );
+    final AiGenerationOperation done = await service.run(
+      operation: prepared,
+      config: config,
+      apiKey: 'test-key',
+    );
+    expect(done.status, AiGenerationStatus.completed);
+    expect(done.generatedCount, 1);
+    expect(done.rejectedReasons['invalid'], isNull);
+    expect(calls, 1);
+    expect(await questions.getByBank(prepared.bankId!), hasLength(1));
+  });
+
+  test('Fast ignores malformed trailing stream data after valid saved rows',
+      () async {
+    int calls = 0;
+    final _StreamingClient client =
+        _StreamingClient((http.BaseRequest req) async {
+      calls++;
+      final String malformed = _sseBody(<Map<String, Object?>>[
+        _sseEvent(
+          '{"questions":[${jsonEncode(_mcq('valid-before-error'))}, broken]}',
+          finishReason: 'STOP',
+        ),
+      ]);
+      return _sseResponse(malformed);
+    });
+    final AiGenerationService service = serviceWith(client);
+    final AiGenerationOperation prepared = await service.prepare(
+      request(count: 1, sourceText: 'One short source.'),
+      config: config,
+    );
+    final AiGenerationOperation done = await service.run(
+      operation: prepared,
+      config: config,
+      apiKey: 'test-key',
+    );
+    expect(done.status, AiGenerationStatus.completed);
+    expect(done.generatedCount, 1);
+    expect(calls, 1);
+    expect(await questions.getByBank(prepared.bankId!), hasLength(1));
+  });
 }
 
 String _promptOfCache(Map<String, Object?> body) {

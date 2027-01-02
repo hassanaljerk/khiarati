@@ -1,7 +1,7 @@
 # TASK_01 — Invalid generation errors
 
 ## Status
-PENDING — not started.
+IN_PROGRESS — implementation and local formatting complete; awaiting CI verification.
 
 ## Specific problem and observed behavior
 AI generation intermittently reports invalid generation errors for English terminology (translationWriting) and True/False questions, although retrying may succeed.
@@ -22,3 +22,11 @@ AI generation intermittently reports invalid generation errors for English termi
 ## Verification requirements
 - Run dart format, l10n sync generator, flutter analyze and full test suite via GitHub Actions on main (local Flutter unavailable).
 - Record implementation details, test results, CI run and completion status in this file after verification.
+
+## Implementation notes
+- Root causes reproduced and fixed:
+  1. True/False parser only accepted four exact truth tokens; valid localized forms (`صحيحة`, `خاطئة`), punctuation-wrapped values and JSON booleans were rejected. Added deterministic unambiguous truth normalization in parser and verifier.
+  2. English terminology literal-source checks were brittle to PDF/text line wrapping, repeated whitespace, case variants and typographic quotes/dashes. Normalized only for deterministic containment checks; term text and all rejection rules for translated/invented/misspelled/sentence answers remain strict.
+  3. Fast streaming applied the MCQ one-sentence explanation rule to every type, rejecting valid True/False explanations with two short source-grounded sentences. Scoped that rule to MCQ and aligned fast prompt guidance by type.
+  4. A malformed/truncated stream tail was treated as fatal `invalidResponse` even after complete valid rows had been saved. It is now handled as a section attempt failure/top-up without losing saved rows.
+- Regression tests added in `test/unit/ai_generated_questions_parser_test.dart` and `test/integration/streaming_generation_test.dart`.

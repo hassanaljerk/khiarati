@@ -203,6 +203,74 @@ void main() {
     expect(analysis.questions.single.explanation, contains('source'));
   });
 
+  test('True/False accepts localized truth words, punctuation and booleans',
+      () {
+    final AiBatchParseResult result = parser.parse(
+      raw: json(<Map<String, Object?>>[
+        <String, Object?>{
+          'question': 'العبارة الأولى صحيحة.',
+          'correct_answer': 'صحيحة.',
+          'explanation': 'النص يذكر ذلك.',
+          'learning_objective': 'فهم العبارة',
+        },
+        <String, Object?>{
+          'question': 'العبارة الثانية خاطئة.',
+          'correct_answer': 'خاطئة!',
+          'explanation': 'التصحيح مذكور في النص.',
+          'learning_objective': 'تصحيح الخطأ',
+        },
+        <String, Object?>{
+          'question': 'Statement three is true.',
+          'correct_answer': true,
+          'explanation': 'The source states it.',
+          'learning_objective': 'Recall',
+        },
+        <String, Object?>{
+          'question': 'Statement four is false.',
+          'correct_answer': false,
+          'explanation': 'The source contradicts it.',
+          'learning_objective': 'Recall',
+        },
+      ]),
+      request: request(AiQuestionType.trueFalse),
+    );
+    expect(result.issues, isEmpty);
+    expect(result.questions, hasLength(4));
+    expect(
+      result.questions.map((AiGeneratedQuestion q) => q.correctAnswerIndex),
+      <int>[0, 1, 0, 1],
+    );
+  });
+
+  test('English terminology matches source across wrapping and case variants',
+      () {
+    final AiBatchParseResult result = parser.parse(
+      raw: json(<Map<String, Object?>>[
+        <String, Object?>{
+          'question': 'ما المصطلح الإنجليزي؟',
+          'source_language': 'ar',
+          'target_language': 'en',
+          'correct_answer': 'cell membrane',
+          'accepted_answers': <String>['Cell Membrane'],
+          'learning_objective': 'Term extraction',
+        },
+      ]),
+      request: AiGenerationRequest(
+        materialId: 1,
+        materialTitle: 'Biology',
+        questionType: AiQuestionType.translationWriting,
+        questionCount: 5,
+        difficulty: QuestionDifficulty.medium,
+        outputLanguage: 'ar',
+        lectureTitle: 'Cells',
+        sourceKind: 'text',
+        sourceText: 'تستخدم الخلية Cell\nMembrane في تنظيم الدخول.',
+      ),
+    );
+    expect(result.issues, isEmpty);
+    expect(result.questions.single.correctAnswer, 'cell membrane');
+  });
+
   test('invalid JSON and missing answers are reported, never invented', () {
     final AiBatchParseResult badJson = parser.parse(
       raw: 'not json',
