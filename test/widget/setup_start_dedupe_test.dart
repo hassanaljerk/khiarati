@@ -42,16 +42,13 @@ class _FakeAiSettingsRepository extends AiSettingsRepository {
 
 class _RecordingAiGenerationService extends AiGenerationService {
   _RecordingAiGenerationService({
-    required AppDatabase database,
-    required BankRepository banks,
+    required super.database,
+    required super.banks,
+    required super.questions,
+    required super.operations,
+    required super.ai,
     required this.onPrepare,
-  }) : super(
-          database: database,
-          banks: banks,
-          questions: QuestionRepository(database),
-          operations: AiGenerationOperationRepository(database),
-          ai: AiService(),
-        );
+  });
 
   final Future<AiGenerationOperation> Function() onPrepare;
   int prepareCalls = 0;
@@ -181,6 +178,9 @@ void main() {
     final _RecordingAiGenerationService service = _RecordingAiGenerationService(
       database: database,
       banks: banks,
+      questions: QuestionRepository(database),
+      operations: AiGenerationOperationRepository(database),
+      ai: AiService(),
       onPrepare: () => pending.future,
     );
     await pumpSetup(tester, service);
@@ -207,6 +207,9 @@ void main() {
     final _RecordingAiGenerationService service = _RecordingAiGenerationService(
       database: database,
       banks: banks,
+      questions: QuestionRepository(database),
+      operations: AiGenerationOperationRepository(database),
+      ai: AiService(),
       onPrepare: () => Future<AiGenerationOperation>.error(
         const AiGenerationException('sourceTextFailed'),
       ),
